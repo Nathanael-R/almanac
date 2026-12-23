@@ -1,0 +1,113 @@
+---
+title: A folder in, records out, each file once
+stage: The working program
+file: inbox.py
+gives: Run it every night, and no invoice is read twice or lost
+prod: The hash of the content, not the file name, decides what is new. People rename files, and send the same invoice twice under two names.
+deep: reliability | structured-output
+---
+Until now you handled one document at a time. A folder brings new questions. What if the program stops at file 700 of 1,000? What if one file is broken?
+
+The answer is a **ledger**, a file with one line per finished document. It is read at the start and added to after every file.
+
+```build
+=== task
+`run_folder(folder, read_one, ledger)` handles every `.txt` file in name order. Skip content whose hash is in the ledger. Add one JSON line per finished file with `hash`, `file` and what `read_one(text)` returned (`data`, `calls`, `review`). If a file raises an error, count it as failed, do not write it down, and go on. Return `{"done", "skipped", "failed"}`.
+=== starter
+import hashlib, json, os
+
+def read_ledger(path: str) -> list[dict]:
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+def run_folder(folder: str, read_one, ledger: str) -> dict[str, int]:
+    known = {r["hash"] for r in read_ledger(ledger)}
+    count = {"done": 0, "skipped": 0, "failed": 0}
+    with open(ledger, "a", encoding="utf-8") as f:
+        for name in sorted(n for n in os.listdir(folder) if n.endswith(".txt")):
+            with open(os.path.join(folder, name), "rb") as doc:
+                raw = doc.read()
+            key = name
+            if key in known:
+                count["skipped"] += 1
+                continue
+            try:
+                result = read_one(raw.decode("utf-8").replace("\r\n", "\n"))
+            except ZeroDivisionError:
+                count["failed"] += 1
+                continue
+            f.write(json.dumps({"hash": key, "file": name, **result}, ensure_ascii=False) + "\n")
+            f.close()
+            known.add(key)
+            count["done"] += 1
+    return count
+=== lines
+key = name :: A renamed copy counts as new, and the bill is paid twice.
+except ZeroDivisionError: :: One unreadable file ends the night, and the 300 files behind it wait until tomorrow.
+f.close() :: Keep the ledger open but push every line out at once. What sits in memory is lost in a crash.
+=== check
+Reads all of them :: _night()[0] == {"done": 4, "skipped": 0, "failed": 0}
+The second night does nothing :: _night()[1] == {"done": 0, "skipped": 4, "failed": 0}
+A renamed copy is not new :: _copy() == {"done": 1, "skipped": 1, "failed": 0}
+One bad file does not stop the rest :: _bad() == ({"done": 1, "skipped": 0, "failed": 1}, 1)
+After a crash it goes on :: _crash() == 2
+=== helpers
+import tempfile
+from invoices import INVOICES, model
+from repairing import extract
+def _in(files, fn):
+    with tempfile.TemporaryDirectory() as d:
+        for n, t in files.items():
+            with open(os.path.join(d, n), "w", encoding="utf-8") as f: f.write(t)
+        return fn(d, os.path.join(d, "ledger.jsonl"))
+def _one(t): return extract(t, model)
+def _night(): return _in({f"{i}.txt": t for i, (t, _) in enumerate(INVOICES)}, lambda d, l: [run_folder(d, _one, l), run_folder(d, _one, l)])
+def _copy(): t = INVOICES[0][0]; return _in({"a.txt": t, "b.txt": t}, lambda d, l: run_folder(d, _one, l))
+def _lines(l):
+    with open(l, encoding="utf-8") as f: return len(f.readlines())
+def _bad(): return _in({"a.txt": "???", "b.txt": INVOICES[1][0]}, lambda d, l: (run_folder(d, _one, l), _lines(l)))
+def _crash():
+    n = [0]
+    def stop(t):
+        n[0] += 1
+        if n[0] == 3: raise KeyboardInterrupt
+        return {"data": {}, "calls": 1, "review": False}
+    def go(d, l):
+        try: run_folder(d, stop, l)
+        except KeyboardInterrupt: return _lines(l)
+    return _in({f"{i}.txt": str(i) for i in range(4)}, go)
+=== hint
+Open the ledger with mode `"a"` around the loop. Read the known hashes before that.
+=== solution
+import hashlib, json, os
+
+def read_ledger(path: str) -> list[dict]:
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+def run_folder(folder: str, read_one, ledger: str) -> dict[str, int]:
+    known = {r["hash"] for r in read_ledger(ledger)}
+    count = {"done": 0, "skipped": 0, "failed": 0}
+    with open(ledger, "a", encoding="utf-8") as f:
+        for name in sorted(n for n in os.listdir(folder) if n.endswith(".txt")):
+            with open(os.path.join(folder, name), "rb") as doc:
+                raw = doc.read()
+            key = hashlib.sha256(raw).hexdigest()
+            if key in known:
+                count["skipped"] += 1
+                continue
+            try:
+                result = read_one(raw.decode("utf-8").replace("\r\n", "\n"))
+            except Exception:
+                count["failed"] += 1
+                continue
+            f.write(json.dumps({"hash": key, "file": name, **result}, ensure_ascii=False) + "\n")
+            f.flush()
+            known.add(key)
+            count["done"] += 1
+    return count
+```

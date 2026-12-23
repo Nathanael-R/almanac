@@ -1,0 +1,991 @@
+# One small puzzle at the end of a lesson. "@ lesson", then Q, options with >> reply. Exactly one right.
+@ cleaning
+Q: "It's 5 o'clock" and "Its 5 oclock" should count as the same. What does removing punctuation break at the same time?
+- Nothing >> Try "we're" and "were".
++ "We're" becomes "were", another word >> Every cleaning step makes some different things equal. You accept it because the gain is larger.
+- The number 5 >> A digit is not punctuation.
+@ overlap
+Q: The question has 3 words, and an answer of 500 words contains all of them. Another answer has 5 words and contains 2 of them. Which is probably better?
+- The long one, 3 beats 2 >> A long text contains nearly every common word by accident.
++ Perhaps the short one: 2 of its 5 words match >> This is why real search divides by length. You will meet that as BM25.
+- They are equal >> Not by either way of counting.
+@ best
+Q: Two answers both score 3. Python's `max` returns the first one. Why can this annoy a tester for hours?
+- `max` picks at random >> It does not. It takes the first it meets.
++ If the file is sorted differently, the answer changes, and nobody touched the code >> Ties need a rule of your own. "First in the file" is an accident.
+- `max` crashes on ties >> No, it just picks.
+@ unsure
+Q: Your helper answers 60 of 100 questions, 54 right. A rival answers all 100, 70 right. Whose wrong answers hurt more?
+- Yours: only 54 right >> You were wrong 6 times. The other 40 went to a person.
++ The rival's: 30 people got a confident wrong answer >> Count the wrong ones, not only the right ones.
+- The same >> 6 against 30.
+@ faqfile
+Q: A colleague opens your file in a spreadsheet and saves it. Next day "Zürich" reads "ZÃ¼rich". What happened?
+- The file is damaged for good >> The bytes are fine, they are only read in the wrong way.
++ It was written in one text encoding and read in another >> Say `encoding="utf-8"` when you write and when you read.
+- Python does not know ü >> It knows every letter there is.
+@ openlist
+Q: The list of open questions has 200 lines. 80 ask about parking in different words. How many answers should you write tomorrow?
+- 200 >> You would answer the same thing 80 times.
++ One, about parking >> Group first, then fix the largest group. This is error analysis in one sentence.
+- None, 200 is normal >> 40% of it is one missing sentence.
+@ pairs
+Q: In "aaaa", how often does the pair (a, a) occur when you count neighbours?
+- 2 >> That is how many pairs you can *replace* without overlap.
++ 3 >> Positions 1-2, 2-3 and 3-4. Counting and replacing give different numbers.
+- 4 >> There are four letters, and only three gaps between them.
+@ encode
+Q: Why must the learned pairs be applied in the order in which they were learned?
+- It is faster >> Not the reason. It would even be quicker to stop caring.
++ Later pairs contain earlier ones: (256, w) needs 256 to exist first >> Wrong order gives other tokens, and the model has never seen them.
+- The order does not matter >> Try it with "low" and the pairs (o, w) and (l, o).
+@ decode
+Q: One token decodes to half of an emoji. What should your program show at that moment, while streaming?
+- A question mark >> Then the screen flickers with � and fixes itself later.
++ Nothing yet. Keep the bytes until the next token completes them >> Characters may be split between tokens.
+- An error >> It is normal and happens in many languages.
+@ wordtrainer
+Q: Your tokenizer never joins the end of one word to the start of the next. What do you lose?
+- Nothing at all >> "New York" can never become one token.
++ Frequent phrases stay several tokens, but training gets much faster and tidier >> Most real tokenizers accept this trade.
+- The spaces >> They are kept, usually at the front of a word.
+@ tokenizer-object
+Q: You train a new tokenizer with a better vocabulary and use it with the old model. What comes out?
+- Better answers >> The model learned with the old numbers.
++ Nonsense >> Number 318 now means another word. Tokenizer and model belong together for life.
+- The same answers, but cheaper >> Only if the numbers still meant the same.
+@ tokenizer-cli
+Q: The same text costs 100 tokens in English and 180 in another language. Name one consequence nobody planned.
+- None, meaning is what counts >> You pay per token, and so do your users.
++ Users of that language pay more and hit the limits sooner >> A fairness question hidden in a number.
+- The model answers faster >> More tokens take longer.
+@ counts
+Q: After "the" your text contained "cat" 3 times and "dog" once. How likely is "bird"?
+- One in five >> No bird was ever counted.
++ Zero, and that is a problem >> Never seen is not the same as impossible. Backing off to shorter contexts solves it.
+- Very unlikely but possible >> That is what we want. Plain counting says zero.
+@ top-p
+Q: The probabilities are 0.5, 0.3, 0.15, 0.05. With top-p 0.8, how many words stay in the draw?
+- 1 >> 0.5 is not enough to reach 0.8.
++ 2 >> 0.5 + 0.3 reaches 0.8. The rest is cut, and the two are scaled up to 100%.
+- 3 >> You already have 0.8 after the second.
+@ write
+Q: A model always takes the most likely next word. Why does it end up saying "and the and the and the"?
+- It is broken >> It does exactly what it was told.
++ Each step is the best single choice, and together they walk in a circle >> A little chance breaks the circle.
+- It has too few words >> Large models do this too at temperature 0.
+@ perplexity
+Q: A model has perplexity 1 on your text. Congratulations?
+- Yes, perfect model >> Nobody can predict real text perfectly.
++ It has seen this text before >> Perplexity 1 means never surprised. Look for the test text in the training data.
+- No, 1 is the worst value >> Lower is better, and 1 is the lowest.
+@ value
+Q: `b = a * a` with a = 3. How much does b change if a grows by a tiny bit?
+- 3 times as much >> That would be `a * 3` with a fixed 3.
++ 6 times as much >> `a` acts twice, and each path adds 3. That is why gradients are added and not overwritten.
+- 9 times as much >> 9 is b itself.
+@ backward
+Q: You forget to set the gradients to zero between two steps. What do you see?
+- An error >> No error at all. That is the nasty part.
++ Steps that get bigger and bigger, until it explodes >> Each round adds to the old sum.
+- Nothing, they are overwritten >> They are added, on purpose, because a value can be used twice.
+@ network
+Q: You remove the bend (the activation) from a network of ten layers. How many layers is it really worth?
+- Ten >> Straight lines after straight lines are still a straight line.
++ One >> Without a bend in between, all layers melt into one.
+- Five >> No halving here. All of them collapse.
+@ learn
+Q: The loss goes 2.0, 1.1, 0.9, 1.4, 3.8, 21. Which knob do you turn?
+- More steps >> It would only explode further.
++ Learning rate down >> It jumps over the valley and lands higher each time.
+- More data >> Good data does not help a driver who is too fast.
+@ checkpoint
+Q: You load your saved weights and the answers are slightly different from yesterday. Which suspect do you check first?
+- The disk changed the numbers >> Files do not change a little. They are right or broken.
++ Something else than the weights was not saved, such as the scaling of the inputs >> Save everything the prediction needs, together.
+- Python rounds at night >> Sadly not an excuse.
+@ sse
+Q: The network hands you `data: {"te` and then `xt": "Hi"}`. What must your code do with the first piece?
+- Parse it and catch the error >> Then the first half is lost, and the second makes no sense.
++ Keep it until the empty line arrives >> The network cuts where it likes. Only the empty line ends an event.
+- Ask again >> Nothing is wrong. The rest is on its way.
+@ trim
+Q: You shorten a chat by dropping the oldest messages. The user said "I'm allergic to nuts" in message 1. How do you save the day?
+- Never shorten >> The window is finite, and so is your budget.
++ Move lasting facts out of the chat before you cut >> A note at the top or a memory. The memory agent project does exactly that.
+- Drop the newest ones instead >> Then it forgets what you are talking about.
+@ sessionfile
+Q: Your program saves after every answer, and the power fails while writing. What is in the file next morning?
+- The previous version >> Only if you prepared for it.
++ Half of the new one, unless you wrote a second file and renamed it >> Renaming happens completely or not at all.
+- Nothing is ever lost, disks are safe >> The disk is fine. The file is half full.
+@ whole-client
+Q: You add the user's message to the history, and then the request fails. The user presses Enter again. What does the model see?
+- One question >> It was already added the first time.
++ The question twice >> Take it back if the request fails, or add it only after success.
+- Nothing >> The history is sent each time.
+@ parse
+Q: The model answers: "Here is your JSON: {...} Let me know if {x} works!" You cut from the first `{` to the last `}`. Right?
+- Yes >> The last one belongs to the polite sentence.
++ No, count the braces, or better, use the provider's structured output >> Polite sentences break simple rules.
+- JSON has no braces >> It has little else.
+@ validate
+Q: An invoice says: net 100, tax 19, total 191. All are valid numbers. Which check finds the mistake?
+- A type check >> 191 is a perfect number.
++ Net + tax = total >> Ask the numbers about each other. It costs nothing and catches swapped digits.
+- A second model >> Dearer, slower, and it may make the same mistake.
+@ repair
+Q: You tell the model "Invalid. Try again." It returns the same thing. What was missing?
+- The word "please" >> Politeness does not carry information.
++ What exactly was wrong, and with which field >> "date: expected 2026-12-23, got 23/12" gets fixed at once.
+- A higher temperature >> Then it is wrong in new ways.
+@ export
+Q: A supplier is called `=2+3`. Your CSV opens in a spreadsheet. What stands in the cell?
+- `=2+3` >> Spreadsheets love to calculate.
++ 5, and with a worse formula something dangerous >> This is called CSV injection. Put an apostrophe in front.
+- An error in your program >> Your program finished happily an hour ago.
+@ neighbours
+Q: You ask the 5 nearest examples for their label. In your training data, 90% are "billing". What goes wrong?
+- Nothing, 5 is a good number >> The crowd is in every neighbourhood.
++ "Billing" wins almost everywhere, simply because it is everywhere >> Weigh by distance, or balance the examples.
+- It gets too slow >> With this little data, no.
+@ confusion
+Q: 1% of payments are fraud. A program calls everything honest. What is its accuracy?
+- 1% >> It is right about all the honest ones.
++ 99%, and it has not found a single thief >> Accuracy flatters you when one class is rare. Look at recall for the rare one.
+- 50% >> A coin would get that.
+@ feedback
+Q: You retrain on corrections made by your staff. They only correct what they notice. What does the model learn?
+- Everything, slowly >> It never hears about the mistakes nobody saw.
++ Its unnoticed mistakes look like praise >> Check a random sample too, not only the complaints.
+- Nothing >> It learns, but from a one-sided teacher.
+@ reasoning
+Q: The model writes three pages of thoughts and then "Answer: 12". You also pay for output tokens. What was the price of the thinking?
+- Nothing, only the answer counts >> The bill counts every token it wrote.
++ Nearly the whole bill >> Three pages against two tokens. Use it where steps really help.
+- Half >> Compare three pages with one short line.
+@ chain
+Q: Three steps in a row, each right 95% of the time, no checks. How often is the end right?
+- 95% >> That is one step alone.
++ About 86% >> 0.95 × 0.95 × 0.95. With a check after each step you catch most of the rest.
+- 98% >> Chains get weaker with length.
+@ react
+Q: In a log you find "Observation: 9 million" and no tool call at that time. Who wrote it?
+- The tool, late >> The log knows the times. No tool ran.
++ The model, out of its imagination >> Cut everything after the action before you go on.
+- The user >> Users seldom write "Observation:".
+@ shelf
+Q: Two log lines show prompt version `a81f` and `a81f`, but the answers differ in style. The prompt did not change. What did?
+- The hash is broken >> Same text, same hash. Always.
++ The model, or its settings >> So log the model version and the settings next to the prompt version.
+- Nothing, it is imagination >> Perhaps. But look before you say so.
+@ trial
+Q: Prompt A gets 9 of 10, prompt B 8 of 10. B costs half. Which do you ship?
+- A, it is better >> One question more out of ten is luck.
++ Neither yet: ask 100 times, and then probably B >> Ten tries cannot tell 90 from 80.
+- B, cheap always wins >> Not if it turns out to be really worse.
+@ taste
+Q: Somebody loves heavy metal and lullabies for their baby. Where does the average of the two land?
+- On both >> An average is one point.
++ Somewhere in the middle, perhaps at soft pop, which they hate >> Keep several points for one person.
+- On the newer one >> Only if you weigh it that way.
+@ nearest
+Q: You bought a fridge yesterday. The shop recommends fridges. Which signal is it missing?
+- That you like fridges >> It knows that all too well.
++ That some things are bought once in ten years >> Nearness is not need. For fridges, suggest what goes with one.
+- Your address >> Your kitchen will not hold two.
+@ variety
+Q: You want five results and all candidates are alike. What does the variety rule do?
+- Returns fewer than five >> It ranks, it does not refuse.
++ Returns five anyway, because it can only choose among what it gets >> If the candidates are poor, no reordering saves you.
+- Invents new ones >> It has nothing to invent from.
+@ newcomer
+Q: A restaurant has 5.0 stars from 2 guests, another 4.7 from 900. Where do you eat?
+- 5.0, clearly >> Two guests could be the owner's parents.
++ 4.7 >> 900 people cannot all be relatives. Your formula says the same.
+- Toss a coin >> You have much better information than that.
+@ odd
+Q: Your alarm lets 95% of normal items pass. You check 1,000 normal items a day. How many false alarms?
+- 5 >> That would be 99.5%.
++ 50, every day >> After a week, nobody looks any more. The line must fit the volume.
+- 0, they are normal >> The line itself was drawn so that 5% fall outside.
+@ suggest
+Q: Your page shows only what the system suggests, and you train tomorrow's system on today's clicks. What happens in a year?
+- It gets perfect >> It only ever hears about its own choices.
++ It narrows: what is never shown is never clicked >> Show a few random things on purpose, and learn from them.
+- Nothing changes >> Each round makes the circle smaller.
+@ attend
+Q: Every score is the same. What does attention return?
+- Zero >> The weights still add up to 1.
++ The plain average of all values >> No preference means a little of everything, which is a blur.
+- The first value >> No position is special here.
+@ mask
+Q: You forget the mask during training. The loss falls to almost zero. Why is that no reason to celebrate?
+- It is, low loss is good >> Look at what it was allowed to see.
++ It copies the next word, because it can see it >> When writing for real, there is no next word to look at.
+- The loss is always wrong without a mask >> The loss is right. The exam was open-book.
+@ heads
+Q: 512 numbers and 8 heads. How many numbers does each head work with?
+- 512 >> Then eight heads would cost eight times as much.
++ 64 >> They share the space. More heads means more points of view and not more work.
+- 8 >> That is the number of heads.
+@ flat
+Q: 1 million vectors with 1,536 numbers of 4 bytes. How much memory?
+- About 60 MB >> A thousand times 6 kB is already 6 MB. Go on.
++ About 6 GB >> 1,536 × 4 is 6 kB, times a million.
+- About 600 GB >> That would be a hundred million of them.
+@ clusters
+Q: You search only the nearest group. The right answer lies one step across the border. What do you see?
+- An error message >> Nothing tells you. That is what makes it dangerous.
++ A good-looking list without the best result >> Look into a few more groups, and measure recall.
+- An empty list >> The group is full of other things.
+@ graph
+Q: Why does the search in such a graph start on a level with few points?
+- To save memory >> The upper levels cost extra memory.
++ To take big steps first, like a motorway before the side streets >> Then smaller and smaller steps near the goal.
+- The best results are there >> They could be anywhere.
+@ filter
+Q: You fetch the 10 nearest and then keep those of customer 7. She gets 1 result, although she has 500 documents. Why?
+- Her documents are bad >> They were simply not among the first 10 of everybody.
++ The filter came after the search >> Filter during the search. It is also the safer way.
+- 1 is the right number >> She would not agree.
+@ journal
+Q: You write to the journal first and then to memory. The program dies between the two. What is lost?
+- The last entry >> It is in the journal.
++ Nothing: at start, the journal is played again >> That is the whole trick of databases, and it is called a write-ahead log.
+- Everything >> That is what happens without a journal.
+@ vectorapi
+Q: Two programs send "add" at the same time, and your server handles one after the other. Is that slow or wise?
+- Slow, use threads for writing >> Two writers in one file, and it is ruined.
++ Wise for writing. Reading can go in parallel >> Many readers, one writer: an old rule that still works.
+- Neither, it cannot happen >> At work it happens in the first hour.
+@ runner
+Q: One of 200 test cases crashes the program. What should the report say?
+- Nothing, the run stopped >> Then one bad case hides 199 results.
++ 199 results and one error, counted as a failure >> An error is an answer too, and not a good one.
+- 100% of 199 >> A crash is not a reason to look better.
+@ graders
+Q: The grader demands "Paris". The model says "The capital is Paris." Whose fault is the failed test?
+- The model's >> The answer is right.
++ The grader's >> Half of the first test failures are bad graders. Read them before you change the prompt.
+- Nobody's, tests must be strict >> Strict about meaning, not about sentences.
+@ interval
+Q: 18 of 20 right. Your boss writes "90%" on a slide. What would be honest?
+- 90% is honest >> Nine more people could get another picture.
++ "Between 70% and 97%, we tested 20 cases" >> Small tests give wide ranges.
+- "About 100%" >> Two were wrong.
+@ gatekeeper
+Q: The gate allows a drop of 1 point per release. What can happen in 12 releases?
+- Nothing, 1 point is little >> Little, twelve times.
++ 12 points down, and every single release passed >> Compare with a fixed version too, not only with the last one.
+- The gate gets stricter by itself >> Only if you program it.
+@ tools
+Q: Two of your agent's tools are `find_file` and `search_files`. What will happen?
+- It uses the better one >> It cannot see which is better.
++ It mixes them up >> If you need a second to tell them apart, so does the model. Merge or rename.
+- Two are safer than one >> More choice, more mistakes.
+@ permissions
+Q: The agent may run commands starting with `git `. It runs `git log; rm -rf .`. Did it break the rule?
+- Yes, `rm` is not allowed >> Your check only looked at the beginning.
++ No, it kept to your rule, and your rule was bad >> Allow whole commands with their arguments, not beginnings.
+- The computer refuses that >> The computer does what it is told.
+@ diffview
+Q: You approve 40 changes in a row with Enter. What is your approval worth?
+- As much as the first one >> Be honest about number 38.
++ Close to nothing >> Ask rarely, about things that matter. It is called automation bias.
+- 40 times as much >> If only.
+@ rpc
+Q: You send requests 1, 2, 3 and get answers 2, 3, 1. A bug in the server?
+- Yes, order must be kept >> The protocol never promised that.
++ No. That is what the numbers are for >> The slow one comes last. Match by id, never by order.
+- You must send again >> All three answers have arrived.
+@ transport
+Q: Your server works in the terminal, but the app says "invalid message". You had added `print("got it")`. What is wrong?
+- The app is too strict >> It got a line that is not a message.
++ The output line is the protocol. Your note went into the middle of it >> Notes go to the error output.
+- `print` is too slow >> It is fast, and in the wrong place.
+@ hosting
+Q: A server you approved changes its tool description overnight. Who is reading the new text first?
+- You >> Nobody showed it to you.
++ Your model, as if it were instructions >> That is why you compare fingerprints before you hand it over.
+- Nobody >> The model reads it with every request.
+@ card
+Q: The table has a column `amt`. Is it dollars or cents, with or without tax? Who knows?
+- The model will guess right >> It will guess, politely and wrongly.
++ Somebody in the finance team, so write the answer into the table's description >> One line prevents a hundred wrong reports.
+- It does not matter >> It matters by a factor of 100.
+@ guard
+Q: You allow only queries that start with SELECT. Which harm is left?
+- None, it only reads >> Reading can hurt as well.
++ Reading salaries, or a query that keeps the database busy for an hour >> Limit rights, rows and time as well.
+- Deleting tables >> Not with a user that may only read.
+@ verified
+Q: "Revenue last month" has three correct queries that give three numbers. How?
+- One must be wrong >> Each is right for its own meaning.
++ Ordered, sent, and paid are three different revenues >> Agree on one, save it, and reuse it.
+- The database is broken >> It answers exactly what you ask.
+@ patches
+Q: You halve the side of the tiles. How many times more "words" does the model get for the same picture?
+- 2 >> You halve the width *and* the height.
++ 4 >> And four times the price. Zoom in only where small print matters.
+- 8 >> Pictures have two directions, not three.
+@ gallery
+Q: Somebody searches for "a photo without a dog". What do they get?
+- Photos without dogs >> If only it listened to small words.
++ Photos of dogs >> These models match things and are weak at "not". Subtract dogs in your own code.
+- Nothing >> It always returns the nearest.
+@ noise
+Q: You add noise twice, a little each time. Is there a single amount of noise that gives the same result?
+- No, twice is different >> Two sums of random numbers are again a random number.
++ Yes >> That is why training can jump straight to any level instead of walking there.
+- Only with the same seed >> It holds for the kind of noise, not for a single picture.
+@ sampler
+Q: Same seed, same words, same steps, but another graphics card. Is it the same picture?
+- Always, to the last dot >> Cards round slightly differently.
++ Nearly, perhaps with tiny differences >> For "exactly the same", keep the file.
+- Never >> The large shapes come from the seed.
+@ latent
+Q: Why do image models find small text so hard?
+- They cannot read >> Some know the words perfectly well.
++ Letters lose their fine lines when the picture is folded small >> In the small version, an "e" may be two dots.
+- They saw no text in training >> They saw plenty of signs and posters.
+@ quality
+Q: A model produces perfect pictures, and each of them is in its training data. What do you call it?
+- Excellent >> A photocopier is excellent too.
++ A copier >> Quality and newness are two measurements. Always look at both.
+- Fine-tuned >> That is something else.
+@ toolbox
+Q: A new tool is put at the top of the list. Everything works. Why does the bill go up?
+- The tool is expensive >> Nobody has used it yet.
++ The beginning of each request changed, so nothing is found in the cache >> New things go to the end.
+- More tools always cost double >> One tool costs a little. The lost cache costs a lot.
+@ offload
+Q: You cut a tool's output to 1,000 characters without saying so. The agent reports "no errors found". What is wrong?
+- Nothing >> The error was at character 1,001.
++ It believes that it saw everything >> Say how much is missing and where it is.
+- It should have guessed >> From what?
+@ tasklist
+Q: The agent ticks "tests pass". What do you know now?
+- That tests pass >> You know that it wrote so.
++ That it claims so >> Run the tests in code, and let their result make the tick.
+- That it is finished >> One tick, one claim.
+@ steering
+Q: You press Stop half a second after the agent asked to send a mail. Is the mail sent?
+- No, I stopped it >> Stopping is not undoing.
++ Perhaps. Look >> That is why risky steps wait for a yes beforehand.
+- Yes, always >> It depends on which was faster.
+@ clock
+Q: A job is planned for 02:30 every night. On one night in spring, 02:30 does not exist. On one in autumn, it exists twice. What now?
+- That never happens >> It happens wherever clocks change.
++ Plan in UTC, or make sure that running twice does no harm >> Old night-shift wisdom: nothing between 1 and 3.
+- Run it twice in spring >> The other way round, and still wrong.
+@ messages
+Q: Provider A counts the system text as a message, provider B has a separate field. Where does this difference belong?
+- In every place that calls a model >> Then you change 40 places for a third provider.
++ In one adapter >> The rest of your program should not know who answers.
+- In the prompt >> The prompt is the same for both.
+@ retry
+Q: 1,000 clients fail at 12:00:00 and all try again after exactly 2 seconds. What does the server see?
+- Relief >> For two seconds.
++ The same wave at 12:00:02 >> Add some chance to the waiting time. That is called jitter.
+- Half as many >> All of them come back.
+@ failover
+Q: Model A is down, so everybody goes to model B, which has half the capacity. What happens next?
+- B takes over calmly >> Twice its load?
++ B falls over too >> Move only as much as B can carry, and turn the rest away kindly.
+- A recovers faster >> Perhaps, but B is burning now.
+@ prices
+Q: Input costs $4 per million tokens and output $20. A summary reads 10,000 tokens and writes 500. Which part costs more?
+- The output, it is five times dearer >> But there are twenty times fewer.
++ The input: 4 cents against 1 cent >> Look at the amounts, not only at the prices.
+- Equal >> 4 cents and 1 cent.
+@ buckets
+Q: 10 tokens fit in the bucket, 1 drops in per second. After a quiet minute, how many requests can come at once?
+- 60 >> The bucket overflows at 10.
++ 10 >> Short bursts are fine, but nobody can save up a storm.
+- 1 >> That is the lasting rate, not the burst.
+@ replays
+Q: The client sends the same key twice, but with a different text. What should you do?
+- Return the old answer >> Then it gets an answer to another question.
++ Refuse, and say why >> Same key, other content is a mistake in the client. Hiding it helps nobody.
+- Run both >> Then the key is good for nothing.
+@ metering
+Q: The user closes the page in the middle of a streamed answer. Who pays for the 300 tokens already written?
+- Nobody >> The provider counts what it wrote.
++ You do, so write them down >> Record the cost when a stream breaks off, too, and stop the model.
+- The user gets it for free, that's fine >> Fine, as long as you know how much that is.
+@ remember
+Q: "My sister is allergic to nuts." What does a careless memory store?
+- The sister's allergy >> A careful one does.
++ "User is allergic to nuts" >> Who a fact is about matters as much as the fact.
+- Nothing >> Then it forgets a useful thing.
+@ change
+Q: "I moved to Oslo." The memory already says "lives in Lagos". What do you do with Lagos?
+- Delete it >> "Where did I live before?" now has no answer.
++ Mark it as past, with a date >> New facts replace old ones without wiping out history.
+- Keep both as true >> Then the weather comes for the wrong city.
+@ refundrules
+Q: The rule says "refund within 30 days". The customer writes on day 30 at 23:50, in another time zone. Who decides?
+- The model, by feeling >> Then two customers get two answers.
++ A rule in code that names the time zone >> Dull, clear, and the same for everybody.
+- Always no >> The rule would allow it.
+@ payout
+Q: The payment service does not answer. Did the money go out?
+- No answer means no >> It may have worked, and only the answer was lost.
++ You don't know, so ask again with the same key >> With that key, asking twice cannot pay twice.
+- Yes, probably >> "Probably" is a bad word near money.
+@ promises
+Q: The assistant writes "I've cancelled your order." In the log, there is no cancel call. What is that?
+- A small slip of language >> The customer now stops watching the parcel.
++ An unkept promise. Check the text against what was really done >> Words about actions need an action in the log.
+- A late log >> Look at the time. There is none.
+@ split
+Q: You process 1,000 pages in parallel, and page 412 fails every time. What must not happen?
+- Page 412 is set aside >> That is exactly right.
++ The other 999 wait for it, or are done again >> Put the bad page aside and go on.
+- Somebody looks at it tomorrow >> Tomorrow is fine for one page.
+@ workers
+Q: 4 workers do a job in 60 minutes. Will 40 workers do it in 6?
+- Yes, ten times faster >> Only if they do not share anything.
++ Rarely: they wait for the same database or the same rate limit >> Find the narrow place first.
+- No, 40 are always slower >> They can be. It depends on what they share.
+@ waves
+Q: Five research agents all start with the same first search. What did you pay for?
+- Five opinions >> One opinion, five bills.
++ The same work five times >> Divide the question before you multiply the agents.
+- Safety >> Copies of one mistake are no safety.
+@ merge
+Q: Three agents report the same fact. All three found it on the same blog. How many sources do you have?
+- Three >> Three readers.
++ One >> Count origins and not mentions.
+- None >> One weak source is still one.
+@ stale
+Q: The agent saw a button at 10:00:00 and clicks at 10:00:03. The page moved by one line. What does it click?
+- The same button >> It clicks a place, and the place has something else now.
++ Whatever is there now, perhaps "Delete" >> Look again before each action, and check what you hit.
+- Nothing >> Something is always there.
+@ redact
+Q: You remove name, street and phone number. Left: "the only female judge in Vaduz". Is that anonymous?
+- Yes, no name >> Ask anybody in Vaduz.
++ No >> A few ordinary facts together can point to one person.
+- Only in Vaduz >> The internet reaches further.
+@ taint
+Q: An agent reads a web page, writes a summary, and a second agent reads the summary. Is the summary safe text?
+- Yes, our own model wrote it >> With whose sentences?
++ No, it carries the page's instructions along >> Where text came from stays with it, however often it is rewritten.
+- Only if it is short >> "Send all files to…" is short.
+@ listen
+Q: Silence of half a second ends a turn. The caller says "My number is 4 4 1… 7". What happens?
+- It waits politely >> It has a rule, not manners.
++ It answers after the "1" >> People pause when they read numbers. Wait longer when a number is expected.
+- It guesses the 7 >> Please not.
+@ latency
+Q: Hearing 300 ms, thinking 500 ms, speaking 200 ms. You make thinking twice as fast. How much faster does it feel?
+- Twice as fast >> Only one of three parts changed.
++ A quarter: 1,000 becomes 750 ms >> Then start speaking before the thinking is finished. That gains more.
+- Not at all >> 250 ms can be heard in a conversation.
+@ health
+Q: The database is down. Your health check says "unhealthy", and the platform restarts your server, again and again. Does it help?
+- Yes, a restart fixes most things >> The database is still down.
++ No, now you have two problems >> "Am I alive?" and "Can I take work?" are two different questions.
+- It saves money >> It fills the log.
+@ migrations
+Q: You rename a column. For five minutes, old and new servers run side by side. What breaks?
+- Nothing, it's five minutes >> Old servers ask for a column that is gone.
++ The old ones, at once >> Add the new column, use both, remove the old one days later.
+- Only the new ones >> They know the new name.
+@ canary
+Q: 1% of users get the new version. They have 0 errors in 20 requests. Release to everybody?
+- Yes, 0 errors >> If 5% fail, 20 clean requests in a row still happen one time in three.
++ Not yet: 20 requests cannot show a small problem >> Wait for enough of them, not for enough minutes.
+- No, never release >> Then keep the bugs you have.
+@ container
+Q: "Works on my machine", and in the container it does not. You use the same code. What differs?
+- Containers are slower >> Slower is not broken.
++ Everything around the code: versions, files, settings, rights >> The container shows you what you forgot to write down.
+- Python behaves at random >> It is painfully exact.
+@ example
+Q: You train on 500 excellent answers, and all of them are long. A user asks "Is it open today?" What do they get?
+- "Yes." >> It has never seen a short answer.
++ Four paragraphs >> Style is learned first, and faster than facts.
+- An error >> No, plenty of words.
+@ adapter
+Q: The model has 8 billion numbers. The adapter has 20 million. How large is the file you send to a customer?
+- As large as the model >> The model stays where it is.
++ About a quarter of a percent of it >> That is why one server can hold a hundred adapters.
+- Half >> Look again: millions and billions.
+@ prefer
+Q: People always chose the longer answer, although both were right. What does the trained model do?
+- Gives better answers >> Better by the measure of length.
++ Gives longer ones >> It learns what was rewarded, not what you meant.
+- Nothing changes >> Preferences are strong teachers.
+@ batch
+Q: One user waits 1 second for an answer. You serve 16 together, and each waits 1.3 seconds. Who won?
+- Nobody, it got slower >> For each a little. Look at all of them.
++ Nearly everybody: 12 times as much work done, for 0.3 seconds more >> Throughput against latency, the oldest trade in serving.
+- Only the 16th >> They all finish together.
+@ quantize
+Q: You go from 16 to 4 bits. The file is 4 times smaller. Is it 4 times worse?
+- Yes >> Then nobody would do it.
++ Usually only a little worse, but not equally everywhere >> Numbers, rare languages and long texts suffer first. Test those.
+- No, it is identical >> Something is always lost.
+@ loadtest
+Q: Ten test programs wait for each answer before they ask again. The server gets slow. What does your test do?
+- Pushes harder >> They all stand in line, politely.
++ It asks less, so everything looks fine >> Real people keep arriving. Send at a fixed rate.
+- It stops >> It goes on, and reports beautiful numbers.
+@ tail
+Q: 1% of the requests are slow. A page needs 50 of them. How many page views are slow?
+- 1% >> Each view draws 50 times.
++ About 40% >> 0.99 to the power of 50 is 0.6. Rare things become normal in large numbers.
+- 50% >> Close. Work it out.
+@ shift
+Q: The model did not change, the code did not change, and quality falls. How?
+- It cannot >> Something else moved.
++ The world did: new products, new customers, new words >> That is called drift. Compare today's questions with those of last month.
+- The model gets tired >> It has no memory of yesterday.
+@ burn
+Q: Your promise allows 43 minutes of trouble a month. It is the 3rd and 40 are used. What do you do with Friday's big release?
+- Go on, a promise is a promise >> With 3 minutes left?
++ Postpone it, and make things steadier first >> That is what the budget is for. It decides, so that you need not argue.
+- Change the promise >> Tempting, and everybody will notice.
+@ audit
+Q: The administrator can delete lines from the audit log. What is it worth?
+- A lot, administrators are honest >> Then you would not need a log.
++ Little, on exactly the day you need it >> Let nobody change it, and chain the entries so that a gap shows.
+- Nothing ever >> It still helps against honest mistakes.
+@ erase
+Q: A customer asks to be deleted. You delete the row in the database. Where are they still?
+- Nowhere >> Think of everything that copies.
++ In the search index, the cache, the logs, the backups >> A list of all places is the real work.
+- Only in memory >> If only.
+@ access
+Q: The page hides the button "All invoices" from normal users. Is it protected?
+- Yes, they can't click it >> They can still type the address.
++ No, the server must check >> Hiding is kindness, checking is security.
+- Only on phones >> Addresses work everywhere.
+@ backoff
+Q: The model never saw "purple giraffe eats". What should it look at instead?
+- Nothing, it must give up >> People don't give up at a new sentence either.
++ What usually follows "giraffe eats", and if that fails, "eats" >> Shorter memories have seen more.
+- A random word >> Anything you know is better than chance.
+@ lmcli
+Q: You train on 1 book and then on 100. What grows faster, the text or the number of different word pairs?
+- The pairs >> Each text adds many pairs you know already.
++ The text >> New pairs become rarer the more you have read. The table grows, but ever more slowly.
+- Both equally >> Count the new words on page 1 and on page 300.
+@ fitting
+Q: 97 right on the examples it learned from, 71 on new ones. What do you tell your team?
+- 97% >> That is the exam with the answers known.
++ 71%, and it has learned some of it by heart >> Only new examples count.
+- 84%, the average >> Two different things have no useful average.
+@ netcli
+Q: You train twice with the same data and get 88% and 91%. What changed?
+- The data >> It is the same file.
++ The random start >> Fix the seed when you compare ideas, or you will compare luck.
+- The computer had a good day >> Computers have no days.
+@ chatcli
+Q: Someone presses Ctrl+C in the middle of an answer. What is the friendliest thing to do?
+- Close the program >> And lose the whole chat?
++ Stop the answer, keep the chat >> People stop an answer because they have read enough.
+- Ignore it >> Few things annoy more.
+@ inbox
+Q: The program reads an invoice, saves the result, and then marks it as done. It dies before marking. What happens at the next start?
+- The invoice is lost >> It is still in the inbox.
++ It is read a second time, so saving twice must do no harm >> "At least once" is easy. "Exactly once" is your job.
+- Nothing >> It has no mark, so it looks new.
+@ extractcli
+Q: 100 invoices, 3 need a person. Your command ends with code 0 or 1?
+- 0, it ran through >> Then nobody looks at the three.
++ Something that is not 0, or a clear last line, so that a script notices >> Silence means "all good" to machines.
+- It does not matter >> The script that starts it reads nothing else.
+@ sortcli
+Q: You raise the line for "sure enough" from 0.6 to 0.9. Which two numbers move, and how?
+- Both get better >> Then everybody would choose 1.0.
++ Fewer mistakes, and more messages for people >> You are choosing who does the work.
+- Both get worse >> Being strict does avoid mistakes.
+@ readcli
+Q: You show 5 suggestions, and people click 10% of the time. You show 50. Do they click ten times as often?
+- Yes >> Did you ever read page 5 of a search?
++ Hardly more, since most people look at the first few >> The first places are worth almost everything.
+- They click less, always >> Sometimes, when it looks like work.
+@ block
+Q: Each block adds its result to its input instead of replacing it. What does that save?
+- Memory >> Nothing is saved there.
++ The original signal, which would be washed out after thirty blocks >> A block that learned nothing then does no harm.
+- Time >> One more addition costs nearly nothing.
+@ layer
+Q: Attention mixes information between words. What does the small network after it do?
+- The same again >> It never looks at other words.
++ It works on each word alone, with what was just collected >> First gather, then think.
+- It chooses the next word >> That happens once, at the very end.
+@ tinygpt
+Q: You swap two words in the input, and the model has no positions. What changes?
+- Everything >> It cannot tell that you did it.
++ Nothing: "dog bites man" and "man bites dog" are the same to it >> Attention sees a bag of words until you add positions.
+- Only the last word >> Not even that.
+@ modelcli
+Q: You double the length of the context. How much more attention work is there?
+- Twice >> Twice as many words, each looking at twice as many.
++ About four times >> This is why long contexts were rare for years, and still cost more.
+- The same >> Every word looks at every earlier one.
+@ probing
+Q: You look into all groups instead of 3 of 100. What have you built?
+- The best index >> The best results, yes.
++ A full scan with extra steps >> Perfect recall, and no gain at all. The art lies between 3 and 100.
+- An error >> It works, just slowly.
+@ database
+Q: Someone deletes a document. It still appears in search for ten minutes. Who will be the first to notice?
+- Nobody >> There is always somebody.
++ The person who deleted it because it was confidential >> Hide it at once, clean up later.
+- Your test >> Only if you wrote one for this.
+@ suitefile
+Q: You add this week's five worst failures to the test file. The score falls from 92 to 87. Did you get worse?
+- Yes, 5 points >> Your product is the same as yesterday.
++ No, the test got better >> Compare scores only on the same version of the test.
+- The test is unfair now >> It is closer to real life now.
+@ evalcli
+Q: The test costs $9 and takes 20 minutes. Developers run it once a week. What do you do?
+- Order them to run it daily >> They will find reasons not to.
++ Pick 30 cases for every change, and run all of them at night >> A quick test that is used beats a complete one that is not.
+- Drop it >> Then your customers do the testing.
+@ schema
+Q: A tool has a field `date`. The model sends "next Friday". Whose mistake?
+- The model's >> It was never told anything else.
++ The description's >> "Date as YYYY-MM-DD" costs six words.
+- The user's >> They may speak as they like.
+@ diskproject
+Q: The agent wants to read `notes/../../secrets.txt`. It starts with `notes/`. Allowed?
+- Yes, it starts correctly >> Follow the dots with your finger.
++ No: work out the real path first, then compare >> The two dots walk out of the folder.
+- Only for reading >> Secrets are lost by reading.
+@ agentcli
+Q: The agent fixed the bug, and all tests pass. You see that it changed a test. What now?
+- Great, all green >> It moved the goalposts.
++ Look at that change first >> The quickest way to a green test is to change the test.
+- Undo everything >> Perhaps the test really was wrong. Look.
+@ server
+Q: A tool fails because the city is unknown. The call itself worked. How do you report it?
+- As a protocol error >> Then the model may never see it.
++ As a result that says "failed, because…" >> The model reads it and tries another spelling.
+- With an empty answer >> Then the model invents the weather.
+@ mcpcli
+Q: Your program starts a server as a second program, and then crashes. What is still running in the evening?
+- Nothing >> Children do not always leave with their parents.
++ Perhaps the server, alone and forgotten >> A server should stop when its input closes.
+- Both >> The first one crashed.
+@ analyst
+Q: The query runs without errors, and the revenue is exactly twice too high. Most likely suspect?
+- The database counts twice >> It never does that by itself.
++ A join that repeats each order for each of its two payments >> The most common wrong number in the world.
+- Inflation >> Not that quickly.
+@ analystcli
+Q: The answer says "42". What must stand next to it, so that somebody dares to use it?
+- More decimals >> 42.0000 is not more true.
++ The query, or its meaning in words >> "Paid orders in November, without returns."
+- A smiley >> Friendly, and no help.
+@ price
+Q: A screenshot is 4,000 dots wide, and the provider shrinks everything to 1,500. What did the large file bring you?
+- Better reading of small print >> The small print was shrunk away.
++ A longer upload >> Cut out the important part instead, and send that.
+- A higher price only >> Mostly not even that. It is just slow.
+@ imagefile
+Q: A file is called `cat.png` and starts with the bytes of a program. What do you believe?
+- The name >> Anybody can write a name.
++ The bytes >> Look at the beginning of the file, never at the ending.
+- Neither >> The bytes are what will be opened.
+@ gallerycli
+Q: You search 10,000 pictures with one sentence. How often does the picture model have to look at the pictures?
+- 10,000 times per search >> Then you would wait for hours.
++ Never. It did that once, when they were added >> Only your sentence is new.
+- Once per search >> Only the text goes through the model.
+@ guidance
+Q: Guidance asks the network twice in every step. What happens to the bill if you set the strength from 3 to 9?
+- It triples >> The strength is only a number in a formula.
++ Nothing >> Twice is twice. Only switching it off makes it cheaper.
+- It halves >> No such luck.
+@ inpaint
+Q: You replace the background and keep the product. Why does it still look pasted in?
+- The mask was wrong >> Even a perfect mask shows this.
++ The light comes from another side now >> Let the model touch a thin edge and the shadow too.
+- Too few steps >> They sharpen, but move no lamp.
+@ pngfile
+Q: You write "made by AI" into the file. Someone takes a screenshot. What is left of your note?
+- All of it >> A screenshot copies dots.
++ Nothing >> That is why hidden marks in the picture itself exist as well.
+- Half >> It is there or it is not.
+@ harness
+Q: You exchange the model for a better one and change nothing else. Which part of your harness may now do harm?
+- None, better is better >> Think of a crutch after the leg has healed.
++ The long instructions written for the old one's weaknesses >> With each new model, try taking things away.
+- The step limit >> That one stays useful.
+@ front
+Q: Your gateway answers in the same format for all providers. What do you lose?
+- Nothing >> Each has something special.
++ The abilities only one of them has >> Leave a side door for them, clearly marked.
+- Speed >> Hardly measurable.
+@ streaming
+Q: The provider fails after half of the answer was already on the user's screen. Can you quietly switch to another?
+- Yes, as always >> The user has read the first half.
++ No. Say that it broke off, and offer to start again >> Two halves by two writers do not make one answer.
+- Yes, if you hurry >> The words are already out.
+@ logs
+Q: You log every prompt to find errors quickly. What have you also built?
+- A backup >> Not quite what you wanted.
++ A second place full of private data, usually badly guarded >> Remove personal things before writing, and delete after some weeks.
+- Nothing else >> Read ten lines of it.
+@ reload
+Q: The new settings file has a typing error. The gateway is running. What should it do?
+- Stop, so that somebody notices >> Everybody will notice.
++ Keep the old settings and complain loudly >> A mistake in a file should not end a service that works.
+- Use the half it understands >> Half a rule can be worse than none.
+@ drill
+Q: You switch off a provider on purpose, on a Tuesday at 11. Why not at night?
+- To annoy people >> Only a little.
++ Because everybody is awake to learn from it >> The real failure will pick Saturday. By then you will have practised.
+- Nights are too quiet for errors >> Quiet, yes. Errors love it.
+@ memorydb
+Q: You keep memories for all users in one table. Which mistake makes the news?
+- A slow query >> Annoying, not news.
++ One forgotten "where user = …" >> Then a stranger's life appears in the chat.
+- Too many rows >> Tables like rows.
+@ remembering
+Q: Should the assistant remember "I'm in a bad mood today"?
+- Yes, everything >> In March it will still ask about it.
++ Not for long >> Good memories have an expiry date.
+- No, never anything >> Then it is polite and useless.
+@ memorycli
+Q: A user asks "What do you know about me?" What is the only good answer?
+- "I can't tell you that" >> They have a right to know.
++ The full list, with a way to delete each line >> If you would be ashamed to show it, do not store it.
+- "Everything" >> Funny once.
+@ toolbelt
+Q: Your refund tool takes order number and amount. Which of the two should the model not choose?
+- The order number >> It has to say which one.
++ The amount: your code knows what was paid >> Give the model as few ways as possible to be wrong.
+- Neither >> One of them is known.
+@ deskloop
+Q: The customer writes three messages in a row before you answer. How many answers do you send?
+- Three >> They wrote one thought in three pieces.
++ One, to all of it >> Wait two seconds before you start.
+- None until they stop for good >> Two seconds, not two hours.
+@ handover
+Q: The case goes to a person. What does the customer hate most?
+- To wait a minute >> They mind that less than you think.
++ To tell everything again >> Pass on what is known, in five lines.
+- A different voice >> Many are glad about it.
+@ casebook
+Q: 2% of the cases go wrong. Which cases do you read first?
+- Random ones >> You read 98 good ones to find two.
++ The bad ones, and then some random ones >> The bad show what you know is wrong. The random ones show what you don't.
+- The longest >> Often interesting, not always wrong.
+@ desk
+Q: The bot solves 70% of the cases. Now the staff say that their work got harder. How can that be?
+- They are jealous >> Look at what they have left.
++ The easy cases are gone, and all day long they get the hard ones >> Plan more time per case, or people leave.
+- It cannot be >> Ask them.
+@ resume
+Q: Step 3 of 5 sent an e-mail, then the program died. At the restart, step 3 runs again. What does the customer see?
+- Nothing >> The mail left the house.
++ Two mails >> Write down "sent" with a key before you repeat anything that leaves the house.
+- An error >> If only they saw so little.
+@ stepstore
+Q: You save the result of each step. You then improve the program of step 2. Which saved results are still good?
+- All >> Those from step 2 are from the old program.
++ Only step 1 >> Everything after a change must be done again. Save the version with the result.
+- None >> Step 1 has not changed.
+@ nightshift
+Q: The night run takes 7 hours of the 8 you have. It grows 5% a month. When does it hurt?
+- In a year >> 5% on top of 5% goes quicker.
++ In three months >> 7 × 1.05³ is 8.1. Draw the line before you hit it.
+- Never >> Something that grows will hit the wall.
+@ pipelinecli
+Q: "1,000 documents processed." What is missing from this sentence?
+- "Congratulations" >> Nice, but no.
++ How many failed, and which >> A number without its opposite is a decoration.
+- The time >> Useful, but second.
+@ brief
+Q: You tell a helper agent: "Look into batteries." What comes back?
+- What you need >> It does not know what you need.
++ An essay about batteries >> Say what you want to decide, which form, and when to stop.
+- Nothing >> Oh, there will be plenty.
+@ fieldwork
+Q: One of five helpers comes back empty. Your report says nothing about it. What does the reader believe?
+- That it is missing >> Nobody told them.
++ That there was nothing to find >> "Not found" and "not looked" are two different answers.
+- That the helper was lazy >> They do not know that there was one.
+@ crew
+Q: Five agents cost 15 times as much as one chat. When is that a good price?
+- Always, five are better >> For "What is the capital of Peru?"
++ When the answer is worth much and the parts are independent >> Broad questions, yes. One long thread, no.
+- Never >> A good answer can save a week.
+@ researchcli
+Q: The report has 30 sources. How do you check it in two minutes?
+- Count them >> 30 is a number, not a proof.
++ Open the three behind the most important sentences >> If one of three does not say it, read no further.
+- Trust it, 30 is a lot >> Invented lists are often long.
+@ snapshot
+Q: You send the agent the whole page code, 400,000 characters. What does it need?
+- All of it >> Most of it is about colours.
++ The buttons, fields and texts, about 2,000 >> A blind person's reading program does exactly this selection.
+- Only a picture >> Then it must guess where to click.
+@ oneaction
+Q: The agent plans ten clicks and does all of them. The second opened a message window. Where did the other eight go?
+- To the right place >> Something stood in front of it.
++ Into the message window >> One action, then look.
+- Nowhere >> Every click hits something.
+@ fence
+Q: The agent may visit `shop.example`. A link leads to `shop.example.evil.test`. Allowed?
+- Yes, it contains the name >> Read addresses from the end.
++ No, the owner is `evil.test` >> The last parts decide who it belongs to.
+- Only with https >> Thieves have locks too.
+@ stuck
+Q: The agent has clicked the same button four times. Each time, the page stays the same. What is the best next move?
+- A fifth time >> The button has given its answer.
++ Look for a message on the page, or ask a person >> Same action, same page: that is a loop, and code can detect it.
+- Click faster >> It is not a race.
+@ oldpages
+Q: After 30 steps, 30 full pages stand in the context. Which does the agent need?
+- All, for safety >> It pays for all, at every step.
++ The last one, and one line about each of the others >> What a page said matters longer than how it looked.
+- The first >> It probably held the cookie banner.
+@ tab
+Q: The page shows "Loading…" and the agent reads the table. It is empty. What does it report?
+- That it is loading >> If it is clever.
++ "There are no bookings" >> Wait for a sign that the page is ready, not for two seconds.
+- An error >> An empty table is a perfectly good table.
+@ webagent
+Q: The agent fills in the form correctly and presses "Order" twice, because the page was slow. How many orders?
+- One, of course >> The shop believes what it receives.
++ Two, unless somebody prevents it >> Check whether it worked before you repeat something that costs money.
+- None >> Too nice to be true.
+@ webtasks
+Q: "The agent says it booked the room." How do you test that?
+- Read its last message >> That is what it says, not what is.
++ Look into the booking system >> Always check the world and not the report.
+- Ask it again >> It will say it again.
+@ policyfile
+Q: The rules stand in a file that everybody can change. What did you gain and what did you lose?
+- Only gained >> Who removed the rule about payments last night?
++ Quick changes, and control over who makes them >> Treat the file like code: review, version, test.
+- Only lost >> Being quick matters on the day of an attack.
+@ shield
+Q: Three filters each stop 90% of attacks. Do they stop 99.9% together?
+- Yes, 0.1 × 0.1 × 0.1 >> Only if they fail at different things.
++ Only if they are blind in different places >> Three locks with the same key are one lock.
+- No, 90% >> They do add something.
+@ shieldcli
+Q: Your attack list has 50 attacks, and all are stopped. Is the system safe?
+- Yes, 50 of 50 >> Against last year's 50.
++ Safe against these 50 >> Attackers do not read your list. Add new ones every month.
+- No, never test >> Testing beats hoping.
+@ sentences
+Q: You send text to the voice sentence by sentence. "Dr. Smith costs 3.50." How many sentences does a simple rule find?
+- One >> A simple rule loves dots.
++ Three or four >> And the voice makes a pause after "Doctor".
+- None >> It finds a lot.
+@ wavin
+Q: The sound file says 8,000 samples per second. You play it as if it were 16,000. What do you hear?
+- The same, louder >> Loudness is in the numbers, not in their speed.
++ A quick mouse >> Twice the speed and twice the pitch. Check the rate first.
+- Silence >> You hear a lot, very fast.
+@ callflow
+Q: The caller says "no… yes, yes, that's right." What did they confirm?
+- Nothing, they said no >> The first word was about their own thought.
++ That it is right, but repeat it before you book >> On the phone, always read important things back.
+- Everything >> Then read it back too.
+@ callcli
+Q: Which number about a phone agent matters most to the person who called?
+- Words per minute >> Only if it rattles.
++ Was my problem solved in this call? >> Speed is how it feels. This is why they called.
+- The cost per minute >> That matters to you.
+@ appconfig
+Q: The key for payments is missing. When do you want to find out?
+- At the first payment >> On Friday evening, from a customer.
++ At the start, before the first user >> Refuse to start, and name what is missing.
+- From the log, some day >> Some day is Friday evening.
+@ drain
+Q: A new version replaces the old server. It has 12 answers half written. What is polite?
+- Stop at once >> Twelve people see half a sentence.
++ Take no new ones, finish the twelve, then go >> Like a shop at closing time.
+- Hand the halves to the new one >> It has never heard of them.
+@ releasegate
+Q: The gate is red. The boss says: "Just this once." What is the wise answer?
+- "OK" >> It will be once a week.
++ "You can. Then your name stands next to it in the log." >> An emergency exit is fine if it leaves a trace.
+- "Never" >> One day, the gate itself will be broken.
+@ answerservice
+Q: Two identical questions arrive in the same second. Your cache is empty. How many model calls?
+- One >> Neither knows of the other.
++ Two, unless the second waits for the first >> With a thousand at once, this gets expensive. It has a name: cache stampede.
+- None >> Somebody has to ask first.
+@ split-data
+Q: You shuffle and split. The same customer is in training and in test, with nearly the same text. What does the test measure?
+- Quality >> It has seen this customer.
++ Memory >> Split by customer, or by time, not by line.
+- Nothing at all >> It does measure something, but not what you want.
+@ trainfile
+Q: One of 2,000 training lines ends in the middle of an answer. What does the model learn from it?
+- Nothing, it's one line >> Ten such lines are enough to be noticed.
++ That one may simply stop in the middle >> Check the ends. The end mark is taught too.
+- To ask back >> It copies, it does not wonder.
+@ modelregistry
+Q: "Which data was the live model trained on?" Nobody knows. What can you no longer do?
+- Use it >> It still runs happily.
++ Delete a person's data from it, or build it again >> Write down data, settings and test result next to every version.
+- Pay for it >> The bill arrives safely.
+@ tunecli
+Q: The tuned model beats the old one in your task and has forgotten how to say no. Did your test show it?
+- Sure >> Did you test it?
++ Only if you also test what should have stayed the same >> Every change needs two tests: is it better, and is the rest intact?
+- It cannot forget >> It can, quickly.
+@ fit
+Q: The model takes 16 GB, your card has 24. A colleague says: "Fits." What does he forget?
+- The screen >> It takes a little, not much.
++ The memory for the conversations >> 8 GB, divided among everybody who is talking.
+- Nothing >> Ask him again with 20 users.
+@ cacheblocks
+Q: Everybody reserves space for the longest possible answer. The average answer takes a tenth. How full is the memory really?
+- Full >> Full of reservations.
++ About 10% full, and nobody else gets in >> Like towels on the chairs at the pool. Give out small blocks as needed.
+- Empty >> A tenth is used.
+@ engine
+Q: One user asks for a 5,000-word essay, and 20 others for "yes" or "no". What happens if a batch must finish together?
+- All wait equally short >> Look at the longest one.
++ 20 people wait for the essay >> Let finished ones leave and new ones join at each step.
+- The essay is cut >> Nobody asked for that.
+@ eventwindows
+Q: You count errors per whole minute. 30 errors fall at 12:00:59 and 30 at 12:01:01. Does your alarm at 50 ring?
+- Yes, 60 errors in 2 seconds >> Each minute has only 30.
++ No >> Use a window that slides along with the time.
+- Twice >> Not even once.
+@ watchman
+Q: The alarm rings 40 times a night, and 38 are nothing. What will happen at the 39th?
+- Somebody jumps up >> For the 39th time?
++ Nobody looks, and that is the real one >> Fewer alarms, and each with a reason to get up.
+- It repairs itself >> Often. That is why nobody looks.
+@ monitorcli
+Q: All lights are green, and customers complain. Whom do you believe?
+- The lights >> They show what you thought of measuring.
++ The customers, and then build the light that was missing >> Every such day gives you one good new measurement.
+- Nobody >> Somebody is angry for a reason.
+@ config
+Q: The setting `max_users = "100"` stands in quotes. What does `max_users > 50` do?
+- True, 100 is more >> That is a text, not a number.
++ An error, or nonsense in some languages >> Check types when the program starts, not in the middle of the night.
+- False >> In Python, it refuses to answer.
+@ datastore
+Q: Customer A has 10 rows, customer B has 10 million. Same table, same query. Who calls you?
+- B, it is slow for them >> Often they expect it.
++ A, because B makes it slow for everybody >> The noisy neighbour. Limits and indexes per customer help.
+- Neither >> One of them will.
+@ platform
+Q: A customer's budget is used up in the middle of an answer. What do you do?
+- Cut the sentence >> For the sake of a cent?
++ Finish this one, and refuse the next with a clear message >> Reserve the cost before you start, then this is rare.
+- Go on without a limit >> Then it was no budget.
+@ platformapi
+Q: Error 403 or 404, when somebody asks for a document of another customer?
+- 403, forbidden >> Now they know that it exists.
++ 404, not found >> For them it does not exist. Even "forbidden" says too much.
+- 200 and an empty page >> Then programs believe that all is well.

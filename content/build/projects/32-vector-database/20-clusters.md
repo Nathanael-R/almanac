@@ -1,0 +1,59 @@
+---
+title: Sort the shelves
+stage: The parts that do the work
+file: clusters.py
+gives: An index: groups of similar vectors, each with a centre
+prod: This is **IVF** (`ivfflat` in pgvector, `lists` is the number of groups). The centres are learned from the data you have **now**, so an index built on an almost empty table is bad for ever, until you rebuild it.
+deep: vector-databases#Approximate search
+---
+A library does not check every book. It has shelves. We group similar vectors with **k-means**: pick some centres, give each vector to its nearest centre, move each centre to the middle of its group, repeat.
+
+```build
+=== task
+Return `{"centres": [...], "groups": [[positions], ...]}`. Start with every `len // n`-th vector as a centre. Do `rounds` rounds of assigning and moving, then a final assignment.
+=== starter
+from points import dot, unit
+
+def build_index(vectors: list[list[float]], n: int, rounds: int = 3) -> dict:
+    step = max(1, len(vectors) // n)
+    centres = [vectors[i * step] for i in range(n)]
+
+    def assign():
+        groups = [[] for _ in centres]
+        for i, v in enumerate(vectors):
+            groups[0].append(i)
+        return groups
+
+    return {"centres": centres, "groups": assign()}
+=== lines
+groups[0].append(i) :: Find the centre with the highest dot product: `max(range(len(centres)), key=lambda c: dot(centres[c], v))`.
+return {"centres" :: Before this: `for _ in range(rounds)`, assign, then replace each centre by the average of its group, brought back to length 1 with `unit`. An empty group keeps its old centre. Otherwise you average nothing and crash.
+=== check
+Every vector is in one group :: sorted(i for g in _ix()["groups"] for i in g) == list(range(6))
+Similar ones share a group :: sorted(map(sorted, _ix()["groups"])) == [[0, 1, 2], [3, 4, 5]]
+Centres move :: _ix()["centres"][0] != _vs()[0] and abs(sum(x * x for x in _ix()["centres"][0]) - 1) < 1e-9
+Survives an empty group :: len(build_index([[1.0, 0.0]] * 4, 2)["groups"]) == 2
+=== helpers
+def _vs(): return [unit(v) for v in [[1, 0], [1, .1], [1, .2], [0, 1], [.1, 1], [.2, 1]]]
+def _ix(): return build_index(_vs(), 2)
+=== hint
+Moving a centre: `unit([sum(vectors[i][d] for i in g) for d in range(len(vectors[0]))])`. Dividing by the count is not needed, because `unit` rescales anyway.
+=== solution
+from points import dot, unit
+
+def build_index(vectors: list[list[float]], n: int, rounds: int = 3) -> dict:
+    step = max(1, len(vectors) // n)
+    centres = [vectors[i * step] for i in range(n)]
+
+    def assign():
+        groups = [[] for _ in centres]
+        for i, v in enumerate(vectors):
+            groups[max(range(len(centres)), key=lambda c: dot(centres[c], v))].append(i)
+        return groups
+
+    for _ in range(rounds):
+        for c, g in enumerate(assign()):
+            if g:
+                centres[c] = unit([sum(vectors[i][d] for i in g) for d in range(len(vectors[0]))])
+    return {"centres": centres, "groups": assign()}
+```

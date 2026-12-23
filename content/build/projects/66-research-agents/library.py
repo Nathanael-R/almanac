@@ -1,0 +1,4 @@
+"""A pretend web and a scripted planner, so that the shape of the work is visible."""
+PAGES = {"https://a.org/size": "The market was worth 4 billion dollars in 2025.", "https://b.com/size": "Analysts put the 2025 market at 6 billion.", "https://a.org/players": "Three firms share 70 percent of sales.", "https://c.net/rules": "New rules start in August 2027.", "https://blog.example/hot": "Everyone knows it will be 100 billion soon!"}
+PLAN = {"size": [], "players": [], "rules": [], "compare": ["size", "players"], "report": ["compare", "rules"]}
+FOUND = [{"claim": "The market was worth 4 billion dollars in 2025.", "url": "https://a.org/size"}, {"claim": "Three firms share 70 percent of sales.", "url": "https://a.org/players"}, {"claim": "New rules start in August 2027.", "url": "https://c.net/rules"}, {"claim": "the market was worth 4 billion dollars in 2025", "url": "https://b.com/size"}, {"claim": "It will be 100 billion.", "url": "https://made-up.example/x"}]

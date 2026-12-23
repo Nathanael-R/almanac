@@ -1,0 +1,279 @@
+# How the lessons connect to "AI Engineering" by Chip Huyen.
+# step or term: chapter, section heading | how the two connect | words that pick the passage
+[steps]
+cleaning: 6 term-based retrieval | Real search engines clean text the same way before they compare it. | tokenization lowercase stop words punctuation
+overlap: 3 lexical similarity | Your score is a small form of what the book calls lexical similarity. | lexical similarity overlap tokens
+best: 6 retrieval algorithms | Ranking entries by a score is what every retriever does. | retrieval ranking documents relevance query
+unsure: 2 hallucination | Your program stays quiet when it is unsure. The book explains why a model often does not. | =Hallucinations are fatal
+openlist: 10 extracting conversational feedback | A question nobody could answer is feedback, and the book shows how much of it there is. | feedback users signal
+bytes: 1 language models | Before a model sees text, the text becomes small units. Your bytes are the first version of that. | =The basic unit of a language model
+pairs: 1 language models | The book explains why models use tokens instead of words or letters. You build the step that makes them. | tokens words characters meaningful
+train: 1 language models | The merge rules you learn here decide the vocabulary the book talks about. | vocabulary size tokens
+encode: 1 language models | This is the process the book calls tokenization, written out. | =The process of breaking
+special: 1 self-supervision | The markers in your tokenizer are how a model learns where a text starts and ends. | marker sequence beginning end
+budget: 5 context length | The limit you check before sending is the context length described here. | context length tokens limit
+counts: 1 self-supervision | You train on plain text without labels, which is the idea that made large models possible. | labels language model text training
+temperature: 2 temperature | The book works through the same calculation that you code. | temperature logits softmax probability
+top-p: 2 top-p | You write the cut-off that this section describes. | top-p nucleus cumulative probability
+write: 2 sampling fundamentals | Your loop picks one token at a time, the way the book describes it. | next token probability sampling
+perplexity: 3 perplexity | You compute the number that the book defines here. | perplexity uncertainty predicting
+lmcli: 3 perplexity interpretation | Once you have a score for your own text, this tells you how to read it. | perplexity lower value expected
+value: 7 backpropagation | Each of your values keeps what backpropagation needs later. | trainable parameter gradient backward
+backward: 7 backpropagation | You write the backward pass that the book describes in two phases. | backward pass gradient contribute
+learn: 7 backpropagation | Your update line is the step that an optimizer does. | optimizer gradient adjusted learning rate
+stop: 7 finetuning hyperparameters | The two curves you watch are the ones the book uses to choose when to stop. | validation loss overfitting training loss
+fitting: 7 finetuning hyperparameters | Batches, epochs and learning rate are settings of your loop. The book explains how to choose them. | batch size epochs learning rate
+conversation: 5 system prompt and user prompt | The list of roles you build is turned into one text by a chat template, which the book shows. | chat template system user prompt
+sse: 9 latency, ttft | Streaming exists to improve one number, the time to first token. | time first token streaming users
+errors: 10 output guardrails | Trying again is also the book's first answer to a failed reply. | retry failures latency
+trim: 5 context length | You decide what stays when a chat grows. The book shows that position matters too. | context beginning end middle information
+whole-client: 4 cost and latency | Your client balances the same three things: quality, speed and price. | latency cost quality
+parse: 2 post-processing | You repair small, repeated mistakes in the output, the method this section describes. | post-processing mistakes script correct
+validate: 2 structured outputs | A reply can have the right shape and still be wrong. The book makes the same warning. | JSON valid content structured
+repair: 10 output guardrails | Sending a bad reply back once is the retry policy from the book. | retry failures model response
+score: 4 domain-specific capability | You score each field on its own, a small evaluation of one skill. | evaluate capability accuracy exact
+neighbours: 3 introduction to embedding | Your classifier works because similar texts have similar embeddings. | embedding similar texts closer
+confusion: 4 domain-specific capability | Accuracy hides which mistakes happen. The book gives the same reason for precision and recall. | precision recall accuracy classification
+cascade: 10 router | Your cheap-first design is one kind of model router. | router cheaper simple queries models
+feedback: 10 other conversational feedback | A correction by a user is one of the strongest signals the book describes. | edits user correction feedback
+attend: 2 transformer architecture | You code the query, key and value steps from this section. | =The attention mechanism computes how much
+mask: 2 transformer architecture | The mask makes sure that a word only uses what came before it, as the decoder must. | =Each key vector
+heads: 2 transformer architecture | The book gives the reason for several heads in one sentence. | =Multiple heads allow
+block: 2 transformer architecture | Your block is the unit that a transformer stacks many times. | =A transformer architecture is composed
+kv-cache-step: 9 attention mechanism | You see for yourself why the book calls the KV cache essential. | KV cache key value vectors reuse
+layer: 9 calculating the kv cache | The memory your layer keeps is what this calculation counts. | KV cache size memory layers
+tinygpt: 2 transformer architecture | Every part of the diagram in the book now exists in your own code. | =The size of a transformer model
+modelcli: 7 memory needed for inference | Your calculator uses the same sums as the book. | memory inference parameters weights
+flat: 6 embedding-based retrieval | This is the simple, exact search that the book starts from. | k-nearest neighbors naive exact scores
+clusters: 6 embedding-based retrieval | Your shelves are the idea behind IVF, one of the indexes the book lists. | IVF clusters inverted file centroid
+probing: 6 embedding-based retrieval | You trade a little accuracy for speed, as every approximate index does. | =For large datasets
+graph: 6 embedding-based retrieval | The book describes HNSW in one paragraph. Here you walk through it. | HNSW graph nodes edges
+filter: 6 retrieval optimization | A filter on metadata narrows the search before the ranking. | retrieval relevant documents tactics
+tombstone: 6 comparing retrieval algorithms | How easily an index takes changes is one of the things the book compares. | index build update time
+database: 6 comparing retrieval algorithms | You make the same choices that the book uses to compare indexes. | recall QPS build time index size
+runner: 4 step 1. evaluate | You run every case and every part, as this step asks. | evaluate component end-to-end output
+graders: 3 functional correctness | Your strictest graders check whether the result works, not how it reads. | functional correctness evaluation intended
+interval: 4 annotate evaluation data | Your range answers the question the book asks here: how many examples are enough? | sample size difference confidence evaluation examples
+report: 4 annotate evaluation data | You split the results into slices. The book explains which mistakes that prevents. | slice subset data performance
+suitefile: 4 annotate evaluation data | Your file is the evaluation set that this section tells you to build. | annotated examples evaluation data production
+gatekeeper: 4 tie evaluation metrics | A gate needs a number that means something to the business. | business metrics threshold useful
+evalcli: 4 evaluate your evaluation pipeline | Before a tool may block releases, you must be able to trust it. | pipeline reliable reproducible signals
+schema: 6 tools | A tool is only useful once the model knows it exists. You write that description. | tools agent external environment
+tools: 6 write actions | Your tools can change files, so the book's warning about write actions applies. | write actions change trust
+loop: 6 agent overview | Your twenty lines are the loop of environment, actions and results in this section. | agent environment actions perceive
+permissions: 6 planning overview | Asking a person before a risky step is the book's advice too. | human approval risky operations
+compact: 6 memory | You choose what leaves the history. The book compares several ways to do it. | short-term memory context remove redundancy
+diskproject: 5 system-level defense | Working on a copy is the kind of isolation that this section recommends. | isolation virtual machine execute code
+agentcli: 6 reflection and error correction | Your agent runs the tests, reads the errors and tries again: that is reflection. | reflection error correct evaluate
+rpc: 6 tools | A protocol like this carries the tool calls that the book describes. | =The set of tools an agent
+server: 6 capability extension | Your server gives any assistant an ability it did not have. | tools capabilities model extend
+client: 6 tool selection | More tools do not always help. The book shows how to choose. | tools number select agent
+hosting: 5 indirect prompt injection | A tool description comes from outside, so it can carry an attack. | injection tools malicious instructions
+card: 6 rag with tabular data | You write the table description that this kind of retrieval depends on. | schema tables text-to-SQL prompt
+guard: 5 system-level defense | Generated SQL can only read, which is the defence the book recommends. | SQL queries approval DELETE database
+accuracy: 3 functional correctness | You compare results instead of text, as the book explains for text-to-SQL. | execution SQL correct generated
+analyst: 6 rag with tabular data | You build the three steps described here, and add a repair. | text-to-SQL execution generation query
+verified: 6 tool selection | Asking a trusted source first is a decision about which tool to use. | tools select agent task
+patches: 1 from large language models to foundation | Models now read more than text. You prepare a picture for one. | multimodal images model data modalities
+contrast: 1 from large language models to foundation | You build the idea behind CLIP, which the book uses as its example. | CLIP images text pairs embedding
+gallery: 3 introduction to embedding | Pictures that look alike are close together, as with texts. | multimodal embedding images joint space
+gallerycli: 6 multimodal rag | Finding a picture is the first half of the system described here. | images retrieve multimodal embeddings query
+fingerprint: 8 deduplicate data | Your fingerprint catches exact copies. The book adds the harder case of near copies. | duplicate hashing data
+chunker: 6 chunking strategy | You write the simplest strategy from this section and see its limits. | chunk size equal length overlap
+headings: 6 contextual retrieval | Adding the heading to a chunk is a simple form of this technique. | context chunk augment metadata title
+similarity: 3 introduction to embedding | You write the measure that this section relies on. | cosine similarity embeddings closer
+embedder: 6 chunking strategy | Smaller chunks mean more embeddings, which is why you never compute one twice. | chunk size embedding vectors generate store
+vector-search: 6 embedding-based retrieval | You build the retriever this section describes. | embedding model retriever query closest
+keyword-search: 6 term-based retrieval | You write BM25, which the book presents next to its predecessor. | BM25 term frequency inverse document
+fusion: 6 combining retrieval algorithms | You code the formula from this section. | reciprocal rank fusion combining rankings
+rerank: 6 reranking | A cheap search finds the candidates and a careful one orders them, as described here. | =A cheap but less precise
+reindex: 6 comparing retrieval algorithms | An index is slow to build, so you prepare the new one beside the old one. | index building time update
+tenancy: 5 information extraction | If one customer's text reaches another's prompt, it has leaked. The book shows how that is exploited. | =Extracting private
+prompts: 5 provide sufficient context | You give the model the sources it needs, which is the advice in this section. | context information relevant hallucinate
+abstention: 5 how to restrict a model | The book gives the same two instructions: use only the context, and say so when it is not enough. | context only answer refuse restrict
+citations: 4 factual consistency | You check that each claim has a source, which is the local consistency described here. | factual consistency context supported claim
+replies: 2 stopping condition | A reply can stop because it is complete or because it hit a limit. You tell them apart. | stop tokens maximum condition
+retrieval-metrics: 6 comparing retrieval algorithms | You compute the metrics that this section defines. | =Out of all the documents retrieved
+evidence: 6 comparing retrieval algorithms | If one of the two facts is never found, the answer cannot be whole. That is context recall. | =Out of all the documents
+compare: 4 annotate evaluation data | You test whether a difference is real, for the reason given here. | statistically significance difference confident samples
+judge: 3 limitations of ai as a judge | You measure your judge against people, because the book shows how it can be wrong. | judge evaluation limitations
+tracing: 10 logs and traces | You build the trace that this section describes. | trace request steps components
+cost: 9 prompt caching | The largest saving in your calculation comes from the part of a prompt that repeats. | prompt cache system prompt cost
+cache: 10 semantic caching | You keep answers for repeated questions. The book also warns about the risk. | semantic cache similar queries risk
+limits: 10 gateway | Sharing capacity fairly is one of the jobs the book gives to a gateway. | rate limits access control usage
+breaker: 10 gateway | When a provider is down, something must decide what happens next. | fallback failures rate limits API
+injection: 5 indirect prompt injection | This is the attack you defend against, explained step by step. | malicious instructions tools payload
+agent: 6 agent overview | A search that decides whether to search again is an agent, by the book's definition. | agent tools retrieval plan
+actions: 6 write actions | You add the one kind of tool that the book says needs the most trust. | write actions change data trust
+gate: 5 organize and version prompts | A gate needs to know which prompt it tested, so prompts get versions. | prompts version code separate
+rollout: 4 iterate | A new version is an experiment, also after its tests pass. | evaluation pipeline experiment iterate
+triage: 6 agent failure modes | You sort failures by the part that caused them, before you fix anything. | failure modes evaluation agent
+pipeline: 6 rag architecture | Your function puts together the retriever and the generator from this section. | retriever generator RAG system components
+examboard: 4 step 1. evaluate | You test the whole path and each part, so that you know where it breaks. | end-to-end component evaluate intermediate
+indexer: 6 rag architecture | Your worker does the indexing half of the system in this section. | indexing querying data processing retriever
+failures: 10 gateway | One place that knows every failure is a reason to have a gateway at all. | gateway fallback failures
+adapters: 10 gateway | You write the unified interface that this section describes. | unified interface models wrapper API
+keys: 10 gateway | Your keys replace the shared provider token that the book warns about. | access control tokens keys leaked
+front: 10 gateway | Your front door is where all the features in this section attach. | gateway intermediate layer organization
+routing: 10 router | Teams ask for a name and you pick the model behind it. | router intent model query
+failover: 10 gateway | You build the fallback that this section mentions. | fallback policies overcome rate limits failures
+prices: 4 cost and latency | A budget starts with knowing what one answer costs. | cost tokens API pricing
+ledger: 10 gateway | You enforce the limits that make a gateway worth its place. | cost usage limit monitor
+buckets: 10 gateway | You decide who may call and how often. | usage access limits applications
+caching: 10 exact caching | You build this kind of cache, with the rules for what must not be stored. | exact cache identical stored queries
+streaming: 10 guardrail implementation | You check before the first word leaves. The book explains why streaming makes that hard. | stream completion mode guardrails tokens
+logs: 10 logs and traces | The book has a simple rule for what to log. Your line follows it, without private text. | logs record events everything
+metrics: 10 metrics | You measure the slow requests, and this section says which other numbers to watch. | latency metrics percentiles tracking
+gateway: 10 step 3 | Your finished object is the box in the book's architecture. | gateway router complexity
+remember: 6 memory | You decide which facts deserve a place in long-term memory. | long-term memory information store
+change: 6 memory | New facts can contradict old ones. The book describes the same problem. | contradictory information newer
+recall: 6 memory | Fetching the right facts is retrieval, applied to memory. | memory retrieval relevant external
+memorydb: 6 memory | You build the storage behind long-term memory. | external data sources persist sessions
+orders: 6 knowledge augmentation | This tool gives the agent facts it cannot know by itself. | knowledge tools access context
+refundrules: 10 guardrail implementation | A rule in code holds even when the model is wrong. | guardrails trade-off reliability
+payout: 6 write actions | This tool moves money, the strongest example of a write action. | write actions bank transfer email
+toolbelt: 6 tool failures | You check every argument before a tool runs, because models get them wrong. | tool wrong parameters failures output
+deskloop: 1 conversational bots | You build the kind of assistant that this section calls a common first use. | customer support bots
+promises: 6 planning failures | The agent can believe it did something that it did not. The book lists this failure too. | goal failure convinced accomplished task
+handover: 1 the role of ai and humans | You decide where the person takes over, a choice this section makes explicit. | human in the loop involve
+simcustomers: 8 simulation | You let made-up customers play whole conversations, the method described here. | simulation simulated virtual
+supportcli: 4 evaluation-driven development | You wrote the test before you trusted the desk. That is the idea in this section. | evaluation driven development criteria before
+doubt: 1 the role of ai and humans | You let the machine do what it is sure of and give the rest to people. | human automation involvement tasks
+workers: 9 online and batch | A night shift is the batch work that this section compares with live requests. | batch API latency cost
+nightshift: 9 online and batch | Nobody is waiting, so you may choose cost over speed. | batch online cost turnaround
+waves: 6 plan generation | You find which steps can run together, one of the plan shapes in this section. | parallel sequential control flow
+brief: 6 planning overview | One agent plans and others do the work, as described here. | =Given a task, there are many
+merge: 4 factual consistency | You check every claim against its page, before it may enter the report. | factual consistency verify statement
+enough: 6 efficiency | Your stop rule answers the questions this section asks about steps and cost. | steps cost efficient time agent
+fieldwork: 6 knowledge augmentation | Your researcher reads the web, and this section names what can go wrong there. | web browsing internet information
+crew: 6 planning overview | Several workers with one plan make a multi-agent system. | multi-agent system planner evaluator
+pageparse: 6 agent overview | The page is your agent's environment. You decide what it can see. | environment agent perceive web
+snapshot: 5 context length | A short page is cheaper, and the model also reads it better. | context length efficient information model
+oneaction: 6 tool failures | The model may name a button that does not exist. You catch it before it clicks. | invalid tool parameters
+fence: 6 write actions | You decide which steps need a person, before the agent takes them. | write actions security trust
+stuck: 6 reflection and error correction | An agent that repeats itself needs someone to notice. Here it is your code. | =If the agent’s response failed
+oldpages: 6 memory | You drop old pages, as the short-term memory in this section must. | short-term memory context overflow
+webagent: 6 planning overview | Your agent plans, acts and checks its result, as this section lays out. | plan validate execute steps
+webtasks: 6 agent failure modes | You grade the result and not the story, and then look at how it failed. | evaluate agent failure tasks
+redact: 10 input guardrails | You hide private data on the way in and put it back on the way out, as described here. | sensitive information mask placeholder reversible
+outgoing: 10 output guardrails | You check answers before they leave. This section lists what to look for. | output failures leak sensitive
+taint: 5 system-level defense | You mark text from outside and limit what may follow from it. | untrusted system defense anomaly
+attack: 5 defenses against prompt | Your two numbers are the two that the book asks for. | violation rate false refusal
+shield: 10 step 2 | Your gate covers both sides, input and output. | guardrails risks protect
+shieldcli: 5 automated attacks | Attackers use programs, so your test does too. | automated attacks prompts algorithm
+latency: 9 latency, ttft | You split the wait into the parts that this section names. | time first token total latency
+sentences: 9 latency, ttft | You start speaking early because people notice the first moment most. | time per output token human reading speed
+releasegate: 4 evaluate your evaluation pipeline | A gate is only as good as the evaluation behind it. | evaluation pipeline scores better outcomes
+canary: 1 maintenance | Models change often, so releasing safely becomes a routine. | change model new fast
+provider: 4 open source models versus model apis | You connect to a hosted model. This section compares that with running your own. | API model provider engineering effort
+health: 10 monitoring and observability | A platform can only react to what your service reports. | monitoring failures detect metrics
+split-data: 4 data contamination with public | You keep test data out of training. The book shows how often this goes wrong. | contamination trained evaluation data test
+example: 8 format data | You put each example in the template that the model expects. | format chat template tokenizer finetuning
+adapter: 7 lora | You train the two small matrices that this section describes. | LoRA matrices low-rank parameters merged
+prefer: 2 preference finetuning | You teach with pairs of answers, as this section explains. | preference comparison winning losing response
+worth: 7 reasons not to finetune | Read this before you spend the money. | finetuning prompting experiments first maintain
+trainfile: 8 data quality | Your report checks for the qualities that this section lists. | quality data relevant consistent format
+modelregistry: 7 reasons not to finetune | A model you trained is a model you must look after. | maintain serve monitoring model updated
+tunecli: 7 finetuning frameworks | Your commands follow the path from base model to finished one that this section draws. | development path base model finetune
+fit: 7 memory needed for inference | You use the book's rule of thumb and then add the KV cache. | memory inference model weights activation
+batch: 9 batching | You build continuous batching, the last of the three kinds in this section. | continuous batching responses returned completed
+quantize: 7 inference quantization | You store the weights in fewer bits and measure what is lost. | =Reduced precision not only
+guess: 9 overcoming the autoregressive | You build speculative decoding, the first method in this section. | =Speculative decoding also called
+cacheblocks: 9 calculating the kv cache | Your blocks are the idea behind the framework named here. | PagedAttention vLLM KV cache blocks memory
+engine: 9 decoupling prefill | Your scheduler has to share the card between two very different kinds of work. | prefill decode compete resources
+loadtest: 9 throughput and goodput | Your test counts only the requests that kept the promise. That is goodput. | goodput requests SLO satisfies
+tail: 9 latency, ttft | You look at percentiles, for the reason given here. | =It’s more helpful to look
+shift: 10 drift detection | You detect the change that this section warns about. | =Over time, users adapt
+burn: 10 monitoring and observability | An alarm should mean that something is broken for users. | detection response time failures mean
+culprit: 10 drift detection | The prompt or the model may have changed without anybody saying so. | system prompt model change underlying
+eventwindows: 10 metrics | You can only compare numbers if you can cut them by time, version and user. | metrics breakdown users releases time
+watchman: 10 monitoring versus observability | An alarm says that something is wrong. You also need to find out why. | observability internal state outputs logs
+monitorcli: 10 logs and traces | You go from a number to the single request behind it. | logs traces failure step
+audit: 10 logs and traces | Your diary records actions so that somebody can check them later. | logs append-only record events
+erase: 4 open source models versus model apis | Where the data goes decides whether you can delete it. | =Externally hosted model APIs
+
+[terms]
+abstention: 5 how to restrict a model | | context only answer refuse
+embedding: 3 introduction to embedding | | embedding numerical representation capture meaning
+cosine-similarity: 3 semantic similarity | | cosine similarity embeddings
+chunk: 6 chunking strategy | | chunk size documents smaller
+token: 1 language models | | token basic unit language model
+tokenizer: 1 language models | | tokenization text tokens
+vocabulary: 1 language models | | vocabulary set tokens
+bpe: 1 language models | | tokens words meaningful components
+special-token: 1 self-supervision | | special token marker sequence
+language-model: 1 language models | | language model statistical information
+context-window: 5 context length | | context length limit tokens
+context-engineering: 5 provide sufficient context | | context construction relevant
+rag: 6 rag | | RAG retrieving relevant information external
+grounding: 4 factual consistency | | factual consistency context local
+faithfulness: 4 factual consistency | | factual consistency summary context
+hallucination: 2 hallucination | | =Hallucinations are fatal
+retrieval: 6 retrieval algorithms | | retrieval ranking documents relevance
+bm25: 6 term-based retrieval | | BM25
+hybrid-search: 6 combining retrieval algorithms | | hybrid search combining
+reranker: 6 reranking | | =A cheap but less precise
+hnsw: 6 embedding-based retrieval | | HNSW graph
+ann: 6 embedding-based retrieval | | approximate nearest neighbor
+dense-retrieval: 6 sparse versus dense | | dense embedding retrieval
+vector-database: 6 embedding-based retrieval | | vector database store search
+temperature: 2 temperature | | temperature
+top-p: 2 top-p | | top-p nucleus
+logits: 2 sampling fundamentals | | logit softmax vector
+softmax: 2 temperature | | softmax probabilities logits
+perplexity: 3 perplexity | | perplexity exponential
+stop-reason: 2 stopping condition | | stop tokens condition
+structured-output: 2 structured outputs | | structured outputs
+prompt: 5 introduction to prompting | | prompt instruction given model task
+system-prompt: 5 system prompt and user prompt | | system prompt instructions
+chat-template: 5 system prompt and user prompt | | chat template
+latency: 9 latency, ttft | | latency measures time
+ttft: 9 latency, ttft | | TTFT first token
+p95: 9 latency, ttft | | =It’s more helpful to look
+throughput: 9 throughput and goodput | | throughput measures tokens per second
+utilization: 9 utilization, mfu | | utilization GPU
+slo: 9 throughput and goodput | | goodput SLO
+golden-set: 4 annotate evaluation data | | annotated examples evaluation
+eval: 4 evaluation-driven development | | evaluation driven development
+grader: 3 functional correctness | | functional correctness
+recall: 6 comparing retrieval algorithms | | context recall percentage relevant
+precision: 6 comparing retrieval algorithms | | context precision percentage
+slice: 4 annotate evaluation data | | slicing data subset
+statistical-significance: 4 annotate evaluation data | | statistically significant sample
+llm-judge: 3 how to use ai as a judge | | AI judge evaluate prompt
+self-preference: 3 biases of ai as a judge | | self-bias model favors own responses
+trace: 10 logs and traces | | trace
+observability: 10 monitoring versus observability | | observability
+kv-cache: 9 attention mechanism | | =The cache that stores
+semantic-cache: 10 semantic caching | | semantic cache
+self-hosted: 4 open source models versus model apis | | host yourself model
+guardrail: 10 step 2 | | guardrails mitigate risks
+prompt-injection: 5 jailbreaking and prompt injection | | prompt injection malicious instructions
+data-exfiltration: 5 indirect prompt injection | | data exfiltration malicious
+agent: 6 agent overview | | agent perceive environment act
+tool-calling: 6 planning overview | | function calling tools
+human-in-the-loop: 1 the role of ai and humans | | human in the loop
+memory: 6 memory | | memory short-term long-term
+fine-tuning: 7 finetuning overview | | finetuning transfer learning
+lora: 7 lora | | LoRA low-rank
+dpo: 2 preference finetuning | | DPO RLHF
+distillation: 8 model distillation | | distillation teacher student
+quantization: 7 quantization | | quantization bits reducing
+catastrophic-forgetting: 7 model merging | | =Unfortunately, neural networks
+data-flywheel: 10 user feedback | | feedback data flywheel advantage
+drift: 10 drift detection | | =Over time, users adapt
+attention: 2 transformer architecture | | attention mechanism weigh importance
+attention-head: 2 transformer architecture | | =Multiple heads allow
+parameters: 2 model size | | parameters number learning capacity
+backpropagation: 7 backpropagation | | backpropagation
+learning-rate: 7 finetuning hyperparameters | | learning rate step
+overfitting: 7 finetuning hyperparameters | | overfitting validation loss
+continuous-batching: 9 batching | | continuous batching
+speculative-decoding: 9 overcoming the autoregressive | | =Speculative decoding also called
+contrastive-learning: 1 from large language models to foundation | | CLIP images texts pairs
+multimodal: 1 from large language models to foundation | | multimodal model
+llm-gateway: 10 gateway | | gateway unified interface
+fallback: 10 gateway | | fallback
+pii: 10 input guardrails | | sensitive data personal
+orchestrator: 10 ai pipeline orchestration | | orchestrator components pipeline
+rate-limit: 10 gateway | | rate limits

@@ -1,0 +1,133 @@
+# Outside reading and practice. "@ project slug" or "@ chapter slug", then: read|watch|practise | title | address | why | lessons where it also shows
+@ project first-program
+practise | Exercism: Python track | https://exercism.org/tracks/python | Small exercises with tests, like the ones here. Do one a day until loops feel boring. | cleaning overlap
+read | Automate the Boring Stuff | https://automatetheboringstuff.com/ | A free beginner's book that makes the computer do useful chores. | faqfile
+read | The Python tutorial | https://docs.python.org/3/tutorial/ | The official one. Good for looking things up later. | hello
+@ project tokenizer
+practise | Tiktokenizer | https://tiktokenizer.vercel.app/ | Type anything and see how real models cut it up. Try your own language. | pairs train
+watch | Let's build the GPT tokenizer | https://www.youtube.com/watch?v=zduSFxRajkE | Andrej Karpathy builds the same thing over two hours, with all the strange cases. | tokenizer-object
+read | minbpe | https://github.com/karpathy/minbpe | A short, clean tokenizer to compare with yours. | tokenizer-cli
+@ project language-model
+watch | makemore, part 1 | https://www.youtube.com/watch?v=PaCmpygFfXo | A language model that only looks at pairs, built live. | counts
+read | How to generate text | https://huggingface.co/blog/how-to-generate | Temperature, top-k and top-p with real models. | temperature top-p
+@ project neural-net
+practise | TensorFlow Playground | https://playground.tensorflow.org/ | Train a small network in the browser, and break it on purpose. | learn stop
+watch | Neural networks, by 3Blue1Brown | https://www.3blue1brown.com/topics/neural-networks | The best pictures of backpropagation there are. | backward
+watch | Building micrograd | https://www.youtube.com/watch?v=VMj-3S1tku0 | The same small engine as yours, explained line by line. | value
+@ project chat-client
+read | Server-sent events | https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events/Using_server-sent_events | What streaming looks like on the wire. | sse
+read | Messages API reference | https://platform.claude.com/docs/en/api/messages | A real request with every field. Find the ones you have built. | conversation errors
+@ project extractor
+read | JSON Schema, step by step | https://json-schema.org/learn/getting-started-step-by-step | The language in which you tell a model which fields you want. | validate
+read | Pydantic | https://docs.pydantic.dev/latest/ | What most Python teams use for checks like yours. | repair
+@ project sorter
+read | Classification, Google's crash course | https://developers.google.com/machine-learning/crash-course/classification | Precision, recall and thresholds with moving pictures. | confusion
+practise | Intro to Machine Learning | https://www.kaggle.com/learn/intro-to-machine-learning | Short lessons with real data and a competition at the end. | neighbours
+@ project prompt-lab
+practise | Prompt engineering interactive tutorial | https://github.com/anthropics/prompt-eng-interactive-tutorial | Nine chapters of exercises with a real model. Needs an API key. | anatomy examples
+read | Prompt Engineering Guide | https://www.promptingguide.ai/ | Every technique with its paper. Good as a dictionary. | vote
+read | ReAct, the paper | https://arxiv.org/abs/2210.03629 | Read the examples on the first pages. You will recognise your own loop. | react
+read | Chain-of-thought, the paper | https://arxiv.org/abs/2201.11903 | Shows for which problems the steps help, and for which they do not. | reasoning
+@ project recommender
+read | Recommendation systems, Google's course | https://developers.google.com/machine-learning/recommendation | The next level: how it works with millions of items. | nearest together
+practise | MovieLens | https://grouplens.org/datasets/movielens/ | Real ratings by real people. Try your replay test on the small set. | replay
+@ project attention
+practise | Transformer Explainer | https://poloclub.github.io/transformer-explainer/ | A real small GPT running in your browser, with every number visible. | attend heads
+read | The Illustrated Transformer | https://jalammar.github.io/illustrated-transformer/ | The drawings that half of the field learned from. | block
+watch | Let's build GPT | https://www.youtube.com/watch?v=kCc8FmEb1nY | From an empty file to a working model in two hours. | tinygpt
+@ project vector-database
+read | pgvector | https://github.com/pgvector/pgvector | The README is short, and is what you will use at work. | database filter
+read | HNSW, the paper | https://arxiv.org/abs/1603.09320 | Look at figure 1 first. It is the whole idea. | graph
+practise | ANN Benchmarks | https://ann-benchmarks.com/ | Speed against recall for many libraries. Find the curve you built. | probing
+@ project eval-lab
+read | Your AI product needs evals | https://hamel.dev/blog/posts/evals/ | How a team really does it, week by week. | runner
+practise | promptfoo | https://www.promptfoo.dev/docs/getting-started/ | Run a test file like yours against real models. | suitefile evalcli
+@ project coding-agent
+read | Building effective agents | https://www.anthropic.com/engineering/building-effective-agents | When not to build an agent, and the simple patterns to try first. | loop
+read | How to build an agent | https://ampcode.com/how-to-build-an-agent | The same loop with a real model, in one sitting. | tools agentcli
+practise | SWE-bench | https://www.swebench.com/ | Real bugs from real projects. Pick one and fix it by hand first. | diskproject
+@ project mcp-server
+read | MCP specification, 2026-07-28 | https://modelcontextprotocol.io/specification/2026-07-28 | The official text. After this project it reads easily. | stateless server
+practise | MCP Inspector | https://modelcontextprotocol.io/docs/tools/inspector | Connect it to your own server and press every button. | mcpcli transport
+@ project sql-analyst
+practise | SQLBolt | https://sqlbolt.com/ | SQL in the browser, from nothing to joins in an afternoon. | card
+practise | BIRD | https://bird-bench.github.io/ | Hard questions on messy databases. See how far the best systems get. | accuracy
+@ project image-search
+read | CLIP, the paper | https://arxiv.org/abs/2103.00020 | Where text and pictures got one common map. | contrast
+@ project image-maker
+practise | Diffusion course | https://huggingface.co/learn/diffusion-course | The next step after this project, with real models and notebooks. | sampler imagecli
+read | What are diffusion models? | https://lilianweng.github.io/posts/2021-07-11-diffusion-models/ | The mathematics, clearly written. For when you want the proof. | noise denoiser
+read | C2PA | https://c2pa.org/ | How signed origin data works. | pngfile
+@ project agent-harness
+read | Agent Skills | https://agentskills.io/ | The open format, short and exact. Write one for your own work. | skills
+read | Effective context engineering for agents | https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents | Why long results, lists and short menus matter so much. | offload tasklist
+read | Hooks in Claude Code | https://code.claude.com/docs/en/hooks | See which moments a real product lets you hook into. | hooks
+@ project contexttrace
+read | RAG, the paper | https://arxiv.org/abs/2005.11401 | The one that gave the idea its name. | vector-search
+read | Contextual retrieval | https://www.anthropic.com/news/contextual-retrieval | Chunks, keywords, fusion and reranking, each with its gain in numbers. | fusion rerank headings
+read | Use the index, Luke | https://use-the-index-luke.com/ | How database indexes work, for people who write queries. | store
+practise | Ragas | https://docs.ragas.io/ | Measure your answers with a common tool, and compare with your own numbers. | examboard retrieval-metrics
+@ project llm-gateway
+read | Timeouts, retries and backoff with jitter | https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/ | Amazon on why retries bring systems down, and what helps. | retry
+read | Addressing cascading failures | https://sre.google/sre-book/addressing-cascading-failures/ | How one slow server takes the others with it. | circuit
+practise | LiteLLM | https://docs.litellm.ai/ | The gateway you will meet most often. Find your own parts in its settings. | gateway routing
+@ project memory-agent
+read | MemGPT, the paper | https://arxiv.org/abs/2310.08560 | Treats the context like the memory of a computer. | remember recall
+@ project support-desk
+read | Idempotent requests at Stripe | https://docs.stripe.com/api/idempotent_requests | How a payment company avoids paying twice. | payout
+practise | tau-bench | https://github.com/sierra-research/tau-bench | Simulated customers and strict rules. Read a few transcripts of failures. | simcustomers
+@ project document-pipeline
+read | Temporal | https://docs.temporal.io/ | A ready-made system for work that must survive crashes. | resume stepstore
+@ project research-agents
+read | How we built our multi-agent research system | https://www.anthropic.com/engineering/multi-agent-research-system | An honest report, including the costs and what went wrong. | waves brief
+practise | LangGraph | https://docs.langchain.com/oss/python/langgraph/overview | Rebuild your crew with it, then compare the two. | crew
+@ project browser-agent
+practise | Playwright for Python | https://playwright.dev/python/ | Drives a real browser. Your actions translate almost one to one. | oneaction webagent
+read | WebArena | https://webarena.dev/ | Realistic websites on which agents are tested. | webtasks
+@ project guardrails
+practise | Lakera's hacking game | https://play.lakera.ai/agent-breaker | Attack AI apps and agents, level by level. You will learn to think like an attacker. | attack
+read | OWASP Top 10 for LLM applications | https://genai.owasp.org/llm-top-10/ | The list security people will quote to you. | shield
+read | The lethal trifecta | https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/ | Three abilities that must never meet in one agent. | taint
+@ project voice-agent
+practise | LiveKit Agents | https://docs.livekit.io/agents/ | Put your logic on a real call. | callflow
+@ project shipping
+read | The twelve-factor app | https://12factor.net/ | Twelve old rules that are still asked about in interviews. | appconfig
+practise | Get started with Docker | https://docs.docker.com/get-started/ | Build and run the container for real. | container
+practise | GitHub Actions | https://docs.github.com/en/actions | Let your release gate run on every change. | releasegate
+@ project fine-tuning
+read | LoRA, the paper | https://arxiv.org/abs/2106.09685 | Your adapter, with the reasoning behind it. | adapter
+practise | LLM course by Hugging Face | https://huggingface.co/learn/llm-course | Fine-tune a real model on a free machine. | trainfile
+read | DPO, the paper | https://arxiv.org/abs/2305.18290 | Learning from "this one is better". | prefer
+@ project inference-server
+read | Transformer inference arithmetic | https://kipp.ly/transformer-inference-arithmetic/ | Work out speed and memory on paper. | fit
+read | PagedAttention, the paper behind vLLM | https://arxiv.org/abs/2309.06180 | Why your cache is cut into blocks. | cacheblocks
+practise | vLLM | https://docs.vllm.ai/ | Start a real server and run your load test against it. | loadtest
+@ project monitoring
+read | Alerting on SLOs | https://sre.google/workbook/alerting-on-slos/ | Where the idea of burn rates comes from. | burn
+practise | Langfuse | https://langfuse.com/docs | Send the traces of one of your projects there and look at them. | monitorcli
+read | OpenTelemetry | https://opentelemetry.io/docs/ | The common format for traces. | eventwindows
+@ project ai-platform
+read | Row security in PostgreSQL | https://www.postgresql.org/docs/current/ddl-rowsecurity.html | Let the database itself keep customers apart. | access datastore
+@ chapter the-job
+read | AI Engineer roadmap | https://roadmap.sh/ai-engineer | The community's map of the field. Your own copy with links is on the Roadmap page.
+@ chapter maths-you-use
+watch | Linear algebra, by 3Blue1Brown | https://www.3blue1brown.com/topics/linear-algebra | Vectors as arrows and movement, before any formula.
+@ chapter python-and-services
+read | asyncio | https://docs.python.org/3/library/asyncio.html | The official description of async in Python.
+practise | FastAPI tutorial | https://fastapi.tiangolo.com/tutorial/ | The usual way to put Python behind a web address.
+@ chapter machine-learning
+practise | Machine learning crash course | https://developers.google.com/machine-learning/crash-course | Google's own, with exercises in the browser.
+@ chapter inference-at-scale
+read | How to scale your model | https://jax-ml.github.io/scaling-book/ | A free book on rooflines, parallelism and what limits a chip.
+@ chapter landscape
+practise | Models on Hugging Face | https://huggingface.co/models | Read three model cards. Look for the licence and the weaknesses.
+practise | Ollama | https://ollama.com/ | Run an open model on your own laptop in ten minutes.
+@ chapter responsible
+read | Fairness and machine learning | https://fairmlbook.org/ | A free textbook. Chapter 3 shows why the measures cannot all hold at once.
+read | People + AI Guidebook | https://pair.withgoogle.com/guidebook/ | How to design for people who will meet errors.
+@ chapter deployment
+read | Release engineering at Google | https://sre.google/sre-book/release-engineering/ | How releases become boring, which is the goal.
+@ chapter incidents
+read | Postmortem culture | https://sre.google/sre-book/postmortem-culture/ | Learning from failure without looking for somebody to blame.
+@ chapter privacy-and-governance
+read | The AI Act, article by article | https://artificialintelligenceact.eu/ | Search it instead of trusting summaries.

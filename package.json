@@ -1,0 +1,19 @@
+{
+  "name": "fieldbook",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Learn AI engineering by building projects, offline first",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node tests/build.mjs && node tests/content.mjs && node tests/extras.mjs && node tests/extras.mjs watch"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@fontsource-variable/atkinson-hyperlegible-mono": "^5.3.1",
+    "@fontsource-variable/atkinson-hyperlegible-next": "^5.3.1",
+    "marked": "^18.4.4",
+    "pdfjs-dist": "^6.5.438",
+    "pyodide": "^314.0.8"
+  }
+}

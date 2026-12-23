@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fieldbook</title>
+<meta name="description" content="Learn AI engineering by building it, one project at a time">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="/app.webmanifest">
+<meta name="theme-color" content="#f3f6f2">
+<link rel="stylesheet" href="/style.css">
+<script>try{const t=JSON.parse(localStorage.getItem('fieldbook')||'{}').theme;if(t)document.documentElement.dataset.theme=t}catch{}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar">
+  <button id="menu" class="quiet" aria-controls="nav" aria-expanded="false">Steps</button>
+  <a class="brand" href="#/">Fieldbook</a>
+  <nav class="tools" aria-label="Tools">
+    <a href="#/">Projects</a><a href="#/roadmap">Roadmap</a><a href="#/terms">Terms</a><a href="#/theory">Theory</a><a href="#/review">Review <span id="due" class="due" hidden></span></a><a href="#/playground">Playground</a><a href="#/library">Library</a>
+  </nav>
+  <button id="search" class="quiet search">Search <kbd>Ctrl K</kbd></button>
+  <button id="ask" class="quiet">Ask</button>
+</header>
+<nav id="nav" class="nav" aria-label="Steps"></nav>
+<main id="main" tabindex="-1"><p class="opening">Opening…</p></main>
+<aside id="dock" class="dock" aria-label="Your project" hidden></aside>
+<aside id="tutor" class="tutor" aria-label="Ask" hidden></aside>
+<dialog id="finder" aria-label="Search"></dialog>
+<script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,273 @@
+import { Marked } from '/vendor/marked/marked.esm.js';
+import { h, esc, store, copy } from '/util.js';
+import { run, stop, isBusy } from '/run.js';
+import { labs } from '/labs.js';
+
+// ---------- syntax colouring ----------
+const KW = {
+  python: 'False None True and as assert async await break class continue def del elif else except finally for from global if import in is lambda nonlocal not or pass raise return try while with yield match case self',
+  javascript: 'async await break case catch class const continue default else export extends false finally for from function if import in instanceof let new null of return static switch this throw true try typeof undefined var while yield',
+  sql: 'select from where order by limit insert into values update set delete create table index using with as on join left inner and or not null primary key references unique default group having union all extension if exists begin commit alter add column asc desc case when then else end returning policy enable row level security to for',
+  bash: 'if then else fi for do done while case esac export cd echo',
+};
+KW.js = KW.typescript = KW.ts = KW.javascript; KW.py = KW.python; KW.sh = KW.bash;
+export function highlight(code, lang = '') {
+  const kw = new Set((KW[lang] || '').split(' '));
+  const hash = ['python', 'py', 'bash', 'sh', 'yaml', 'toml', 'dockerfile'].includes(lang);
+  const comment = hash ? '#[^\\n]*' : lang === 'sql' ? '--[^\\n]*' : KW[lang] ? '\\/\\/[^\\n]*|\\/\\*[\\s\\S]*?\\*\\/' : '(?!)';
+  const re = new RegExp(`(${comment})|((?:[rfbRFB]{1,2})?(?:"""[\\s\\S]*?(?:"""|$)|'''[\\s\\S]*?(?:'''|$)|"(?:\\\\.|[^"\\\\\\n])*"?|'(?:\\\\.|[^'\\\\\\n])*'?|\`(?:\\\\.|[^\`\\\\])*\`?))|(\\b\\d[\\d_.]*(?:e-?\\d+)?\\b)|(@?[A-Za-z_][\\w]*)(?=(\\()?)`, 'g');
+  let out = '', at = 0;
+  for (const m of code.matchAll(re)) {
+    out += esc(code.slice(at, m.index));
+    const word = lang === 'sql' ? m[4]?.toLowerCase() : m[4];
+    const cls = m[1] ? 'c' : m[2] ? 's' : m[3] ? 'n' : kw.has(word) ? 'k' : m[4]?.startsWith('@') || m[5] ? 'f' : '';
+    out += cls ? `<span class="t-${cls}">${esc(m[0])}</span>` : esc(m[0]);
+    at = m.index + m[0].length;
+  }
+  return out + esc(code.slice(at));
+}
+
+// ---------- editor ----------
+export function editor(code, lang, label = 'Code editor') {
+  const paint = h('pre', { class: 'paint', 'aria-hidden': 'true' });
+  const area = h('textarea', { class: 'area', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', 'aria-label': `${label}. Press Escape, then Tab, to leave.`, wrap: 'off' });
+  let leaving = false;
+  const draw = () => { paint.innerHTML = highlight(area.value, lang) + '\n'; area.rows = area.value.split('\n').length; };
+  area.value = code;
+  area.addEventListener('input', draw);
+  area.addEventListener('scroll', () => { paint.scrollLeft = area.scrollLeft; });
+  area.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { leaving = true; return; }
+    if (e.key === 'Tab' && !leaving) {
+      e.preventDefault();
+      document.execCommand('insertText', false, '    ');
+    } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      area.closest('.snippet')?.querySelector('[data-run]')?.click();
+    } else if (e.key === 'Enter') {
+      const line = area.value.slice(0, area.selectionStart).split('\n').pop();
+      const indent = line.match(/^\s*/)[0] + (/[:{[(]\s*$/.test(line) ? '    ' : '');
+      if (indent) { e.preventDefault(); document.execCommand('insertText', false, '\n' + indent); }
+    }
+    leaving = false;
+  });
+  draw();
+  return { el: h('div', { class: 'editor' }, paint, area), area, get value() { return area.value; }, set value(v) { area.value = v; draw(); } };
+}
+
+// ---------- type it yourself ----------
+function typeAlong(target, lang, onExit, onDone) {
+  const paint = h('pre', { class: 'paint ghosted', 'aria-hidden': 'true' });
+  const area = h('textarea', { class: 'area typing', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', wrap: 'off', rows: target.split('\n').length, 'aria-label': `Type this code: ${target}` });
+  const info = h('span', { class: 'muted', role: 'status' });
+  let misses = 0, last = '';
+  const draw = () => {
+    const v = area.value;
+    let same = 0;
+    while (same < v.length && v[same] === target[same]) same++;
+    if (v.length > last.length && same < v.length) misses++;
+    last = v;
+    const bad = v.slice(same);
+    paint.innerHTML = highlight(target.slice(0, same), lang)
+      + (bad ? `<mark>${esc(bad).replace(/ /g, '·')}</mark>` : '<i class="caret"></i>')
+      + `<span class="ghost">${esc(bad ? target.slice(same).split('\n').slice(1).map((l) => '\n' + l).join('') : target.slice(same))}</span>\n`;
+    info.textContent = bad ? 'That differs from the original. Backspace to the red mark.' : `${Math.round((same / target.length) * 100)}% typed`;
+    if (v === target) { onDone(misses); }
+  };
+  area.addEventListener('keydown', (e) => {
+    const v = area.value, ok = target.startsWith(v);
+    if (e.key === 'Escape') { onExit(); return; }
+    if (e.key === 'Tab' && ok) {
+      const pad = target.slice(v.length).match(/^ +/);
+      if (pad) { e.preventDefault(); area.value += pad[0]; draw(); }
+    }
+    if (e.key === 'Enter' && ok && target[v.length] === '\n') {
+      e.preventDefault();
+      area.value += target.slice(v.length).match(/^\n+ */)[0]; // blank lines and indentation come free
+      draw();
+    }
+  });
+  area.addEventListener('input', draw);
+  area.addEventListener('scroll', () => { paint.scrollLeft = area.scrollLeft; });
+  const el = h('div', {}, h('div', { class: 'editor' }, paint, area), h('div', { class: 'row pad' }, info, h('button', { class: 'quiet', onclick: onExit }, 'Stop typing')));
+  draw();
+  return { el, focus: () => area.focus({ preventScroll: true }) };
+}
+
+// ---------- runnable console ----------
+export function runner(getCode, { lang = 'python', getChecks, onResult } = {}) {
+  const out = h('div', { class: 'out', role: 'log', 'aria-label': 'Output', hidden: true });
+  const status = h('span', { class: 'muted', role: 'status' });
+  const btn = h('button', { class: 'primary', 'data-run': true }, getChecks ? 'Run and check' : 'Run');
+  const idle = btn.textContent;
+  let mine = false;
+  btn.addEventListener('click', async () => {
+    if (mine) { stop(); return; }
+    if (isBusy()) { status.textContent = 'Another snippet is still running.'; return; }
+    mine = true;
+    btn.textContent = 'Stop';
+    out.hidden = false;
+    out.replaceChildren();
+    let lines = 0;
+    const add = (kind, text) => { if (++lines <= 1000) out.append(h('div', { class: kind }, text || ' ')); else if (lines === 1001) out.append(h('div', { class: 'err' }, 'Output stopped at 1,000 lines.')); };
+    const r = await run(getCode(), { lang: lang.startsWith('js') || lang.startsWith('java') ? 'javascript' : 'python', checks: getChecks?.(), onLine: add, onState: (s) => { status.textContent = s; } });
+    mine = false;
+    btn.textContent = idle;
+    status.textContent = '';
+    if (!r.ok) add('err', r.text);
+    else if (!lines && !r.results?.length) add('muted', 'Ran without printing anything.');
+    if (r.results?.length) out.append(h('ul', { class: 'checks' }, r.results.map((c) => h('li', { class: c.ok ? 'pass' : 'fail' }, h('b', {}, c.ok ? 'Pass' : 'Not yet'), ' ', c.label, c.why && h('code', {}, c.why)))));
+    onResult?.(r);
+  });
+  return { btn, status, out };
+}
+
+export function snippet(code, lang, title, runnable, chapter) {
+  const names = { python: 'Python', javascript: 'JavaScript', sql: 'SQL', bash: 'Shell', yaml: 'YAML', json: 'JSON', text: 'Text', dockerfile: 'Dockerfile', toml: 'TOML' };
+  const body = h('div');
+  const ed = runnable ? editor(code, lang, title || 'Snippet') : null;
+  const show = () => body.replaceChildren(ed ? ed.el : h('pre', { class: 'code', tabindex: '0' }, h('code', { html: highlight(code, lang) })));
+  const r = runnable ? runner(() => ed.value, { lang }) : null;
+  const typeBtn = h('button', { class: 'quiet' }, 'Type it');
+  const foot = h('div', { class: 'row pad' }, r && [r.btn, r.status]);
+  typeBtn.addEventListener('click', () => {
+    typeBtn.hidden = true;
+    const exit = () => { typeBtn.hidden = false; show(); foot.hidden = !r; };
+    foot.hidden = true;
+    const t = typeAlong(code, lang, exit, (misses) => {
+      if (ed) ed.value = code;
+      exit();
+      if (r) { r.status.textContent = `Typed in full, ${misses} slip${misses === 1 ? '' : 's'}. Now run it.`; r.btn.focus({ preventScroll: true }); } else typeBtn.textContent = 'Typed. Again?';
+    });
+    body.replaceChildren(t.el);
+    t.focus();
+  });
+  const copyBtn = h('button', { class: 'quiet', onclick: () => copy(ed ? ed.value : code, copyBtn) }, 'Copy');
+  show();
+  foot.hidden = !r;
+  return h('figure', { class: 'snippet' },
+    h('figcaption', {}, h('span', {}, title || names[lang] || lang), h('span', { class: 'row' },
+      typeBtn, copyBtn,
+      runnable && h('button', { class: 'quiet', onclick: () => { ed.value = code; } }, 'Reset'),
+      runnable && h('button', { class: 'quiet', onclick: () => { sessionStorage.setItem('pad', JSON.stringify({ code: ed.value, lang, from: chapter })); location.hash = '#/playground'; } }, 'Playground'))),
+    body, foot, r?.out);
+}
+
+// ---------- exercise ----------
+export function parseExercise(text) {
+  const [task, ...rest] = text.split(/^=== /m);
+  const part = Object.fromEntries(rest.map((s) => { const i = s.indexOf('\n'); return [s.slice(0, i).trim(), s.slice(i + 1).replace(/\s+$/, '')]; }));
+  return { task, ...part, checks: (part.check || '').split('\n').filter(Boolean).map((l) => { const [label, ...e] = l.split(' :: '); return { label, expr: e.join(' :: ') }; }) };
+}
+function exercise(text, title, id) {
+  const x = parseExercise(text);
+  const ed = editor(x.starter, 'python', title);
+  const done = h('span', { class: 'done', hidden: !store.get().solved[id] }, 'Solved');
+  const reveal = h('div', { hidden: true });
+  const r = runner(() => ed.value, { getChecks: () => x.checks, onResult: (res) => {
+    if (res.ok && res.results.every((c) => c.ok)) { store.save((s) => { s.solved[id] = Date.now(); }); done.hidden = false; }
+  } });
+  return h('section', { class: 'snippet exercise' },
+    h('figcaption', {}, h('span', {}, `Build it: ${title}`), done),
+    h('div', { class: 'pad task', html: md(x.task) }), ed.el,
+    h('div', { class: 'row pad' }, r.btn, r.status,
+      x.hint && h('button', { class: 'quiet', onclick: () => { reveal.hidden = false; reveal.replaceChildren(h('div', { class: 'pad', html: md(x.hint) })); } }, 'Hint'),
+      h('button', { class: 'quiet', onclick: () => { reveal.hidden = false; reveal.replaceChildren(snippet(x.solution, 'python', 'One solution', false)); } }, 'Show a solution'),
+      h('button', { class: 'quiet', onclick: () => { ed.value = x.starter; } }, 'Reset')),
+    reveal, r.out);
+}
+
+// ---------- quiz and review cards ----------
+export function parseQuiz(text) {
+  return text.trim().split(/\n\s*\n/).map((b) => {
+    const q = { q: '', options: [], why: '' };
+    for (const l of b.split('\n')) {
+      if (l.startsWith('Q: ')) q.q = l.slice(3);
+      else if (/^[-+] /.test(l)) q.options.push({ text: l.slice(2), right: l[0] === '+' });
+      else if (l.startsWith('> ')) q.why = l.slice(2);
+    }
+    return q;
+  });
+}
+const DAY = 864e5, GAPS = [1, 3, 7, 16, 35, 80];
+export function grade(id, right) {
+  store.save((s) => {
+    const box = right ? Math.min((s.cards[id]?.box ?? 0) + 1, GAPS.length - 1) : 0;
+    s.cards[id] = { box, due: Date.now() + GAPS[box] * DAY };
+  });
+}
+export function question(q, id, onAnswer) {
+  const why = h('p', { class: 'why', role: 'status' });
+  const buttons = q.options.map((o) => h('button', { class: 'option', html: mdInline(o.text), onclick: (e) => {
+    buttons.forEach((b, i) => { b.disabled = true; if (q.options[i].right) b.classList.add('right'); });
+    if (!o.right) e.currentTarget.classList.add('wrong');
+    why.innerHTML = `<b>${o.right ? 'Right.' : 'Not quite.'}</b> ${mdInline(q.why)}`;
+    grade(id, o.right);
+    onAnswer?.(o.right);
+  } }));
+  return h('div', { class: 'question' }, h('p', { class: 'ask', html: mdInline(q.q) }), h('div', { class: 'options' }, buttons), why);
+}
+
+function flow(text, title) {
+  return h('figure', { class: 'flow' }, title && h('figcaption', {}, title), text.trim().split('\n').map((row) => h('ol', {}, row.split(' -> ').map((s) => {
+    const [name, detail] = s.split(' | ');
+    return h('li', {}, h('b', {}, name.trim()), detail && h('span', {}, detail.trim()));
+  }))));
+}
+const NOTES = { production: 'In production', pitfall: 'Common mistake', contexttrace: 'From ContextTrace', idea: 'Rule of thumb', dated: 'Will change' };
+
+// ---------- markdown ----------
+const plain = new Marked();
+export const md = (s) => plain.parse(s);
+export const mdInline = (s) => plain.parseInline(s);
+const slugify = (s) => s.toLowerCase().replace(/<[^>]+>/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+// Model output is not trusted: raw HTML is shown as text and only web links are kept.
+const guarded = new Marked({ renderer: {
+  html: ({ text }) => esc(text),
+  image: ({ text }) => esc(text),
+  link({ href, tokens }) { const t = this.parser.parseInline(tokens); return /^https?:\/\//.test(href) ? `<a href="${esc(href)}" target="_blank" rel="noopener">${t}</a>` : t; },
+  code: ({ text, lang }) => `<pre class="code"><code>${highlight(text, (lang || '').split(' ')[0])}</code></pre>`,
+} });
+export const safe = (s) => guarded.parse(s);
+
+export function renderPage(body, slug) {
+  const blocks = [];
+  let quizzes = 0, exercises = 0, labCount = 0;
+  const m = new Marked({ renderer: {
+    code({ text, lang }) {
+      const [kind, ...rest] = (lang || 'text').split(' ');
+      blocks.push(() => {
+        if (kind === 'quiz') return h('section', { class: 'quiz' }, h('h3', {}, 'Check yourself'), parseQuiz(text).map((q) => question(q, `${slug}#${quizzes++}`)));
+        if (kind === 'exercise') return exercise(text, rest.join(' '), `${slug}#${exercises++}`);
+        if (kind === 'flow') return flow(text, rest.join(' '));
+        if (kind === 'note') return h('aside', { class: `note ${rest[0]}` }, h('p', { class: 'kind' }, NOTES[rest[0]]), rest.length > 1 && h('h3', {}, rest.slice(1).join(' ')), h('div', { html: md(text) }));
+        if (kind === 'lab') { labCount++; const lab = labs[rest[0]]; return h('section', { class: 'lab', 'aria-label': `Lab: ${lab.title}` }, h('h3', {}, lab.title), h('p', {}, lab.intro), lab.mount()); }
+        const runnable = rest[0] === 'run';
+        return snippet(text, kind, rest.slice(runnable ? 1 : 0).join(' '), runnable, slug);
+      });
+      return `<div data-block="${blocks.length - 1}"></div>`;
+    },
+    heading({ tokens, depth }) { const t = this.parser.parseInline(tokens); return `<h${depth} id="${slugify(t)}">${t}</h${depth}>`; },
+    table(token) { return `<div class="scroll" tabindex="0">${plain.parser([token])}</div>`; },
+  } });
+  const el = h('div', { class: 'prose', html: m.parse(body) });
+  for (const slot of [...el.querySelectorAll('[data-block]')]) slot.replaceWith(blocks[slot.dataset.block]());
+  return { el, labCount };
+}
+
+// ---------- single-file download ----------
+export function exportHtml(pages, title) {
+  const m = new Marked({ renderer: { code({ text, lang }) {
+    const [kind, ...rest] = (lang || 'text').split(' ');
+    const name = esc(rest.filter((w) => w !== 'run').join(' '));
+    if (kind === 'quiz') return parseQuiz(text).map((q) => `<div class="box"><p><b>${mdInline(q.q)}</b></p><ul>${q.options.map((o) => `<li>${mdInline(o.text)}</li>`).join('')}</ul><details><summary>Answer</summary><p>${q.options.filter((o) => o.right).map((o) => mdInline(o.text)).join('; ')}. ${mdInline(q.why)}</p></details></div>`).join('');
+    if (kind === 'exercise') { const x = parseExercise(text); return `<div class="box"><h3>Build it: ${name}</h3>${md(x.task)}<pre>${highlight(x.starter, 'python')}</pre><details><summary>One solution</summary><pre>${highlight(x.solution, 'python')}</pre></details></div>`; }
+    if (kind === 'flow') return `<p class="box">${text.trim().split('\n').map((r) => r.split(' -> ').map((s) => esc(s.replace(' | ', ': '))).join(' &rarr; ')).join('<br>')}</p>`;
+    if (kind === 'note') return `<div class="box"><b>${NOTES[rest[0]]}${rest.length > 1 ? ': ' + esc(rest.slice(1).join(' ')) : ''}</b>${md(text)}</div>`;
+    if (kind === 'lab') return `<p class="box">Interactive lab, available in Fieldbook: <b>${labs[rest[0]].title}</b>. ${labs[rest[0]].intro}</p>`;
+    return `${name ? `<p class="cap">${name}</p>` : ''}<pre>${highlight(text, kind)}</pre>`;
+  } } });
+  const css = 'body{font:17px/1.6 "Atkinson Hyperlegible Next","Atkinson Hyperlegible",Verdana,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#16211c}h1,h2,h3{line-height:1.2}pre{font:13.5px/1.55 ui-monospace,Consolas,monospace;background:#f1f5f0;padding:1rem;overflow:auto;border-radius:6px;white-space:pre-wrap}code{font-family:ui-monospace,Consolas,monospace;font-size:.9em}.box{background:#eaf2e9;padding:1rem;border-radius:6px;margin:1.2rem 0}table{border-collapse:collapse}td,th{border:1px solid #bccabb;padding:.4rem .6rem;text-align:left;vertical-align:top}.cap{margin-bottom:-.6rem;font-weight:600}.t-c{color:#5d6b62}.t-s{color:#8a4a00}.t-k{color:#2743c9}.t-n{color:#a5330f}article+article{break-before:page;margin-top:5rem}@media print{details>*{display:block}}';
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(title)}</title><style>${css}</style>${pages.length > 1 ? `<h1>${esc(title)}</h1><ol>${pages.map((p) => `<li><a href="#${p.slug}">${esc(p.title)}</a></li>`).join('')}</ol>` : ''}${pages.map((p) => `<article id="${p.slug}"><h1>${esc(p.title)}</h1><p>${esc(p.summary)}</p>${m.parse(p.body)}</article>`).join('')}</html>`;
+}
