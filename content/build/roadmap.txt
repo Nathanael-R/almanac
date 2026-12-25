@@ -1,6 +1,6 @@
 # Topics an AI engineer is expected to know, checked against roadmap.sh, and where Fieldbook teaches each one.
 # Topic: links (b project, s lesson, c chapter#section, t term)
-## Start here | What the job is, and enough code to begin
+## Start here | What AI engineering actually looks like day to day, plus the Python and math basics you need
 What an AI engineer does: c/the-job
 AI engineer or ML engineer: c/the-job t/fine-tuning
 AI and AGI: t/agi
@@ -9,7 +9,7 @@ Python services, HTTP, async: c/python-and-services s/service-api t/async
 The maths you use: c/maths-you-use t/cosine-similarity t/softmax
 How machines learn: c/machine-learning b/neural-net
 Getting hired: c/career
-## How models work | What happens between your question and the answer
+## How models work | What actually happens between your prompt and the model's generated reply
 Tokens: b/tokenizer c/tokens t/token
 Context window: s/budget c/context-engineering t/context-window
 Embeddings: c/embeddings t/embedding
@@ -20,7 +20,7 @@ Penalties, stop sequences, output length: c/sampling#The controls s/budget t/sto
 Hallucination: t/hallucination c/sampling#Why models make things up s/abstention
 Reasoning models: c/prompting#Asking for reasoning t/chain-of-thought
 Mixture of experts: c/inference-at-scale#Mixture of experts t/mixture-of-experts
-## Using a model | Calling one, choosing one, paying for one
+## Using a model | Calling APIs reliably, picking the right model, streaming replies, and controlling cost
 The request and the reply: b/chat-client c/model-apis
 Streaming: s/sse t/streaming t/ttft
 Open and closed models: c/landscape#Models you can download t/open-weights
@@ -31,7 +31,7 @@ Hugging Face and model cards: c/landscape#Models you can download
 OpenAI-compatible interfaces: c/landscape#Models you rent s/adapters
 Rate limits and retries: s/buckets s/retry t/backoff
 Batch requests: t/batch c/cost-and-latency
-## Prompting and context | Saying what you want, and showing only what helps
+## Prompting and context | Shaping model behavior by curating instructions, examples, and context budgets
 Parts of a prompt: s/anatomy c/prompting
 Zero-shot and few-shot: s/examples t/few-shot
 Chain of thought: s/reasoning t/chain-of-thought
@@ -43,7 +43,7 @@ Structured output: b/extractor c/structured-output
 Context engineering: c/context-engineering t/context-engineering
 Compacting long conversations: s/compact s/trim
 Prompt caching: t/prompt-cache c/context-engineering#Order for caching
-## Embeddings and search | Finding by meaning
+## Embeddings and search | Turning meaning into vectors for semantic search, classification, and recommendations
 Classification: b/sorter
 Recommendations: b/recommender t/collaborative-filtering
 Anomaly detection: s/odd t/anomaly-detection
@@ -52,7 +52,7 @@ Vector databases: b/vector-database c/vector-databases c/landscape#Places for ve
 Approximate search, HNSW: s/graph t/hnsw
 Filters and permissions in search: s/filter s/tenancy
 Embedding models: s/embedder c/embeddings#Choosing one
-## RAG | Answers from your own documents
+## RAG | Grounding answers in your own private documents with citations, permissions, and honest abstention
 RAG from end to end: b/contexttrace c/rag
 RAG or fine-tuning: c/rag#RAG, long context or fine-tuning?
 Chunking: s/chunker s/headings c/chunking
@@ -63,7 +63,7 @@ Saying "I don't know": s/abstention t/abstention
 Reading documents and scans: b/document-pipeline c/multimodal#Documents
 Advanced retrieval: c/advanced-retrieval
 Keeping an index fresh: s/reindex s/indexer
-## Agents | Models that act
+## Agents | Letting models call tools, plan across steps, remember state, and work with human oversight
 The agent loop: s/loop b/coding-agent c/agent-loop
 Tool calling: s/schema s/tools c/tool-use
 Writing good tools: c/tool-use#Write tools for a reader, not a compiler s/toolbelt
@@ -77,7 +77,7 @@ Agents that use a browser: b/browser-agent t/computer-use
 Coding agents, vibe coding: c/coding-agents t/vibe-coding
 Agent frameworks: c/landscape#Frameworks for agents and RAG
 Agent to agent (A2A): t/a2a c/harness#Patterns, from simple to free
-## Harness engineering | Everything around the model
+## Harness engineering | Everything around the model that turns an agent demo into a dependable product
 What a harness is: b/agent-harness c/harness
 Skills and progressive disclosure: s/skills t/agent-skill t/progressive-disclosure
 Hooks: s/hooks t/hook
@@ -88,7 +88,7 @@ Scheduled and triggered runs: s/clock c/harness#Runs nobody watches
 Rights and identity of an agent: c/harness#Runs nobody watches t/least-privilege
 Ralph loops: c/harness#A list, and a check at the end
 Finishing after a crash: s/resume s/checkpoint t/durable-execution
-## MCP | One way to connect tools
+## MCP | The open protocol for connecting AI apps to external tools, data sources, and prompts
 What MCP solves: c/mcp t/mcp
 Building a server: b/mcp-server s/server
 Building the host: s/hosting
@@ -96,7 +96,7 @@ Tools, resources, prompts: c/mcp#The problem
 The stateless 2026 version: s/stateless
 Local and remote servers: s/transport c/mcp#Two ways to connect
 Tools that change overnight: s/client
-## Pictures, sound, video | More than text
+## Pictures, sound, video | Working with vision models, image generation, real-time voice agents, and video
 Understanding pictures: s/patches s/price c/multimodal
 Searching pictures: b/image-search
 Generating pictures: b/image-maker c/image-generation t/diffusion
@@ -104,7 +104,7 @@ Speech to text and back: b/voice-agent c/multimodal#Speech in detail
 Voice agents: s/interrupt s/latency t/barge-in
 Video: c/multimodal#Video
 Marking artificial content: s/pngfile t/provenance
-## Testing quality | How you know that it works
+## Testing quality | Measuring retrieval, LLM judges, agent trajectories, and shipping eval gates in CI
 Building a test set: b/eval-lab t/golden-set c/evaluation
 Measuring search: s/retrieval-metrics c/retrieval-evaluation
 Models as judges: s/judge c/llm-judges
@@ -113,7 +113,7 @@ Testing agents: c/agents-and-experiments t/trajectory s/simcustomers
 Tests that block a release: s/gatekeeper s/gate t/eval-gate
 A/B tests: t/ab-test c/agents-and-experiments#A/B tests, in practice
 Reading failures: t/error-analysis s/triage
-## Safety, security, fairness | What can go wrong with people
+## Safety, security, fairness | Defending against prompt injection, data leaks, bias, and compliance risks
 Prompt injection: s/injection s/attack t/prompt-injection c/security
 Guardrails, input and output: b/guardrails t/guardrail
 Moderation: c/responsible#Moderation t/moderation
@@ -122,14 +122,14 @@ Bias and fairness: c/responsible#Measure it by group t/swap-test
 Red teaming and jailbreaks: t/red-teaming c/security#Test like an attacker
 Privacy and personal data: s/redact s/erase c/privacy-and-governance
 Laws and audits: s/audit c/privacy-and-governance#The EU AI Act
-## Changing a model | When prompts are not enough
+## Changing a model | When prompting hits its ceiling: datasets, LoRA fine-tuning, DPO, and distillation
 When to fine-tune: s/worth c/fine-tuning
 Transfer learning: c/how-models-are-made c/fine-tuning
 LoRA: s/adapter t/lora
 Data for training: s/split-data s/example c/datasets
 Learning from preferences: s/prefer t/dpo c/distillation-and-preferences
 Distillation: t/distillation c/distillation-and-preferences
-## Running models yourself | From weights to a fast service
+## Running models yourself | Serving open weights fast on GPUs with quantization, continuous batching, and routing
 Reading and writing phases: c/inference#Two phases t/kv-cache
 Will it fit?: s/fit c/self-hosting#Will it fit?
 Quantization: s/quantize t/quantization
@@ -141,7 +141,7 @@ Cold starts and scaling: c/inference-at-scale#Cold starts t/cold-start
 Cache-aware routing: c/inference-at-scale#Sending requests to the right copy
 vLLM, SGLang, TensorRT-LLM: c/self-hosting#Servers c/inference-at-scale#The names
 Load tests: s/loadtest c/self-hosting#A load test worth the name
-## Production | Keeping it alive at three in the morning
+## Production | Gateways, fallbacks, observability, drift alerts, safe rollouts, and incident response
 Gateways and fallbacks: b/llm-gateway t/llm-gateway t/fallback
 Timeouts, breakers, falling back: s/breaker s/circuit c/reliability
 Queues, repeats, doing things once: s/jobs s/fingerprint t/idempotency
@@ -153,7 +153,7 @@ Gradual release and rollback: s/canary s/rollout t/rollback
 Incidents: c/incidents t/runbook
 Many customers on one system: b/ai-platform t/multi-tenancy
 Interfaces people trust: c/ai-ux
-## Working with customers | From a wish to daily use
+## Working with customers | Scoping real problems, running pilots, proving ROI, and handing off cleanly
 Discovery and requirements: c/with-customers#Discovery: watch before you ask
 Scope, and saying "later": c/with-customers#Scope: one thing, first t/scope-creep
 Is it worth it?: c/with-customers#Is it worth it?

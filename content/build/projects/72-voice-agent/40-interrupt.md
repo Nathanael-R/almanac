@@ -3,10 +3,12 @@ title: Stop when they speak
 stage: The parts that do the work
 file: bargein.py
 gives: An agent that listens while it talks
-prod: Called [[barge-in]]. The part people forget is the history: if the agent believes it said "...and it costs 50 euros", but was cut off before that, it will be sure the caller knows the price.
+prod: Handling caller interruptions smoothly is called [[barge-in]], and the piece teams most often forget is trimming the conversation transcript. If the agent's history still contains "...and the fee is 50 euros" even though the caller cut it off two seconds earlier, the agent will assume they heard the price.
 deep: multimodal | context-engineering
 ---
-You speak over a person, and they stop. An agent must do the same: stop the sound, throw away what was waiting, and remember **only what the caller really heard**.
+In real conversation, the moment you jump in with "Wait, I meant Friday!", the other person stops mid-sentence and listens. A voice agent that keeps droning through two queued sentences while the caller is talking feels immediately broken—it has to cut playback and clear its outgoing queue right away.
+
+Just as important is keeping the agent's memory honest about what actually reached the caller's ears. Suppose the speaker queued `"Hello there."` (2 seconds) and `"Your table is booked for eight."` (2 seconds), and the caller interrupts at 3.0 seconds: the agent must discard the queue and record only `"Hello there. Your table is..."` in chat history so it never assumes the caller heard `"eight."`.
 
 ```build
 === task

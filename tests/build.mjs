@@ -12,8 +12,11 @@ const py = await loadPyodide({ stdout: () => {} });
 py.FS.mkdirTree('/project'); py.runPython('import sys, importlib\nsys.dont_write_bytecode = True\nsys.path.insert(0, "/project")');
 const last = (e) => String(e.message || e).trim().split('\n').pop();
 function run(code, files, { checks, helpers } = {}) {
-  for (const [n, t] of Object.entries(files)) py.FS.writeFile(`/project/${n}`, t);
-  py.runPython(`for _n in ${JSON.stringify(Object.keys(files).map((f) => f.slice(0, -3)))}: sys.modules.pop(_n, None)\nimportlib.invalidate_caches()`);
+  const stale = py.FS.readdir('/project').filter((f) => f !== '.' && f !== '..');
+  for (const f of stale) { try { py.FS.unlink(`/project/${f}`); } catch { /* ignore */ } }
+  const drop = new Set(stale.map((f) => f.replace(/\.py$/, '')));
+  for (const [n, t] of Object.entries(files)) { py.FS.writeFile(`/project/${n}`, t); drop.add(n.replace(/\.py$/, '')); }
+  if (drop.size) py.runPython(`for _n in ${JSON.stringify([...drop])}: sys.modules.pop(_n, None)\nimportlib.invalidate_caches()`);
   const g = py.toPy({ __name__: '__main__' });
   py.runPython(code, { globals: g });
   if (helpers) py.runPython(helpers, { globals: g });

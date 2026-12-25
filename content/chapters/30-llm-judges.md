@@ -68,6 +68,10 @@ print(kappa(human, lazy))
 
 Roughly, above 0.6 is usable and above 0.8 is strong. Also look at the two errors separately: a judge that misses real failures is usually worse than one that raises false alarms. If two people cannot agree with each other, the rule is unclear, and no judge will fix that.
 
+```note contexttrace Deterministic graders, confidence intervals, and judge stability
+In **Eval lab**, you layer automated grading with statistical discipline rather than trusting one headline average. `graders.py` handles deterministic checks first—word-boundary matching in `contains_answer` and tolerance checks in `number_close`—leaving subjective rubrics for model judges. `interval.py` (`wilson`, `cases_needed`) computes 95% confidence bounds and required sample sizes before you declare a win, while `report.py` (`by_tag`, `changed`) and `gatekeeper.py` (`judge`) catch per-slice regressions. When a single judge call is noisy, **Prompt lab**'s `vote.py` (`vote`) aggregates repeated judgements by majority with early stopping.
+```
+
 ## Pairs or scores
 
 "Which is better, A or B?" is easier and more consistent than "score A from 1 to 5". Use pairs to choose between versions. Use pass or fail to track quality over time, because a pairwise win does not tell you whether either answer was acceptable.
@@ -75,6 +79,10 @@ Roughly, above 0.6 is usable and above 0.8 is strong. Also look at the two error
 ## Judge in production
 
 Run judges on a sample of live traffic after the answer is sent, so nobody waits. If a judge must block bad answers before they are shown, it is a guardrail: it needs to be fast, and its false alarms become your users' problem.
+
+```note production Frontier LLM judges vs distilled classifiers
+Frontier models (Claude Sonnet, GPT-4o, Gemini Pro) make fast-to-build offline judges, but scoring 100k live traces a day can easily rival your main inference bill. Most production teams use frontier judges for release gates and a 1–5% live audit sample, then distil high-volume checks (faithfulness, PII leakage, refusal) into small open models or fine-tuned DeBERTa/ModernBERT classifiers that run in under 20 ms at a tenth of the cost.
+```
 
 ```note pitfall Teaching to the judge
 Optimise a prompt against a judge for long enough and it will learn to please the judge. Keep reading real outputs yourself, every week.

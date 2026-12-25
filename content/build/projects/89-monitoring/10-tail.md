@@ -3,10 +3,12 @@ title: The average lies
 stage: The parts that do the work
 file: tail.py
 gives: Numbers that show how it feels for the unlucky ones
-prod: `p50`, `p95` and `p99` are on every dashboard. Two traps: you cannot average percentiles of several servers, and a user who makes twenty requests meets your p95 almost every session.
+prod: Every operations dashboard tracks `p50`, `p95`, and `p99`, yet two subtle traps catch teams off guard: you can never average percentiles across servers (you must aggregate raw histograms), and a power user making twenty turns in one session hits your p95 slow path almost two-thirds of the time.
 deep: observability#Three dashboards | reliability
 ---
-Nine answers in one second, one in thirty. The average says 3.9 seconds, which **nobody** experienced. A [[p95|percentile]] says something real: "p95 = 8 s" means that 1 in 20 waits longer than 8 seconds.
+Imagine nine requests finish in 1 second and the tenth stalls for 30 seconds. The average reports 3.9 seconds—a tidy number that **nobody** actually waited. Averages hide spikes behind happy traffic, which is why engineers measure tail latency with a [[p95|percentile]] instead: sorting the real durations and reading the boundary that 95% of requests stay under.
+
+Tail latency matters even more in multi-turn AI apps than on static web pages. A 1-in-20 slow reply sounds rare on a single request, yet someone who sends 20 chat messages in a session faces a `1 - 0.95^20` (64%) chance of hitting at least one painfully slow response before they close the tab.
 
 ```build
 === task

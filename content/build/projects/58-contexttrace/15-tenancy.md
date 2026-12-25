@@ -4,12 +4,14 @@ stage: Answer, or say no
 file: tenancy.py
 node: guard
 gives: Nobody sees a document they may not open
-prod: Row-level security in Postgres makes the database enforce this, so one forgotten `WHERE` cannot leak a customer's data.
+prod: In production Postgres setups, row-level security pushes tenant checks straight into the database engine itself—so even if a developer forgets a `WHERE tenant_id = ...` clause in a new query, one customer's documents can never leak to another.
 deep: rag#Permissions belong in the query | vector-databases#Filters are the hard part | privacy-and-governance#Delete means everywhere
 repo: chunking.py
 probe: def retrieve_chunks :: `retrieve_chunks` searches every document in the table. With a second customer, that is a data leak.
 ---
-Two companies use ContextTrace. Both have a remote work policy, so the texts are nearly identical, and so are the vectors. The search has no idea whose is whose. Keeping customers apart is called [[multi-tenancy|tenant isolation]], and it is your job, not the model's.
+Imagine Acme and Globex both store their employee handbooks in ContextTrace. Because both companies have a remote-work policy, their embeddings sit almost on top of each other—and vector search happily returns Globex's policy to an Acme employee unless you stop it first. Keeping every customer's data strictly walled off is [[multi-tenancy|tenant isolation]], and it belongs in deterministic code, never in a polite system prompt.
+
+A real visibility filter has to close three doors at once: match the user's tenant (returning nothing at all if the tenant is missing, so a broken login fails closed), hide superseded documents that are no longer `current`, and respect group restrictions like HR-only pay bands.
 
 ```play Look over Globex's shoulder
 select who = acme, globex :: Signed in as

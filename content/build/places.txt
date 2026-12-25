@@ -78,6 +78,19 @@ term softmax: sampling
 term temperature: sampling
 term top-p: sampling
 term attention: attention
+term transformer: transformer
+term layer-norm: transformer
+term residual-connection: transformer
+term feed-forward: transformer
+term positional-encoding: attention
+term rope: attention
+term autoregressive: next-word
+term inference: serving-map
+term flash-attention: memory
+term paged-attention: memory
+term cross-entropy: learning-loop
+term activation-function: neuron
+term dot-product: vectors
 term causal-mask: attention
 term kv-cache: kvcache
 term embedding: meaning
@@ -149,9 +162,9 @@ term golden-set: eval-map
 term slice: eval-map
 term confidence-interval: samples
 term statistical-significance: samples
-term recall: ranking
+term recall: retrieval-rank
 term precision: threshold
-term mrr: ranking
+term mrr: retrieval-rank
 term cascade: sorter-map
 term model-routing: sorter-map
 term fine-tuning: choose-map
@@ -173,7 +186,6 @@ term workflow: compounding
 chapter the-job#The life of one feature: eval-map
 chapter tokens#How the pieces are chosen: merges
 chapter neural-networks#One neuron: neuron
-chapter transformers#The problem attention solves: attention
 chapter transformers#The whole block: transformer
 chapter sampling#One token at a time: next-word
 chapter context-engineering#The window is a budget: window

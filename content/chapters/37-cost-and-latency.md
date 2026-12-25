@@ -2,7 +2,7 @@
 title: Cost and latency engineering
 part: Serving models
 minutes: 19
-summary: Make it cheaper and faster in the right order, without quietly making it worse.
+summary: Make it cheaper and faster in the right order, without hurting quality.
 book: 10:456-463; 4:177-179
 terms: caching router gateway cost latency semantic cache prompt caching
 ---
@@ -66,6 +66,10 @@ print(cache_key(base)[:16])
 
 Send easy requests to a cheap model and hard ones to a strong one. The router can be rules, a small classifier or a cheap model. Alternatively **cascade**: try the cheap one, check the result, and escalate on failure. This needs a check you trust. Prefix caches are not shared between models, so routing within one conversation can cost more than it saves.
 
+```note production Gateways, routers, and batch APIs in production
+Instead of scattering pricing tables, fallback logic, and token caps across every microservice, route calls through an AI gateway (`LiteLLM`, `Portkey`, `Cloudflare AI Gateway`, or a thin internal proxy) for central spend limits and per-tenant cost attribution. Pair live routing with provider Batch APIs (OpenAI, Anthropic, Gemini) for offline evals, nightly tagging, and backfills — cutting token spend by 50% with zero quality trade-off.
+```
+
 ## Making it feel faster
 
 Stream. Show what is happening ("Searching the handbook…"). Run independent calls together. Start retrieval while the user is still typing. Do slow quality checks after the answer. And look at the 95th percentile: averages hide the people who are angry.
@@ -109,6 +113,10 @@ for uses in (1, 2, 3, 10):
 
 From the second use on you save. A prefix that is used once an hour is written again each time and costs *more*. Shared beginnings (same tools and rules for everyone) are used most. Put them first, then the customer, then the conversation.
 
+```note pitfall Busting your own prefix cache triples the bill
+Inserting a live timestamp, random request ID, customer name, or unsorted tool list at the top of your system prompt invalidates the provider's prefix cache on every single call. You still pay the cache-write surcharge (often 1.25x base input) while achieving a 0% hit rate — tripling input spend and doubling TTFT under load. Keep static instructions and sorted tool schemas strictly first, and alert whenever your cached-token ratio suddenly drops.
+```
+
 ## Where the seconds go
 
 | Part | Typical | Attack with |
@@ -123,6 +131,10 @@ From the second use on you save. A prefix that is used once an hour is written a
 Draw them as bars on a time line. Bars that do not depend on each other should overlap.
 
 **Hedging**: if there is no first token after your 95th percentile, send a second request and use whichever answers first. It adds around 5% cost and cuts the worst waits sharply. Never do this for calls that change something.
+
+```note contexttrace Cutting perceived latency and surprise token bills
+Three Fieldbook projects put these levers into production code. **Voice agent**'s `sentences.py` (`sentences`) emits complete clauses to speech synthesis as soon as punctuation arrives instead of waiting for the full reply, while `bargein.py` (`Speaker`) stops playback immediately when the caller speaks. **LLM gateway**'s `caching.py` (`cache_key` and `with_cache`) short-circuits repeated queries under a strict TTL and `prices.py` (`worst_case`) prices requests upfront. For vision workloads, **Image search**'s `imagecost.py` (`shrink` and `image_tokens`) downscales oversized photos before calculating their patch-token bill.
+```
 
 ## Budgets that act
 

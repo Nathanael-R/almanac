@@ -122,9 +122,17 @@ Queues do not grow in a straight line. The last 25% of "efficiency" is paid for 
 
 A new GPU machine has to boot, pull a container of many GB, load tens of GB of weights, and warm up. That can take 5 to 15 minutes. Shorten it: weights on a fast local disk or in the machine image, a small container, and one spare machine that is already running. Scaling to zero is only good for work that can wait.
 
+```note production Raw GPU clusters vs serverless GPU platforms
+Running your own Kubernetes GPU nodes (EKS or GKE with Karpenter) delivers the lowest hourly cost on reserved H100/L40S commitments, but CUDA mismatches, 10-minute cold starts, and regional GPU stockouts become your 3 a.m. pager. Many production teams start on serverless GPU platforms (`Modal`, `Baseten`, `RunPod`, or Fireworks dedicated deployments) that snapshot weights for 15–30 second scale-ups and handle multi-region failover until spend justifies a dedicated infra team.
+```
+
 ## Several adapters, one model
 
 Servers such as vLLM can hold one base model and many LoRA adapters, chosen per request. That suits a product with a tuned version per customer. Limits: every adapter must be made for exactly that base model, each uses some memory, and many different adapters in one batch slow it down.
+
+```note contexttrace Checking GPU budgets and adapter overhead before renting
+Before signing a GPU contract, **Inference server** lets you model the limits in plain Python: `gpumemory.py` (`weights_gb` and `people_at_once`) turns a model card into an exact concurrency ceiling, `quantize.py` (`squeeze` and `restore`) measures the rounding error introduced by 4-bit compression, and `cli.py` (`capacity`) sweeps arrival rates until p95 wait breaches your latency target. Pairing that with **Fine-tuning**'s `lora.py` (`count_parameters` and `apply_adapter`) shows why dozens of tenant LoRA deltas add megabytes while one shared base model dominates VRAM.
+```
 
 ## The honest checklist before saying yes
 

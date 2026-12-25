@@ -3,10 +3,12 @@ title: Is somebody speaking?
 stage: The parts that do the work
 file: listening.py
 gives: The moments when a person speaks, without the noise
-prod: This is **VAD**, [[vad|voice activity detection]]. Silero is the usual small model for it. Deciding that the turn is over is called [[endpointing]]. Newer systems also read the words: "my number is 0-8-0..." is clearly not finished, however long the pause.
+prod: Production voice pipelines use a lightweight [[vad|voice activity detection]] model like Silero to detect speech, paired with smart [[endpointing]] to decide when a caller's turn is truly done—even looking at the transcript so a pause mid-phone-number ("my number is 0-8-0...") does not cut them off.
 deep: multimodal
 ---
-Sound arrives in small pieces, here one loudness value per 100 ms. People pause while thinking. Take every pause for the end, and you interrupt them. Wait too long, and the call feels dead.
+A live phone call does not arrive as tidy sentences—it streams in as tiny 100-millisecond slices of audio loudness. Somewhere inside that stream are real words, natural thinking pauses ("I'd like to book... uh... Thursday"), background hum, and brief sharp clicks like a door shutting or a cough.
+
+Turning that raw stream into clean speech spans is a balancing act. If your `patience` is too short, every mid-sentence breath splits one thought in two and causes the agent to talk over the caller; if you wait too long, every reply drags with awkward dead air. Merging loud slices separated by brief pauses—and discarding tiny bursts shorter than `shortest`—gives the agent clean turns without chasing clicks.
 
 ```build
 === task

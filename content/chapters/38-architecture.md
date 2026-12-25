@@ -47,8 +47,12 @@ One service through which every model call passes. It holds the keys, applies bu
 
 Streams fail in the infrastructure around you: proxies that buffer, load balancers that cut idle connections. Send a small keep-alive message every 15 seconds. Save the result on the server, so that a refreshed page can pick it up again.
 
-```note contexttrace Indexing needs a worker
-Uploads stay "pending" until you run `index_document` by hand. The next architectural step is a worker that claims pending documents. In Postgres, `SELECT ... FOR UPDATE SKIP LOCKED` lets several workers take different rows, with no new service to run.
+```note pitfall Proxy buffering turns live streams into 504 timeouts
+An SSE endpoint that streams smoothly on `localhost` often breaks on its first production deploy because Nginx, Envoy, or a cloud WAF buffers responses by default or kills idle connections after 60 seconds. Users stare at a blank spinner for a minute and hit a `504 Gateway Timeout` while your backend keeps paying tokens for a finished reply nobody sees. Send `X-Accel-Buffering: no`, emit keep-alive heartbeats every 15 seconds, and persist partial output server-side.
+```
+
+```note contexttrace Turning slow work into a background worker
+In a **Document pipeline** ingesting multi-page PDFs, a **Support desk** generating post-ticket summaries, or a multi-tenant **AI platform**, long-running tasks should never block a web request or wait for someone to trigger a script by hand. Return `202 Accepted` with a job ID, write a `"pending"` row, and let dedicated workers claim rows using Postgres's `SELECT ... FOR UPDATE SKIP LOCKED`. Several worker processes can drain the queue safely in parallel without introducing a separate message broker until volume actually demands one.
 ```
 
 ## Data model
@@ -123,6 +127,10 @@ Every filter sounds harmless alone. Prefer making bad outcomes *impossible* (rig
 | Vector index (Postgres counts) | The workflow your customers pay for |
 
 Buy what is the same for everyone, build what makes you different. For anything you buy, write down how you would leave.
+
+```note production Boring Postgres stacks vs specialised orchestration
+Early and mid-scale AI products run cleanly on Postgres (`pgvector` plus `FOR UPDATE SKIP LOCKED` or `pgmq`), Redis/Valkey for rate limits, and a thin internal model wrapper — one operational surface to monitor and back up. Add specialised vector databases (`Qdrant`, `Turbopuffer`, `Elasticsearch`), durable workflow engines (`Temporal`, `Inngest`, `Trigger.dev`), or standalone gateways only when measured limits — like 10M+ chunks or multi-hour resumable agents — justify the extra moving parts.
+```
 
 ## Decision records
 

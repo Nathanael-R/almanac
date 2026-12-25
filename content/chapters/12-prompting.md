@@ -65,6 +65,10 @@ print(r["prompt"]); print("log this with the output:", r["version"])
 
 Store prompts in the repository or in a prompt registry, review changes, and log the version with every output. When quality drops on a Tuesday, you will want to know what changed on Monday.
 
+```note production Git templates vs prompt registries and optimisers
+For most teams, plain versioned template files in Git — reviewed in pull requests alongside the schemas and parsers that consume them — beat external prompt CMS dashboards because code and prompt changes stay atomic. Adopt a dedicated prompt registry (Langfuse, Braintrust, PromptLayer) only when domain experts must iterate on wording without waiting for deploys, and keep a pinned fallback in code. Treat automated prompt optimisers (DSPy, GEPA) as offline tools whose winning prompt you still review and commit.
+```
+
 ## Improve with evidence
 
 ```flow The loop
@@ -142,6 +146,10 @@ Where rules conflict, say which one wins. "Be brief" and "always explain your re
 ## Chains: one job per prompt
 
 Instead of "read the complaint, look for legal risk, decide on compensation and write a kind reply", use four prompts with checks between them. You gain tests per step, a cheaper model for easy steps, and a clear place to look when something is wrong. You pay with delay and with errors that build up. Four steps at 95% each give 81%, so put a check after the risky one.
+
+```note contexttrace Structured prompts, dynamic examples, chains, and voting
+In **Prompt lab**, each prompting pattern becomes a small, inspectable Python function. `anatomy.py` (`build_prompt`) separates `role`, `rules`, escaped `<data>` blocks, `task`, and `output` so untrusted text cannot blur into instructions. `fewshot.py` (`pick_examples`, `format_examples`) selects label-balanced examples by word overlap with the incoming text. `chain.py` (`run_chain`) breaks multi-step jobs into single-purpose stages with a deterministic `ok` check and bounded retries between them, while `vote.py` (`vote`) runs up to `n` samples and stops early once `enough` agree.
+```
 
 ## Asking for reasoning
 

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#151824"/>
+      <stop offset="100%" stop-color="#0e111a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="78%" cy="22%" r="65%">
+      <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="g" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="rgba(255,255,255,0.06)"/>
+    </pattern>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg)"/>
+  <rect width="640" height="360" fill="url(#g)"/>
+  <rect width="640" height="360" fill="url(#glow)"/>
+  
+    <rect x="86" y="64" width="468" height="232" rx="16" fill="#1d2232" stroke="#334155"/>
+    <text x="116" y="106" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="14" font-weight="600" fill="#93c5fd">Foundations · 52 chapters</text>
+    <g font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="13.5" fill="#e2e8f0">
+      <circle cx="128" cy="146" r="5" fill="#3b82f6"/><text x="146" y="151">Tokens, Embeddings &amp; Attention</text>
+      <circle cx="128" cy="186" r="5" fill="#3b82f6"/><text x="146" y="191">RAG, Agents, MCP &amp; Memory</text>
+      <circle cx="128" cy="226" r="5" fill="#4ade80"/><text x="146" y="231">Evals, Serving &amp; Production Ops</text>
+    </g>
+  
+</svg>

@@ -105,6 +105,10 @@ for cut in (0.0, 0.80, 0.88, 0.95, 1.01):
 
 In the middle there is a point that is as good as the large model alone at a fraction of the price. Finding it needs a labelled sample and a calibrated score, nothing more.
 
+```note contexttrace Preference pairs and model cascades in code
+You implement both levers directly in two Fieldbook projects. In **Fine-tuning**, `preference.py` runs `clean_pairs` to drop lopsided pairs where chosen replies are much longer than rejected ones, then computes `dpo_loss` against the frozen reference model so style shifts stay bounded. In **Sorter**, `cascade.py` (`cascade`) sends every incoming ticket to a cheap fast model first and escalates only cases whose confidence falls below `line` to the strong model—matching top-tier accuracy at a fraction of the bill.
+```
+
 ## Where preference pairs come from
 
 | Source | Strength | Beware |
@@ -115,6 +119,10 @@ In the middle there is a point that is as good as the large model alone at a fra
 | Good answer, and one damaged on purpose | Teaches one precise thing | Too easy if the damage is obvious |
 
 Check the average length of *chosen* and *rejected*. If the chosen ones are 40% longer, you are about to train a talkative model. Balance it, or include pairs in which the shorter one wins.
+
+```note pitfall Unbalanced DPO trains verbose sycophancy
+If you build preference pairs from LLM judges or unscreened thumbs-up logs without controlling for length, chosen replies often run 30–50% longer and more deferential than rejected ones. Running DPO on those pairs — especially with a low `beta` — lets the model drift away from its base policy: average output tokens double, p95 latency spikes, and the assistant starts apologising and hedging instead of refusing out-of-policy requests. Balance length buckets and monitor KL drift every run.
+```
 
 ## Reward design
 
@@ -132,6 +140,10 @@ Combine a main score with penalties, look at samples during training, and stop w
 ## Should you do any of this?
 
 As of this writing, few product teams need preference or reinforcement tuning. They become worthwhile when you have (1) a narrow, valuable task with large volume, (2) a trustworthy automatic score or thousands of real choices, (3) a supervised model that has stopped improving. If one is missing, better examples in the prompt or the supervised set are the better investment. Still, understand them, because they explain the behaviour of every model you use.
+
+```note production Prompt caching vs distillation and RL pipelines
+Before spinning up a DPO or GRPO training stack (`TRL`, `OpenRLHF`, `veRL`), benchmark a frontier model with prompt caching or an off-the-shelf mini model (`GPT-4o-mini`, `Claude Haiku`, `Qwen`, `Llama`) plus ten sharp few-shot examples. Distillation and preference tuning win when you process millions of narrow monthly calls where cutting cost 10x or shaving 500 ms off decode latency directly unlocks product margins or real-time UX.
+```
 
 ```quiz
 Q: What decides the quality of a distilled student most?

@@ -3,10 +3,12 @@ title: Train it on a book of your own
 stage: The working program
 file: cli.py
 gives: A language model for any text file, with an honest score
-prod: The held-out part is the oldest rule in machine learning. Every training run you will ever see reports two losses, one on training text and one on text it never saw.
+prod: Holding back a test slice before training is the oldest rule in machine learning. Every serious training run reports both training loss and held-out validation loss, because only the second number reflects how the model handles new text.
 deep: machine-learning | evaluation
 ---
-Take any text you like, a novel or your own notes. The tool cuts it into words, keeps the **last tenth** out of training, and scores the model on that part. The score on text it has learned says nothing.
+Up to now your model has only learned from a tiny built-in sample. Here you turn it into a real command-line tool that can train on any text file you point it at—a favourite novel, old blog posts, or your own notes—save the learned counts to disk, write new sentences on demand, and score how well it predicts text.
+
+The catch is keeping that score honest. If you train on 100% of a book and then ask for the model's perplexity on the exact same words, it will look brilliant simply because it memorised every sentence. Instead, your `train` command holds back the **last tenth** of the file before learning a single word, then scores the finished model on that unseen slice.
 
 ```build
 === task

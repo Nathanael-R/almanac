@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#171a23"/>
+      <stop offset="100%" stop-color="#11141c"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="78%" cy="22%" r="65%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="g" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="rgba(255,255,255,0.06)"/>
+    </pattern>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg)"/>
+  <rect width="640" height="360" fill="url(#g)"/>
+  <rect width="640" height="360" fill="url(#glow)"/>
+  
+    <rect x="58" y="132" width="178" height="96" rx="14" fill="#212635" stroke="#384158"/>
+    <text x="78" y="164" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="13.5" font-weight="600" fill="#f8fafc">Incoming ticket</text>
+    <text x="78" y="188" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="12" fill="#94a3b8">"Double charged on</text>
+    <text x="78" y="206" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="12" fill="#94a3b8">March renewal..."</text>
+    <g stroke="#64748b" stroke-width="2" fill="none">
+      <path d="M236 180 C285 180 295 104 352 104" stroke="#4ade80" stroke-width="2.5"/>
+      <path d="M236 180 L352 180"/>
+      <path d="M236 180 C285 180 295 256 352 256"/>
+    </g>
+    <rect x="358" y="76" width="224" height="56" rx="12" fill="#132a20" stroke="#22c55e"/><text x="380" y="109" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="14" font-weight="600" fill="#86efac">Billing · 0.94</text>
+    <rect x="358" y="152" width="224" height="56" rx="12" fill="#1e222e" stroke="#334155"/><text x="380" y="185" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="14" fill="#94a3b8">Bug report · 0.04</text>
+    <rect x="358" y="228" width="224" height="56" rx="12" fill="#1e222e" stroke="#334155"/><text x="380" y="261" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="14" fill="#94a3b8">Feature · 0.02</text>
+  
+</svg>

@@ -40,7 +40,7 @@ def load_settings(text: str) -> Settings:
 === lines
 raw = json.loads(text) :: A missing comma raises `JSONDecodeError`. The reload code catches `BadSettings`, so this one gets past it.
 raise BadSettings([f"route {name} :: Stops at the first problem. You fix it, deploy, and meet the next one. Put them all in a list.
-raw.get("budgets", {})) :: Quietly drops `per_minute` and everything else. Somebody writes `per_minut: 500`, sees no error, and believes it works.
+raw.get("budgets", {})) :: Silently drops `per_minute` and everything else. Somebody writes `per_minut: 500`, sees no error, and believes it works.
 === check
 Good settings load :: _ok() == Settings({"smart": ["alpha-large"]}, {"a": 5}, 500, 30.0)
 Broken JSON is a settings problem :: len(_p("{")) == 1

@@ -4,10 +4,12 @@ stage: Answer, or say no
 file: prompts.py
 node: prompt
 gives: A prompt you can read, test and trust
-prod: Prompts live in version control or a prompt registry, with a version id in every trace. "Which prompt was live on Tuesday?" must have an answer.
+prod: Treat prompts like production code: keep them in Git or a prompt registry, and stamp the prompt version ID onto every trace so you can always answer "Which wording was live when answers broke on Tuesday?"
 deep: prompting#A prompt is a specification | context-engineering#The window is a budget | context-engineering#Order for caching | rag#Retrieve, then answer
 ---
-The model knows nothing about your handbook. It sees one text, and this step writes that text. Doing it with retrieved documents is called [[rag|retrieval-augmented generation]]. Building an answer on given sources, not on memory, is [[grounding]].
+Out of the box, the language model has never seen your company handbook. All it receives is a single block of text assembled right here: your instructions, the retrieved passages, and the user's question. Feeding retrieved documents into the model like this is [[rag|retrieval-augmented generation]], and tying every claim strictly to those passages—rather than the model's general memory—is [[grounding]].
+
+Small layout choices in this prompt matter enormously. Numbering sources `[1]`, `[2]`, and `[3]` lets both the model and your checker point to exact evidence; giving an explicit `NOT FOUND` escape hatch stops the model from guessing when a policy is missing; enforcing a word budget keeps the bill predictable; and putting the changing question last lets prompt caching reuse the stable prefix.
 
 ```play See what the model sees
 look :: Read it as the model would. Is anything missing that you would need?

@@ -3,10 +3,12 @@ title: Hand it to someone who knows no SQL
 stage: The working program
 file: cli.py
 gives: A tool for the whole office that shows how sure it is
-prod: "Checked by Ada" and "written by the model, not checked" are the two most useful lines in the answer. People treat the two very differently, and they should.
+prod: Labelling every answer *"Checked by Ada"* or *"Written by the model, not checked"* is one of the highest-leverage UX details in any data assistant—colleagues calibrate their trust immediately when provenance is right next to the numbers.
 deep: ai-ux | tool-use
 ---
-The last step is how the answer **looks**. A table, the query below it, and one honest line about where it comes from.
+Now you hand your SQL analyst to teammates in finance or operations who never want to write a `JOIN`—and should not have to read raw Python tuples like `('Oslo', None)` either. Presenting the answer as a neatly aligned text table with `(empty)` in place of `None`, followed by the exact SQL query that produced it, turns a mysterious AI reply into something anyone can verify or copy into a report.
+
+Just as important is showing where the query came from. Your CLI wires up `ask` to answer questions with a clear provenance stamp (*Checked by Ada* versus *Written by the model, not checked*), `check` to save human-verified SQL for recurring business questions, and `test` to measure how often the model still agrees with that verified library.
 
 ```build
 === task

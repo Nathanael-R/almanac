@@ -3,12 +3,12 @@ title: Fifty tools, five on the table
 stage: The parts that do the work
 file: toolbox.py
 gives: An agent that finds tools instead of carrying them all
-prod: Several model providers now offer tool search as a feature. The trigger is the same everywhere: when definitions fill a large part of the context, or the model starts to mix up similar tools.
+prod: Major model providers now offer dynamic tool search as a built-in feature for the exact same reason: once dozens of tool schemas fill up the prompt, every turn gets slower and pricier, and the model starts mixing up similar names.
 deep: tool-use#Many tools | harness#Tools on demand
 ---
-Every tool definition is text that travels with every request. With fifty tools, two bad things happen: it costs a lot, and the model confuses `close_ticket` with `close_task`. This is [[tool-overload]].
+Every tool you hand an agent comes with a name, description, and parameter schema that get resent on every single turn. Once you wire up fifty office tools, two problems hit at once: your prompt balloons in cost before the conversation even begins, and the model starts confusing look-alike actions such as `close_ticket` and `close_task`. That is [[tool-overload]].
 
-So put a few core tools on the table and one more: `search_tools`.
+The fix is to keep the desk uncluttered. Start the agent with only a handful of core tools—like `save_file` and `send_mail`—plus one discovery tool, `search_tools`. When a task needs weekly sales data, the agent searches the cupboard, pulls only the matching tools onto the end of its menu, and leaves the rest out of sight.
 
 ```build
 === task

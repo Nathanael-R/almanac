@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 630" width="1120" height="630" role="img" aria-label="Agent Memory Architecture &amp; Hygiene">
+  <defs>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.15" fill="#d8dae0"/>
+    </pattern>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#6b7280"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#2046f0"/>
+    </marker>
+    <marker id="arr-g" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#18794e"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#c23b22"/>
+    </marker>
+    <filter id="sh" x="-4%" y="-6%" width="108%" height="118%">
+      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#141416" flood-opacity="0.06"/>
+    </filter>
+    <style>
+      .t-h{font:650 26px system-ui,-apple-system,Segoe UI,sans-serif;fill:#141416;letter-spacing:-0.4px}
+      .t-sub{font:450 15px system-ui,-apple-system,Segoe UI,sans-serif;fill:#63666f}
+      .b-t{font:640 16px system-ui,-apple-system,Segoe UI,sans-serif;fill:#141416}
+      .b-s{font:450 13px system-ui,-apple-system,Segoe UI,sans-serif;fill:#5f636d}
+      .b-m{font:600 12.5px ui-monospace,Consolas,monospace;fill:#2046f0}
+      .b-tag{font:600 12px system-ui,-apple-system,Segoe UI,sans-serif}
+      .lbl{font:600 13px system-ui,-apple-system,Segoe UI,sans-serif;fill:#4b5563}
+    </style>
+  </defs>
+  <rect width="1120" height="630" rx="18" fill="#fafafa"/>
+  <rect x="20" y="96" width="1080" height="514" rx="14" fill="url(#dots)" opacity="0.65"/>
+  <text x="44" y="50" class="t-h">Agent Memory Architecture &amp; Hygiene</text>
+  <text x="44" y="75" class="t-sub">Separate short-term working context from long-term stores — and sanitize writes to prevent poisoning</text>
+  <g filter="url(#sh)">
+    <rect x="44" y="155" width="300" height="275" rx="14" fill="#eef2ff" stroke="#b9c8fc" stroke-width="1.5"/>
+    <rect x="236" y="398" width="96" height="22" rx="11" fill="#dbe4ff"/><text x="284" y="413" text-anchor="middle" class="b-tag" fill="#2046f0">Short-term</text>
+    <text x="62" y="185" class="b-t" fill="#1736c4">Working Memory (Context</text><text x="62" y="205" class="b-t" fill="#1736c4">Window)</text>
+    <text x="62" y="229" class="b-s" fill="#5b5f69">Lives only during this session:</text><text x="62" y="248" class="b-s" fill="#5b5f69">• System instructions &amp; tools</text><text x="62" y="267" class="b-s" fill="#5b5f69">• Recent conversation turns</text><text x="62" y="286" class="b-s" fill="#5b5f69">• Retrieved memories for this query</text><text x="62" y="305" class="b-s" fill="#5b5f69">• Scratchpad / file pointers</text><text x="62" y="343" class="b-s" fill="#5b5f69">Budgeted &amp; compacted as turns grow</text>
+  </g><g filter="url(#sh)">
+    <rect x="410" y="145" width="230" height="125" rx="14" fill="#fdf0ed" stroke="#f2bdb2" stroke-width="1.5"/>
+    <rect x="547.2" y="238" width="80.8" height="22" rx="11" fill="#fbd9d1"/><text x="587.6" y="253" text-anchor="middle" class="b-tag" fill="#c23b22">Sanitize</text>
+    <text x="428" y="175" class="b-t" fill="#a62e18">Hygiene &amp; Write Gate</text>
+    <text x="428" y="199" class="b-s" fill="#5b5f69">Filter untrusted inputs,</text><text x="428" y="218" class="b-s" fill="#5b5f69">deduplicate facts, assign</text><text x="428" y="237" class="b-s" fill="#5b5f69">confidence &amp; TTL expiry</text>
+  </g><g filter="url(#sh)">
+    <rect x="410" y="310" width="230" height="125" rx="14" fill="#eaf7f0" stroke="#a6dfc1" stroke-width="1.5"/>
+    <rect x="577.6" y="403" width="50.4" height="22" rx="11" fill="#d2f0df"/><text x="602.8" y="418" text-anchor="middle" class="b-tag" fill="#18794e">Read</text>
+    <text x="428" y="340" class="b-t" fill="#146340">Memory Retriever</text>
+    <text x="428" y="364" class="b-s" fill="#5b5f69">Hybrid search by user_id</text><text x="428" y="383" class="b-s" fill="#5b5f69">+ recency decay so stale</text><text x="428" y="402" class="b-s" fill="#5b5f69">preferences fade out</text>
+  </g><g filter="url(#sh)">
+    <rect x="705" y="135" width="371" height="88" rx="14" fill="#ffffff" stroke="#e2e4e9" stroke-width="1.5"/>
+    
+    <text x="723" y="165" class="b-t" fill="#141416">Semantic Memory (Facts &amp; Preferences)</text>
+    <text x="723" y="189" class="b-s" fill="#5b5f69">User timezone, role, formatting prefs, key</text><text x="723" y="208" class="b-s" fill="#5b5f69">entities</text>
+  </g><g filter="url(#sh)">
+    <rect x="705" y="248" width="371" height="88" rx="14" fill="#ffffff" stroke="#e2e4e9" stroke-width="1.5"/>
+    
+    <text x="723" y="278" class="b-t" fill="#141416">Episodic Memory (Past Runs)</text>
+    <text x="723" y="302" class="b-s" fill="#5b5f69">Summaries of past tasks, tickets &amp; decisions</text>
+  </g><g filter="url(#sh)">
+    <rect x="705" y="361" width="371" height="88" rx="14" fill="#f3f4f6" stroke="#d8dbe2" stroke-width="1.5"/>
+    
+    <text x="723" y="391" class="b-t" fill="#141416">Procedural Memory (Skills &amp; Rules)</text>
+    <text x="723" y="415" class="b-s" fill="#5b5f69">Reusable workflows, playbooks &amp; verified</text><text x="723" y="434" class="b-s" fill="#5b5f69">fixes</text>
+  </g><path d="M 344 210 L 406 210" fill="none" stroke="#c23b22" stroke-width="2.2" marker-end="url(#arr-r)"/><rect x="346.5" y="178" width="57" height="22" rx="11" fill="#ffffff" stroke="#c23b22" stroke-opacity="0.35"/><text x="375" y="193" text-anchor="middle" class="b-tag" fill="#c23b22">write</text><path d="M 640 205 L 701 180" fill="none" stroke="#c23b22" stroke-width="2.2" marker-end="url(#arr-r)"/><path d="M 640 225 L 701 285" fill="none" stroke="#c23b22" stroke-width="2.2" marker-end="url(#arr-r)"/><path d="M 701 380 L 644 372" fill="none" stroke="#18794e" stroke-width="2.2" marker-end="url(#arr-g)"/><path d="M 406 372 L 348 372" fill="none" stroke="#18794e" stroke-width="2.2" marker-end="url(#arr-g)"/><rect x="342.8" y="340" width="64.4" height="22" rx="11" fill="#ffffff" stroke="#18794e" stroke-opacity="0.35"/><text x="375" y="355" text-anchor="middle" class="b-tag" fill="#18794e">inject</text><g filter="url(#sh)">
+    <rect x="44" y="480" width="1032" height="100" rx="14" fill="#ffffff" stroke="#e2e4e9" stroke-width="1.5"/>
+    
+    <text x="62" y="510" class="b-t" fill="#141416">Production failure mode — Memory Poisoning</text>
+    <text x="62" y="534" class="b-s" fill="#5b5f69">If an agent writes instructions found inside a scraped webpage directly into long-term memory, a single prompt injection persists across</text><text x="62" y="553" class="b-s" fill="#5b5f69">every future session.</text>
+  </g>
+</svg>

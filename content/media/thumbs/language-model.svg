@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#171923"/>
+      <stop offset="100%" stop-color="#11131b"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="78%" cy="22%" r="65%">
+      <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="g" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="rgba(255,255,255,0.06)"/>
+    </pattern>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg)"/>
+  <rect width="640" height="360" fill="url(#g)"/>
+  <rect width="640" height="360" fill="url(#glow)"/>
+  
+    <rect x="74" y="56" width="492" height="248" rx="16" fill="#1d202d" stroke="#2f3548" stroke-width="1.5"/>
+    <text x="102" y="96" font-family="ui-monospace,Consolas,monospace" font-size="14" fill="#cbd5e1">"The cat sat on the <tspan fill="#60a5fa" font-weight="700">___</tspan>"</text>
+    <rect x="412" y="76" width="128" height="28" rx="14" fill="#1e293b" stroke="#3b82f6"/><text x="476" y="94" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="12" fill="#93c5fd">temp = 0.4</text>
+    <g font-family="ui-monospace,Consolas,monospace" font-size="13.5">
+      <text x="102" y="144" fill="#f8fafc">mat</text><rect x="168" y="129" width="286" height="20" rx="6" fill="#2563eb"/><text x="536" y="144" text-anchor="end" fill="#93c5fd">62%</text>
+      <text x="102" y="182" fill="#cbd5e1">rug</text><rect x="168" y="167" width="142" height="20" rx="6" fill="#3b82f6" opacity=".8"/><text x="536" y="182" text-anchor="end" fill="#94a3b8">24%</text>
+      <text x="102" y="220" fill="#cbd5e1">floor</text><rect x="168" y="205" width="76" height="20" rx="6" fill="#60a5fa" opacity=".6"/><text x="536" y="220" text-anchor="end" fill="#94a3b8">10%</text>
+      <text x="102" y="258" fill="#64748b">roof</text><rect x="168" y="243" width="28" height="20" rx="6" fill="#475569" opacity=".5"/><text x="536" y="258" text-anchor="end" fill="#64748b">4% (cut)</text>
+    </g>
+  
+</svg>

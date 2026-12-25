@@ -3,10 +3,12 @@ title: When is it enough?
 stage: The parts that do the work
 file: stopping.py
 gives: Research that ends, for a good reason
-prod: Show the user which reason ended it. "I stopped because the budget was used up" and "I found nothing new" should lead to different decisions.
+prod: Always surface the exact stop reason in the UI: telling a reader "stopped because the budget ran out" invites them to spend more if it matters, whereas "stopped because two rounds found nothing new" reassures them the topic is well covered.
 deep: agent-loop#Limits every loop needs | agent-loop#Autonomy is a dial
 ---
-Research has no natural end. There is always another page. People stop when the last few brought nothing new. Agents need that rule in code, next to the hard limits.
+Unlike booking a flight or fixing a failing test, open-ended research has no built-in finish line—there is always one more article, one more report, and one more query to run. Human researchers naturally sense when they have hit diminishing returns and wrap up; left on its own, an agent will happily burn tokens chasing marginal footnotes all night.
+
+To make research stop cleanly and predictably, put three checks in code in strict priority order: stop for `"budget"` the moment spend hits the cap, stop for `"rounds"` if the maximum loop count is reached, and stop for `"nothing new"` when two rounds in a row together turn up fewer than two fresh facts—so a single unlucky query never aborts promising research too early.
 
 ```build
 === task

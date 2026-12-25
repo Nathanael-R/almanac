@@ -132,6 +132,14 @@ A durable engine replays your workflow from the start after a crash and hands ba
 - **Changing the code while runs are in progress** can break the replay. Version your workflows and let old runs finish on the old version.
 - **Keep steps small enough** that repeating one is acceptable, and large enough that you do not record thousands.
 
+```note pitfall Non-deterministic replays and colliding writers corrupt live runs
+Two orchestration bugs trigger ugly production outages. First, calling `datetime.now()`, generating a random UUID, or editing branch order inside a durable workflow while old runs are still active breaks replay determinism — crashing hundreds of in-flight jobs on deploy. Second, running five parallel sub-agents that write to the same Git branch or CRM record causes silent last-write-wins overwrites. Move all I/O and clock reads inside recorded steps, version workflow code, and give every parallel writer an isolated workspace or record lock.
+```
+
+```note contexttrace Splitting batches, stopping research, and idempotent schedules
+Three Fieldbook projects show orchestration mechanics in plain Python. In **Document pipeline**, `splitting.py` (`split_documents`) segments multi-page scans into independent jobs and `review.py` (`decide`) escalates only missing, low-confidence, or over-5,000 items to people. In **Research agents**, `briefing.py` (`brief`) scopes each worker with teammates' topics (`others`) and call caps, while `stopping.py` (`why_stop`) halts runs on budget, round limits, or two dry rounds in a row. For unattended schedules, **Agent harness**'s `clock.py` (`slot`, `decide`, `begin`, `finish`) prevents overlapping or duplicate cron runs across restarts.
+```
+
 ## Undoing half a job
 
 Book the flight, book the hotel, the hotel fails. There is no transaction across two companies. So pair every step with a compensation, and run them backwards. This is called a **saga**.
@@ -167,6 +175,10 @@ Show the exact action, the reason in one sentence, the evidence, and what happen
 | Many steps, waits, days | A workflow engine |
 | Runs code or edits files | A sandbox per run, thrown away afterwards |
 | You do not want to host the loop | A provider's managed agent service |
+
+```note production Postgres job table vs Temporal, Restate, Inngest, and LangGraph
+Do not stand up a distributed workflow cluster on day one. For multi-step jobs lasting under a few minutes, a Postgres `jobs` table using `FOR UPDATE SKIP LOCKED` plus step checkpoints handles thousands of runs with zero extra infrastructure. Graduate to Temporal, Restate, DBOS, or Inngest when workflows sleep for days waiting on human approvals or coordinate cross-service sagas — and choose LangGraph when your primary need is stateful agent-graph checkpointing and UI streaming inside Python or TypeScript.
+```
 
 ```quiz
 Q: Which job suits parallel agents best?

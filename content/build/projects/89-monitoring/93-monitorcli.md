@@ -3,10 +3,12 @@ title: From alarm to cause
 stage: The working program
 file: cli.py
 gives: One tool to watch, to look closer, and to find what changed
-prod: "What changed?" is the first question in every incident. Most outages follow a change, and most changes are not code but a prompt, an index or a setting. So write every change into the same log.
+prod: "What changed?" is always the first question in a real incident review. Because most AI regressions come from a prompt tweak, a reindex, or a flag flip rather than application code, logging every change in one unified timeline turns hours of finger-pointing into a five-minute lookup.
 deep: incidents | observability
 ---
-The alarm says **that** something is wrong. Two more questions follow. **Where**: which topic is bad? An average hides it. **Why**: which change did it? You already have `find_culprit` for that.
+Getting paged tells you *that* something broke, not where to look or what to undo. An overall failure rate blends healthy billing chats with a broken `"app crash"` topic, hiding where users are actually hurting—and even once you spot the pain, you still need to find which of the week's changes triggered it.
+
+This CLI brings your whole incident workflow under one roof: `demo` generates two weeks of realistic event logs with a breakage on day 9, `report` breaks down the last 24 hours by topic (sorting worst failure rates first while keeping unverified topics with too few verdicts at the bottom, and returning exit code `1` whenever an alert says `"wake someone"`), and `cause` runs `find_culprit` to name the guilty change.
 
 ```build
 === task

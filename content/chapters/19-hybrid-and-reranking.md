@@ -8,7 +8,9 @@ terms: hybrid search BM25 term-based retrieval reranking reciprocal rank fusion
 ---
 ## Keyword search is not obsolete
 
-BM25 scores a document higher when it contains the query's rare words, with less credit for repetition and for long documents. It needs no model, is easy to explain, and wins on names, codes and jargon.
+With all the excitement around embeddings, it is easy to treat classic keyword search like legacy technology. That is a costly mistake. Vector search shines on paraphrases and concepts, yet it fumbles exact product codes, legal citations, people's names, and rare technical jargon—the exact places where lexical matching is unbeatable.
+
+The standard algorithm for keyword search is **BM25**, a scoring formula that rewards documents containing the query's *rarest* words, applies diminishing returns to repeated mentions, and normalises for document length so long pages do not win just by having more text. It needs no neural network, costs virtually nothing to run, and lets you inspect exactly why a document ranked first. Run the complete implementation below and see how it scores a tiny policy set:
 
 ```python run BM25 in full
 import math
@@ -32,11 +34,13 @@ for s, d in sorted(((bm25("damaged equipment", t), d) for t, d in zip(toks, docs
     print(round(s, 2), d)
 ```
 
-"damaged" outweighs two mentions of "equipment", because it is rarer.
+Notice why the first document beats `"equipment budget and equipment list"` even though the third document mentions `"equipment"` twice: `"damaged"` only appears once in the whole collection, so matching that rare word outweighs a repeated common one.
 
 ## Combine by rank, not by score
 
-BM25 scores and cosine similarities live on different scales, so adding them is meaningless. Reciprocal rank fusion ignores the scores and uses positions.
+Running keyword search and vector search side by side gives you two ranked lists of candidates. Now you need to merge them into one shortlist. Your first instinct might be to add the two scores together—except BM25 outputs unbounded positive numbers (like `14.2`) while cosine similarity lives between `-1` and `1`. Adding them directly lets whichever scale happens to be numerically larger drown out the other.
+
+**Reciprocal rank fusion (RRF)** solves this simply: ignore the raw scores and use only each document's *position* in each list. Every list awards `1 / (k + rank)` points, where `k` (typically `60`) softens the gap between rank 1 and rank 2. A document that sits near the top of *both* lists moves to the front, while strong matches from either list still make the shortlist. Implement RRF below (it is five lines of Python you will reuse often).
 
 ```exercise Reciprocal rank fusion
 Each ranking is a list of ids, best first. A document earns `1 / (k + rank)` from every list it appears in, with rank starting at 1. Return ids from highest total to lowest.
@@ -70,45 +74,52 @@ print(rrf([keyword, vector]))
 
 ## Rerank the shortlist
 
-An embedding squeezes a chunk into one vector before it has seen the question. A **reranker** reads the question and chunk together and scores how well they fit. It is far more accurate and far too slow to run on everything.
+Even great hybrid search shares one structural limitation: an embedding model compresses every chunk into a single static vector *long before it has ever seen the user's question*. Nuances like negation, eligibility conditions, or subtle phrasing get squeezed flat during that compression.
+
+A **reranker** fixes that in a second stage. Instead of scoring pre-computed vectors, it reads the user's question and a candidate chunk *together* in one forward pass and scores how directly that chunk answers that question. It is much more accurate, though far too slow to run over a million documents. That is why retrieval pipelines pair fast, cheap candidate generation with slower, sharper reranking on a small shortlist:
 
 ```flow The standard pipeline
 Keyword search | top 50 -> Merge with vector results | about 80 unique -> Rerank | score each with the question -> Send the best 5
 ```
 
-You can use a dedicated reranking model or ask a small language model to order the candidates. Expect tens to hundreds of extra milliseconds.
+You can run a dedicated cross-encoder reranker (self-hosted or via an API) or ask a fast small language model to rank the candidates. Budget an extra 100 to 300 milliseconds; for most RAG products, it is the single highest-return latency trade you can make.
+
+```lab retrieval
+```
 
 ## In what order should you add things?
 
-1. Clean chunks with titles.
-2. Hybrid search.
-3. Reranking.
-4. Query rewriting.
-5. Anything cleverer.
+It is easy to spend weeks building multi-hop query agents when your basic retrieval pipeline is still missing obvious wins. Add complexity in the order that gives the best return per hour of engineering work:
 
-Measure after each. If the right chunk is not in the top 50, a reranker cannot help. If it is in the top 50 but not the top 5, a reranker is exactly what you need.
+1. Clean chunks with headings and titles attached.
+2. Hybrid search (BM25 alongside vectors, fused with RRF).
+3. Reranking on the top 50–100 candidates.
+4. Query rewriting (for messy multi-turn follow-ups).
+5. Anything cleverer, like decomposition or agentic search.
 
-```note contexttrace Next step for your project
-Postgres can do the keyword half with a `tsvector` column and a GIN index, so ContextTrace can go hybrid without a new service. Note that Postgres's `ts_rank` is not BM25: it does not account for how rare a word is. An extension can add that later.
+Measure your evaluation set after every single step. Look at two numbers side by side: **Recall@50** and **Recall@5**. If the right chunk is missing from your top 50, a reranker cannot magically conjure it up—go back and fix chunking, embeddings, or keyword indexing. If the right chunk *is* in the top 50 but stuck down at position 18 instead of the top 5, a reranker is the exact surgical fix you need.
+
+```note contexttrace Adding hybrid search without a second database
+When you build **ContextTrace** or a catalogue **Recommender** on Postgres, you do not need to deploy Elasticsearch just to go hybrid: Postgres already ships with full-text search via a `tsvector` column and a GIN index alongside `pgvector` (or your own **Vector database** index). Keep one caveat in mind: Postgres's built-in `ts_rank` is not true BM25, because it ignores how rare a term is across the whole corpus (`idf`). Even so, fusing it with vector search via RRF is an immediate leap on exact names, SKUs, and error codes, and extensions like `pg_search` can add full BM25 later when needed.
 ```
 
 ## Reading the BM25 formula
 
-Three ideas, multiplied for each query word and then added:
+Every piece of that ten-line BM25 function corresponds to a common-sense rule about text:
 
-1. **Rare words count more** (`idf`). "damaged" in 1 of 4 documents beats "equipment" in 2 of 4.
-2. **Repetition counts less and less** (`k1`). The tenth mention adds almost nothing. With `k1 = 0`, only presence matters.
-3. **Long documents get less credit** (`b`), since they mention everything. With `b = 0`, length is ignored.
+1. **Rare words carry the signal (`idf`).** Seeing `"damaged"` in 1 out of 4 documents says far more than seeing `"equipment"` in half of them.
+2. **Repetition saturates quickly (`k1`).** Mentioning a keyword three times is stronger than once, yet mentioning it thirty times adds almost nothing—stopping keyword-stuffed pages from gaming the ranking. Setting `k1 = 0` turns BM25 into pure presence-or-absence matching.
+3. **Long documents get damped (`b`).** A 20-page manual naturally mentions more query words by pure chance than a concise three-line FAQ. Setting `b = 0` turns length normalisation off.
 
-The defaults `1.2` and `0.75` are good. If your documents have nearly equal length, `b` hardly matters. For titles, where repetition is meaningless, lower `k1`.
+The classic defaults (`k1 = 1.2`, `b = 0.75`) are remarkably sturdy across most domains. If all your chunks are already cut to roughly the same token length, `b` barely moves the needle; if you search short titles where repeating a word means nothing, lowering `k1` helps.
 
-**The analyzer matters more than the constants.** Does "cancelled" match "cancel"? Is `ERR-4021` one word or two? Are accents removed? Is German "Kündigungsfrist" split? When keyword search disappoints, print what the analyzer did to the question *and* to the document.
+In real production search, **the text analyzer matters far more than tuning `k1` or `b`**. Does `"cancelled"` stem down to match `"cancel"`? Does `"ERR-4021"` stay one token or split into `"err"` and `"4021"`? Are accents folded (`café` → `cafe`)? Does German `"Kündigungsfrist"` split into searchable parts? Whenever keyword search disappoints, do not guess—print the exact tokens your analyzer produced for both the query *and* the document. Nine times out of ten, the bug jumps straight off the screen.
 
 ## Two ways to fuse
 
-**RRF** needs no tuning and is the right first choice. Its weakness: it ignores by how much something won. If the top result has a huge lead, RRF does not know.
+**RRF** is the right default because it requires zero parameter tuning and handles wildly different score distributions without breaking a sweat. Its one real blind spot is that it throws away *margins*: whether rank 1 beat rank 2 by a hair or by a landslide, RRF gives them nearly identical credit (`1/61` vs `1/62`).
 
-**Weighted scores** use that information, but scores need a common scale first, and the weight has to be tuned on labelled questions.
+**Weighted score fusion** preserves those margins by normalising both lists onto a shared `[0, 1]` scale and taking a weighted average—at the cost of having to tune the weight on labelled queries (and re-tune when models change). Run the comparison below to see where an exact error-code hit exposes RRF's blind spot:
 
 ```python run RRF against weighted scores
 keyword = {"A": 14.2, "B": 5.1, "C": 4.9}          # A is an exact match on an error code
@@ -131,11 +142,13 @@ print("RRF:              ", rrf(keyword, vector))
 for w in (0.3, 0.5, 0.7): print(f"weight {w} keyword:", weighted(keyword, vector, w))
 ```
 
-For the person who typed an error code, `A` is the only right answer, and RRF puts it second. A simple rule fixes this: if the question contains something that looks like an identifier, trust keyword search more.
+Document `A` crushed the keyword score (`14.2` vs `5.1`) because it matched the exact error code, yet vector search placed it fourth, so RRF demoted `A` behind `B`. If you keep RRF for its simplicity, one lightweight heuristic covers this case cleanly: whenever the user's query looks like an exact identifier, SKU, or error code, give keyword search a higher weight—or rely on your reranker to see the exact match and lift `A` right back to number one.
 
 ## What a reranker sees that an embedder cannot
 
-An embedder reads "Can contractors claim travel?" and the passage *separately*. The passage's vector was fixed long before the question existed. A **cross-encoder** reads both at once, so "contractors" in the question can attend to "employees only" in the passage, and the score falls. That is why it understands negations, conditions and exact entities so much better.
+Think back to transformer attention from chapter 7. An embedding model is a **bi-encoder**: it encodes `"Can contractors claim travel?"` on its own and encodes your travel policy chunk completely separately, months earlier, before that question ever existed. By the time you compute their cosine similarity, all token-to-token nuance is gone.
+
+A **cross-encoder reranker** feeds the question and the passage into the same transformer together, separated by a special token. Now every token in the question can attend directly to every token in the passage: `"contractors"` locks straight onto `"full-time employees only"`, and the relevance score drops immediately. That direct cross-attention is why rerankers handle negation, exclusions, dates, and exact entity matching so much better than vectors alone.
 
 | Reranker | Speed | Notes |
 |---|---|---|
@@ -144,11 +157,17 @@ An embedder reads "Can contractors claim travel?" and the passage *separately*. 
 | Small language model ordering a list | Around a second | Follows instructions such as "prefer newer policies" |
 | Late interaction (ColBERT) | Fast | Keeps a vector per token. Large index |
 
-Rerankers have an input limit as well. Long chunks are silently cut, and the answer may be in the part that was cut off.
+Check your reranker's maximum input length too. Many fast cross-encoders cap out at 512 tokens total for question *plus* chunk; longer chunks get silently truncated at the tail, which means a fact sitting in the final paragraph of a big chunk becomes invisible during reranking.
+
+```note pitfall 512-token reranker truncation hides the answer
+Many popular open cross-encoders (`bge-reranker-base`, MiniLM) silently slice off everything past 512 combined tokens for query plus passage. If your ingestion pipeline emits 650-token chunks and a user sends a 120-token question, the reranker never even sees the final third of every chunk — demoting any passage whose exception or dollar limit sits in the closing paragraph with zero warnings logged. Keep chunks safely under the reranker's window or pick a long-context reranker (Cohere, Voyage, Jina, or BGE-M3).
+```
 
 ## Similar is not the same as useful
 
-The top five may be five versions of one paragraph. **Maximal marginal relevance** picks the next result by relevance *minus* similarity to what is already chosen:
+Even after a great reranker orders your top candidates, pure relevance scoring has one annoying blind spot: it loves redundancy. If your corpus has three slightly different paragraphs stating the basic annual leave entitlement and a fourth paragraph explaining the carry-over rule, grabbing the top three by raw score hands the LLM the same fact three times and leaves out the carry-over rule altogether.
+
+**Maximal Marginal Relevance (MMR)** builds your final context set greedily one slot at a time, rewarding high relevance *minus* similarity to chunks you have already picked. Run the snippet below to see how MMR trades away redundant copies to surface distinct, useful facts:
 
 ```python run Five results, not one result five times
 relevance = {"leave A": .90, "leave A copy": .89, "leave A draft": .88, "sick leave": .70, "carry-over rule": .66}
@@ -165,7 +184,13 @@ print("with variety:", mmr(3))
 
 ## Budget the milliseconds
 
-Rewrite 300 · embed 50 · keyword and vector together 40 · rerank 150 · first token 600. That is a little over a second. Run what you can at the same time, skip the rewrite when the question stands alone, and give the reranker a time limit with a fallback to the fused order. **Search should degrade, not fail.**
+Every extra retrieval stage adds latency before the user sees their first streamed word, so write your latency budget down explicitly: query rewrite `300 ms` · embed `50 ms` · keyword and vector search together `40 ms` · rerank `150 ms` · time to first LLM token `600 ms`. Added up end to end, that is a little over a second—snappy enough to feel responsive, provided you keep every stage disciplined.
+
+Three practical moves protect that latency budget in production: fire your keyword query and embedding/vector search concurrently instead of sequentially; skip the LLM query rewrite on the first turn when the question already stands on its own; and wrap the reranker in a strict timeout (say `400 ms`) that falls back to the RRF fused order if the reranking API slows down. **Search should degrade gracefully instead of throwing an error page.**
+
+```note production Single-database hybrid vs dedicated search and local rerankers
+Postgres with `pgvector` plus `tsvector` (or ParadeDB `pg_search` for true BM25) gives most B2B apps transactional hybrid search with zero extra infrastructure. Move to Elasticsearch, OpenSearch, or Qdrant when you need custom multilingual analyzers, rich faceting, or multi-terabyte indexes. For reranking, start with a hosted API (Cohere Rerank, Voyage, Jina) behind a 400 ms fallback timeout, and self-host an ONNX or TEI cross-encoder once volume crosses roughly 50,000 queries per day.
+```
 
 ```quiz
 Q: Recall@50 is 98% but Recall@5 is 60%. What should you add?

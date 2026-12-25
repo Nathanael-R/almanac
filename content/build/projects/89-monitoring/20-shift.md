@@ -3,10 +3,12 @@ title: They ask about something new
 stage: The parts that do the work
 file: drift.py
 gives: A warning when the world has changed, not your code
-prod: The number is called **PSI**, population stability index, and comes from banking. Common reading: below 0.1 calm, above 0.2 look into it. For free text, compare topics or clusters of [[embedding|embeddings]].
+prod: Borrowed from credit-risk modeling in banking, the Population Stability Index (**PSI**) gives a quick rule of thumb: under `0.1` is steady, `0.1` to `0.2` merits watching, and above `0.2` calls for investigation. On free-text AI products, compute PSI over topic labels or clusters of [[embedding|embeddings]].
 deep: observability#Drift | observability#Detecting drift in questions
 ---
-Nothing was deployed, and quality falls. A new app version crashes, thousands ask about it, and your documents say nothing. Such a change of the *input* is called [[drift]]. Compare what people ask **now** with what they asked **then**.
+Sometimes your AI service degrades on a Tuesday morning even though nobody shipped a line of code, changed a prompt, or swapped a model. Instead, the outside world moved: a buggy mobile update ships, thousands of users flood support asking about `"app crash"`, and your knowledge base has zero articles on it. That shift in incoming questions is [[drift]].
+
+Because every request still returns `200 OK`, error logs stay green while users get unhelpful answers. Comparing the topic mix of today's traffic against your baseline using PSI—covering the *union* of old and new topics so brand-new surges or vanished categories never get missed—and surfacing `biggest_shift` tells you immediately what changed.
 
 ```build
 === task

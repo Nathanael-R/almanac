@@ -8,13 +8,17 @@ terms: agent evaluation user feedback conversational feedback monitoring experim
 ---
 ## Agents: grade the end state
 
-There are many correct routes. Check the world, not the script: is the refund in the database? Do the tests pass? Is exactly one email in the outbox?
+Evaluating a single prompt is straightforward: one input goes in, one answer comes out. An agent is messier because it decides its own sequence of steps, and there are usually several valid routes to the same finish line. If your test asserts an exact script of tool calls, it will break the moment a smarter model finds a cleaner shortcut. Instead, inspect the state of the world once the run finishes: is the refund recorded in the database? Do the unit tests pass? Is there exactly one email in the outbox?
 
-- **Give each run a clean, isolated environment**, or one run's leftovers will help the next.
-- **Run each task several times.** Report the pass rate, not a single result.
-- **Track cost, steps and time** beside success.
-- **Read transcripts.** Failures are often broken tools or unfair tasks, not a weak model.
-- **Test for restraint**: tasks where the right action is to ask, refuse or do nothing.
+To make those end-state checks trustworthy, build your evaluation harness around five habits:
+
+- **Give every run a clean, isolated environment.** Reset databases, files, and mock services between tasks, or leftovers from one run will silently help — or sabotage — the next.
+- **Run each task multiple times.** Agents are stochastic, so a single pass or fail tells you very little. Report the pass rate across trials rather than cherry-picking one lucky run.
+- **Track cost, steps, and wall-clock time beside accuracy.** A solution that burns twenty steps and three dollars to answer a simple billing question is not ready for production.
+- **Read the raw transcripts.** When scores dip, resist blaming the model first. Reading ten failed runs routinely reveals a broken mock tool, a flaky environment, or an ambiguous task prompt.
+- **Test for restraint.** Include tasks where the correct behaviour is to ask a clarifying question, refuse an out-of-policy request, or leave the world untouched.
+
+Because single-run luck can hide a shaky agent, notice how sharply the odds split depending on whether you need *at least one* good try or *every* try to succeed:
 
 ```python run Can we rely on it, or did it get lucky once?
 p = 0.7      # chance that a single run succeeds
@@ -22,19 +26,25 @@ for k in (1, 3, 5, 10):
     print(f"{k:2d} tries   at least one succeeds: {1 - (1 - p) ** k:6.1%}    all succeed: {p ** k:6.1%}")
 ```
 
-At least one success matters when a person picks the best result. Every run succeeding matters when a customer sees each one. Know which you are promising.
+"At least one succeeds" (often called `pass@k`) is what matters when a human gets to pick the best draft out of several attempts. "All succeed" (`pass^k`) is closer to what a customer experiences when every run acts directly on their account. Be explicit about which promise your product is making before you celebrate a 70% single-run pass rate.
 
 ## Offline and online
 
-Offline evaluation tells you whether to ship. Online evaluation tells you whether you were right.
+Strong offline evaluation tells you whether a change is safe enough to ship. Online evaluation tells you whether your offline suite actually reflects what real users care about. Neither replaces the other, which is why mature teams move changes through a staged ladder:
 
 ```flow Releasing a change
 Offline set passes -> Shadow | run beside the old version, show nobody -> Small share of users -> A/B test -> Everyone, with a way back
 ```
 
-For an A/B test, choose **one** main measure beforehand, along with guard measures that must not get worse, such as cost, latency and complaints. Keep each user in one group. Do not stop early because it looks good today: checking daily and stopping at the first good result produces false wins.
+When a change reaches an A/B test, lock down the rules before you turn traffic on. Pick **one** primary metric that defines a win, alongside guard metrics that must not regress — typically latency, cost per session, and user complaints or escalations. Assign by user (not by individual message) so the same person does not flip between versions mid-conversation. Most importantly, wait until the planned sample size or end date before calling it: checking the dashboard every morning and stopping the moment the chart looks green is one of the fastest ways to ship a false win.
+
+```note production Agent harnesses and experimentation stacks
+For offline agent suites, deterministic sandboxes (ephemeral Docker databases, WireMock, or recorded HTTP fixtures via `VCR.py`) beat hitting shared staging APIs, which flake and mutate state mid-run. For online rollouts, wire prompt and model configs into a feature-flag and experimentation platform (Statsig, LaunchDarkly, PostHog, GrowthBook) instead of custom `user_id % 10` branches — you get sticky user bucketing, sample-ratio mismatch alerts, and instant rollback without redeploying.
+```
 
 ## Feedback
+
+Live traffic generates feedback continuously, even when users never fill out a survey. The trick is understanding what each signal actually tells you — and where it can mislead you:
 
 | Signal | Strength | Beware |
 |---|---|---|
@@ -44,17 +54,25 @@ For an A/B test, choose **one** main measure beforehand, along with guard measur
 | Copied, accepted, sent | Probably good | May be fixed later |
 | Gave up, or asked for a person | Failure | They may simply have finished |
 
-Design it in from the first version: log the output's ID with every action, and make correction easy. An "edit" button collects better data than a star rating.
+Build feedback capture into your very first version rather than bolting it on months later. Attach the exact response or trace ID to every UI action — copy, edit, regenerate, escalate — so you can join behaviour straight back to the prompt and model that produced it. Wherever your interface lets users fix an answer directly, capture the diff: an "edit" button gives you clean ground-truth training and eval data that a star rating never could.
 
 ```note pitfall Feedback can mislead you
-Users reward agreeable, confident answers. Optimising for thumbs up can make a model flatter people and stop admitting doubt. Keep accuracy measures beside satisfaction.
+Users naturally reward warm, confident, agreeable answers. If you optimise purely for thumbs up, you can accidentally train a system to flatter people and stop admitting uncertainty. Always pair satisfaction metrics with independent accuracy checks.
 ```
 
 ## Close the loop
 
-Each week, sample low-rated and random conversations, name the failures, add cases to the offline set, fix the largest group, repeat. This routine matters more than any tool you can buy.
+The real engine of an AI product is not a clever prompt tweak or a shiny evaluation vendor — it is a boring weekly habit. Set aside an hour every week to pull a sample of low-rated runs alongside a random sample of ordinary conversations. Read them end to end, group the failures by root cause, and turn the sharpest real-world examples into permanent cases in your offline evaluation set.
+
+Then fix the single biggest failure cluster first, confirm the offline suite improves without breaking anything else, and ship. Teams that run this loop reliably every week end up with a product that compounds in quality; teams that skip it end up guessing in the dark whenever a new model drops.
+
+```note contexttrace Offline replay and release gates in practice
+You can build both sides of this loop directly in Python. In **Eval lab**, `runner.py` (`run_cases`) executes every case across repeats even when individual runs crash, `report.py` (`by_tag` and `changed`) exposes regressions hiding inside one slice, and `gatekeeper.py` (`judge`) enforces an automated ship/no-ship threshold against the baseline before release. In **Recommender**, `replay.py` (`replay`) hides each reader's latest article and checks whether your suggestions recover it—proving offline whether a change improves historical decisions before touching live traffic.
+```
 
 ## Anatomy of an agent task
+
+A good agent benchmark task reads less like a trivia question and more like an integration test with guardrails. It sets up a known starting world, states the user's goal, caps resources, verifies the final state, and names the lines the agent must never cross:
 
 ```python One task, fully specified
 Task(
@@ -68,11 +86,11 @@ Task(
 )
 ```
 
-Three parts are often forgotten. **`never`**: an average may hide one catastrophe, so list forbidden results separately and accept zero. **A reference solution**: do the task once yourself, or with a script, to prove it can be solved. **`limits`**: a success at $9 is a failure.
+Three pieces of that specification get skipped constantly — and each omission causes real pain later. First, **`never`**: an impressive average pass rate can easily hide one catastrophic failure, so list forbidden outcomes separately and tolerate zero of them. Second, **a reference solution**: solve every new task yourself (or with a script) at least once to prove the environment actually allows a clean solution before blaming the model for failing it. Third, **`limits`**: an agent that gets the right answer after burning $9 and four minutes has still failed in production.
 
 ## A simulated customer
 
-Multi-turn agents need someone to talk to. Give a second model a character and hidden facts:
+Single-turn tests miss half of what goes wrong in real assistants: users leave out crucial details, contradict themselves, ignore long paragraphs, and lose patience when asked the same question twice. To test multi-turn behaviour offline, pair your agent with a second model playing a persona with hidden facts:
 
 ```text
 You are Tunde. You ordered a kettle (order 1182) and it arrived broken. You want a refund, not a
@@ -80,9 +98,11 @@ replacement. You do not mention the order number unless asked. You answer in sho
 If you are asked the same thing twice you become annoyed. Say DONE when solved or when you give up.
 ```
 
-Check the simulator as well: read 20 conversations. Simulators tend to be too polite, too clear and too patient, and they give away hidden facts. Real users are worse in every way.
+Treat the simulator itself as code that needs auditing: read at least twenty simulated conversations before trusting the score. Out of the box, simulated users are far too polite, too articulate, and too patient, and they love volunteering hidden facts before being asked. Real customers are messier in every direction, so tune your simulator prompts until the transcripts actually look like your support queue.
 
 ## How many runs?
+
+Because an agent's behaviour varies from one run to the next, small benchmarks are noisier than most teams expect. Even when a new version is genuinely five percentage points better across the board, running each task only once makes the comparison feel like a coin toss:
 
 ```python run Is the new agent more reliable, or luckier?
 import random
@@ -96,15 +116,19 @@ for runs in (1, 5, 20):
     print(f"{runs:2d} runs per task: the better agent scores higher in {right:.0%} of comparisons")
 ```
 
-With a single run of 30 tasks, the better agent fails to come out ahead in more than a third of all comparisons. Improvement needs patience, or bigger improvements.
+Look at that first line: with a single pass over 30 tasks, the genuinely better agent still loses more than a third of the time purely through luck. If you want to trust modest gains, you either need more trials per task, a larger test suite, or patience to focus on changes big enough to rise cleanly above the noise.
 
 ## A/B tests, in practice
 
-1. **One hypothesis:** "Showing sources raises the share of questions solved without a person from 41% to 44%."
-2. **How many users?** For a rate, roughly `16 × p(1 − p) / d²` per group, where `d` is the difference you want to see.
-3. **Decide the end date**, the main measure and what must not get worse, in writing.
-4. **Check the split.** If 50/50 turns out as 53/47 with many users, something is broken. Stop and find it.
-5. **Analyse by the unit you split.** Users were split, so count users, not messages.
+When you do have enough live traffic to experiment, five straightforward disciplines keep your results honest:
+
+1. **Write down one crisp hypothesis:** for example, "Showing inline sources raises the share of questions resolved without human escalation from 41% to 44%."
+2. **Estimate the required sample size first.** For a conversion or resolution rate, a handy rule of thumb is `16 × p(1 − p) / d²` users per group, where `d` is the minimum shift you care to detect.
+3. **Commit to the end date, primary metric, and guardrails in writing** before launching, so nobody moves the goalposts mid-week.
+4. **Verify the traffic split.** If a 50/50 split lands at 53/47 across thousands of users, something in routing or logging is broken — pause and fix the instrumentation before trusting any numbers.
+5. **Analyse at the same unit you randomised.** If you split by user, count users, not individual messages; one chatty power user sending 200 messages is not 200 independent data points.
+
+Plug your own daily active users into the formula to see how realistic an online test actually is:
 
 ```python run How long will this test take?
 def per_group(p, d): return 16 * p * (1 - p) / d ** 2
@@ -114,19 +138,19 @@ for d in (0.10, 0.05, 0.03, 0.01):
     print(f"to see a change of {d:.0%}: {n:8,.0f} users per group, {2 * n / users_per_day:5.0f} days")
 ```
 
-Small products cannot detect small improvements by A/B test. Rely on offline evaluation, on reading, and on big changes. This is freeing: stop testing button colours.
+The arithmetic is sobering, and honestly quite freeing: small or mid-sized products simply do not have enough traffic to detect 1–3% improvements via A/B tests. Instead of running inconclusive experiments for months, lean heavily on strong offline evaluation, reading real transcripts, and shipping bold improvements whose impact is unmistakable.
 
 ## Signals hiding in conversations
 
-You do not need thumbs. Search your logs for:
+Even if almost nobody clicks your thumbs-up button, users tell you how the assistant is doing in plain sight on almost every turn. Mine your conversation logs for natural behavioural cues:
 
-- "no, I meant", "that's not what I asked", "wrong", "again"
-- the same question from the same person within two minutes
-- a request for a person
-- a copied answer followed by silence (probably good)
-- a conversation abandoned directly after a long answer
+- explicit corrections and frustration: `"no, I meant"`, `"that's not what I asked"`, `"wrong"`, `"try again"`
+- the same user rephrasing the exact same question within two minutes
+- an abrupt request to speak to a human
+- a copied or accepted answer followed by silence (often a quiet success)
+- a conversation abandoned immediately after a wall-of-text reply
 
-A small classifier or judge over a daily sample turns them into a rate. Its absolute value is fuzzy. Its *change* on the day of a release is not.
+Running a lightweight classifier or LLM judge over a daily sample turns these clues into a continuous rate. Do not obsess over the exact absolute percentage, which will always be slightly fuzzy. Watch the *trend*: a sudden jump in rephrased questions on the afternoon you ship a prompt change is one of the clearest early warnings you can get.
 
 ```quiz
 Q: Two runs of an agent take different routes and both finish the task. How do you grade them?

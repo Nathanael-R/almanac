@@ -3,10 +3,12 @@ title: A report you could hand to your boss
 stage: The working program
 file: cli.py
 gives: A question in, a report with sources and open points out
-prod: Readers check two things: is there a source behind each sentence, and what is missing? Both must be visible without asking.
+prod: When a real decision-maker opens an AI research report, they look for two signals immediately: can every factual claim be traced to a numbered source, and is the report upfront about conflicts and gaps? Put both front and center in the output.
 deep: orchestration | ai-ux
 ---
-The last file writes the report. Conflicting numbers deserve a line of their own. When one source says 4 billion and another 6, the honest report shows both and says so.
+All the background research in the world is wasted if the final report smooths over uncertainty and reads like a confident sales brochure. When one industry report estimates a market at 4 billion and another says 6 billion, picking one silently misleads the reader; an honest report surfaces both side by side under `## Sources disagree`.
+
+This final command ties the whole crew together and formats a Markdown report you could hand straight to your boss—findings with citations, explicit disagreements, a `## Not found` section whenever a worker came back with gaps (instead of hiding silence), and a numbered source list. And if zero findings come back, returning exit code `1` ensures an empty report never slips past automation as a success.
 
 ```build
 === task

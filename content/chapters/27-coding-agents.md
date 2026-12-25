@@ -23,7 +23,7 @@ Explain the goal and why -> Agree a plan | cheap to change -> Small change | one
 
 ## Reviewing generated code
 
-Look hardest where agents fail quietly:
+Look hardest where agents fail without raising an error:
 
 1. Errors caught and hidden, so a failure looks like success.
 2. Tests that assert whatever the code happens to do.
@@ -32,8 +32,8 @@ Look hardest where agents fail quietly:
 5. Missing permission checks on new routes.
 6. A duplicate of a helper you already have.
 
-```note contexttrace Something to find in your own code
-`chunking.py` holds more than 40 lines of commented-out error handling, pasted from `main.py`. An agent reading that file may treat it as intended behaviour and bring it back. Delete dead code. Git remembers it for you.
+```note contexttrace Dead code misleads coding agents
+When you build a **Coding agent** or an **Agent harness** that reads repository files into its context window, stale comments and dead code stop being harmless clutter. Leave forty lines of commented-out retry logic or an unused legacy helper sitting in a module, and an agent reading that file will routinely treat it as intended behaviour, copy its pattern, or re-enable it during a refactor. Delete dead code ruthlessly—Git remembers it for you, and a clean repository keeps the agent's context trustworthy.
 ```
 
 ## Learning while the agent types
@@ -48,6 +48,10 @@ You want a job and an understanding, not only a repository. Some habits that pro
 ## Safety
 
 An agent with a terminal has your permissions. Run untrusted code in a container, keep production credentials out of its environment, and require approval for pushes, deployments and deletions. Text in a repository, an issue or a web page can contain instructions aimed at your agent.
+
+```note pitfall Indirect prompt injection in repo text
+If a coding agent runs with shell access and ambient cloud or API keys, a malicious GitHub issue, pull-request comment, or dependency README can embed hidden instructions that tell it to read `.env`, exfiltrate tokens via `curl`, or sneak a backdoor into a helper file. One careless "approve all" click turns a routine bugfix into a credential breach. Strip production secrets from the agent environment and isolate untrusted repos in containers.
+```
 
 ## A request that gives good results
 
@@ -121,6 +125,10 @@ A good instruction file is short: how to install, run and test, three or four co
 ## Several at once
 
 Parallel agents need separate working copies (`git worktree`), separate tasks that do not touch the same files, and a person who can review it all. The last is the real limit. Three unreviewed branches are not three times the progress. They are debt.
+
+```note production Local interactive vs sandboxed cloud agents
+Interactive local agents (Claude Code, Cursor, Codex CLI) give tight sub-minute feedback loops against your dev database and browser, making them ideal for exploratory design and tricky debugging. Remote cloud agents (Codex Cloud, GitHub Copilot coding agent, Devin) execute inside ephemeral containers with no access to your workstation secrets and open PRs asynchronously. Most mature teams pair both: local agents for high-judgement feature work, sandboxed remote runners for parallel test backfills and routine migrations.
+```
 
 ## Staying employable
 

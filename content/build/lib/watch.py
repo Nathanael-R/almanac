@@ -45,27 +45,35 @@ def _one(space, path, expr, limit):
 
 def watch(file, source, helpers, exprs, which=None, limit=400):
     path, name = f"/project/{file}", file[:-3]
-    module = types.ModuleType(name); module.__file__ = path; sys.modules[name] = module
-    space = module.__dict__
-    exec(compile(source, path, "exec"), space)
-    if helpers: exec(compile(helpers, "<helpers>", "exec"), space)
+    code = compile(source, path, "exec")
+    helper_code = compile(helpers, "<helpers>", "exec") if helpers else None
+    def fresh():
+        module = types.ModuleType(name); module.__file__ = path; sys.modules[name] = module
+        space = module.__dict__
+        exec(code, space)
+        if helper_code: exec(helper_code, space)
+        return space
+    if not exprs:
+        fresh()
+        return {"which": None, "steps": [], "result": {"ok": True, "v": _snap(None)}, "full": False}
     best = None
     for i in ([which] if which is not None else range(len(exprs))):
-        steps, result = _one(space, path, exprs[i], limit)
-        best = {"which": i, "steps": steps, "result": result, "full": len(steps) >= limit}
+        steps, result = _one(fresh(), path, exprs[i], limit)
+        cand = {"which": i, "steps": steps, "result": result, "full": len(steps) >= limit}
+        if best is None or len(steps) > len(best["steps"]): best = cand
         if len(steps) >= 3: break
     return best
 
 # ---------- plain words ----------
 WORDS = {
- "assign": ("=", "Puts a name on a value, so you can use it later. The right side is worked out first.", "total = 2 + 3\ntotal  # 5"),
- "unpack": ("Several names at once", "Python hands out the values from left to right.", "first, second = (10, 20)\nsecond  # 20"),
- "aug": ("+= and friends", "Short for: take the old value, change it, store it under the same name.", "n = 5\nn += 2\nn  # 7"),
- "def": ("def", "Teaches Python a new command. The lines below it only run when somebody calls it by name, with values in the brackets.", "def double(x):\n    return x * 2\n\ndouble(4)  # 8"),
- "hints": ("Type hints", "`text: str` and `-> int` say what goes in and what comes out. They are notes for people and editors. Python itself does not check them.", "def size(text: str) -> int:\n    return len(text)"),
- "default": ("A default value", "Used when the caller leaves that value out.", "def greet(name=\"you\"):\n    return \"Hi \" + name\n\ngreet()  # 'Hi you'"),
- "star": ("*args and **kwargs", "Collects any number of extra values: `*` into a tuple, `**` into a dictionary. In a call, it spreads them out again.", "def add(*numbers):\n    return sum(numbers)\n\nadd(1, 2, 3)  # 6"),
- "return": ("return", "Stops the function and hands this value to whoever called it.", "def one():\n    return 1\n    print(\"never reached\")"),
+ "assign": ("=", "Stores a value in a variable so you can reuse it later. Python evaluates the right-hand side first.", "total = 2 + 3\ntotal  # 5"),
+ "unpack": ("Multiple assignment", "Unpacks values from a tuple or list into multiple variables at once, left to right.", "first, second = (10, 20)\nsecond  # 20"),
+ "aug": ("+= and friends", "Updates a variable in place — shorthand for reading its current value, changing it, and saving it back.", "n = 5\nn += 2\nn  # 7"),
+ "def": ("def", "Defines a reusable function. The indented body only runs when you call the function by name.", "def double(x):\n    return x * 2\n\ndouble(4)  # 8"),
+ "hints": ("Type hints", "Annotations like `text: str` and `-> int` document expected input and return types for readers and editors. Python does not enforce them at runtime.", "def size(text: str) -> int:\n    return len(text)"),
+ "default": ("Default parameter", "Provides a fallback value whenever the caller omits that argument.", "def greet(name=\"you\"):\n    return \"Hi \" + name\n\ngreet()  # 'Hi you'"),
+ "star": ("*args and **kwargs", "Collects extra arguments — `*` into a tuple, `**` into a dictionary — or unpacks them when calling a function.", "def add(*numbers):\n    return sum(numbers)\n\nadd(1, 2, 3)  # 6"),
+ "return": ("return", "Exits the function immediately and sends this value back to the caller.", "def one():\n    return 1\n    print(\"never reached\")"),
  "for": ("for", "Takes the items one at a time and runs the indented lines for each.", "for word in [\"a\", \"b\"]:\n    print(word)"),
  "while": ("while", "Repeats the indented lines as long as the condition is true. Something inside must change, or it never ends.", "n = 3\nwhile n > 0:\n    n -= 1"),
  "if": ("if", "Runs the indented lines only when the condition is true. `elif` tries another condition, `else` catches the rest.", "if 3 > 2:\n    print(\"yes\")"),
@@ -93,13 +101,13 @@ WORDS = {
  "try": ("try / except", "Tries the first part. If it fails with the named error, runs the `except` part instead of crashing.", "try:\n    int(\"x\")\nexcept ValueError:\n    print(\"not a number\")"),
  "raise": ("raise", "Stops with an error on purpose, so that a problem is noticed here and not three steps later.", "raise ValueError(\"The amount is missing\")"),
  "with": ("with", "Opens something and makes sure it is closed again, even after an error.", "with open(\"notes.txt\", \"w\") as f:\n    f.write(\"hi\")"),
- "class": ("class", "A plan for objects: things that carry their own data, and the functions that work on it.", "class Counter:\n    def __init__(self):\n        self.n = 0"),
- "init": ("__init__", "Runs when a new object is made, and gives it its first values.", "class Dog:\n    def __init__(self, name):\n        self.name = name\n\nDog(\"Rex\").name  # 'Rex'"),
- "self": ("self", "The object itself. `self.total` is the total that belongs to this one object.", "class Bill:\n    def __init__(self):\n        self.total = 0\n    def add(self, n):\n        self.total += n"),
- "dataclass": ("@dataclass", "Writes `__init__` for you from the list of fields.", "from dataclasses import dataclass\n\n@dataclass\nclass Point:\n    x: int\n    y: int\n\nPoint(1, 2).y  # 2"),
- "decorator": ("@something", "Wraps the function below in another one, to add behaviour without touching its code.", "from functools import cache\n\n@cache\ndef slow(n):\n    return n * n"),
- "yield": ("yield", "Hands out one value and pauses. The next request continues from here. This is how answers are streamed.", "def count():\n    yield 1\n    yield 2\n\nlist(count())  # [1, 2]"),
- "async": ("async / await", "`await` waits for something slow, such as a network, and lets other work go on meanwhile.", "import asyncio\n\nasync def main():\n    await asyncio.sleep(0.1)\n    return \"done\"\n\nawait main()"),
+ "class": ("class", "Defines a blueprint for objects that bundle their own state (attributes) and behavior (methods).", "class Counter:\n    def __init__(self):\n        self.n = 0"),
+ "init": ("__init__", "Constructor method that runs automatically whenever a new instance of a class is created.", "class Dog:\n    def __init__(self, name):\n        self.name = name\n\nDog(\"Rex\").name  # 'Rex'"),
+ "self": ("self", "Refers to the specific object instance this method was called on — `self.total` belongs to this instance alone.", "class Bill:\n    def __init__(self):\n        self.total = 0\n    def add(self, n):\n        self.total += n"),
+ "dataclass": ("@dataclass", "Decorator that automatically generates `__init__`, `__repr__`, and equality checks from your field definitions.", "from dataclasses import dataclass\n\n@dataclass\nclass Point:\n    x: int\n    y: int\n\nPoint(1, 2).y  # 2"),
+ "decorator": ("@decorator", "Wraps a function or class to add reusable behavior (like caching, logging, or auth) without rewriting its body.", "from functools import cache\n\n@cache\ndef slow(n):\n    return n * n"),
+ "yield": ("yield", "Turns a function into a generator that pauses and streams out one value at a time — the core pattern behind token streaming.", "def count():\n    yield 1\n    yield 2\n\nlist(count())  # [1, 2]"),
+ "async": ("async / await", "Lets your program pause on slow network or I/O calls (`await`) so other requests can make progress concurrently.", "import asyncio\n\nasync def main():\n    await asyncio.sleep(0.1)\n    return \"done\"\n\nawait main()"),
  "walrus": (":=", "Stores a value and uses it in the same breath.", "if (n := len(\"hello\")) > 3:\n    print(n)  # 5"),
  "or": ("a or b", "Gives `a`, unless `a` is empty, zero or None. Then it gives `b`.", "\"\" or \"unknown\"  # 'unknown'"),
  "in": ("in", "Asks whether something is inside: an item in a list, a key in a dictionary, a piece in a text.", "\"b\" in [\"a\", \"b\"]  # True"),
@@ -131,27 +139,27 @@ def _cut(node, n=70):
     return t if len(t) <= n else t[: n - 1] + "…"
 
 def _say(n):
-    """The line as a sentence."""
-    if isinstance(n, ast.Assign): return f"Work out `{_cut(n.value)}` and call the result `{_cut(n.targets[0], 40)}`."
-    if isinstance(n, ast.AugAssign): return f"Change `{_cut(n.target, 40)}`, using its old value and `{_cut(n.value)}`."
-    if isinstance(n, ast.AnnAssign): return f"`{_cut(n.target, 40)}` holds a `{_cut(n.annotation, 40)}`" + (f" and starts as `{_cut(n.value)}`." if n.value else ".")
-    if isinstance(n, (ast.For, ast.AsyncFor)): return f"Go through `{_cut(n.iter)}`. Each time, the current item is called `{_cut(n.target, 40)}`."
-    if isinstance(n, ast.While): return f"Keep going as long as `{_cut(n.test)}` is true."
-    if isinstance(n, ast.If): return f"Go inside only if `{_cut(n.test)}` is true."
-    if isinstance(n, ast.Return): return f"Finish, and hand back `{_cut(n.value)}`." if n.value else "Finish, and hand back nothing."
+    """The line as a plain-English sentence."""
+    if isinstance(n, ast.Assign): return f"Evaluate `{_cut(n.value)}` and store it in `{_cut(n.targets[0], 40)}`."
+    if isinstance(n, ast.AugAssign): return f"Update `{_cut(n.target, 40)}` in place using `{_cut(n.value)}`."
+    if isinstance(n, ast.AnnAssign): return f"Declare `{_cut(n.target, 40)}` as `{_cut(n.annotation, 40)}`" + (f" initialized to `{_cut(n.value)}`." if n.value else ".")
+    if isinstance(n, (ast.For, ast.AsyncFor)): return f"Loop over `{_cut(n.iter)}`, binding each item to `{_cut(n.target, 40)}`."
+    if isinstance(n, ast.While): return f"Repeat this block while `{_cut(n.test)}` stays true."
+    if isinstance(n, ast.If): return f"Enter this branch only if `{_cut(n.test)}` is true."
+    if isinstance(n, ast.Return): return f"Return `{_cut(n.value)}` to the caller." if n.value else "Return `None` and exit the function."
     if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
         names = [a.arg for a in n.args.args + n.args.kwonlyargs if a.arg != "self"]
-        return f"A function called `{n.name}`. It needs " + (", ".join(f"`{x}`" for x in names) if names else "nothing") + "."
-    if isinstance(n, ast.ClassDef): return f"A plan for objects called `{n.name}`."
-    if isinstance(n, ast.Raise): return f"Stop here with an error: `{_cut(n.exc)}`." if n.exc else "Pass the same error on."
-    if isinstance(n, ast.Import): return "Bring in " + ", ".join(f"`{a.name}`" for a in n.names) + "."
-    if isinstance(n, ast.ImportFrom): return "Bring in " + ", ".join(f"`{a.name}`" for a in n.names) + f" from `{n.module}`."
-    if isinstance(n, ast.Try): return "Try this, and be ready for it to fail."
-    if isinstance(n, ast.With): return f"Open `{_cut(n.items[0].context_expr)}`, and close it afterwards."
-    if isinstance(n, ast.Break): return "Leave the loop."
-    if isinstance(n, ast.Continue): return "Skip to the next item."
-    if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call): return f"Do `{_cut(n.value)}`."
-    if isinstance(n, ast.Expr) and isinstance(n.value, ast.Yield): return "Hand out one value, then pause."
+        return f"Define function `{n.name}`, taking " + (", ".join(f"`{x}`" for x in names) if names else "no arguments") + "."
+    if isinstance(n, ast.ClassDef): return f"Define class `{n.name}` as a blueprint for objects."
+    if isinstance(n, ast.Raise): return f"Raise an exception: `{_cut(n.exc)}`." if n.exc else "Re-raise the current exception."
+    if isinstance(n, ast.Import): return "Import " + ", ".join(f"`{a.name}`" for a in n.names) + "."
+    if isinstance(n, ast.ImportFrom): return "Import " + ", ".join(f"`{a.name}`" for a in n.names) + f" from `{n.module}`."
+    if isinstance(n, ast.Try): return "Try running this block and catch errors below if anything fails."
+    if isinstance(n, ast.With): return f"Open `{_cut(n.items[0].context_expr)}` and close it automatically afterward."
+    if isinstance(n, ast.Break): return "Exit the loop immediately."
+    if isinstance(n, ast.Continue): return "Skip the rest of this turn and jump to the next item."
+    if isinstance(n, ast.Expr) and isinstance(n.value, ast.Call): return f"Call `{_cut(n.value)}`."
+    if isinstance(n, ast.Expr) and isinstance(n.value, ast.Yield): return "Yield one value and pause until the caller asks for the next."
     return ""
 
 def _keys(n):

@@ -3,7 +3,7 @@ title: Grade it by the site, not by its words
 stage: Out on the web
 file: webtasks.py
 gives: A set of tasks with a clear right and wrong
-prod: Public benchmarks such as WebArena work like this: the task counts as solved when the site's data is right.
+prod: Public benchmarks like WebArena and OSWorld score tasks by checking final database or DOM state rather than asking an LLM if it "looks right". Grading only the agent's final summary misses silent failures where the model hallucinated clicking Submit while the backend order was never created.
 deep: evaluation | agent-loop#Reliability is multiplication
 ---
 The agent says "Done!". Is there a booking? Exactly one? For the right day? The site knows.

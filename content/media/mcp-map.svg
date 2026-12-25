@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 630" width="1120" height="630" role="img" aria-label="Model Context Protocol (MCP) Architecture">
+  <defs>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.15" fill="#d8dae0"/>
+    </pattern>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#6b7280"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#2046f0"/>
+    </marker>
+    <marker id="arr-g" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#18794e"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#c23b22"/>
+    </marker>
+    <filter id="sh" x="-4%" y="-6%" width="108%" height="118%">
+      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#141416" flood-opacity="0.06"/>
+    </filter>
+    <style>
+      .t-h{font:650 26px system-ui,-apple-system,Segoe UI,sans-serif;fill:#141416;letter-spacing:-0.4px}
+      .t-sub{font:450 15px system-ui,-apple-system,Segoe UI,sans-serif;fill:#63666f}
+      .b-t{font:640 16px system-ui,-apple-system,Segoe UI,sans-serif;fill:#141416}
+      .b-s{font:450 13px system-ui,-apple-system,Segoe UI,sans-serif;fill:#5f636d}
+      .b-m{font:600 12.5px ui-monospace,Consolas,monospace;fill:#2046f0}
+      .b-tag{font:600 12px system-ui,-apple-system,Segoe UI,sans-serif}
+      .lbl{font:600 13px system-ui,-apple-system,Segoe UI,sans-serif;fill:#4b5563}
+    </style>
+  </defs>
+  <rect width="1120" height="630" rx="18" fill="#fafafa"/>
+  <rect x="20" y="96" width="1080" height="514" rx="14" fill="url(#dots)" opacity="0.65"/>
+  <text x="44" y="50" class="t-h">Model Context Protocol (MCP) Architecture</text>
+  <text x="44" y="75" class="t-sub">One open JSON-RPC protocol decouples AI hosts from tools, data resources, and prompt templates</text>
+  <g filter="url(#sh)">
+    <rect x="44" y="155" width="265" height="285" rx="14" fill="#ffffff" stroke="#e2e4e9" stroke-width="1.5"/>
+    
+    <text x="62" y="185" class="b-t" fill="#141416">Host Application</text>
+    <text x="62" y="209" class="b-s" fill="#5b5f69">IDE, chat app, or agent</text><text x="62" y="228" class="b-s" fill="#5b5f69">runtime (Claude, Cursor,</text><text x="62" y="247" class="b-s" fill="#5b5f69">custom enterprise app)</text><text x="62" y="285" class="b-s" fill="#5b5f69">Owns user consent,</text><text x="62" y="304" class="b-s" fill="#5b5f69">approval prompts &amp;</text><text x="62" y="323" class="b-s" fill="#5b5f69">model context budget</text>
+  </g><g filter="url(#sh)">
+    <rect x="365" y="195" width="215" height="205" rx="14" fill="#eef2ff" stroke="#b9c8fc" stroke-width="1.5"/>
+    <rect x="484" y="368" width="84" height="22" rx="11" fill="#dbe4ff"/><text x="526" y="383" text-anchor="middle" class="b-tag" fill="#2046f0">JSON-RPC</text>
+    <text x="383" y="225" class="b-t" fill="#1736c4">MCP Client</text>
+    <text x="383" y="249" class="b-s" fill="#5b5f69">1:1 protocol session per</text><text x="383" y="268" class="b-s" fill="#5b5f69">connected server</text><text x="383" y="306" class="b-s" fill="#5b5f69">Discovers tools, pins</text><text x="383" y="325" class="b-s" fill="#5b5f69">description hashes to</text><text x="383" y="344" class="b-s" fill="#5b5f69">block rug-pull edits</text>
+  </g><g filter="url(#sh)">
+    <rect x="655" y="130" width="421" height="96" rx="14" fill="#eaf7f0" stroke="#a6dfc1" stroke-width="1.5"/>
+    <rect x="1006" y="142" width="58" height="22" rx="11" fill="#d2f0df"/><text x="1035" y="157" text-anchor="middle" class="b-tag" fill="#18794e">Tools</text>
+    <text x="673" y="160" class="b-t" fill="#146340">Local MCP Server (stdio)</text>
+    <text x="673" y="184" class="b-s" fill="#5b5f69">Git, filesystem, local SQLite, test runner</text><text x="673" y="203" class="b-s" fill="#5b5f69">Fast zero-network subprocess running as user</text>
+  </g><g filter="url(#sh)">
+    <rect x="655" y="252" width="421" height="96" rx="14" fill="#ffffff" stroke="#e2e4e9" stroke-width="1.5"/>
+    <rect x="975.6" y="316" width="88.39999999999999" height="22" rx="11" fill="#f0f1f4"/><text x="1019.8" y="331" text-anchor="middle" class="b-tag" fill="#4b5563">Resources</text>
+    <text x="673" y="282" class="b-t" fill="#141416">Remote MCP Server (Streamable HTTP + OAuth)</text>
+    <text x="673" y="306" class="b-s" fill="#5b5f69">Linear, Slack, GitHub, internal Postgres &amp; CRM APIs</text><text x="673" y="325" class="b-s" fill="#5b5f69">Enforces per-user OAuth scopes &amp; rate limits</text>
+  </g><g filter="url(#sh)">
+    <rect x="655" y="374" width="421" height="96" rx="14" fill="#fdf0ed" stroke="#f2bdb2" stroke-width="1.5"/>
+    <rect x="998.4" y="386" width="65.6" height="22" rx="11" fill="#fbd9d1"/><text x="1031.2" y="401" text-anchor="middle" class="b-tag" fill="#c23b22">Verify</text>
+    <text x="673" y="404" class="b-t" fill="#a62e18">Security Boundary</text>
+    <text x="673" y="428" class="b-s" fill="#5b5f69">Hash &amp; pin tool schemas on approval; never let</text><text x="673" y="447" class="b-s" fill="#5b5f69">remote tool descriptions inject hidden instructions</text>
+  </g><path d="M 309 297 L 361 297" fill="none" stroke="#2046f0" stroke-width="2.2" marker-end="url(#arr-b)"/><path d="M 580 255 L 651 178" fill="none" stroke="#18794e" stroke-width="2.2" marker-end="url(#arr-g)"/><path d="M 580 297 L 651 297" fill="none" stroke="#2046f0" stroke-width="2.2" marker-end="url(#arr-b)"/><path d="M 580 340 L 651 418" fill="none" stroke="#c23b22" stroke-width="2.2" stroke-dasharray="6 5" marker-end="url(#arr-r)"/><g filter="url(#sh)">
+    <rect x="44" y="494" width="1032" height="90" rx="14" fill="#f3f4f6" stroke="#d8dbe2" stroke-width="1.5"/>
+    
+    <text x="62" y="524" class="b-t" fill="#141416">Why MCP matters</text>
+    <text x="62" y="548" class="b-s" fill="#5b5f69">Before MCP, M apps × N tools required M×N bespoke glue integrations. With MCP, every tool server is built once and works in every</text><text x="62" y="567" class="b-s" fill="#5b5f69">compliant client.</text>
+  </g>
+</svg>

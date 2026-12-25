@@ -3,10 +3,12 @@ title: Do not read everything again
 stage: The parts that do the work
 file: kvcache.py
 gives: The trick that makes chat affordable
-prod: The two numbers on every serving dashboard come from here: **time to first token** (reading the prompt, "prefill") and **time per output token** (writing, "decode"). Prompt caching keeps this memory between requests.
+prod: Every LLM serving dashboard reports two numbers rooted right here: **time to first token** (reading the prompt in "prefill") and **time per output token** (generating with the cache in "decode"). Prompt caching works by keeping these stored keys and values alive between requests.
 deep: inference#The KV cache | inference#Two phases | transformers#Work through the numbers
 ---
-To write token 501, the model looks at the 500 before it. Their keys and values have not changed since the last round. Computing them again would be absurd, so they are stored: the [[kv-cache]]. It trades memory for time.
+Every time a language model generates a new word—say token 501—attention has to compare that new token's query against the keys and values of all 500 tokens that came before it. If you recomputed those 500 keys and values from scratch on every single step, generating a one-page reply would mean repeating the same matrix multiplications hundreds of thousands of times.
+
+Because earlier tokens never change once they have been processed, serving engines compute each token's key and value once and keep them in GPU memory: the [[kv-cache]]. That single trade—memory for speed—is what makes live streaming chat affordable, and it is also why long conversations quickly fill a graphics card and limit how many users one GPU can serve at once.
 
 ```build
 === task

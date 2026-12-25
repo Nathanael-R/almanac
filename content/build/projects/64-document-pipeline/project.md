@@ -1,7 +1,7 @@
 ---
 title: A document factory
 level: Large
-summary: Ten thousand scans arrive every night. Reading one is easy. Reading all of them, once each, with a crash in the middle and a person for the doubtful ones, is engineering.
+summary: Ten thousand scanned pages hit the inbox every night. Parsing one document is straightforward; processing all of them once, surviving mid-run crashes, pacing concurrent workers, and routing doubtful cases to humans is real systems engineering.
 teaches: Classification, checkpoints, bounded concurrency, human review, straight-through rate
 milestones: The parts that do the work :: One pile of pages becomes sorted records | The working program :: A night of work survives crashes, and people check the rest
 run: python run.py
@@ -28,11 +28,21 @@ view.lanes([(f"Worker {w + 1}", s, e, f"document {i + 1}") for i, (w, s, e) in e
 view.figures([("Without a person", f"{auto} of {len(docs)}")])
 ```
 
-## Where you meet it
+## Where you see this in real products
 
-- **Insurance claims, invoices, loan files, medical forms, customs papers.** Much of the money in applied AI is here, and little of the noise.
-- **As a cloud service**: Textract, Document AI, Azure Document Intelligence. They read. The pipeline around them is still yours.
+Batch document processing rarely makes flashy demos, yet it accounts for a large share of the real economic value in applied AI:
 
-## If you join a team that uses it
+- **High-volume operations.** Insurance claims, supplier invoices, mortgage applications, clinical intake forms, and customs declarations arrive as messy multi-page packets every day. Splitting packets into individual documents, extracting fields, validating totals, and routing edge cases to specialists saves thousands of hours of manual keying.
+- **Cloud extraction APIs.** Managed services like AWS Textract, Google Document AI, and Azure Document Intelligence handle the optical reading step well, yet they are only one link in the chain. Checkpointing progress, bounding worker concurrency, preventing duplicate processing, and managing the human review queue still belong to your pipeline.
 
-Ask for the **straight-through rate**: which share is never touched by a person? And its twin: how many of those were wrong? Find the review screen and use it for an hour. It shows you more about the errors than any dashboard.
+## What to look for on an engineering team
+
+Ask for two paired metrics right away: the **straight-through rate** (what percentage of documents flow all the way through without human intervention?) and its shadow twin, the **silent error rate** (how many of those auto-approved documents turned out to be wrong when audited?). Optimizing straight-through rate alone is easy—you just lower the confidence threshold and ship bad data downstream. Even better, ask for access to the human review screen and spend an hour working the queue yourself. Seeing real crooked scans and ambiguous layouts firsthand reveals failure modes no metrics dashboard ever captures.
+
+## Production stack, trade-offs, and what blows up
+
+The pure-Python batch runner you build here schedules jobs in memory; production pipelines pair durable workflow engines (**Temporal**, **Prefect**, **Celery**, or **AWS Step Functions**) with object storage (**S3/GCS**), **Postgres** state tables, and specialized extractors (**AWS Textract**, **Google Document AI**, **Docling**, or vision LLMs like **Gemini Flash**/**Claude**). Dedicated OCR APIs are cheap and deterministic on standard tax and invoice templates, while multimodal LLMs handle messy handwriting and arbitrary layouts better—at higher cost and lower predictability unless paired with strict schema validation.
+
+- **Unbounded concurrency against model APIs:** Spawning 500 workers for an overnight packet drop trips provider rate limits immediately, wasting hours in backoff loops and missing morning SLAs.
+- **No per-stage checkpointing or idempotent writes:** When a worker OOMs on page 480 of a 500-page PDF, restarting from scratch re-bills every LLM call and inserts duplicate claims or ledger entries downstream.
+- **Uncalibrated confidence thresholds:** Routing too few edge cases to humans corrupts ERP and billing tables; routing too many buries reviewers under a backlog that never drains.

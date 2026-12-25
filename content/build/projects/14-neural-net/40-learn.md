@@ -3,10 +3,12 @@ title: Make it less wrong, many times
 stage: The parts that do the work
 file: training.py
 gives: The training loop, the same five lines everywhere
-prod: `for batch in data: optimizer.zero_grad(); loss = ...; loss.backward(); optimizer.step()`. Learn to see these five lines and you can read almost any training script.
+prod: In PyTorch, this exact loop is the classic five-line pattern: `optimizer.zero_grad()`, compute `loss`, `loss.backward()`, and `optimizer.step()`. Recognise those five lines and you can follow almost any training script in the wild.
 deep: neural-networks#Train one | neural-networks#Mini-batches | neural-networks#The learning rate over time
 ---
-[[loss]] is one number for "how wrong". [[gradient-descent]] moves each weight a small step in the direction that lowers it. The size of the step is the [[learning-rate]], and it is the dial that ruins most first attempts.
+Right now your network starts with random weights, so its answers are pure guesses. To improve it, you first boil every mistake across your training examples down into a single score called the [[loss]]—zero means perfect, larger means further off. Once you have that number, `backward` tells every weight which way a tiny nudge would push the loss.
+
+[[gradient-descent]] is simply taking that hint repeatedly: clear the old gradients, measure the loss, run `backward`, and nudge each weight slightly downhill. How big that nudge is depends on the [[learning-rate]]. Set it too small and training crawls for ages; set it too large and the weights leap straight across the valley, making the loss bounce wildly instead of settling down.
 
 ```build
 === task

@@ -3,10 +3,12 @@ title: Is it a good model?
 stage: The parts that do the work
 file: perplexity.py
 gives: One number for how surprised a model is by real text
-prod: Training dashboards show **loss**, the logarithm of this. Falling loss on text the model has never seen is what "the training is going well" means.
+prod: Training dashboards track **cross-entropy loss**, which is simply the logarithm of perplexity. When validation loss trends down on held-out text the model has never seen, training is genuinely improving.
 deep: maths-you-use#Logs: surprise | machine-learning#Leakage: the silent cheat
 ---
-Show the model a sentence it has never seen. How surprised is it by each next word? [[perplexity]] of 10 means: on average as unsure as if it had to choose among 10 equally likely words. Lower is better.
+Reading a few generated sentences gives you a gut feel for a language model, yet gut feel cannot tell you whether yesterday's tweak actually made the model better or just got lucky on three prompts. You need a single repeatable number. The idea is simple: hand the model real text it has never seen, and measure how surprised it is by each word that actually appears.
+
+[[perplexity]] turns that average surprise into something intuitive—the effective number of equally likely choices the model feels it is guessing between at each step. A perplexity of 1 means it predicted every word with 100% certainty; a perplexity of 2 is like flipping a fair coin; a perplexity of 10 means it was as torn as picking among ten candidates. Lower is always better.
 
 ```build
 === task

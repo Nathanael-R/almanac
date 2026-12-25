@@ -4,7 +4,7 @@ stage: Give it hands
 file: actions.py
 node: agent
 gives: An agent can change things without surprises or duplicates
-prod: Write tools with a confirmation screen, an audit row and an idempotency key. Payments, refunds and mails go through this door.
+prod: Any write tool that touches money, emails, or production records needs a human confirmation step (or strict policy ceiling), an immutable audit row, and an idempotency key. Without idempotency keys, a single network retry after a timeout double-refunds a customer or fires duplicate emails.
 deep: tool-use#Making writes safe | orchestration#Approvals that people really read | ai-ux#Asking for permission well | multimodal#Images can carry instructions
 ---
 Until now a mistake was a wrong sentence. Next, the agent files a leave request. The request goes out, the reply is lost, the agent tries again, and Bayo has asked for two holidays. You solved this in step 1 for uploads. For actions the tool is an [[idempotency-key]], and in front of it stands a person: [[human-in-the-loop]].

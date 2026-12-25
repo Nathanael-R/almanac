@@ -3,10 +3,12 @@ title: Valid is not correct
 stage: The parts that do the work
 file: checking.py
 gives: Wrong amounts stopped before anybody pays them
-prod: The first half is a **schema** (Pydantic, Zod, JSON Schema). The second half is called **business rules**, and no provider can check those for you.
+prod: Shape checks live in a **schema** (Pydantic, Zod, or JSON Schema), whereas grounding checks against source documents are **business rules**—and no model provider can verify your business rules for you.
 deep: structured-output#Valid is not correct | structured-output#Designing a schema that helps
 ---
-`{"total": 100.0}` has the perfect shape. The invoice says *see attachment*. The model invented a number, because the field wanted one. So check twice: is the **shape** right, and is it **supported by the document**?
+Getting clean JSON back from a model feels like crossing the finish line, yet valid JSON can still be dangerously wrong. Suppose an invoice says *"Total: see attached schedule"*, and your schema insists that `total` must be a number. Eager to please, the model calmly outputs `{"total": 100.0}`—a completely invented figure that passes every type check in the book.
+
+That is why extraction always needs two layers of checking. First, check the **shape** (is the date formatted as `YYYY-MM-DD`, is the total a number or `None`?). Second, check that every extracted fact is actually **grounded in the source document**—and report every issue at once so a single retry can fix them all together.
 
 ```build
 === task

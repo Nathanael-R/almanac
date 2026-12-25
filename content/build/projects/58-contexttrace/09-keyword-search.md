@@ -4,7 +4,7 @@ stage: Make it searchable
 file: keyword_search.py
 node: search
 gives: Error codes and product names are found too
-prod: Postgres `tsvector`, Elasticsearch and OpenSearch. BM25 finds part numbers and error codes that embeddings blur.
+prod: Postgres `tsvector`, Elasticsearch, and OpenSearch run BM25 at production scale. Teams that rely on vector search alone get burned when users search for exact SKU numbers, error codes like `E-4012`, or legal clause IDs that dense embeddings blur together.
 deep: hybrid-and-reranking#Keyword search is not obsolete | hybrid-and-reranking#Reading the BM25 formula | embeddings#Where vectors fail
 ---
 Embeddings are good at meaning and bad at codes. To them, `E-4012` and `E-4031` are nearly the same thing. To your customer they are not.

@@ -28,6 +28,11 @@ export function highlight(code, lang = '') {
 }
 
 // ---------- editor ----------
+const insertText = (area, text) => {
+  if (document.execCommand?.('insertText', false, text)) return;
+  area.setRangeText(text, area.selectionStart, area.selectionEnd, 'end');
+  area.dispatchEvent(new Event('input', { bubbles: true }));
+};
 export function editor(code, lang, label = 'Code editor') {
   const paint = h('pre', { class: 'paint', 'aria-hidden': 'true' });
   const area = h('textarea', { class: 'area', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', 'aria-label': `${label}. Press Escape, then Tab, to leave.`, wrap: 'off' });
@@ -40,14 +45,14 @@ export function editor(code, lang, label = 'Code editor') {
     if (e.key === 'Escape') { leaving = true; return; }
     if (e.key === 'Tab' && !leaving) {
       e.preventDefault();
-      document.execCommand('insertText', false, '    ');
+      insertText(area, '    ');
     } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
       area.closest('.snippet')?.querySelector('[data-run]')?.click();
     } else if (e.key === 'Enter') {
       const line = area.value.slice(0, area.selectionStart).split('\n').pop();
       const indent = line.match(/^\s*/)[0] + (/[:{[(]\s*$/.test(line) ? '    ' : '');
-      if (indent) { e.preventDefault(); document.execCommand('insertText', false, '\n' + indent); }
+      if (indent) { e.preventDefault(); insertText(area, '\n' + indent); }
     }
     leaving = false;
   });
@@ -183,7 +188,7 @@ export function parseQuiz(text) {
     const q = { q: '', options: [], why: '' };
     for (const l of b.split('\n')) {
       if (l.startsWith('Q: ')) q.q = l.slice(3);
-      else if (/^[-+] /.test(l)) q.options.push({ text: l.slice(2), right: l[0] === '+' });
+      else if (/^[-+] /.test(l)) { const [opt, ...more] = l.slice(2).split(' > '); q.options.push({ text: opt, reply: more.join(' > '), right: l[0] === '+' }); }
       else if (l.startsWith('> ')) q.why = l.slice(2);
     }
     return q;
@@ -201,7 +206,8 @@ export function question(q, id, onAnswer) {
   const buttons = q.options.map((o) => h('button', { class: 'option', html: mdInline(o.text), onclick: (e) => {
     buttons.forEach((b, i) => { b.disabled = true; if (q.options[i].right) b.classList.add('right'); });
     if (!o.right) e.currentTarget.classList.add('wrong');
-    why.innerHTML = `<b>${o.right ? 'Right.' : 'Not quite.'}</b> ${mdInline(q.why)}`;
+    const detail = [o.reply && mdInline(o.reply), q.why && mdInline(q.why)].filter(Boolean).join(' ');
+    why.innerHTML = `<b>${o.right ? 'Right.' : 'Not quite.'}</b> ${detail}`;
     grade(id, o.right);
     onAnswer?.(o.right);
   } }));
@@ -209,12 +215,76 @@ export function question(q, id, onAnswer) {
 }
 
 function flow(text, title) {
-  return h('figure', { class: 'flow' }, title && h('figcaption', {}, title), text.trim().split('\n').map((row) => h('ol', {}, row.split(' -> ').map((s) => {
+  const rows = text.trim().split('\n').filter(Boolean).map((row) => row.split(' -> ').map((s) => {
     const [name, detail] = s.split(' | ');
-    return h('li', {}, h('b', {}, name.trim()), detail && h('span', {}, detail.trim()));
-  }))));
+    return { name: name.trim(), detail: detail ? detail.trim() : '' };
+  }));
+  const items = [];
+  let at = -1, timer = null;
+  const readout = h('p', { class: 'flow-say muted', 'aria-live': 'polite' });
+  const stopPlay = () => { if (timer) { clearInterval(timer); timer = null; playBtn.textContent = 'Play'; playBtn.setAttribute('aria-pressed', 'false'); } };
+  const paint = () => {
+    fig.classList.toggle('active', at >= 0);
+    items.forEach(({ li }, idx) => {
+      li.classList.toggle('on', idx === at);
+      li.classList.toggle('been', at >= 0 && idx < at);
+      li.setAttribute('aria-current', idx === at ? 'step' : 'false');
+    });
+    if (at >= 0) {
+      const cur = items[at];
+      readout.replaceChildren(h('b', {}, `${at + 1} / ${items.length} · ${cur.name}`), cur.detail ? ` — ${cur.detail}` : '');
+    } else readout.textContent = '';
+    stepBtn.textContent = at < 0 ? 'Step →' : at >= items.length - 1 ? 'Replay' : 'Next →';
+    resetBtn.hidden = at < 0;
+  };
+  const stepBtn = h('button', { class: 'quiet', type: 'button', onclick: () => { stopPlay(); at = at >= items.length - 1 ? 0 : at + 1; paint(); } }, 'Step →');
+  const playBtn = h('button', { class: 'quiet', type: 'button', 'aria-pressed': 'false', onclick: () => {
+    if (timer) return stopPlay();
+    if (at < 0 || at >= items.length - 1) { at = 0; paint(); }
+    playBtn.textContent = 'Pause'; playBtn.setAttribute('aria-pressed', 'true');
+    timer = setInterval(() => { if (!fig.isConnected || at >= items.length - 1) return stopPlay(); at++; paint(); }, 1600);
+  } }, 'Play');
+  const resetBtn = h('button', { class: 'quiet', type: 'button', hidden: true, onclick: () => { stopPlay(); at = -1; paint(); } }, 'Reset');
+  const lists = rows.map((row) => h('ol', {}, row.map((st) => {
+    const idx = items.length;
+    const go = () => { stopPlay(); at = at === idx ? -1 : idx; paint(); };
+    const li = h('li', { tabindex: '0', role: 'button', onclick: (e) => { if (!e.target.closest('button,a')) go(); }, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } } },
+      h('i', { class: 'fl-n', 'aria-hidden': 'true' }, `${idx + 1}`),
+      h('b', {}, st.name),
+      st.detail && h('span', {}, st.detail));
+    items.push({ li, ...st });
+    return li;
+  })));
+  const head = (title || items.length > 2) && h('figcaption', {},
+    h('span', {}, title || 'Flow'),
+    items.length > 2 && h('span', { class: 'flow-ctl' }, playBtn, stepBtn, resetBtn));
+  const fig = h('figure', { class: 'flow' }, head, lists, items.length > 2 && readout);
+  paint();
+  return fig;
 }
-const NOTES = { production: 'In production', pitfall: 'Common mistake', contexttrace: 'From ContextTrace', idea: 'Rule of thumb', dated: 'Will change' };
+const NOTES = { production: 'In production · stack & trade-offs', pitfall: 'What blows up if you get this wrong', contexttrace: 'In a real codebase', idea: 'Rule of thumb', tip: 'Tip', dated: 'Will change' };
+let termLinker = (s) => s, termPlainer = (s) => s;
+export function setTermLinker(link, plain) { termLinker = link; termPlainer = plain; }
+const TERM_G = /\[\[([a-z][a-z0-9-]*)(?:\|([^\]]+))?\]\]/g;
+function hydrateTerms(root) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), hits = [];
+  for (let n; (n = w.nextNode());) {
+    if (!n.nodeValue.includes('[[') || n.parentElement?.closest('code,pre,script,style,button,a')) continue;
+    hits.push(n);
+  }
+  for (const n of hits) {
+    let html = '', at = 0;
+    for (const m of n.nodeValue.matchAll(TERM_G)) {
+      html += esc(n.nodeValue.slice(at, m.index)) + termLinker(m[0]);
+      at = m.index + m[0].length;
+    }
+    if (!at) continue;
+    const span = document.createElement('span');
+    span.innerHTML = html + esc(n.nodeValue.slice(at));
+    n.replaceWith(...span.childNodes);
+  }
+}
+export const stripTermsOutsideCode = (s) => s.replace(/(```[\s\S]*?```|`[^`\n]+`)|(\[\[[a-z][a-z0-9-]*(?:\|[^\]]+)?\]\])/g, (m, code, term) => (code ? code : termPlainer(term)));
 
 // ---------- markdown ----------
 const plain = new Marked();
@@ -231,17 +301,58 @@ const guarded = new Marked({ renderer: {
 } });
 export const safe = (s) => guarded.parse(s);
 
-export function renderPage(body, slug) {
-  const blocks = [];
+function quizSection(text, slug, startIdx) {
+  const qs = parseQuiz(text);
+  const wrap = h('section', { class: 'quiz' });
+  const mount = () => {
+    let answered = 0, right = 0;
+    const stat = h('span', { class: 'fc-stat' }, `0 of ${qs.length} answered`);
+    const fill = h('i', { style: 'width:0%' });
+    const summary = h('div', { class: 'quiz-done', hidden: true });
+    const items = qs.map((q, k) => question(q, `${slug}#${startIdx + k}`, (ok) => {
+      answered++;
+      if (ok) right++;
+      stat.textContent = `${answered} of ${qs.length} answered · ${right} right`;
+      fill.style.width = `${Math.round((answered / Math.max(1, qs.length)) * 100)}%`;
+      if (answered === qs.length) {
+        const missed = qs.length - right;
+        summary.hidden = false;
+        summary.replaceChildren(
+          h('b', {}, missed === 0 ? `Clean sweep — ${right} of ${qs.length}.` : `${right} of ${qs.length} right.`),
+          h('p', {}, missed === 0
+            ? 'Every concept here is now scheduled in Review on a spaced interval.'
+            : `${missed === 1 ? 'The question you missed is' : `The ${missed} questions you missed are`} queued for tomorrow’s Review so ${missed === 1 ? 'it sticks' : 'they stick'}.`),
+          h('div', { class: 'row' },
+            h('button', { class: 'quiet', type: 'button', onclick: mount }, 'Retry quiz'),
+            h('a', { class: 'quiet', href: '#/review' }, 'Open Review')));
+      }
+    }));
+    wrap.replaceChildren(
+      h('div', { class: 'quiz-head' }, h('h3', {}, 'Check yourself'), stat),
+      h('div', { class: 'fc-prog', 'aria-hidden': 'true' }, fill),
+      ...items,
+      summary);
+  };
+  mount();
+  return wrap;
+}
+
+export function renderPage(body, slug, { extractQuizzes = false } = {}) {
+  const blocks = [], quizItems = [];
   let quizzes = 0, exercises = 0, labCount = 0;
   const m = new Marked({ renderer: {
     code({ text, lang }) {
       const [kind, ...rest] = (lang || 'text').split(' ');
       blocks.push(() => {
-        if (kind === 'quiz') return h('section', { class: 'quiz' }, h('h3', {}, 'Check yourself'), parseQuiz(text).map((q) => question(q, `${slug}#${quizzes++}`)));
+        if (kind === 'quiz') {
+          const start = quizzes, qs = parseQuiz(text);
+          quizzes += qs.length;
+          qs.forEach((q, k) => quizItems.push({ q, id: `${slug}#${start + k}` }));
+          return extractQuizzes ? null : quizSection(text, slug, start);
+        }
         if (kind === 'exercise') return exercise(text, rest.join(' '), `${slug}#${exercises++}`);
         if (kind === 'flow') return flow(text, rest.join(' '));
-        if (kind === 'note') return h('aside', { class: `note ${rest[0]}` }, h('p', { class: 'kind' }, NOTES[rest[0]]), rest.length > 1 && h('h3', {}, rest.slice(1).join(' ')), h('div', { html: md(text) }));
+        if (kind === 'note') { const nEl = h('aside', { class: `note ${rest[0]}` }, NOTES[rest[0]] && h('p', { class: 'kind' }, NOTES[rest[0]]), rest.length > 1 && h('h3', {}, rest.slice(1).join(' ')), h('div', { html: md(text) })); hydrateTerms(nEl); return nEl; }
         if (kind === 'lab') { labCount++; const lab = labs[rest[0]]; return h('section', { class: 'lab', 'aria-label': `Lab: ${lab.title}` }, h('h3', {}, lab.title), h('p', {}, lab.intro), lab.mount()); }
         const runnable = rest[0] === 'run';
         return snippet(text, kind, rest.slice(runnable ? 1 : 0).join(' '), runnable, slug);
@@ -252,8 +363,12 @@ export function renderPage(body, slug) {
     table(token) { return `<div class="scroll" tabindex="0">${plain.parser([token])}</div>`; },
   } });
   const el = h('div', { class: 'prose', html: m.parse(body) });
-  for (const slot of [...el.querySelectorAll('[data-block]')]) slot.replaceWith(blocks[slot.dataset.block]());
-  return { el, labCount };
+  hydrateTerms(el);
+  for (const slot of [...el.querySelectorAll('[data-block]')]) {
+    const node = blocks[slot.dataset.block]();
+    if (node) slot.replaceWith(node); else slot.remove();
+  }
+  return { el, labCount, quizItems };
 }
 
 // ---------- single-file download ----------
@@ -261,13 +376,13 @@ export function exportHtml(pages, title) {
   const m = new Marked({ renderer: { code({ text, lang }) {
     const [kind, ...rest] = (lang || 'text').split(' ');
     const name = esc(rest.filter((w) => w !== 'run').join(' '));
-    if (kind === 'quiz') return parseQuiz(text).map((q) => `<div class="box"><p><b>${mdInline(q.q)}</b></p><ul>${q.options.map((o) => `<li>${mdInline(o.text)}</li>`).join('')}</ul><details><summary>Answer</summary><p>${q.options.filter((o) => o.right).map((o) => mdInline(o.text)).join('; ')}. ${mdInline(q.why)}</p></details></div>`).join('');
+    if (kind === 'quiz') return parseQuiz(text).map((q) => `<div class="box"><p><b>${mdInline(q.q)}</b></p><ul>${q.options.map((o) => `<li>${mdInline(o.text)}</li>`).join('')}</ul><details><summary>Answer</summary><p>${q.options.filter((o) => o.right).map((o) => `${mdInline(o.text)}${o.reply ? `. ${mdInline(o.reply)}` : ''}`).join('; ')}. ${mdInline(q.why)}</p></details></div>`).join('');
     if (kind === 'exercise') { const x = parseExercise(text); return `<div class="box"><h3>Build it: ${name}</h3>${md(x.task)}<pre>${highlight(x.starter, 'python')}</pre><details><summary>One solution</summary><pre>${highlight(x.solution, 'python')}</pre></details></div>`; }
     if (kind === 'flow') return `<p class="box">${text.trim().split('\n').map((r) => r.split(' -> ').map((s) => esc(s.replace(' | ', ': '))).join(' &rarr; ')).join('<br>')}</p>`;
-    if (kind === 'note') return `<div class="box"><b>${NOTES[rest[0]]}${rest.length > 1 ? ': ' + esc(rest.slice(1).join(' ')) : ''}</b>${md(text)}</div>`;
+    if (kind === 'note') { const kindLabel = NOTES[rest[0]] || ''; const head = [kindLabel, rest.length > 1 ? esc(rest.slice(1).join(' ')) : ''].filter(Boolean).join(': '); return `<div class="box">${head ? `<b>${head}</b>` : ''}${md(stripTermsOutsideCode(text))}</div>`; }
     if (kind === 'lab') return `<p class="box">Interactive lab, available in Fieldbook: <b>${labs[rest[0]].title}</b>. ${labs[rest[0]].intro}</p>`;
     return `${name ? `<p class="cap">${name}</p>` : ''}<pre>${highlight(text, kind)}</pre>`;
   } } });
   const css = 'body{font:17px/1.6 "Atkinson Hyperlegible Next","Atkinson Hyperlegible",Verdana,sans-serif;max-width:46rem;margin:2rem auto;padding:0 1rem;color:#16211c}h1,h2,h3{line-height:1.2}pre{font:13.5px/1.55 ui-monospace,Consolas,monospace;background:#f1f5f0;padding:1rem;overflow:auto;border-radius:6px;white-space:pre-wrap}code{font-family:ui-monospace,Consolas,monospace;font-size:.9em}.box{background:#eaf2e9;padding:1rem;border-radius:6px;margin:1.2rem 0}table{border-collapse:collapse}td,th{border:1px solid #bccabb;padding:.4rem .6rem;text-align:left;vertical-align:top}.cap{margin-bottom:-.6rem;font-weight:600}.t-c{color:#5d6b62}.t-s{color:#8a4a00}.t-k{color:#2743c9}.t-n{color:#a5330f}article+article{break-before:page;margin-top:5rem}@media print{details>*{display:block}}';
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(title)}</title><style>${css}</style>${pages.length > 1 ? `<h1>${esc(title)}</h1><ol>${pages.map((p) => `<li><a href="#${p.slug}">${esc(p.title)}</a></li>`).join('')}</ol>` : ''}${pages.map((p) => `<article id="${p.slug}"><h1>${esc(p.title)}</h1><p>${esc(p.summary)}</p>${m.parse(p.body)}</article>`).join('')}</html>`;
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(title)}</title><style>${css}</style>${pages.length > 1 ? `<h1>${esc(title)}</h1><ol>${pages.map((p) => `<li><a href="#${p.slug}">${esc(p.title)}</a></li>`).join('')}</ol>` : ''}${pages.map((p) => `<article id="${p.slug}"><h1>${esc(p.title)}</h1><p>${esc(p.summary)}</p>${m.parse(stripTermsOutsideCode(p.body))}</article>`).join('')}</html>`;
 }

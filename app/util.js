@@ -30,13 +30,27 @@ export function h(tag, attrs = {}, ...kids) {
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const KEY = 'fieldbook';
-const blank = { built: {}, drafts: {}, scratch: {}, guesses: {}, read: {}, stages: {}, cards: {}, solved: {}, notes: {}, snippets: [], pins: [], last: null };
+const OBJ_KEYS = ['built', 'drafts', 'scratch', 'guesses', 'read', 'stages', 'cards', 'solved', 'notes', 'met', 'know'];
+const ARR_KEYS = ['snippets', 'pins'];
+const isPlain = (x) => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
+const blank = () => ({ built: {}, drafts: {}, scratch: {}, guesses: {}, read: {}, stages: {}, cards: {}, solved: {}, notes: {}, snippets: [], pins: [], last: null });
+export function sanitizeState(raw) {
+  const out = blank();
+  if (!isPlain(raw)) return out;
+  for (const k of OBJ_KEYS) if (isPlain(raw[k])) out[k] = { ...raw[k] };
+  for (const k of ARR_KEYS) if (Array.isArray(raw[k])) out[k] = raw[k].filter((x) => isPlain(x));
+  if (typeof raw.last === 'string' || raw.last === null) out.last = raw.last;
+  if (typeof raw.lastStep === 'string') out.lastStep = raw.lastStep;
+  if (typeof raw.theme === 'string' && ['', 'light', 'dark'].includes(raw.theme)) out.theme = raw.theme;
+  if (typeof raw.system === 'number' && Number.isInteger(raw.system)) out.system = raw.system;
+  return out;
+}
 let state;
-try { state = { ...blank, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { state = { ...blank }; }
+try { state = sanitizeState(JSON.parse(typeof localStorage !== 'undefined' ? localStorage.getItem(KEY) || '{}' : '{}')); } catch { state = blank(); }
 export const store = {
   get: () => state,
-  save(fn) { fn(state); localStorage.setItem(KEY, JSON.stringify(state)); dispatchEvent(new Event('progress')); },
-  replace(next) { state = { ...blank, ...next }; this.save(() => {}); },
+  save(fn) { fn(state); try { if (typeof localStorage !== 'undefined') localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* quota or private mode */ } if (typeof dispatchEvent === 'function') dispatchEvent(new Event('progress')); },
+  replace(next) { state = sanitizeState(next); this.save(() => {}); },
 };
 
 export function download(name, text, type = 'text/plain') {
@@ -59,7 +73,7 @@ export class Index {
     this.docs = docs;
     this.tf = docs.map((d) => { const m = new Map(); for (const w of words(text(d))) m.set(w, (m.get(w) || 0) + 1); return m; });
     this.len = this.tf.map((m) => [...m.values()].reduce((a, b) => a + b, 0));
-    this.avg = this.len.reduce((a, b) => a + b, 0) / (docs.length || 1);
+    this.avg = (this.len.reduce((a, b) => a + b, 0) / (docs.length || 1)) || 1;
     this.df = new Map();
     for (const m of this.tf) for (const w of m.keys()) this.df.set(w, (this.df.get(w) || 0) + 1);
   }

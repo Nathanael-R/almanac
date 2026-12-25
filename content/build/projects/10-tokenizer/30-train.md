@@ -3,10 +3,12 @@ title: Train it
 stage: The parts that do the work
 file: trainer.py
 gives: A list of merge rules learned from text
-prod: Real tokenizers learn 50,000 to 250,000 rules from many gigabytes, once. The result ships with the model as a file, often `tokenizer.json`. Change it and the model reads nonsense.
+prod: Real tokenizers learn 50,000 to 250,000 merge rules once from gigabytes of text and ship alongside the model as a frozen file (often `tokenizer.json`). Swap that file out and the model immediately reads gibberish.
 deep: tokens#Train a small tokenizer
 ---
-"Training" sounds big. For a tokenizer it is a loop: count, take the winner, join, repeat until the [[vocabulary]] is as large as you want. There is no neural network here.
+"Training" sounds like something that needs a room full of GPUs, yet training a tokenizer is just a patient loop: count every adjacent pair, merge the most common one into a brand-new token, and repeat until your [[vocabulary]] reaches the size you want. There is no neural network involved at all.
+
+Because each round rewrites the text before the next count, tiny pieces naturally snowball into real words. In English prose, `t` and `h` might merge first into `th`; in a later round, `th` meets `e` and becomes `the`. That is why keeping the merge rules in the exact order you learned them matters so much: later rules are built right on top of earlier ones.
 
 ```build
 === task

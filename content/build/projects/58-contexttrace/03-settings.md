@@ -4,12 +4,14 @@ stage: Take in a document
 file: config.py
 node: store
 gives: A missing key stops the start, not the customer
-prod: The "twelve-factor" habit: configuration comes from the environment, and secrets from a vault. A service that starts with a missing key fails at 3 am, not at deploy.
+prod: Following the twelve-factor rule, pull configuration from environment variables and secrets from a vault, and validate all of them at boot. If a missing key only blows up on the first customer request, you debug it at 3 a.m. instead of catching it cleanly at deploy.
 deep: deployment#Infrastructure | privacy-and-governance#Follow the data
 repo: storage.py
 probe: raise ImportError :: `storage.py` raises `ImportError` for a missing bucket name. The reader will go looking for a missing package.
 ---
-Your `database.py` refuses to start without `DATABASE_URL`. Good: that is [[fail-fast]]. `storage.py` tries the same, but says `ImportError`, and only after creating the S3 client.
+Right now, your repo checks configuration in pieces. `database.py` refuses to boot without `DATABASE_URL`—a good example of [[fail-fast]]—while `storage.py` waits until after creating an S3 client and then raises `ImportError`, sending an on-call engineer hunting for a missing Python package instead of a missing bucket name.
+
+Centralizing startup settings fixes both problems at once. When you validate every required variable in one place before the app accepts traffic, a deploy with a half-filled `.env` file fails immediately with a single `RuntimeError` listing *all* missing or blank keys—so you fix them in one go rather than one restart at a time, while keeping API keys and database passwords masked out of startup logs.
 
 ```predict
 Q: `AWS_REGION` is missing on the server and nothing checks it. When do you find out?

@@ -4,10 +4,12 @@ stage: One running service
 file: examboard.py
 node: evaluate
 gives: One command that says whether a change may go out
-prod: This runs in CI on every pull request that touches a prompt, a model name or the search. A red exam blocks the merge like a red test.
+prod: Wire this exam straight into CI so every pull request that touches a prompt, model version, chunking rule, or search parameter has to pass it—treating a quality drop or tenant leak with the same red merge-block as a broken unit test.
 deep: evaluation | retrieval-evaluation | deployment
 ---
-A unit test says each file works. It cannot say whether the service still gives good **answers**. So ask the finished service every question on your list, as a real user would, and hand the four numbers to `check_release`, which you already wrote.
+Unit tests prove that each helper function behaves in isolation, yet a pipeline full of green unit tests can still ship awful answers—a prompt tweak might make the model hallucinate on unanswerable questions, or a filter bug might leak Globex's handbook into an Acme reply.
+
+This exam board puts the *entire* assembled service through a real test set end to end. For every question, it checks four signals that `check_release` already knows how to gate: whether answerable questions contain every required fact *and* unanswerable ones abstain (`faithful`), whether retrieval found the facts (`hit_rate`), whether any forbidden foreign tenant words slipped into answers or sources (`leaks`), and the p95 latency in seconds.
 
 ```predict
 Q: Someone lowers the abstention threshold. The exam now answers 11 of 12 questions instead of 8. Is that better?

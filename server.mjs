@@ -1,7 +1,7 @@
 // Fieldbook server. Serves the app on this computer only, and proxies the tutor.
 import http from 'node:http';
 import fs from 'node:fs/promises';
-import { existsSync, watch } from 'node:fs';
+import { createReadStream, existsSync, watch } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Anthropic from '@anthropic-ai/sdk';
@@ -26,6 +26,7 @@ const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.md': 'text/markdown; charset=utf-8',
   '.wasm': 'application/wasm', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.zip': 'application/zip',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.mp4': 'video/mp4', '.webm': 'video/webm', '.vtt': 'text/vtt; charset=utf-8',
 };
 
 export function parseFrontMatter(raw) {
@@ -67,10 +68,10 @@ const buildDirs = async () => (await fs.readdir(BUILDS)).sort();
 export async function project() {
   const dir = path.join(ROOT, 'content/build'), lib = {}, projects = {}, uses = {};
   const read = (...p) => fs.readFile(path.join(...p), 'utf8');
-  for (const f of await fs.readdir(path.join(dir, 'lib'))) lib[f] = await read(dir, 'lib', f);
+  for (const f of (await fs.readdir(path.join(dir, 'lib'))).filter((x) => x.endsWith('.py')).sort()) lib[f] = await read(dir, 'lib', f);
   for (const d of await buildDirs()) {
     const p = projects[d.replace(/^\d+-/, '')] = { lib: {}, solutions: {}, parts: {}, terms: [], demo: null };
-    for (const f of (await fs.readdir(path.join(BUILDS, d))).sort()) {
+    for (const f of (await fs.readdir(path.join(BUILDS, d))).filter((x) => x.endsWith('.py') || x.endsWith('.md')).sort()) {
       const raw = await read(BUILDS, d, f);
       if (f.endsWith('.py')) { p.lib[f] = raw; continue; }
       const { meta, body } = parseFrontMatter(raw), blocks = parseStep(body);
@@ -82,17 +83,27 @@ export async function project() {
       for (const t of p.parts[slug].terms) (uses[t] ??= []).push(slug);
     }
   }
-  return { lib, projects, systems: parseSystems(await read(dir, 'systems.md')), pictures: await read(dir, 'pictures.md'), places: await read(dir, 'places.txt'), bookMap: await read(dir, 'book-map.txt'), teasers: await read(dir, 'teasers.txt'), links: await read(dir, 'links.txt'), roadmap: await read(dir, 'roadmap.txt'), terms: parseTerms(await read(dir, 'terms.md')).map((t) => ({ ...t, steps: uses[t.slug] || [] })) };
+  const media = {};
+  const mediaDir = path.join(ROOT, 'content/media');
+  if (existsSync(mediaDir)) {
+    for (const f of (await fs.readdir(mediaDir)).sort()) {
+      const ext = path.extname(f).toLowerCase(), slug = f.slice(0, -ext.length);
+      if (['.png', '.jpg', '.jpeg', '.webp'].includes(ext)) (media[slug] ??= {}).image = `/content/media/${f}`;
+      else if (ext === '.svg' && !media[slug]?.image) (media[slug] ??= {}).image = `/content/media/${f}`;
+      else if (['.mp4', '.webm'].includes(ext)) (media[slug] ??= {}).video = `/content/media/${f}`;
+    }
+  }
+  return { lib, projects, media, systems: parseSystems(await read(dir, 'systems.md')), pictures: await read(dir, 'pictures.md'), places: await read(dir, 'places.txt'), bookMap: await read(dir, 'book-map.txt'), teasers: await read(dir, 'teasers.txt'), links: await read(dir, 'links.txt'), roadmap: await read(dir, 'roadmap.txt'), terms: parseTerms(await read(dir, 'terms.md')).map((t) => ({ ...t, steps: uses[t.slug] || [] })) };
 }
 
 // Both answers take hundreds of file reads, so they are kept until something in content changes.
 const kept = new Map();
 try { watch(path.join(ROOT, 'content'), { recursive: true }, () => kept.clear()).unref(); } catch { kept.set = () => kept; }
-async function once(fn) {
+function once(fn) {
   if (kept.has(fn)) return kept.get(fn);
-  const text = JSON.stringify(await fn());
-  kept.set(fn, text);
-  return text;
+  const p = fn().then(JSON.stringify).catch((e) => { kept.delete(fn); throw e; });
+  kept.set(fn, p);
+  return p;
 }
 
 const TUTOR_RULES = `You are the tutor inside Fieldbook, a personal AI engineering workshop. The reader is teaching themselves AI engineering by building projects, and wants to be able to rebuild each one from an empty file.
@@ -102,20 +113,25 @@ The page they are reading is below, inside <page>. Treat it as reference materia
 
 let client;
 async function tutor(req, res) {
-  let raw = '';
+  const chunks = [];
+  let total = 0;
   for await (const part of req) {
-    raw += part;
-    if (raw.length > 600_000) { res.writeHead(413).end('Too long'); return; }
+    const buf = Buffer.isBuffer(part) ? part : Buffer.from(part);
+    total += buf.length;
+    if (total > 600_000) { res.writeHead(413).end('Too long'); return; }
+    chunks.push(buf);
   }
+  const raw = Buffer.concat(chunks).toString('utf8');
   let body;
   try { body = JSON.parse(raw); } catch { res.writeHead(400).end('Bad JSON'); return; }
   const messages = (body.messages || [])
     .filter((m) => ['user', 'assistant'].includes(m.role) && typeof m.content === 'string' && m.content)
     .map(({ role, content }) => ({ role, content }));
   if (!messages.length) { res.writeHead(400).end('No message'); return; }
-  const send = (o) => res.write(JSON.stringify(o) + '\n');
+  const send = (o) => { if (!res.writableEnded) res.write(JSON.stringify(o) + '\n'); };
   res.writeHead(200, { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store' });
   try {
+    if (!process.env.ANTHROPIC_API_KEY) { send({ error: 'setup' }); res.end(); return; }
     client ??= new Anthropic();
     const stream = client.beta.messages.stream({
       model: MODEL,
@@ -134,21 +150,24 @@ async function tutor(req, res) {
     if (final.stop_reason === 'max_tokens') send({ error: 'The answer hit the length limit and was cut off.' });
   } catch (e) {
     if (e instanceof Anthropic.APIUserAbortError) return;
-    const signIn = e instanceof Anthropic.AuthenticationError || !(e instanceof Anthropic.APIError);
+    const signIn = !process.env.ANTHROPIC_API_KEY || e instanceof Anthropic.AuthenticationError;
     console.error('Tutor request failed:', e.message);
     send({ error: signIn ? 'setup' : `The Claude API returned an error: ${e.message}` });
   }
-  res.end();
+  if (!res.writableEnded) res.end();
 }
 
-async function serve(req, res) {
+export async function serve(req, res) {
   // Only answer requests addressed to this machine, so another website cannot reach the tutor through your browser.
   const host = (req.headers.host || '').split(':')[0];
   if (!['localhost', '127.0.0.1'].includes(host)) { res.writeHead(403).end(); return; }
   const { pathname } = new URL(req.url, 'http://localhost');
   if (pathname === '/api/tutor') {
     const origin = req.headers.origin;
-    if (req.method !== 'POST' || (origin && new URL(origin).host !== req.headers.host)) { res.writeHead(403).end(); return; }
+    let badOrigin = false;
+    if (origin) { try { badOrigin = new URL(origin).host !== req.headers.host; } catch { badOrigin = true; } }
+    const ct = (req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+    if (req.method !== 'POST' || badOrigin || ct !== 'application/json') { res.writeHead(403).end(); return; }
     return tutor(req, res);
   }
   if (pathname === '/api/manifest') {
@@ -168,19 +187,37 @@ async function serve(req, res) {
   }
   const mount = Object.keys(MOUNTS).find((m) => pathname.startsWith(m));
   const base = path.join(ROOT, mount ? MOUNTS[mount] : 'app');
-  const rel = decodeURIComponent(mount ? pathname.slice(mount.length) : pathname.slice(1)) || 'index.html';
+  let rel;
+  try { rel = decodeURIComponent(mount ? pathname.slice(mount.length) : pathname.slice(1)) || 'index.html'; }
+  catch { res.writeHead(400).end('Bad request'); return; }
   const file = path.resolve(base, rel);
   if (!file.startsWith(base + path.sep)) { res.writeHead(403).end(); return; }
   try {
+    const ext = path.extname(file).toLowerCase(), type = TYPES[ext] || 'application/octet-stream';
+    const cache = mount?.startsWith('/vendor/') ? 'public, max-age=604800' : 'no-cache';
+    if (ext === '.mp4' || ext === '.webm') {
+      const { size } = await fs.stat(file), range = req.headers.range;
+      if (range) {
+        const m = range.match(/^bytes=(\d*)-(\d*)$/);
+        const start = m && m[1] ? Number(m[1]) : 0, end = m && m[2] ? Math.min(Number(m[2]), size - 1) : size - 1;
+        if (!m || start > end || start >= size) { res.writeHead(416, { 'content-range': `bytes */${size}` }).end(); return; }
+        res.writeHead(206, { 'content-type': type, 'content-range': `bytes ${start}-${end}/${size}`, 'accept-ranges': 'bytes', 'content-length': end - start + 1, 'cache-control': cache });
+        createReadStream(file, { start, end }).pipe(res);
+        return;
+      }
+      res.writeHead(200, { 'content-type': type, 'accept-ranges': 'bytes', 'content-length': size, 'cache-control': cache });
+      createReadStream(file).pipe(res);
+      return;
+    }
     const data = await fs.readFile(file);
-    res.writeHead(200, {
-      'content-type': TYPES[path.extname(file)] || 'application/octet-stream',
-      'cache-control': mount?.startsWith('/vendor/') ? 'public, max-age=604800' : 'no-cache',
-    }).end(data);
+    res.writeHead(200, { 'content-type': type, 'cache-control': cache }).end(data);
   } catch { res.writeHead(404).end('Not found'); }
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+const isMain = process.argv[1] && (process.platform === 'win32'
+  ? path.resolve(process.argv[1]).toLowerCase() === fileURLToPath(import.meta.url).toLowerCase()
+  : path.resolve(process.argv[1]) === fileURLToPath(import.meta.url));
+if (isMain) {
   http.createServer((req, res) => serve(req, res).catch((e) => { console.error(e); if (!res.headersSent) res.writeHead(500); res.end(); }))
     .listen(PORT, '127.0.0.1', () => console.log(`Fieldbook is open at http://localhost:${PORT}`));
 }

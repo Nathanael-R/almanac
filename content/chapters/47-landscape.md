@@ -8,7 +8,7 @@ terms: AI engineering stack application development model development infrastruc
 ---
 ## Read a name as a job
 
-A new colleague says: "We're on LangGraph with Qdrant, LiteLLM in front, Langfuse for traces." It sounds like four things to learn. It is four **jobs**, and you have built each of them: an agent loop with saved state, a vector index, a gateway, and a record of what happened.
+A new colleague says: "We're on LangGraph with Qdrant, LiteLLM in front, Langfuse for traces." It sounds like four things to learn. It is four **jobs**, each of which you build across Fieldbook: an agent loop with saved state, a vector index, a gateway, and a record of what happened.
 
 So when you hear a new name, ask three questions. Which job does it do? What would I write if it did not exist? What happens to us if it disappears?
 
@@ -54,7 +54,7 @@ OpenAI switched off its Assistants API on 26 August 2026 and [points to the Resp
 
 ## Frameworks for agents and RAG
 
-| Name | In one sentence | You built it in |
+| Name | In one sentence | Build it in |
 |---|---|---|
 | LangChain | Ready-made connections to models, files and databases | Several projects |
 | LangGraph | Agents as a graph of steps with saved state | [Research agents](#/b/research-agents) |
@@ -71,6 +71,10 @@ Microsoft's framework [reached version 1.0 in April 2026](https://devblogs.micro
 ### Do you need one?
 
 Start without. A loop with three tools is forty lines, and you can read them. Reach for a framework when you need something that is hard to build well: saved state across restarts, many connectors, a visual trace. Then keep your prompts, tools and tests in plain functions of your own, so that the framework can be replaced.
+
+```note production Plain SDKs vs heavyweight orchestration frameworks
+All-in-one agent frameworks speed up week-one prototypes with pre-built loaders, yet teams routinely strip them out months later when upgrades silently alter prompt wrappers, swallow streaming errors, or block custom prompt caching. In production, official provider SDKs (`anthropic`, `openai`, `@google/genai`) or thin typed wrappers (`Pydantic AI`, `Vercel AI SDK`) plus OpenTelemetry tracing cover most apps cleanly — add `LangGraph` or `Temporal` only when you genuinely need durable multi-step state machines.
+```
 
 ```note pitfall The demo that nobody can debug
 With a framework, ten lines give you a working demo. When it answers wrongly, look at the exact text sent to the model. If you cannot print it within a minute, you do not control the system.
@@ -89,12 +93,16 @@ FAISS is a library and not a database: no server, no permissions, no backup. Emb
 
 ## Seeing and testing
 
-- **Traces**: Langfuse, LangSmith, Arize Phoenix, Datadog. What you built in [Production monitoring](#/b/monitoring).
-- **Tests of quality**: Ragas for RAG, DeepEval and promptfoo for test cases, or a script of your own. What you built in the [Evaluation lab](#/b/eval-lab).
+- **Traces**: Langfuse, LangSmith, Arize Phoenix, Datadog. What you build in [Production monitoring](#/b/monitoring).
+- **Tests of quality**: Ragas for RAG, DeepEval and promptfoo for test cases, or a script of your own. What you build in the [Evaluation lab](#/b/eval-lab).
 - **Standard format**: OpenTelemetry. If a tool speaks it, you can change the tool later.
 
 ```note dated Tools change hands
 Langfuse was bought by ClickHouse in January 2026 and stays open source. Helicone [was bought by Mintlify](https://www.helicone.ai/blog/joining-mintlify) and only gets maintenance. This is why you ask what happens to you if a tool disappears.
+```
+
+```note contexttrace How every category maps to a Fieldbook project
+Whenever a new vendor or framework makes headlines, you can map it back to a system you build yourself: serving engines like vLLM map to **A model server** (`gpumemory.py`, `batching.py`), gateways like LiteLLM map to **An LLM gateway** (`routing.py`), agent frameworks map to **Coding agent** and **Agent harness** (`hooks.py`, `toolbox.py`), and observability stacks map to **Production monitoring** (`tail.py`, `bisect_change.py`).
 ```
 
 ## Coding agents

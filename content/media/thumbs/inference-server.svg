@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#141822"/>
+      <stop offset="100%" stop-color="#0d1017"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="78%" cy="22%" r="65%">
+      <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="g" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="rgba(255,255,255,0.06)"/>
+    </pattern>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg)"/>
+  <rect width="640" height="360" fill="url(#g)"/>
+  <rect width="640" height="360" fill="url(#glow)"/>
+  
+    <rect x="64" y="54" width="512" height="252" rx="16" fill="#1b202b" stroke="#2f3748"/>
+    <text x="92" y="90" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="14" font-weight="600" fill="#f8fafc">Continuous Batching · GPU Lanes</text>
+    <g>
+      <text x="92" y="134" font-family="ui-monospace,Consolas,monospace" font-size="12" fill="#94a3b8">Slot 1</text>
+      <rect x="154" y="116" width="160" height="26" rx="6" fill="#2563eb"/><rect x="322" y="116" width="222" height="26" rx="6" fill="#22c55e"/>
+      <text x="92" y="178" font-family="ui-monospace,Consolas,monospace" font-size="12" fill="#94a3b8">Slot 2</text>
+      <rect x="154" y="160" width="240" height="26" rx="6" fill="#3b82f6"/><rect x="402" y="160" width="142" height="26" rx="6" fill="#0ea5e9"/>
+      <text x="92" y="222" font-family="ui-monospace,Consolas,monospace" font-size="12" fill="#94a3b8">Slot 3</text>
+      <rect x="154" y="204" width="110" height="26" rx="6" fill="#6366f1"/><rect x="272" y="204" width="145" height="26" rx="6" fill="#2563eb"/><rect x="425" y="204" width="119" height="26" rx="6" fill="#22c55e"/>
+    </g>
+    <text x="92" y="274" font-family="ui-monospace,Consolas,monospace" font-size="12" fill="#93c5fd">KV Prefix Cache hit · 94% GPU utilization</text>
+  
+</svg>

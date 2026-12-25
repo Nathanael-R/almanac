@@ -15,7 +15,7 @@ export const isBusy = () => Boolean(active);
 export function stop(reason = 'Stopped.') {
   if (!active) return;
   const a = active;
-  if (a.lang === 'python') { worker.terminate(); worker = null; } else a.js.terminate();
+  if (a.lang === 'python') { worker?.terminate(); worker = null; } else a.js?.terminate();
   a.finish({ ok: false, text: reason });
 }
 export async function run(code, { lang = 'python', checks, files, helpers, view, onLine = () => {}, onState = () => {} } = {}) {
@@ -38,12 +38,23 @@ export async function run(code, { lang = 'python', checks, files, helpers, view,
     const src = `const show=(v)=>typeof v==='string'?v:v instanceof Error?String(v):JSON.stringify(v,null,2)??String(v);
 for(const k of ['log','info','warn','error'])console[k]=(...a)=>postMessage({kind:k==='error'?'err':'out',text:a.map(show).join(' ')});
 (async()=>{${code}\n})().then(()=>postMessage({kind:'done',ok:true}),e=>postMessage({kind:'done',ok:false,text:String(e&&e.stack||e)}));`;
-    const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
-    job.js = new Worker(url);
+    // Run inside an opaque-origin sandboxed iframe hosting a worker, so JS cannot reach Fieldbook APIs or IndexedDB.
+    const frame = document.createElement('iframe');
+    frame.sandbox = 'allow-scripts';
+    frame.hidden = true;
+    const token = String(job.id);
+    const cleanup = () => { removeEventListener('message', onMsg); frame.remove(); };
+    const onMsg = (e) => {
+      if (e.source !== frame.contentWindow || e.data?.__fb !== token) return;
+      if (e.data.kind === 'done') { cleanup(); job.finish(e.data); } else onLine(e.data.kind, e.data.text);
+    };
+    addEventListener('message', onMsg);
+    job.js = { terminate: cleanup };
+    const safeSrc = JSON.stringify(src).replace(/<\//g, '<\\/');
+    frame.srcdoc = `<script>const u=URL.createObjectURL(new Blob([${safeSrc}],{type:'text/javascript'}));const w=new Worker(u);const send=(d)=>parent.postMessage({__fb:${JSON.stringify(token)},...d},'*');w.onmessage=({data})=>{if(data.kind==='done'){w.terminate();URL.revokeObjectURL(u);}send(data);};w.onerror=(e)=>{w.terminate();URL.revokeObjectURL(u);send({kind:'done',ok:false,text:e.message||'Error'});};<\/script>`;
+    document.body.append(frame);
     onState('Running…');
     limit();
-    job.js.onmessage = ({ data }) => { if (data.kind === 'done') { job.js.terminate(); job.finish(data); } else onLine(data.kind, data.text); };
-    job.js.onerror = (e) => { job.js.terminate(); job.finish({ ok: false, text: e.message }); };
   }
   return result;
 }

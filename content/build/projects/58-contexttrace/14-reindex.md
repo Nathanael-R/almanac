@@ -4,12 +4,14 @@ stage: Index it by itself
 file: reindex.py
 node: worker
 gives: Documents can change without a moment of missing answers
-prod: A blue-green switch for data. In Elasticsearch it is an index alias, in Postgres a version column or a view.
+prod: Think of this as blue-green deployment for your search index: Elasticsearch uses an index alias to flip traffic instantaneously, while Postgres systems use a `live_version` column or view so readers never see half-built data.
 deep: deployment#Changing an index without anyone noticing | chunking#Keep it current | deployment#Database changes
 repo: chunking.py
 probe: def reindex_document_with_headings :: You already embed before you delete, so a failed embedding loses nothing. That was a good instinct.
 ---
-A handbook changes. The simple way is to delete the old chunks, then add the new ones. For as long as that takes, the handbook does not exist, and anyone who asks about leave hears "not found".
+Suppose HR uploads an updated employee handbook. The tempting shortcut is to delete the old chunks, re-embed the new PDF, and insert the fresh rows—but while those embedding calls are in flight, the handbook vanishes from search, and anyone asking about annual leave gets a flat "I could not find that."
+
+Instead, build the new version beside the live one and flip a single pointer once every chunk is ready. Assigning version numbers at the *start* of each job also protects against a sneaky race: if two edits kick off back to back and the older job finishes late, checking the version stops it from overwriting newer text—while keeping one previous version gives you an instant rollback.
 
 ```play Someone asks during the update
 look :: In which case does somebody hear “no such document”?
@@ -52,7 +54,7 @@ def live_chunks :: Every read goes through this one door. As SQL: `WHERE version
 === check
 A new version goes live :: _run([1]) == (True, ["v1"])
 A late old job is refused :: _late() == (False, ["v2"]) :: If `version < entry["live"]`, return False and change nothing.
-An empty result is refused :: _empty() == (False, ["v1"]) :: A parser that failed quietly gives no chunks. Do not replace a good document with nothing.
+An empty result is refused :: _empty() == (False, ["v1"]) :: A parser that failed without raising an error gives no chunks. Do not replace a good document with nothing.
 Old versions are cleaned up, except one :: _kept() == [2, 3] :: Keep the live one and the one before it. That is your way back.
 === helpers
 def _run(vs):

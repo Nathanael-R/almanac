@@ -4,10 +4,12 @@ stage: Make it searchable
 file: fusion.py
 node: search
 gives: One ranking from two kinds of search
-prod: Called RRF in Elasticsearch, Qdrant and Azure AI Search. It needs no training and no tuning, which is why it is everywhere.
+prod: Built right into Elasticsearch, Qdrant, and Azure AI Search as RRF, this simple rank formula is the standard baseline for combining search engines because it requires no training data and no brittle score-scaling weights.
 deep: hybrid-and-reranking#Combine by rank, not by score | hybrid-and-reranking#Two ways to fuse | advanced-retrieval#Fix the question
 ---
-Vector search says 0.83. BM25 says 7.4. You cannot add those: one stops at 1, the other has no limit. So ignore the scores and use the **places**. This is [[rrf|reciprocal rank fusion]], and using both searches is called [[hybrid-search|hybrid search]].
+Combining vector search and keyword search—known as [[hybrid-search|hybrid search]]—catches both paraphrases and exact product codes. The snag is merging their two leaderboards: cosine similarity sits neatly between 0 and 1 (say `0.83`), whereas BM25 keyword scores are unbounded (say `7.4` or `19.2`). Add those raw numbers together and BM25 drowns out meaning every time.
+
+[[rrf|reciprocal rank fusion]] sidesteps incompatible scales by throwing away the raw scores and looking only at rank position. Each list awards `1 / (k + place)` points to every chunk it returns, with `k = 60` smoothing the curve so a passage that lands near the top of *both* lists rises above one that only spiked in a single search.
 
 ```play Watch the merge
 look :: Watch the passage that is good in both lists.

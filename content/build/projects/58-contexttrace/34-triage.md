@@ -4,7 +4,7 @@ stage: Ship it and keep it healthy
 file: triage.py
 node: release
 gives: Every failure tells you which part to improve
-prod: A weekly hour with real failures, sorted by cause. Teams that keep this habit improve. Others argue about models.
+prod: Strong AI teams spend one focused hour every week reading real failed traces in Langfuse, Braintrust, or Postgres and tagging root causes—retrieval miss, bad chunk, prompt gap, or tool error. Teams that skip error triage spend months arguing over which frontier model to swap in while the same retrieval bug persists.
 deep: rag#When an answer is wrong | datasets#From raw logs to a training file | fine-tuning#Should you? | distillation-and-preferences#A cascade in production | the-job#The life of one feature | career#Tell a project in two minutes
 ---
 It is live. People press thumbs down. Do you need a better model, a new prompt, [[fine-tuning]]? The answer is in your traces, because each failure broke at *one* place. Sorting failures by cause is [[error-analysis]], and it is the habit that separates people who improve systems from people who change them.

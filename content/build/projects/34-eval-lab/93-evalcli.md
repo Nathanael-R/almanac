@@ -3,10 +3,12 @@ title: Run it on every pull request
 stage: The working program
 file: cli.py
 gives: A tool that tests a version, keeps the result, and blocks a bad release
-prod: Put `python run.py compare main.json branch.json` in GitHub Actions. If it ends with 1, the merge button turns grey. That is the whole trick behind [[ci-cd]] for prompts.
+prod: Drop `python run.py compare main.json branch.json` into a GitHub Actions workflow and an exit code of `1` turns the merge button red—that simple handshake is the entire engine behind [[ci-cd]] for AI features.
 deep: evaluation | deployment
 ---
-Results are saved with everything needed to repeat them: which version, how many cases, how long it took. A score without that is worth nothing a month later.
+Running an eval once in a notebook is helpful; saving every run alongside its metadata—which version ran, how many cases were in the suite, and how long it took—turns it into engineering evidence you can actually trust a month later. Without that record, an old JSON file with *"83%"* inside tells nobody what was tested.
+
+Here you wire the whole lab into three commands: `init` writes a starter suite, `run` executes a version and prints both its confidence interval and every individual failure, and `compare` hands two saved runs to your gatekeeper. Note the subtle exit-code difference: a finished `run` returns `0` even when cases fail (it only measured), whereas `compare` returns `1` the moment a regression blocks the release.
 
 ```build
 === task

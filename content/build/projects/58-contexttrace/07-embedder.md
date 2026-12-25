@@ -4,12 +4,14 @@ stage: Make it searchable
 file: embedder.py
 node: embed
 gives: Re-indexing costs nothing for text that did not change
-prod: Embedding calls come in batches, with a cache keyed by text **and** model name. Without the model name, a model change silently mixes two maps.
+prod: Production pipelines always send embeddings in batches and cache results by both the exact text **and** the model name. Leaving the model name out of the key is a quiet trap: after a model upgrade, old cached vectors get mixed into the new vector space and ruin search quality.
 deep: embeddings#Embedding a million chunks without tears | embeddings#Changing models means starting again | model-apis#Batch what nobody is waiting for
 repo: chunking.py
 probe: def embed_chunks :: Your `embed_chunks` sends every chunk every time. Fix one typo in a 500-page document and you pay for 500 pages.
 ---
-Each call to the embedding model costs a little money and 100 to 300 ms of waiting. One call can carry many texts. So send them in [[batch|batches]], and never send a text you have already paid for.
+Every network round-trip to an embedding API adds 100 to 300 ms of latency and a small slice of your bill. If a 500-page handbook gets one typo fixed and you re-embed all 2,000 chunks one by one, a tiny edit turns into seven minutes of waiting and repeated spend for text that never changed.
+
+Two simple habits solve this. First, cache every chunk's vector using a key built from both the text and the model name so unchanged paragraphs cost zero calls—and duplicate chunks inside the same upload are only embedded once. Second, pack whatever is genuinely new into [[batch|batches]] so hundreds of texts ride in a single request, then return every vector in its original chunk order.
 
 ```play What re-indexing costs
 look :: Two savings: skip what did not change, and send many texts at once.

@@ -1,19 +1,29 @@
 // Drawings, explainers, places and answers from the book:  node tests/extras.mjs        Watching:  node tests/extras.mjs watch 1/3
-import { parseBookMap, parseTeasers, parseLinks, parseRoadmap } from '../app/steps.js';
+import { registerHooks } from 'node:module';
+import { parseBookMap, parseTeasers, parseLinks, parseRoadmap, parseStep } from '../app/steps.js';
 import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import { execFileSync } from 'node:child_process';
 import { manifest, project } from '../server.mjs';
-import { parseStep } from '../app/steps.js';
 import { answer } from '../app/answer.js';
+registerHooks({
+  resolve(specifier, context, next) {
+    if (specifier.startsWith('/') && context.parentURL?.includes('/app/')) return next(new URL(`../app${specifier}`, import.meta.url).href, context);
+    return next(specifier, context);
+  },
+});
+const { parsePictures, checkPicture } = await import('../app/pictures.js');
 const P = await project(), m = await manifest(), bad = [];
 if (process.argv[2] === 'watch') {
   const [i, of] = (process.argv[3] || '1/1').split('/').map(Number), dir = fs.mkdtempSync(path.join(os.tmpdir(), 'watch-')), f = path.join(dir, 'jobs.json');
   const jobs = m.steps.filter((_, k) => k % of === i - 1).map((s) => { const p = P.projects[s.project], b = parseStep(fs.readFileSync(`.${s.url}`, 'utf8').replaceAll('\r', '').replace(/^---\n[\s\S]*?\n---\n/, '')).find((x) => x.kind === 'build'); return { slug: `${s.project}/${s.slug}`, file: s.file, files: { ...p.lib, ...p.solutions, 'view.py': P.lib['view.py'] }, starter: b.starter, solution: b.solution, helpers: b.helpers || '', checks: b.checks.map((c) => c.expr) }; });
   fs.writeFileSync(f, JSON.stringify(jobs));
-  try { console.log(execFileSync(process.platform === 'win32' ? 'py' : 'python3', ['tests/watch.py', f], { encoding: 'utf8', env: { ...process.env, PYTHONUTF8: '1' } })); } catch (e) { console.log((e.stdout + e.stderr).slice(-1500)); process.exit(1); }
+  try { console.log(execFileSync(process.platform === 'win32' ? 'py' : 'python3', ['-B', 'tests/watch.py', f], { encoding: 'utf8', env: { ...process.env, PYTHONUTF8: '1', PYTHONDONTWRITEBYTECODE: '1' } })); } catch (e) { console.log((e.stdout + e.stderr).slice(-1500)); process.exit(1); } finally { fs.rmSync(dir, { recursive: true, force: true }); }
   process.exit(0);
 }
-const drawn = new Set([...P.pictures.matchAll(/^# ([a-z0-9-]+) \|/gm)].map((x) => x[1])), src = fs.readFileSync('app/explain.js', 'utf8'), labs = fs.readFileSync('app/labs.js', 'utf8');
-const lab = new Set([...labs.slice(labs.indexOf('export const labs')).matchAll(/^  (?:'([\w-]+)'|(\w+)): lab\(/gm)].map((x) => x[1] || x[2])), ex = new Set([...src.slice(src.indexOf('export const explainers')).matchAll(/^  (?:'([\w-]+)'|(\w+)): live\(/gm)].map((x) => x[1] || x[2]));
+const parsedPics = parsePictures(P.pictures);
+for (const [slug, pic] of parsedPics) for (const err of checkPicture(pic)) bad.push(`picture ${slug}: ${err}`);
+const drawn = new Set(parsedPics.keys()), src = fs.readFileSync('app/explain.js', 'utf8'), labs = fs.readFileSync('app/labs.js', 'utf8');
+const lab = new Set([...labs.slice(labs.indexOf('export const labs')).matchAll(/^  (?:'([\w-]+)'|(\w+)): (?:lab\(|\{ title)/gm)].map((x) => x[1] || x[2])), ex = new Set([...src.slice(src.indexOf('export const explainers')).matchAll(/^  (?:'([\w-]+)'|(\w+)): live\(/gm)].map((x) => x[1] || x[2]));
+for (const n of ex) if (lab.has(n)) bad.push(`explainer/lab name collision: ${n}`);
 const known = (n) => drawn.has(n) || ex.has(n) || lab.has(n), used = new Set(), places = { project: {}, step: {}, term: {}, chapter: {} };
 const terms = new Map(P.terms.map((t) => [t.slug, { ...t, steps: t.steps || [] }]));
 for (const l of P.places.split(/\r?\n/).filter((x) => x && x[0] !== '#')) {

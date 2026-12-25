@@ -1,7 +1,7 @@
 ---
 title: From your laptop to real users
 level: Large
-summary: You take a small AI service all the way out. It connects to a real model, reads its settings safely, says when it is ready, stops without cutting anybody off, passes automatic checks, and goes to 5% of the users first. A bad version takes itself back.
+summary: Take an AI service all the way from your laptop to live traffic. Wire up a real model API, validate config and secrets, add health probes and graceful shutdown, run CI checks, and roll out to 5% of users first with automatic rollback if errors spike.
 teaches: A real model API, configuration and secrets, health checks, graceful shutdown, database migrations, containers, CI/CD, canary releases, rollback
 milestones: Fit for a server :: The service starts only when it can work, and stops without losing an answer | Out to the users :: A release is one command, and a bad one undoes itself before most people notice
 run: python run.py demo
@@ -17,25 +17,32 @@ view.table(["Traffic to the new one", "Requests", "Errors", "Decision"], [(f"{s[
 view.figures([("Running now", r["running"], "good" if r["running"] == new else ""), ("People who met an error in the new one", sum(s["new"]["errors"] for s in r["stages"]))])
 ```
 
-## Where you meet it
+## Where you see this in real products
 
-- **Everywhere.** Most AI projects do not fail at the model. They fail between "works on my laptop" and "works on Tuesday at noon with 400 people".
-- **The words change, the parts do not**: Docker, Kubernetes, Cloud Run, Fly, Render, GitHub Actions, Argo.
+Most AI projects do not fail at the model—they stall between "works on my laptop" and "stays healthy at noon on Tuesday with 400 concurrent users." Whether a team runs on Kubernetes, Cloud Run, Fly.io, Render, or GitHub Actions and Argo, the core machinery is always the same: safe secrets, health checks, graceful shutdown, migrations, CI gates, and canary rollouts.
 
-## If you join a team that uses it
+## What to look for on an engineering team
 
-Release something tiny in your first week, a spelling mistake is enough. You will learn more than from any document. Then ask: **how do we go back, and who has tried it this month?**
+Ship a tiny change in your first week—even fixing a log typo—and watch it travel all the way to production. Then ask two revealing questions: **how do we roll back a bad release, and when did someone last test it?**
+
+## Production stack, trade-offs, and what blows up
+
+The pure-Python service and release script you build here model config checks, graceful drains, and canary stages locally; production teams ship with **Docker**, **GitHub Actions**, and managed runtimes (**Cloud Run**, **Fly.io**, **ECS**) or **Kubernetes + Argo Rollouts**, pulling secrets from **AWS/GCP Secret Manager** or **Vault** and wiring **OpenTelemetry** metrics to rollback gates. PaaS platforms let small teams deploy safely in an afternoon, while Kubernetes buys GPU scheduling, VPC networking, and traffic splitting at real operational cost.
+
+- **Hard-killing pods without graceful drain:** Sending `SIGKILL` mid-stream aborts 30-second SSE responses and leaves half-finished tool calls or orphaned database writes on every deploy.
+- **Deploying without canary gates or prompt-regression CI:** Pushing a "harmless" prompt or model-version bump straight to 100% of users turns a subtle formatting bug into a global outage.
+- **Missing upstream timeouts and max-token caps:** One hanging model API ties up every worker slot, starving health probes until the orchestrator enters an endless crash-restart loop.
 
 ## Connect a real model
 
-With `MODEL=stand-in` everything runs for free and without internet. For the real thing:
+With `MODEL=stand-in`, everything runs locally for free without internet. For a live model:
 
 1. `pip install anthropic`
-2. Get an API key in the Claude Console and put it into the environment as `ANTHROPIC_API_KEY`. Never into a file that goes into git.
+2. Create a key in the Claude Console and export it as `ANTHROPIC_API_KEY` (never commit it to git).
 3. Set `MODEL=claude-opus-5-6` and run `python run.py ask "How do I ask for vacation?"`.
 
-Calls are billed by use. This service has a limit per answer (`MAX_TOKENS`). Set a spending limit in the Console too.
+Calls are billed per token. This service limits output via `MAX_TOKENS`; set a spending cap in the Console too.
 
-## What this one leaves out
+## What this version leaves out
 
-A real cloud account, a domain with HTTPS, and a dashboard. `python run.py files` writes a `Dockerfile` and a GitHub workflow. With Docker installed, `docker build` works on this folder as it is.
+A cloud account, HTTPS domain, and metrics dashboard. `python run.py files` writes a `Dockerfile` and GitHub workflow, so `docker build` works immediately.

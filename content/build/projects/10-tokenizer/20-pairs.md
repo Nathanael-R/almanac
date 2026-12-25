@@ -3,7 +3,7 @@ title: Find and join the commonest pair
 stage: The parts that do the work
 file: pairs.py
 gives: The one move that a tokenizer repeats thousands of times
-prod: The same move compresses files. It was published for data compression in 1994 and borrowed for language models in 2016.
+prod: Production tokenizers like `tiktoken`, `SentencePiece`, and Hugging Face `tokenizers` run this exact BPE merge idea in Rust or C++. Beware of non-English text and code: a tokenizer trained mostly on English prose can explode token counts 3x–4x on other languages, multiplying latency and API bills.
 deep: tokens#How the pieces are chosen
 ---
 One number per byte works, but it is slow: a page becomes 3,000 steps for the model. Whole words would be shorter, but there are millions of them, and a new one appears every day.

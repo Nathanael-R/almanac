@@ -16,8 +16,12 @@ One project with real evaluation beats ten chat wrappers. Show:
 - **A decision you can defend**: "I kept Postgres, because at 200,000 vectors it met the target."
 - **A link that works**, and a two-minute video in case it does not.
 
-```note contexttrace Your story is already half written
-"Bare headings were ranking third in retrieval, so I attached headings to their text, and Hit@1 went from 0.8 to 1.0 on a small set. Then I realised the set was too easy to prove anything, so I built a harder one." That is an excellent interview answer, because it includes a mistake and what you did about it. Project 3 lets you finish the sentence.
+```note production Production-grade portfolio repos vs toy chat wrappers
+Hiring managers skim dozens of nearly identical chat wrappers every week and pass on almost all of them. A portfolio repository that converts to interviews looks like a real production service: a repeatable eval suite (`Promptfoo`, `pytest`, or a clean Python runner) with baseline-vs-improved score tables, structured traces (`OpenTelemetry`, `Langfuse`, or SQLite) showing latency and cost per solved task, a candid failure breakdown, and a one-page Architecture Decision Record defending why you kept the stack boring.
+```
+
+```note contexttrace Turn a measured project into your interview story
+Any measured Fieldbook project—whether **Eval lab**, **Agent harness**, **LLM gateway**, **Inference server**, or **ContextTrace**—gives you the exact narrative interviewers look for: a baseline, a mistake you caught, a fix you measured, and a trade-off you defended. For example: *"Bare headings were ranking third in retrieval, so I attached section paths to each chunk and Hit@1 jumped from 0.80 to 1.00 on a small set—then I realised the set was too easy, built a 100-case harder suite, and added hybrid search to fix exact-code misses."* Build the version you can explain end to end, including what broke first.
 ```
 
 ## The design interview
@@ -29,6 +33,10 @@ Clarify | users, task, cost of error -> Measure | what does success look like? -
 ```
 
 Say numbers aloud: users × requests × tokens × price. State trade-offs before being asked. Most candidates skip measurement and safety, so covering them sets you apart.
+
+```note pitfall Buzzword architectures without capacity math fail design interviews
+Candidates regularly jump straight to multi-agent orchestrators, dedicated vector clusters, and LoRA fine-tuning before clarifying daily volume, latency targets, or the cost of a wrong answer. The moment an interviewer asks "what is your peak tokens per minute and monthly bill?" or "how do you catch silent retrieval drops?", the whiteboard collapses. Ground every design round in napkin throughput and cost math, the simplest Postgres-and-API baseline, explicit failure modes, and a concrete eval loop.
+```
 
 ```python run Practise the estimate
 staff, per_day = 4000, 6
@@ -134,7 +142,7 @@ Ask many questions in the first month. It is the only time when they are free.
 
 1. **Start with the small projects and go up.** Tokenizer, language model, chat client: each takes an evening or two, and each opens the theory it needs at the moment you need it.
 2. **Write every project again from an empty file** a few days later. What you can write without looking, you can explain in an interview.
-3. **Build ContextTrace in your own repo**, against real services, with pull requests. Now it is experience, not an exercise.
+3. **Build a full system in your own repo**—whether **ContextTrace**, an **LLM gateway**, an **Agent harness**, or an **Inference server**—against real services, with pull requests and an **Eval lab** suite. Now it is experience, not an exercise.
 4. **Put it online and let five people use it.** Read every failure. This teaches more than any chapter.
 5. **Build a second real system from a brief**, with far less help. Pick the one closest to the jobs you want.
 6. **Apply once one real system is online**, not when you feel ready.

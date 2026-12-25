@@ -18,8 +18,8 @@ terms: query rewriting contextual retrieval agentic RAG text-to-SQL tabular mult
 | Hypothetical answer | Embeds a made-up answer instead of the question | One call. Can mislead |
 | Filter extraction | "Last month's invoices" becomes a date filter | One call. Very effective |
 
-```note contexttrace Your multi-fact questions
-"How many days can I work from home, and how much funding can I get for training?" is a decomposition case. Search once per part, then combine. Your `evaluate_evidence_coverage` function is the right way to score it, but it reads `case["expected_facts"]` while the cases define `expected_answer`, so it stops with a `KeyError`. Also, `evaluate_retrieval` always loops over `eval_cases`. That is why `multi-fact-baseline-v2.json` holds the five easy questions with a perfect score. Project 3 fixes both.
+```note contexttrace Scoring multi-fact decomposition honestly
+"How many days can I work from home, and how much funding can I get for training?" is a textbook decomposition case in **ContextTrace**—just as "waterproof trail shoes that match this photo" splits structured filters and visual retrieval in an **Image search** or **Recommender** pipeline. Search once per sub-question and merge the evidence, then score **evidence coverage** (did retrieval return *every* required fact, not just one?). Watch out for a classic harness bug when adding a harder multi-fact suite: make sure your runner actually switches to the multi-fact cases and checks every expected fact field rather than silently falling back to an easy single-fact set and reporting a flattering 100%.
 ```
 
 ## Let the model search
@@ -71,6 +71,10 @@ print(looks_safe("DROP TABLE users"))
 ```
 
 This is only a first gate, and text checks can be fooled. The real protection is a database role that has read access to approved views and nothing else.
+
+```note pitfall Unbounded text-to-SQL locks production replicas and leaks tenants
+Allowing model-generated `SELECT` queries against your main database without hard guardrails fails fast. One bad four-way join without indexes can scan 50 million rows for eight minutes, pegging CPU at 100% and starving live web traffic; one forgotten `WHERE tenant_id = ...` filter exposes another customer's revenue numbers. Run generated SQL strictly through a read-only role restricted to per-tenant views, enforce `statement_timeout = '3s'`, and inject an automatic `LIMIT` before execution.
+```
 
 ## Do you need any of this?
 
@@ -156,6 +160,10 @@ Most wrong queries come from meaning, not syntax. "Active customers": logged in 
 | "Where is this function used?" | Text search and code tools |
 
 A small router model that chooses between these, with "ask the user" as one of the options, beats any single clever method. Evaluate the router as a classifier, with its own confusion matrix.
+
+```note production Hybrid RAG vs agentic search, semantic layers, and GraphRAG
+Plain hybrid search plus reranking answers ~80% of enterprise questions in under a second — keep it as your baseline. Add a lightweight query rewriter only for multi-turn follow-ups, and route aggregations to SQL over a governed semantic layer (curated Postgres views, dbt MetricFlow, or Cube) rather than raw schemas. Reserve agentic loops for hard multi-document synthesis, and reach for knowledge graphs (Neo4j or Postgres edge tables) only for explicit relationship queries; GraphRAG's entity-extraction and maintenance costs rarely pay off on ordinary Q&A.
+```
 
 ```quiz
 Q: What truly protects the database in a text-to-SQL feature?

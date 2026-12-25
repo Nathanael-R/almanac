@@ -132,6 +132,10 @@ print("by nudging:", round((f(2 + 1e-5) - f(2 - 1e-5)) / 2e-5, 4))
 
 Look at the `+=` in each `back`. `error` is used twice, so its slope arrives in two parts that must be added. That is also why PyTorch needs `zero_grad()`: slopes add up until you clear them.
 
+```note contexttrace From scalar autograd to early stopping
+In **Neural net**, you build this entire engine across five focused modules. `value.py` implements `Value` (including `tanh`) to record parents and local slopes, while `backward.py` (`backward`) walks the graph in reverse topological order and accumulates gradients with `+=`. `network.py` (`Net`) wires `Value` weights into layers, `training.py` (`train`) zeroes gradients before each update, and `stopping.py` (`best_step`) halts once validation loss stops improving for `patience` steps—the exact early-stopping rule wired into mini-batch `fit` in `fitting.py`.
+```
+
 ## Mini-batches
 
 Computing the slope on all data is accurate and slow. On one example it is fast and jumpy. A batch of 8 to a few thousand is the compromise, and its size is mostly set by memory. When memory is short, **gradient accumulation** runs several small batches before one update, which gives nearly the same result as a large batch at the price of time.
@@ -156,6 +160,10 @@ Most recipes *warm up* from near zero over the first few percent of steps, since
 - **Dropout** switches off random units while training, to discourage memorising. It must be off in use: that is what `model.eval()` is for, and forgetting it is a classic bug.
 - **Gradient clipping** limits the size of one update, so a single strange batch cannot ruin a run.
 
+```note pitfall Serving in training mode causes jitter and OOM crashes
+If you deploy a PyTorch encoder or classifier without calling `model.eval()` and wrapping inference in `torch.no_grad()`, two things break at once. Active dropout randomly zeroes activations, so identical requests return different scores and silently ruin caching or evals. Meanwhile, autograd stores every intermediate activation tensor for a backward pass that never arrives; a brief burst of 20 concurrent requests exhausts GPU memory and crashes the worker with CUDA OOM.
+```
+
 ## Number formats
 
 | Format | Bytes | Used for |
@@ -166,6 +174,10 @@ Most recipes *warm up* from near zero over the first few percent of steps, since
 | int8, int4 | 1, 0.5 | Serving, after quantization |
 
 Weights in GB ≈ billions of parameters × bytes each. A 70B model in bfloat16 is about 140 GB before a single user arrives.
+
+```note production Eager PyTorch vs compiled and quantised serving
+PyTorch eager mode is ideal for training and debugging, yet rarely the fastest way to serve models in production. For small encoders and classifiers, exporting to ONNX Runtime or enabling `torch.compile` typically cuts CPU/GPU latency by 2–5× with minimal effort. For large language models, avoid hand-rolled generation loops altogether: hand `bfloat16`, FP8, or INT4/AWQ weights to a dedicated engine like vLLM or SGLang for continuous batching and 3–8× higher throughput per GPU.
+```
 
 ```quiz
 Q: Why does a network need a non-linear function between layers?

@@ -8,7 +8,9 @@ terms: sampling temperature top-k top-p logits probability inconsistency halluci
 ---
 ## One token at a time
 
-A model does not plan a paragraph and write it down. It scores every token in its vocabulary, one is chosen, that token joins the input, and the process repeats. A 500-token answer is 500 rounds.
+When you watch a language model write a smooth paragraph, it is easy to imagine it drafting an outline in its head and then typing it out. Mechanically, something much simpler is happening: on every single step, the model assigns a probability to every token in its vocabulary, picks one token from that list, appends it to the sequence, and runs the whole prediction again. A 500-token answer is 500 separate draws in a row, with no backspace key.
+
+How you pick from that probability list—called **sampling**—has a huge effect on how the model behaves. Always grabbing the single highest-scoring token sounds sensible, yet it often produces stiff, repetitive prose; sampling too loosely lets bizarre words sneak in and derail the rest of the sentence. Play with the interactive lab below to feel how temperature and top-p reshape the distribution, then implement the nucleus (`top_p`) filter yourself.
 
 ```lab sampling
 ```
@@ -41,6 +43,8 @@ print(top_p({"due": 0.5, "paid": 0.3, "late": 0.15, "blue": 0.05}, 0.75))
 
 ## The controls
 
+Most model APIs expose a small set of sampling parameters that reshape the token list before a token is drawn, or tell the server when to stop drawing altogether. Knowing which knob does what prevents a lot of Cargo-Cult parameter copying.
+
 | Control | What it does | Use it for |
 |---|---|---|
 | Temperature | Flattens or sharpens all probabilities | Low for extraction, higher for ideas |
@@ -50,22 +54,32 @@ print(top_p({"due": 0.5, "paid": 0.3, "late": 0.15, "blue": 0.05}, 0.75))
 | Stop sequences | Stop when a string appears | Structured or multi-part text |
 
 ```note dated Not every model has these
-Several current reasoning models have removed temperature, top-p and top-k and reject requests that send them. You steer those with instructions and an effort setting instead. Check the documentation of the exact model before copying a parameter from an old tutorial.
+Several current reasoning models have removed `temperature`, `top_p`, and `top_k` altogether and will reject API requests that send them. With those models, you steer behaviour through clear instructions and a reasoning effort setting instead. Always check the documentation for the exact model you are calling before copying parameters from an older tutorial.
+```
+
+```note pitfall Stale sampling flags break upgrades; high temperature corrupts IDs
+Hardcoding `temperature=0, top_p=0.9` in a shared wrapper works until you swap in a reasoning model that rejects those parameters with HTTP `400`, breaking every caller on deploy. Going the other way is quieter and worse: leaving `temperature=1.0` on a structured extraction or SQL generator lets rare tail tokens slip into invoice numbers and filter values, silently corrupting downstream records at 0.5–2% of calls with zero parse errors.
 ```
 
 ## Same prompt, different answers
 
-Even at temperature zero, answers can vary. Requests share a batch with other people's, parallel arithmetic is not perfectly repeatable, and providers update their systems. Design for it:
+A common surprise for engineers coming from traditional backend work is discovering that `temperature=0` does not guarantee identical outputs across runs. Even when you ask the server to always pick the single top token, requests share GPU batches with other customers, parallel floating-point additions round slightly differently depending on batch shape, and providers silently roll out kernel and serving updates underneath the same model name.
 
-- Test with several runs per case, not one.
-- Store the output you showed the user. You cannot regenerate it.
-- Compare meaning or structure, never exact wording.
+Rather than fighting non-determinism, design your system to stay calm around it:
+
+- **Evaluate across multiple runs**, or large enough test sets, instead of treating a single lucky pass as proof.
+- **Store the exact output you showed the user.** If a customer disputes an answer next week, you cannot reliably regenerate it from the same prompt.
+- **Assert on meaning or structure, never exact wording.** Checking parsed JSON fields, citations, or rubric criteria survives harmless phrasing changes.
 
 ## Why models make things up
 
-Sampling always returns something. If the model does not know, some token still has the highest score. Nothing in the mechanism marks "guess" differently from "fact". That is why grounding, citations and permission to say "I don't know" matter so much later.
+Hallucination is not a mysterious glitch bolted onto the side of language models; it is a direct consequence of how sampling works. At every step, softmax produces a valid probability distribution across the entire vocabulary, and sampling *must* pick something. Even when the model has no idea what your company's refund deadline is, some plausible-sounding number still ends up with the highest score.
+
+Nothing inside the sampling loop tags one token as "verified fact" and another as "fluent guess." Worse, once a guessed word lands in the output, it looks identical to true context to every later step. That is why reducing fabrication is a systems job—grounding the prompt in real retrieved passages, requiring citations, and explicitly rewarding the model for saying "I don't know" when evidence is missing.
 
 ## From scores to a token, step by step
+
+Putting all the pieces together makes the whole pipeline transparent: start from raw logits, divide by temperature, apply softmax, optionally trim with top-k and top-p, renormalise what remains, and roll the dice. Run the simulation below across four settings and watch how the word counts shift.
 
 ```python run One complete sampling step
 import math, random
@@ -89,29 +103,39 @@ for settings in ({}, {"temperature": 0.3}, {"temperature": 1.8}, {"p": 0.8}):
     print(settings or "defaults", {t: picks.count(t) for t in d})
 ```
 
-At high temperature "purple" gets a real chance. One such word in the middle of a sentence is harmless, unless it is in a dosage, and *every following token is conditioned on it*. The model then writes a fluent justification for its own accident. That is how small sampling mistakes turn into large wrong answers.
+Notice what happens at `temperature=1.8`: `"purple"`, a token the model knew was absurd, suddenly gets picked dozens of times out of a thousand. In a brainstorming tool that might be amusing; in a medical or financial extraction it is dangerous—and the danger compounds, because *every following token is conditioned on that mistake*. Once the model emits a wrong number or invented fact, its next tokens dutifully write a polished, confident justification for its own accident.
 
-Settings interact. Change temperature **or** top-p, not both, or you will not know which one did what.
+One practical discipline when tuning: adjust temperature **or** top-p, not both at once. Because they both tighten or loosen the tail of the distribution, moving two knobs together makes it impossible to tell which change actually helped.
+
+```note contexttrace Logits to sampled words in three small modules
+In **Language model**, the full decoding pipeline lives across three tiny, testable files. `softmax.py` (`softmax`) subtracts the maximum logit for numerical stability, divides by `temperature` (switching to a one-hot argmax when `temperature == 0`), and normalises probabilities. `nucleus.py` (`top_p`) sorts candidates highest-first, keeps the smallest prefix reaching cumulative mass `p`, and rescales the survivors. `generate.py` (`write`) chains both steps inside a bounded token loop, drawing each next word from `rng.choices` until hitting `.` or `limit`.
+```
 
 ## Small chances, many rounds
 
-If each of 500 tokens has a 0.1% chance of being a harmful pick, the chance that an answer has none is `0.999⁵⁰⁰`, about 61%. Longer outputs carry more risk. This is another reason to ask for short, structured answers when correctness matters.
+Even when each individual token step looks super reliable, long generations compound risk. Suppose every token in a 500-token response has just a `0.1%` chance of being a harmful slip—a wrong digit, a broken link, or a subtle misstatement. The probability that all 500 draws come through spotless is `0.999⁵⁰⁰`, which is only about 61%.
+
+Every extra paragraph you ask a model to write is another few hundred rolls of the dice. Whenever accuracy matters more than prose—classification, routing, extraction, or tool arguments—ask for short, crisp, structured outputs so you expose yourself to fewer rounds.
 
 ## Log-probabilities as a signal
 
-Some APIs return the log-probability of each chosen token. Uses that work in practice:
+Some providers let you request the **log-probability** of every chosen token alongside the text. That peeks inside the sampling step and shows you whether the model chose a token decisively (`0.98`) or flipped a coin between two options (`0.52` vs `0.48`). Three uses genuinely pay off in production:
 
-- **Classification:** ask for a one-word label and compare its probability with the runner-up. It is a better confidence than asking the model for one, though you still have to check calibration.
-- **Extraction:** a low probability on a digit in an amount is a reason for review.
-- **Finding weak spots:** sort answers by their least likely token and read the top twenty.
+- **Classification:** ask for a single-word label and compare the chosen label's probability against the runner-up. That gives a far cleaner confidence score than asking the model to rate its own confidence from 1 to 10, though you should still calibrate thresholds on labelled data.
+- **Extraction:** a sudden dip in probability on a single digit inside an invoice amount or account number is an inexpensive trigger to flag the row for human review.
+- **Finding weak spots:** sort a batch of production answers by their lowest-probability token and read the bottom twenty. Ambiguous rules and messy inputs jump straight to the top.
 
-It fails as a truth detector. A model can be sure of a common misconception. The probability is about the *next token*, not about the world. And not every provider offers it.
+Do not mistake log-probabilities for a truth detector, though. A model can assign `0.99` probability to a widespread misconception or a fabricated date that fits a familiar pattern. Log-probability measures *how predictable the next token looks*, not whether a claim is true in the real world—and not every API exposes it.
 
 ## Several samples instead of one
 
-- **Majority vote (self-consistency).** Ask five times and take the most common final answer. Helps with maths and classification. Costs five times as much, and one call with higher effort is often better value.
-- **Best of n.** Generate several, let a checker or test choose. This works very well when checking is cheap and reliable, as with code that has tests.
-- **Disagreement as a warning.** If five samples give three different totals, send it to a person. Agreement does not prove it is right, but disagreement is strong evidence of trouble.
+Because sampling is random, you do not have to bet everything on a single roll. When a task has high stakes and latency permits, you can spend extra compute to draw several independent samples and combine them:
+
+- **Majority vote (self-consistency).** Ask five times at a non-zero temperature and take the most frequent final answer. This helps noticeably on maths, logic, and tricky classification, though it costs five times as much—often a single call to a stronger model or a higher reasoning effort is better value.
+- **Best of n.** Generate several candidates and let a deterministic checker pick the winner. This shines whenever verification is cheap and exact, such as generating code and keeping the candidate that passes the unit test suite.
+- **Disagreement as a warning.** If five samples of an invoice extraction return three different totals, do not guess—route that document to a person. Agreement does not guarantee truth, but disagreement is a loud, reliable smoke alarm.
+
+Before wiring up majority voting, check the maths underneath it:
 
 ```python run When does voting help?
 from math import comb
@@ -121,13 +145,19 @@ for p in (0.4, 0.55, 0.7, 0.9):
     print(f"one try {p:.0%}  best of 5 {vote(p, 5):.0%}  best of 11 {vote(p, 11):.0%}")
 ```
 
-Look at the first row: when single tries are mostly wrong, voting makes it *worse*. And real samples are not independent, since they share the same misunderstanding, so expect less gain than this table shows.
+Look closely at that top row: when a single attempt is right less than half the time, majority voting actually makes accuracy *worse*, because it faithfully amplifies the model's favourite wrong answer. Remember too that real samples from the same model are never truly independent—they share the same training blind spots and prompt misunderstandings—so real-world gains are always smaller than the clean binomial table predicts.
+
+```note production Multi-sample voting vs stronger models and verifiers
+In production, running 5 parallel samples of a cheap model for majority vote rarely beats one call to a stronger model or a higher reasoning effort once you count tokens and tail latency. Save multi-sampling for two concrete niches: best-of-n when a deterministic verifier can pick the winner cheaply (unit tests, compilers, SQL syntax checks), and high-stakes extractions (invoices, medical codes) where disagreement across two or three samples cleanly routes the item to a human reviewer.
+```
 
 ## Why zero is not deterministic
 
-Adding floating-point numbers in a different order gives slightly different sums. GPUs add in parallel, and the order depends on which other requests share your batch. When two tokens are nearly tied, that tiny difference picks another one, and from there the texts part ways. A `seed` parameter, where offered, reduces variation but is usually described as best effort.
+If you have ever wondered *why* greedy decoding (`temperature=0`) can still drift, the culprit is humble floating-point arithmetic. In IEEE floating-point maths, `(a + b) + c` is not always bit-for-bit identical to `a + (b + c)`. Production inference servers pack your request into dynamic batches alongside whoever else called the API in the same millisecond, which changes the parallel reduction order inside GPU matrix multiplications.
 
-So for repeatable *systems*: store outputs, cache by input, and write tests that accept any correct answer.
+Usually those tiny rounding differences vanish completely. Every so often, though, two candidate tokens sit nearly tied at the top of the logits, and a difference in the sixth decimal place tips the tie the other way. Once one token diverges, every subsequent token conditions on a different prefix and the two replies drift apart. Some APIs offer a `seed` parameter to cut down variation, yet providers explicitly describe it as best-effort rather than a strict guarantee.
+
+The engineering takeaway is liberating: stop trying to force the model to be a pure function, and build repeatability at the *system* layer instead—cache by input when appropriate, persist every shown output, and write tests that check correctness rather than identical prose.
 
 ```quiz
 Q: You need the same JSON fields every time. Is a low temperature enough?

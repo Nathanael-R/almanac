@@ -3,10 +3,12 @@ title: Count before you send
 stage: The parts that do the work
 file: budget.py
 gives: No surprise bills, and no "context length exceeded" at 5 p.m.
-prod: Providers offer a counting endpoint, because only they know the exact number, tools and images included. A local estimate is good enough for a warning, not for a limit.
+prod: Model providers expose a token-counting endpoint because only they see the exact total once tool schemas and images are folded in. Use a local counter for quick warnings and trimming, and the provider's counter when you need a hard limit.
 deep: tokens#A token budget for one request | tokens#Price arithmetic you should do in your head
 ---
-Now use it for what it is used for at work: knowing the size and price of a request **before** it leaves. The [[context-window]] holds the question *and* the answer, so you must leave room.
+Up to now you have been building the tokenizer itself; here you put it to work on the two questions every team asks in production: *will this request fit, and how much will it cost?* Sending a huge document blindly and hoping for the best is how you get failed requests at peak traffic and a painful invoice at the end of the month.
+
+One detail trips almost everyone up the first time: a model's [[context-window]] has to hold both what you send **and** the reply you expect back. If the window is 4,000 tokens and you want a 1,000-token answer, your prompt only gets 3,000 tokens. And when a document is too long, slicing mid-sentence confuses the model, so you drop whole paragraphs instead.
 
 ```build
 === task

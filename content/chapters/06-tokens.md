@@ -8,14 +8,18 @@ terms: token tokenization vocabulary language model multilingual
 ---
 ## Text goes in as numbers
 
-Models do not see letters or words. A tokenizer cuts text into pieces from a fixed vocabulary and hands the model their numbers. In English one token is around three quarters of a word, but that is an average, not a rule.
+Language models never actually see letters, spaces, or words. Before your prompt ever reaches the first layer of a neural network, a **tokenizer** slices the string into chunks called tokens from a fixed vocabulary (often 50,000 to 200,000 entries) and hands the model their integer IDs.
+
+Subword tokens exist because the two obvious alternatives both fail in practice. Using whole words blows up the vocabulary on typos, compound words, URLs, and code identifiers, leaving the model blind to anything new. Using single characters keeps the vocabulary tiny, but makes every document four or five times longer, which slows attention to a crawl. Subwords sit in the sweet spot: common English words become a single token, while unfamiliar words split into reusable pieces. In English prose one token averages roughly three quarters of a word, though that ratio shifts quickly on code, JSON, or other languages. Type a few tricky strings into the lab below (JSON, UUIDs, numbers, non-English phrases) to see where the cuts actually fall.
 
 ```lab tokenizer
 ```
 
 ## How the pieces are chosen
 
-Byte-pair encoding starts with single characters, then repeatedly merges the pair that occurs most often in a training corpus. Common words end up as one token. Rare ones stay in fragments.
+The most common way to build that vocabulary is **byte-pair encoding (BPE)**. The algorithm is surprisingly down-to-earth: start by breaking every word in a huge training corpus into individual characters, find the adjacent pair of pieces that appears most often, and merge them into a single new piece. Repeat tens of thousands of times until you hit your target vocabulary size.
+
+Because merges follow frequency, the vocabulary mirrors whatever was common in the training text. Everyday English words like `the` or `running` quickly collapse into one token, while rare product codes, medical terms, or under-represented languages remain broken into small fragments. Try writing a single merge step below; it is the exact engine inside real tokenizers.
 
 ```exercise One step of byte-pair encoding
 `words` maps a tuple of pieces to how often that word occurs. Return the most frequent adjacent pair. Break ties by choosing the alphabetically smaller pair.
@@ -47,15 +51,17 @@ print(best_pair(words))
 
 ## What tokens explain
 
-- **Spelling and counting letters** are hard because the model sees pieces, not letters.
-- **Arithmetic on long numbers** suffers when digits are grouped unevenly. Give the model a calculator tool.
-- **Some languages cost more.** Text in Yoruba, Burmese or Amharic can take several times as many tokens as the same sentence in English: higher price, slower replies, less room.
-- **Trailing spaces and odd whitespace** change tokens and can change behaviour.
-- **JSON and code** use many tokens for punctuation. Compact formats save money on large tables.
+Once you remember that a model reads token IDs rather than characters, half a dozen famous LLM quirks stop looking like magic flaws and start making total mechanical sense:
+
+- **Spelling and counting letters** are surprisingly hard because the model receives `"strawberry"` as two or three opaque integer IDs, not ten individual letters.
+- **Arithmetic on long numbers** wobbles because digits get grouped arbitrarily (`123456` might become `123` and `456`, or `12`, `345`, and `6`). Whenever exact maths matters, hand the model a calculator or code tool instead of hoping it aligns columns in its head.
+- **Some languages cost far more.** Because training corpora skew heavily towards English and a few major languages, the exact same sentence in Yoruba, Burmese, or Amharic can take three to five times as many tokens. That means higher bills, slower responses, and much less effective context room for those users.
+- **Trailing spaces and odd whitespace** shift token boundaries in subtle ways. `"apple"` and `" apple"` are usually different tokens altogether, which is why messy prompt templates occasionally change model behaviour.
+- **JSON and code** burn a surprising share of tokens on repeated keys, quotes, and indentation. When passing large tables into a prompt, a clean compact format like CSV or Markdown often saves both money and context space.
 
 ## Count, do not guess
 
-Each model family has its own tokenizer, and a new version can change it. Never estimate one provider's usage with another provider's library.
+A character-count rule of thumb is fine for a rough napkin estimate, but dangerous in production code. Every model family ships its own tokenizer, and even a new generation from the same provider can change its vocabulary and shift token counts by 15% or more. Never estimate one provider's bill or truncation limit using another provider's tokenizer library—use the provider's own counting endpoint or official tokenizer before you send oversized inputs.
 
 ```python Counting with the provider
 import anthropic
@@ -67,13 +73,17 @@ n = client.messages.count_tokens(
 print(n.input_tokens)
 ```
 
+```note production Local tokenizers vs provider count APIs
+Calling a provider's `count_tokens` endpoint on every request adds 50–150 ms of network latency before generation even starts. In production, use a fast local check on the hot path — `tiktoken` for OpenAI, Hugging Face's Rust `tokenizers` for open models, or a conservative `len(text) / 2.5` byte guard for fast rejection — and reserve the provider's exact count endpoint for prompts sitting near the context ceiling, multimodal inputs (images and PDFs), and offline billing audits.
+```
+
 ```note contexttrace Words are not tokens
-`chunk_text` limits chunks by word count, using `len(paragraph.split())`. That is fine for short English policy text. A chunk full of URLs, part numbers or code could be many times larger in tokens than its word count suggests, and embedding models reject or cut off text over their limit. Measure in tokens before ingesting messy documents.
+Whether you are trimming conversation history in a **Chat client**, building a BPE **Tokenizer**, or sizing RAG chunks in **ContextTrace**, capping text by `len(text.split())` works only on plain English prose. Once a user pastes URLs, stack traces, part numbers, or dense JSON, a single whitespace-delimited string can split into dozens of subword tokens, blowing past a context window or causing an embedding API to truncate the tail. Count with the target model's real tokenizer (or a conservative byte guard) at every ingestion and history-trimming boundary.
 ```
 
 ## Train a small tokenizer
 
-Repeat the exercise's step many times and you have the real algorithm. Watch which pieces appear.
+Put the single-step merge from the exercise inside a loop and you have the complete BPE algorithm. Run the snippet below on a tiny toy corpus and watch how useful building blocks like `er_` and `est_` emerge automatically, then notice how `encode` handles words it has never seen before.
 
 ```python run Byte-pair encoding from nothing
 from collections import Counter
@@ -108,20 +118,22 @@ def encode(word):
 for w in ("newest", "slowest", "blue"): print(w, encode(w))
 ```
 
-"slowest" was never seen, yet it is built from known pieces. That is the point of the method: a limited vocabulary, and no word is ever impossible to write.
+The word `"slowest"` never appeared in the training text, yet the tokenizer still builds it cleanly from known pieces like `low` and `est_`, and even `"blue"` falls back to single letters without ever failing. That is the core beauty of BPE: a compact vocabulary with zero "unknown word" dead ends.
 
-Real tokenizers start from **bytes** instead of letters. There are only 256 bytes, so any text in any script can be encoded, as well as emoji and broken files. The price is that a character outside the common ones may take two to four tokens by itself.
+Production tokenizers push this one step further by starting from raw UTF-8 **bytes** instead of characters. Because there are only 256 possible bytes, any script, emoji, mathematical symbol, or mangled file can be represented without crashing. The trade-off is that a character outside the tokenizer's high-frequency merges may expand into two, three, or four byte tokens on its own.
 
 ## Special tokens
 
-Some vocabulary entries never come from ordinary text: start of a message, end of a turn, a tool call. They are how a flat list of numbers carries the structure of a conversation. Two consequences:
+If a model only ever reads a flat stream of integers, how does it know where your system instructions end, where the user's message begins, or when a tool returned data? Through **special tokens**: reserved vocabulary entries that never come from ordinary text and act like structural punctuation for the conversation.
 
-- **Text from users must never be able to produce them.** Hosted APIs take care of this. If you run your own model and build the prompt string yourself, check that `<|im_end|>` typed by a user is encoded as plain characters.
-- Every model has its own **chat template**. The wrong one gives answers that are strangely bad, not an error message.
+Two practical lessons follow directly from this:
+
+- **User text must never be able to produce special tokens.** Hosted APIs escape or separate roles for you, so you rarely have to worry there. If you self-host an open model and assemble prompt strings yourself, make sure a user typing `<|im_end|>` is encoded as harmless plain characters rather than a real control token that ends the turn early.
+- **Every model expects its own chat template.** Formatting messages with the wrong special tokens rarely throws a tidy error; instead, the model starts giving strangely degraded, rambling, or off-format answers. Always use the model's official tokenizer template rather than hand-rolling role headers.
 
 ## A token budget for one request
 
-The context window is shared by everything, *including the answer*.
+Modern context windows sound enormous on paper, yet real production prompts fill them much faster than teams expect. The crucial mental model is that the context window is one shared pool for *everything*—system instructions, tool schemas, retrieved documents, chat history, the new question, and the tokens the model needs to think and reply.
 
 | Part | Example budget |
 |---|---|
@@ -132,21 +144,29 @@ The context window is shared by everything, *including the answer*.
 | The question | 300 |
 | Reserved for thinking and the answer | 4,000 |
 
-Tool definitions surprise people: twenty tools with long descriptions are paid for on *every* call, used or not. Print this table for your own system once. There is nearly always something large in it that nobody chose.
+Tool definitions catch almost every team off guard: twenty tools with chatty descriptions and nested JSON schemas get billed and processed on *every single turn*, whether the model calls any of them or not. Print a breakdown like this for your own system once early on. Nearly every time you do, you discover a bloated chunk of context nobody remembers adding, and trimming it immediately improves both speed and cost.
 
 ## Price arithmetic you should do in your head
 
-Prices are per million tokens, and output usually costs several times as much as input. At $4 in and $20 out, a call with 10,000 in and 500 out costs `0.04 + 0.01 = $0.05`. At 20,000 calls a day that is $1,000 a day. Here the *input* dominates, so a shorter prompt or caching helps and a shorter answer hardly matters. In a writing assistant it is the reverse.
+API pricing is quoted per million tokens, and output tokens almost always cost three to five times more than input tokens. You should be able to estimate a feature's daily bill in ten seconds without opening a spreadsheet. At $4 per million input tokens and $20 per million output tokens, a single request with 10,000 input tokens and 500 output tokens costs `$0.04 + $0.01 = $0.05`. Multiply that by 20,000 calls a day and you are spending $1,000 a day.
+
+That quick split tells you immediately where optimisation effort pays off. In this RAG-style example, *input* accounts for 80% of the bill, so trimming noisy context or enabling prompt caching cuts costs far more than asking the model for shorter replies. In a long-form drafting or deep-reasoning assistant, output dominates instead and the priority flips.
 
 ## Where tokens bite in production
 
-- **Cutting text at a token limit** can split a character or a JSON object. Cut at paragraph or record borders.
-- **Streaming** may deliver half a character. Decode with a decoder that remembers incomplete bytes.
-- **Identifiers** such as `a8f3-99b1-…` are many tokens and are easy to copy wrongly. Give the model short aliases (`doc_1`, `doc_2`) and map them back in code. This saves money *and* prevents mistakes.
-- **Long repeated junk**, such as base64 images inside HTML, can fill a window silently. Strip it before counting.
+Even after you get budgeting right, token boundaries have a habit of causing quiet, annoying bugs once messy real-world traffic arrives:
+
+- **Cutting text blindly at a token limit** can slice a multi-byte UTF-8 character or a JSON object right in half, producing broken text or invalid syntax. Always truncate at natural record, paragraph, or sentence boundaries with margin to spare.
+- **Streaming responses** can split a multi-byte character or emoji across two network chunks. Always feed streamed bytes through an incremental decoder that holds incomplete sequences until the next chunk arrives.
+- **Random identifiers** such as `a8f3-99b1-4c7e-82d0` split into a dozen tokens and are easy for a model to miscopy by one character. Replace them in the prompt with short local aliases (`doc_1`, `doc_2`) and map them back to real IDs in your own code. You cut token spend *and* avoid a whole class of lookup bugs.
+- **Hidden repeated junk**, such as inline base64 images inside pasted HTML or giant minified scripts, can blow through a context window in a single field. Strip boilerplate and binary blobs before you count or send text.
+
+```note pitfall Wrong tokenizer plus unstripped blobs blows limits and bills
+Estimating Claude or Gemini prompts with `tiktoken` or a flat `chars / 4` rule can undercount non-English prose, dense JSON, or code by 30% to 300%. One user pasting an email with an inline base64 logo or a giant CSV then sails past your guard and triggers a hard `400` context-length outage — or, if it barely fits inside an agent loop, gets resent on every turn and turns a $0.05 ticket into a $2.00 spike. Strip binary blobs and enforce hard input caps before calling the API.
+```
 
 ```note idea Try to fool your own estimate
-Take 20 real inputs. Estimate tokens as characters ÷ 4, then count them with the provider. Note the worst case, not the average. That ratio is the safety margin your limits need.
+Grab 20 messy real inputs from your domain. Estimate each one's token count as characters ÷ 4, then check the real count with your provider. Pay attention to the worst ratio, not the average: that worst-case multiplier is the safety margin your truncation guards actually need.
 ```
 
 ```quiz

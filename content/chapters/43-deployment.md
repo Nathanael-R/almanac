@@ -8,7 +8,9 @@ terms: deployment versioning CI monitoring pipeline orchestration prompts versio
 ---
 ## Four things change, not one
 
-Code, prompts, models and data can each break production. Give each a version, and record the combination as one **release**.
+In ordinary web software, a Git commit hash usually tells you everything running in production. In an AI application, four independent artefacts can change — and any one of them can silently break live behaviour even when your Python or TypeScript code has not changed a line: your **code**, your **prompts**, your **models**, and your **retrieval data or index**.
+
+Treat all four as first-class versioned inputs, and bind each tested combination together as one immutable **release** manifest so you can always see what ran yesterday and return to it cleanly:
 
 ```yaml A release you can return to
 release: 2026-12-23.1
@@ -21,11 +23,13 @@ eval: { set: handbook-qa@7, pass: 0.91, cost_per_answer: 0.018 }
 
 ## Evaluation in CI
 
+Running a full thousand-case evaluation on every pull request would stall development and burn a small fortune. Instead, split verification into fast checks that guard every merge and heavier checks that run on a schedule and during rollout:
+
 ```flow On every pull request
 Unit tests | seconds -> Fast evaluation | 50 cases, minutes -> Review -> Merge -> Full evaluation | nightly -> Canary -> Everyone
 ```
 
-Outputs vary, so a gate that demands "no worse at all" will fail at random. Set two rules: an absolute minimum, and a maximum drop larger than the noise. Add a list of critical cases that must always pass.
+Because model outputs have natural run-to-run variance, a release gate that insists `"the new score must be at least as high as main"` will randomly fail perfectly healthy pull requests and teach engineers to click bypass. A practical gate checks three rules instead: an absolute minimum floor, a regression margin slightly wider than normal noise, and a zero-tolerance list of critical safety or compliance cases that must never fail. Implement that gate here:
 
 ```exercise A release gate
 Return a list of reasons to block. `"critical"` if any critical case failed, `"floor"` if the pass rate is under `floor`, `"regression"` if it is more than `margin` below `baseline`. An empty list means ship. Results are dicts with `ok` and an optional `critical`.
@@ -60,23 +64,33 @@ print(gate(results, baseline=0.93))
 
 ## Releasing
 
-- **Canary**: 1%, then 10%, then everyone, watching errors, cost and quality at each step.
-- **Feature flags**: switch a prompt or model without deploying. Test the "off" position too.
-- **Rollback**: practise it. It should take minutes. Data changes are the hard part, so keep the old index until the new one has proved itself.
+Passing offline evaluation means a change deserves to meet live users — cautiously. Three mechanisms turn risky big-bang launches into calm, reversible steps:
+
+- **Canary rollout**: expose the new release to 1% of traffic, then 10%, then everyone, watching error rates, latency, cost per run, and quality proxies at each step before promoting.
+- **Feature flags**: keep model choices, prompt versions, and risky tools behind runtime switches so you can flip them in seconds without waiting for a full redeploy. Make sure you test the `"off"` path too, or it will break on the night you actually need it.
+- **Rehearsed rollback**: practice reverting a release in staging until it takes minutes rather than an hour. Code rolls back easily; data and search indexes are the hard part, so always keep the previous index intact until the new one has proven itself under real load.
+
+```note production Feature flags and shadow traffic vs big-bang cutovers
+Big-bang deploys tie every prompt or model change to a full CI/CD build, turning a 30-second rollback into a 20-minute incident. Production teams decouple deployment from release with feature flags (`LaunchDarkly`, `Statsig`, `PostHog`, `Unleash`) for instant switching, run async shadow traffic to score new models on live queries with zero user impact, and bind code, prompt, model, and index versions into one immutable manifest in Git.
+```
 
 ## Database changes
 
-Use expand and contract: add the new column, write to both, fill in old rows, switch reading, then drop the old one. Each step can be deployed and reversed by itself. Alembic, which ContextTrace already uses, handles the mechanics. The order is up to you.
+Schema migrations are the quickest way to cause downtime during a deployment. If you rename or drop a column in a single step, the old web containers still serving live requests immediately crash with SQL errors while the new ones are starting up.
+
+Use the **expand and contract** pattern instead: add the new column or table first, deploy code that writes to both old and new, backfill historical rows in throttled batches, switch reads over to the new column, and only drop the old one in a later release once no running process touches it. Every phase can be deployed and reversed independently. A migration tool such as Alembic handles the schema mechanics cleanly; keeping the phases in the right order is up to you.
 
 ## Infrastructure
 
-Describe it in code (Terraform or similar), so that staging matches production. Keep secrets in a manager and rotate them. Containers should run as an ordinary user, with health checks that verify the database but **do not call the model**: a provider problem should not make your platform restart healthy servers.
+Define your cloud resources in version-controlled code (Terraform, OpenTofu, or similar) so staging genuinely mirrors production rather than drifting into a one-off snowflake. Store API keys and database credentials in a dedicated secrets manager and rotate them on a schedule. Run application containers as a non-root user, and write `/health` endpoints carefully: verify that your process is alive and can reach its database, but **never call the language model inside a health check**. If an upstream model provider has a two-minute hiccup, a health check that calls it will convince your orchestrator that every healthy app container is dead and trigger a needless restart storm.
 
-```note contexttrace From laptop to live
-`compose.yaml` puts the development password in the file. That is fine locally and must not travel. A first deployment needs a Dockerfile, a managed Postgres with pgvector, secrets in the platform, `alembic upgrade head` as a release step, a worker process, and a `/health` route.
+```note contexttrace From local Compose to production shipping
+Local development files like `compose.yaml` often hardcode a throwaway database password for convenience—a shortcut that must never travel to production. In **Shipping**, taking an **LLM gateway** or RAG service live cleanly means a pinned production Dockerfile, a managed Postgres instance, API keys and database credentials injected from a secrets manager, migrations wired as a release step, separate worker processes for background jobs, a lightweight `/health` endpoint that checks the process and database without calling upstream models, and structured **Monitoring** from the first request.
 ```
 
 ## A build that tests AI
+
+A clean CI pipeline separates cheap deterministic checks from live model calls so everyday code edits stay fast while prompt and tool edits get real behavioural scrutiny:
 
 ```yaml What happens on a pull request
 jobs:
@@ -92,9 +106,11 @@ jobs:
     steps: [build image once, tag with commit]      # the same image goes to every environment
 ```
 
-Notes from practice. Give the evaluation a **spending limit**, because a loop in a branch will find your card. Store results by *content hash* of prompt, model and case, so unchanged cases cost nothing. Do not run it with production keys. And keep prompts in files, so that a change to a prompt looks like what it is: a change to the program.
+A few hard-won habits keep AI pipelines from becoming expensive or brittle. Always pass a strict **spending ceiling** to CI evaluations, because an accidental retry loop on a feature branch will happily drain your billing card overnight. Cache evaluation outcomes by a *content hash* of the prompt, model, settings, and test case so unchanged cases cost zero tokens on re-runs. Never put production API keys or customer data into pull-request runners. Finally, keep prompts in ordinary versioned files inside the repository — editing a prompt in a web dashboard outside Git hides the fact that you just changed the behaviour of your program.
 
 ## Canary, with numbers
+
+Teams love saying `"we watched the 1% canary for ten minutes and everything looked green"` without checking how many requests actually flowed through it. On a typical B2B product, 1% for ten minutes might be forty or fifty requests — far too small a sample to distinguish a broken release from normal luck:
 
 ```python run How long must a canary run?
 from math import comb
@@ -109,25 +125,35 @@ for n in (50, 200, 800):
     print(f"{n:4d} requests, alarm at {alarm:2d} failures: notices a bad release {hit:.0%}, false alarm {false:.0%}")
 ```
 
-"We watched 1% for ten minutes and it looked fine" is often fifty requests, which proves nearly nothing. Decide by *number of requests*, not minutes. For rare but serious faults, a canary cannot help. That is the job of tests and hard rules.
+Look at the 50-request row: even when the failure rate more than doubles from 2% to 5%, a tiny canary misses the regression most of the time. Promote canaries based on **request volume**, not minutes on a wall clock. And remember what canaries *cannot* catch: rare, catastrophic failures (such as leaking private records once in 1,000 runs) will sail straight past a 500-request canary; preventing those belongs to hard code guardrails and offline tests.
 
-Compare the canary with the *old version at the same time*, not with yesterday. Monday morning is always different.
+Always compare the canary against the *current production version running during the exact same window*, never against yesterday's metrics. Monday morning traffic, weekend traffic, and lunch-hour traffic look completely different.
+
+```note pitfall Unsegmented canaries hide tenant-specific regressions
+Sending 5% of global traffic to a canary and watching only aggregate HTTP errors and average latency will stay green even if a new prompt breaks structured JSON output for one key enterprise tenant's custom tools or jumps German refusal rates from 2% to 35%. By the time you promote to 100%, your biggest customer is filing a severity-one ticket. Always segment canary dashboards by tenant, feature, and language before promoting.
+```
 
 ## Changing an index without anyone noticing
 
-1. Create `chunks_v13` beside `chunks_v12`. Double-write new documents to both.
-2. Fill v13 in the background, limited so that it does not disturb users.
-3. Compare counts, then the evaluation set, then 500 real questions answered by both in shadow.
-4. Switch reading with a flag: 5%, 50%, 100%.
-5. Wait two weeks. Then delete v12.
+Re-embedding a whole document collection or changing your chunking strategy is one of the trickiest production updates because you cannot compare vectors produced by two different embedding models. Replacing an index in place guarantees either downtime or silent garbage results. Follow a five-step blue/green swap instead:
 
-The version of the *embedding model for questions* must switch together with the index. Keep both in one configuration value, so that it is impossible to change only one.
+1. Create `chunks_v13` alongside `chunks_v12` and dual-write newly uploaded or updated documents to both tables.
+2. Backfill `chunks_v13` in the background with rate limits so embedding workers do not starve live database or API traffic.
+3. Verify row counts first, run your offline evaluation suite against `v13`, and shadow-score 500 real user queries against both indexes side by side.
+4. Ramp live reads with a feature flag: 5%, then 50%, then 100%, watching empty-retrieval rates and citations at every step.
+5. Keep `v12` around for two weeks as an instant rollback net, and only drop it once `v13` has run cleanly through real traffic cycles.
+
+Crucially, the **query embedding model** must switch in exact lockstep with the **index version**. Store both inside one paired configuration object so it is structurally impossible for an engineer to flip the index while queries are still embedded by the old model.
 
 ## Rolling back, really
 
-Code goes back in a minute. Think about the rest now: conversations written by the new version (can the old one read them?), records with a new schema version, caches filled with new answers (put the release in the key), agents in the middle of a run (finish on the version they began with), and approvals waiting in the new format. If one of these cannot go back, the release has two steps: first a version that can *read* both, later the one that *writes* the new.
+Reverting a container tag takes sixty seconds. Reverting everything *around* the container is where real rollbacks stumble, so think through state compatibility before you ever click deploy: can the previous release read conversation records written by the new one? What about rows carrying a new JSON schema version, or response caches now populated with outputs from a broken prompt?
+
+Put the release version inside every cache key so a rollback naturally bypasses bad cached answers. Pin long-running agents to the release version they started on so a mid-run switch does not confuse an active loop, and keep pending human-approval payloads backwards-compatible. Whenever a release introduces a new stored format that older code cannot parse, split the rollout into two deploys: first ship a version that can *read* both formats, and only in the following deploy start *writing* the new one.
 
 ## A small, good production setup
+
+It is easy to over-engineer AI infrastructure with service meshes and six microservices before you have fifty daily users. A clean, boring production footprint like this carries most products remarkably far:
 
 ```yaml Enough for most first products
 web:       2 containers, no state, /health checks the database only
@@ -139,7 +165,7 @@ releases:  migrate -> deploy worker -> deploy web -> smoke test (one real questi
 switches:  model, prompt version, each risky feature, "answers off, search only"
 ```
 
-The final switch has saved more evenings than any other: when the answers are wrong or the provider is down, the product turns into a decent search page instead of an error.
+That final switch — `"answers off, search only"` — has saved more evenings and weekends than almost any other engineering investment. When a model provider goes down or a prompt regression starts hallucinating policy details, flipping one switch degrades the product cleanly into a fast, honest search page instead of a broken screen full of stack traces.
 
 ```quiz
 Q: Why not demand that every evaluation score at least match the last one?

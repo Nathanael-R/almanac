@@ -3,10 +3,12 @@ title: Two programs that find each other
 stage: The working program
 file: cli.py
 gives: A server you can add to Claude, and a host to test it with
-prod: To use your server in Claude Desktop, add its command to the settings file: `{"mcpServers": {"weather": {"command": "python", "args": ["/full/path/run.py", "serve"]}}}`.
+prod: Plugging your server into Claude Desktop or another MCP client takes just one config entry pointing at this command: `{"mcpServers": {"weather": {"command": "python", "args": ["/full/path/run.py", "serve"]}}}`.
 deep: mcp
 ---
-The program has two faces. `serve` is started by an app and speaks only the protocol. `ask` plays the app: it starts the server as a second program, and remembers what you approved in a file.
+An MCP server is meant to be launched behind the scenes by a host application like Claude Desktop, reading JSON-RPC lines on standard input and writing replies to standard output. That makes testing awkward unless you also have a small host of your own to talk to it from the terminal.
+
+So this command-line tool wears two hats. Run `serve` and it acts as the quiet MCP server an assistant app launches; run `approve` or `ask` and it plays the host, connecting to the server, checking a saved `approved.json` file before invoking any tool, and passing `key=value` arguments cleanly. If a tool has not been approved yet, it refuses with exit code `1` and tells you the exact command to run next.
 
 ```build
 === task

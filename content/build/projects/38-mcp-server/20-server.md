@@ -3,10 +3,12 @@ title: Say hello, show your tools, run one
 stage: The parts that do the work
 file: server.py
 gives: A server any assistant can connect to
-prod: `isError: true` is easy to miss. The *call* succeeded, the *tool* did not. The model gets to read the reason and can correct itself. A protocol error usually never reaches the model.
+prod: Pay close attention to `isError: true`: it signals that the JSON-RPC call succeeded even though the tool itself failed, letting the model read the error text and recover—whereas a protocol-level error is usually swallowed by the host before the model ever sees it.
 deep: mcp#A server | mcp#Tool, resource or prompt?
 ---
-The conversation always starts the same way. `initialize`: which version do you speak, what can you do? `tools/list`: what do you have? Then `tools/call`, as often as needed.
+An MCP session always follows the same polite three-step ritual. First, the host sends `initialize` so both sides agree on a protocol version they actually support and declare what capabilities they offer. Next, the host calls `tools/list` to discover what tools exist—along with the descriptions and JSON schemas the model needs to use them. Only after that handshake does `tools/call` run.
+
+Handling errors cleanly splits along one crisp line. If the host forgets to say hello first or asks for a tool name that does not exist, that is a client bug and deserves a JSON-RPC protocol error. If a real tool runs and fails—say *"No weather data for Paris"*—wrap that message inside a normal result with `isError: True` so the model can see what went wrong and try another city.
 
 ```build
 === task

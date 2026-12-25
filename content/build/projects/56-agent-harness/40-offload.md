@@ -3,10 +3,12 @@ title: Long results go to a file
 stage: The parts that do the work
 file: offload.py
 gives: A context that stays readable after fifty steps
-prod: One careless log dump of 200,000 characters stays in the conversation and is paid again on every later step. Cutting it off without saying so is worse, because the model then believes that it has seen everything.
+prod: A single 200,000-character log dump left inside message history gets re-billed and re-read on every turn that follows, crowding out the actual task. Silently truncating it is even riskier, because the model assumes the stub is the whole file and draws wrong conclusions.
 deep: harness#Long results go to a file | context-engineering#Tool results are context too
 ---
-A tool returns 121 lines. The agent needs one. Save the whole text, show the beginning and the end, and say where the rest is. The agent can then look up what it needs, as you would. This is [[offloading]].
+Picture an agent calling a sales report tool that dumps 121 lines of order rows when the agent only needs the grand total at the bottom—or one customer's row in the middle. Stuffing every giant tool output straight into chat history bloats the context window, slows down reasoning, and gets billed over and over on every turn that follows.
+
+The cleaner pattern is [[offloading]]: save the full output to a scratch file, show the agent just the opening lines and the final line, and leave a clear signpost with the line count and file path. That way the agent knows data was tucked away and can use `find` or `read_part` to inspect exactly what it needs, just as you would.
 
 ```build
 === task

@@ -3,10 +3,12 @@ title: Send it back once
 stage: The parts that do the work
 file: repairing.py
 gives: Most mistakes fixed by the model itself, and an end to it
-prod: Libraries such as Instructor do this for you and call it `max_retries`. Watch how often it happens: a rising repair rate is an early sign that documents or the model changed.
+prod: Libraries like Instructor build this exact loop in under a `max_retries` setting. Track how often repairs fire in production: a sudden climb in repair rate is an early warning that incoming documents—or the model behind the API—changed.
 deep: structured-output#When it fails | reliability#Limits protect you as well
 ---
-The model can fix its mistakes if you tell it **what** is wrong. "Try again" gives the same answer. "date: write it as YYYY-MM-DD" gives a better one. That is a **repair loop**, and like every loop it needs a limit.
+When your validator catches a bad date format or an invented total, throwing the document straight into a human review queue wastes effort—most of the time the model can fix its own mistake if you tell it **specifically** what went wrong. Saying *"Try again"* usually brings back the exact same error, whereas saying *"date: write it as YYYY-MM-DD"* gives the model a concrete target it can act on immediately.
+
+That back-and-forth is called a **repair loop**: call the model, parse, check for problems, and feed any complaints back in. Just like a network retry loop, it must have a strict ceiling—after a few failed attempts, stop burning tokens and hand the document to a human reviewer instead of looping forever or writing bad data.
 
 ```build
 === task

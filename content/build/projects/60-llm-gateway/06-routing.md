@@ -22,7 +22,7 @@ def candidates(req: Request, routes: dict[str, list[str]]) -> list[str]:
     names = routes.get(req.model, routes["smart"])
     return [n for n in names if MODELS[n]["context"] > size(req)]
 === lines
-routes["smart"] :: An unknown name quietly gets the most expensive model. A typing error in `fast` now costs forty times as much, and nobody is told.
+routes["smart"] :: An unknown name falls back to the most expensive model. A typing error in `fast` now costs forty times as much, and nobody is told.
 MODELS[n]["context"] > size(req) :: The answer has to fit in the [[context-window]] as well. And if the list ends up empty, say so here, where you still know why.
 === check
 A purpose becomes real models :: candidates(_r("smart"), _R) == ["alpha-large", "beta-large"]

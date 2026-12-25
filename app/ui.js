@@ -13,6 +13,7 @@ export function formula(src) {
   const left = (next, ops) => () => { let a = next(); while (ops[t[i]] && i < t.length) { const f = ops[t[i++]], l = a, r = next(); a = (v) => f(l(v), r(v)); } return a; };
   const atom = () => {
     if (eat('(')) { const e = tern(); need(')'); return e; }
+    if (eat('+')) return power();
     if (eat('-')) { const e = power(); return (v) => -e(v); }
     const x = t[i++]; if (x == null) throw new Error('unfinished');
     if (/^[\d.]/.test(x)) { const n = Number(x); return () => n; }
@@ -30,7 +31,7 @@ const show = (x) => (typeof x !== 'number' ? String(x) : !Number.isFinite(x) ? '
 
 // ---------- the components ----------
 export const KINDS = ['text', 'compare', 'steps', 'flow', 'slider', 'choice', 'figures', 'bars', 'line', 'table', 'quiz', 'code', 'picture', 'term', 'next', 'action'];
-export function makeUI(ctx, state = {}) {
+export function makeUI(ctx, state = Object.create(null)) {
   const live = [], rich = (s) => ctx.link(safe(String(s ?? '')));
   const line = (s) => rich(s).replace(/^<p>|<\/p>\s*$/g, '');
   const val = (x) => (typeof x === 'string' && x.startsWith('=') ? formula(x.slice(1))(state) : x);
@@ -41,7 +42,7 @@ export function makeUI(ctx, state = {}) {
   const make = {
     text: (c) => reactive(h('div', { class: 'u-text' }), () => h('div', { html: rich(fill(c.text)) })),
     compare: (c) => h('div', { class: 'u-compare' }, arr(c.items).map((x) => h('section', { class: x.name === c.pick ? 'pick' : '' }, h('h4', {}, x.name), x.name === c.pick && h('small', { class: 'ok' }, 'Better fit here'), h('ul', {}, arr(x.points).map((p) => h('li', { html: line(p) })))))),
-    steps: (c) => { let at = 0; const body = h('div', { class: 'u-step', 'aria-live': 'polite' }), ss = arr(c.steps); const draw = () => { body.replaceChildren(h('h4', {}, `${at + 1}. ${ss[at].title}`), h('div', { html: rich(ss[at].text) })); back.disabled = !at; next.disabled = at === ss.length - 1; dots.replaceChildren(...ss.map((s, i) => h('button', { class: i === at ? 'on' : i < at ? 'been' : '', 'aria-label': `Step ${i + 1}: ${s.title}`, onclick: () => { at = i; draw(); } }))); }; const dots = h('div', { class: 'dots' }), back = h('button', { class: 'quiet', onclick: () => { at--; draw(); } }, 'Back'), next = h('button', { class: 'primary', onclick: () => { at++; draw(); } }, 'Next'); draw(); return h('div', { class: 'u-steps' }, dots, body, h('div', { class: 'row' }, next, back)); },
+    steps: (c) => { let at = 0; const body = h('div', { class: 'u-step', 'aria-live': 'polite' }), ss = arr(c.steps); const draw = () => { body.replaceChildren(h('h4', {}, `${at + 1}. ${ss[at].title}`), h('div', { html: rich(ss[at].text) })); back.disabled = !at; next.disabled = at === ss.length - 1; dots.replaceChildren(...ss.map((s, i) => h('button', { class: i === at ? 'on' : i < at ? 'been' : '', 'aria-label': `Step ${i + 1}: ${s.title}`, onclick: () => { at = i; draw(); } }))); }; const dots = h('div', { class: 'dots' }), back = h('button', { class: 'quiet', onclick: () => { at--; draw(); } }, 'Back'), next = h('button', { class: 'primary', onclick: () => { at++; draw(); } }, 'Next'); draw(); return h('div', { class: 'u-steps' }, dots, body, h('div', { class: 'row' }, back, next)); },
     flow: (c) => {
       const p = { slug: 'x', title: String(c.title || 'How it flows'), claim: String(c.claim || ''), nodes: arr(c.parts).map((n) => ({ id: String(n.id), kind: n.draw, c: Number(n.col), r: Number(n.row), label: String(n.label), about: String(n.about || '') })), links: arr(c.links).map(([a, b]) => [String(a), String(b)]), runs: (c.runs || [{ name: 'Flow', steps: c.steps }]).map((r) => ({ name: String(r.name), steps: arr(r.steps).map((s) => ({ a: String(s.from), b: s.to && String(s.to), bad: Boolean(s.fails), data: s.carries && String(s.carries), say: String(s.say) })) })) };
       if (p.nodes.some((n) => !/^\w+$/.test(n.id) || !(n.c >= 0 && n.c < 6 && n.r >= 0 && n.r < 5))) throw new Error('a part is misplaced');

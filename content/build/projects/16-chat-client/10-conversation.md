@@ -3,10 +3,12 @@ title: The model forgets everything
 stage: The parts that do the work
 file: conversation.py
 gives: A conversation that the model can follow
-prod: This is why long chats get slower and dearer with every turn: all of it is sent and read again. Some providers can store the history for you, but it is still read and billed as input.
+prod: Resending the full history on every turn is why long chats grow slower and pricier as they go. Even when a provider offers a server-side thread or conversation ID, those earlier messages are still read and billed as input tokens.
 deep: model-apis#The shape of a request | model-apis#What the server actually keeps
 ---
-A model API is [[stateless]]. It remembers nothing between two calls. What feels like memory is your program sending the whole conversation again, every time.
+When you chat with an assistant and say "make that shorter", it feels like the model is sitting there remembering what you talked about two minutes ago. In reality, a model API is completely [[stateless]]: the moment a reply finishes, the server forgets you ever called. Every single request starts from a blank slate.
+
+What creates the illusion of memory is your own code keeping a running list of every `user` and `assistant` message and shipping the entire transcript back on every turn. That also means order and failure handling are your job: if an API call crashes halfway through, you must leave the history untouched rather than stranding an unanswered user message at the end.
 
 ```build
 === task

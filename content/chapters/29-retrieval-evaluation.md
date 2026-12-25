@@ -53,8 +53,8 @@ print(evaluate(runs, 2))
 
 ## Label by document, not by substring
 
-```note contexttrace A fragile check
-`retrieval_eval.py` marks a hit when `expected_answer` appears inside the chunk. If someone rewrites "every Thursday" as "on Thursdays", a correct result becomes a miss. And in the other direction, a chunk can contain "14 days" and concern something else entirely. Label the source passage instead: store the document and the character range that holds the answer. Any chunk overlapping that range counts, so the labels survive a change of chunking.
+```note contexttrace Why substring checks mislead retrieval evals
+In a retrieval benchmark for **ContextTrace** or an **Eval lab** runner, the quickest grader to write checks whether an expected answer string appears verbatim inside a retrieved chunk. That breaks in both directions: rephrasing `"every Thursday"` as `"on Thursdays"` turns a true hit into a false miss, while an unrelated chunk mentioning `"14 days"` scores a false hit—the same trap that breaks brittle exact-string assertions in an **Invoice extractor** or **Prompt lab** harness. Label the source passage instead by storing the document ID and character span holding the answer; any chunk overlapping that span counts as relevant, so your labels survive chunking experiments intact.
 ```
 
 ## Answer metrics
@@ -86,6 +86,10 @@ An answer can be faithful and wrong if the source is outdated, or correct and un
 Two people should label the first ten and compare. If you disagree about what "relevant" means, so will your metric.
 
 A model can do a first pass of the judging and you check the doubtful ones. It is quick and good enough for comparing versions, if you have validated it as in the next chapter.
+
+```note pitfall Unpooled labels penalise better retrievers
+If you judge only chunks returned by today's vector search and treat every unjudged passage as irrelevant, testing hybrid search or a stronger reranker will score *worse* precisely when it surfaces better evidence you never labelled. Teams routinely discard genuine 10–15% recall gains because stale, unpooled labels punish newly discovered passages. Re-pool top candidates from every system you compare, or judge unlabelled top-k hits before declaring a winner.
+```
 
 ## nDCG by hand
 
@@ -122,6 +126,10 @@ for i, q in enumerate(questions, 1):
 ```
 
 This little report names your next task. Build it before you try the next clever retrieval idea.
+
+```note production Fast IR checks vs full RAG eval suites
+For search tuning (chunking, BM25 weights, embeddings, rerankers), lightweight offline scripts using `ranx` or `pytrec_eval` evaluate thousands of queries in seconds at zero token cost. Full RAG suites (Ragas, TruLens, DeepEval, Braintrust) add LLM-judged faithfulness and citation checks, trading speed and determinism for end-to-end coverage. Run fast deterministic retrieval recall checks on every PR, and schedule expensive LLM-judged faithfulness suites nightly or before major releases.
+```
 
 ## Faithfulness, claim by claim
 

@@ -3,10 +3,12 @@ title: Tell a colleague what to do
 stage: The parts that do the work
 file: briefing.py
 gives: Workers that do their part, and nothing twice
-prod: A worker sees **only this text**. Most failures of agent teams are failures of briefing: two workers search the same thing, a third misunderstands the goal.
+prod: Every spawned worker starts completely blind and sees **only** the brief you hand it. In production multi-agent systems, most wasted spend and duplicate work trace straight back to vague briefs that leave workers guessing at scope and overlap.
 deep: orchestration#A brief that works | context-engineering
 ---
-A worker agent starts with an empty context. It does not know the user's question, nor what the others do. "Look into size" sends it anywhere. A good brief has a goal, borders, a form for the answer, and an end.
+When you spin up a worker agent, it wakes up with a completely blank slate—it cannot see the user's original question, nor can it peek at what its teammates are researching. Hand it a one-line prompt like `"Research size."` and it will wander off without knowing *which* market, what decision is at stake, or whether another worker is already pulling competitor names.
+
+A clear brief fixes all of that before the first search even runs. It names the overarching goal (`"Is this market worth entering?"`), states this worker's exact slice, draws crisp boundaries (`"Do not cover players or rules"`), passes along any finished results worth building on, caps the search budget, and asks for one claim per line with its source URL.
 
 ```build
 === task

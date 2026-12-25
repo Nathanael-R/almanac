@@ -3,10 +3,12 @@ title: Turn scores into choices
 stage: The parts that do the work
 file: softmax.py
 gives: The temperature dial, and what it really does
-prod: `temperature=0` means "always the most likely token". It does not promise identical answers: on shared GPUs, tiny rounding differences can still flip a close race.
+prod: Setting `temperature=0` asks for the single highest-scoring token at every step, making outputs far steadier—though not strictly identical across runs, because tiny floating-point rounding differences on shared GPUs can still flip a near tie.
 deep: maths-you-use#Softmax: scores into probabilities | sampling#The controls | sampling#Why zero is not deterministic
 ---
-A neural model does not output probabilities. It outputs a raw score per token, called a [[logits|logit]], which can be any number, negative too. [[softmax]] turns scores into probabilities. **[[temperature]]** divides the scores first.
+Inside a language model, the last layer does not produce tidy percentages that add up to 100%. Instead it outputs a raw score for every token in the vocabulary, called a [[logits|logit]], which can be positive, negative, or huge. [[softmax]] turns that unruly list of scores into proper probabilities we can actually sample from.
+
+Before softmax runs, we can divide every score by a dial called **[[temperature]]**. Imagine the model scores `"days"` at 4.0 and `"weeks"` at 3.1. A low temperature like 0.2 stretches that 0.9 gap into 4.5, so `"days"` wins almost every time. A high temperature like 2.0 shrinks the gap in half, giving `"weeks"`—and even sillier words—a much bigger chance.
 
 ```build
 === task

@@ -3,10 +3,12 @@ title: Sort the shelves
 stage: The parts that do the work
 file: clusters.py
 gives: An index: groups of similar vectors, each with a centre
-prod: This is **IVF** (`ivfflat` in pgvector, `lists` is the number of groups). The centres are learned from the data you have **now**, so an index built on an almost empty table is bad for ever, until you rebuild it.
+prod: Production systems call this **IVF** (`ivfflat` in pgvector, where `lists` sets the number of clusters). Because cluster centres are learned from whatever data exists at build time, creating the index on an almost empty table locks in poor shelves until you rebuild it.
 deep: vector-databases#Approximate search
 ---
-A library does not check every book. It has shelves. We group similar vectors with **k-means**: pick some centres, give each vector to its nearest centre, move each centre to the middle of its group, repeat.
+Comparing a query against every vector works brilliantly for thousands of items, yet at a few million vectors it becomes painfully slow. A library solves the exact same scaling problem by shelving similar books together—when you want a cookbook, you walk straight to the cooking aisle instead of opening every book in the building.
+
+To build those shelves automatically for vectors, you use **k-means** clustering. Start by picking `n` initial cluster centres, assign every vector to its closest centre, then move each centre to the average of the vectors assigned to it—and repeat for a few rounds. At query time you will only need to inspect the nearest handful of clusters, skipping almost the entire database.
 
 ```build
 === task

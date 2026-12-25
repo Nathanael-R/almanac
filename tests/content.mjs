@@ -1,11 +1,14 @@
 // Runs every runnable snippet and every exercise in the same Python the browser uses. Sharded: node tests/content.mjs 1/3
 import fs from 'node:fs';
 import { loadPyodide } from 'pyodide';
-import { manifest, parseFrontMatter } from '../server.mjs';
+import { manifest, project, parseFrontMatter } from '../server.mjs';
+import { termLinks } from '../app/steps.js';
 
 const [shard, of] = (process.argv[2] || '1/1').split('/').map(Number);
-const m = await manifest();
+const m = await manifest(), P = await project();
 const slugs = new Set(m.chapters.map((c) => c.slug));
+const terms = new Set(P.terms.map((t) => t.slug));
+const NOTES = new Set(['production', 'pitfall', 'contexttrace', 'idea', 'tip', 'dated']);
 const labs = new Set([...fs.readFileSync('app/labs.js', 'utf8').matchAll(/^  (\w+): (?:lab\(|\{ title)/gm)].map((x) => x[1]));
 const bad = [];
 let runs = 0, exercises = 0, quizzes = 0;
@@ -20,14 +23,21 @@ for (const p of pages) {
   for (const k of p.url.includes('/chapters/') ? ['title', 'part', 'minutes', 'summary', 'book', 'terms'] : ['title', 'level', 'time', 'summary', 'needs', 'book']) if (!meta[k]) fail(`missing ${k}`);
   for (const n of (meta.needs || '').split(',').map((s) => s.trim()).filter(Boolean)) if (!slugs.has(n)) fail(`needs unknown chapter ${n}`);
   if ((body.match(/^```/gm) || []).length % 2) fail('unbalanced code fence');
+  const prose = body.replace(/^```[\s\S]*?^```$/gm, '').replace(/`[^`\n]+`/g, '');
+  for (const t of termLinks(prose)) if (!terms.has(t)) fail(`unknown term [[${t}]]`);
   for (const [, info, text] of body.matchAll(/^```([^\n]*)\n([\s\S]*?)^```$/gm)) {
     const [kind, second, ...rest] = info.split(' ');
     if (kind === 'lab' && !labs.has(second)) fail(`unknown lab ${second}`);
+    if (kind === 'note' && !NOTES.has(second)) fail(`unknown note kind ${second}`);
     if (kind === 'python' && second === 'run') {
       runs++; out = [];
       try { await exec(text); if (!out.length) fail(`"${rest.join(' ')}" printed nothing`); if (process.env.SHOW) console.log(`--- ${p.slug}: ${rest.join(' ')}\n${out.join('\n')}`); } catch (e) { fail(`"${rest.join(' ')}" ${String(e.message).trim().split('\n').pop()}`); }
     }
-    if (kind === 'quiz') for (const q of text.trim().split(/\n\s*\n/)) { quizzes++; if (!/^Q: /.test(q) || (q.match(/^\+ /gm) || []).length !== 1 || !/^> /m.test(q)) fail(`quiz: ${q.slice(0, 60)}`); }
+    if (kind === 'quiz') for (const q of text.trim().split(/\n\s*\n/)) {
+      quizzes++;
+      const opts = q.split('\n').filter((l) => /^[-+] /.test(l));
+      if (!/^Q: /.test(q) || (q.match(/^\+ /gm) || []).length !== 1 || !/^> /m.test(q) || opts.length < 2 || opts.some((l) => !l.slice(2).split(' > ')[0].trim())) fail(`quiz: ${q.slice(0, 60)}`);
+    }
     if (kind === 'exercise') {
       exercises++;
       const part = Object.fromEntries(text.split(/^=== /m).slice(1).map((s) => { const i = s.indexOf('\n'); return [s.slice(0, i).trim(), s.slice(i + 1)]; }));
@@ -37,6 +47,11 @@ for (const p of pages) {
       try { if ((await score(part.starter)).every((r) => r[1])) fail('exercise starter already passes'); } catch { /* a starter may fail to run */ }
     }
   }
+}
+if (shard === 1) {
+  const sw = fs.readFileSync('app/sw.js', 'utf8'), css = fs.readFileSync('app/style.css', 'utf8');
+  for (const f of fs.readdirSync('app').filter((x) => x !== 'sw.js' && x !== 'index.html')) if (!sw.includes(`'/${f}'`)) bad.push(`sw.js missing app/${f}`);
+  for (const [, u] of css.matchAll(/url\((\/vendor\/[^)]+)\)/g)) if (!sw.includes(u)) bad.push(`sw.js missing ${u}`);
 }
 console.log(`${pages.length} pages, ${runs} snippets, ${exercises} exercises, ${quizzes} questions: ${bad.length ? `${bad.length} problems` : 'all good'}`);
 bad.forEach((b) => console.log(' -', b));

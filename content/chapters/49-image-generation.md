@@ -53,6 +53,10 @@ When words are not enough, give it something to hold on to:
 | Twenty photos of your product | A small [[lora]] adapter |
 | An existing picture to change | Editing, or inpainting with a mask |
 
+```note production Managed image APIs vs self-hosted Flux and SDXL
+Hosted image APIs (`GPT Image`, `Imagen`, `Flux API`, `Ideogram`, `Fal.ai`) remove GPU cold-start headaches, bundle safety moderation and C2PA metadata, and bill strictly per render — ideal for spiky or moderate traffic. Self-hosting open-weights pipelines (`Flux` or `SDXL` via `Diffusers` or headless `ComfyUI` workers on `Modal` or `RunPod`) pays off when you need custom product LoRAs, ControlNet layout locking, or tens of thousands of daily renders where GPU-hour pricing beats per-image fees.
+```
+
 ## Why it happens in a small space
 
 A picture of 1024 × 1024 dots has three million numbers. So an *autoencoder* first folds it into a much smaller form, the **latent**, and the cleaning happens there. It makes the process affordable, and it is why fine print suffers.
@@ -76,6 +80,10 @@ A famous number is **FID**. It compares the statistics of thousands of generated
 
 People should know when a picture was generated. European rules ask that such pictures are marked in a form machines can read. Three layers help together: visible words, signed origin data in the file (**C2PA**), and a watermark hidden in the dots. Each one alone can be removed.
 
+```note contexttrace Building the diffusion loop and PNG provenance
+**Image maker** implements this full pipeline in readable Python. `noise.py` (`schedule` and `add_noise`) constructs the forward corruption schedule, `denoiser.py` (`guess`) predicts the clean signal underneath noisy pixels, and `latent.py` (`shrink` and `unfold`) compresses images so denoising runs in a compact space before decoding back. `sampler.py` (`step` and `make`) iterates from pure seed noise to a crisp output as step count trades speed for sharpness, and `pngfile.py` (`to_png` and `read_notes`) writes origin notes directly into PNG `tEXt` chunks.
+```
+
 ## In a product
 
 - **Make it a job.** Pictures take seconds. Give back a number at once and show progress.
@@ -84,6 +92,10 @@ People should know when a picture was generated. European rules ask that such pi
 - **Store the file elsewhere** and keep only its address in the database.
 - **Ask about rights**: what was the model trained on, who owns the result, does the provider stand behind you in a dispute?
 - **Set limits per user.** A loop that makes pictures is an expensive loop.
+
+```note pitfall Synchronous image routes and missing recipes break production
+Calling a 10-second image model directly inside a synchronous web request ties up app workers until load balancers throw `504` timeouts under a modest burst — while client retries silently pay for duplicate renders. Worse, skipping post-generation safety filters or failing to store the prompt, seed, and model snapshot leaves you unable to audit or reproduce a brand-violating image when a customer complains. Always queue renders asynchronously, cap per-user spend, and moderate outputs before publishing URLs.
+```
 
 ```quiz
 Q: A customer wants last month's picture again, with a blue car instead of a red one. What do you need?

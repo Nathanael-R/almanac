@@ -4,7 +4,7 @@ stage: Cut it into chunks
 file: text_chunking.py
 node: chunk
 gives: No chunk is ever too long
-prod: In LangChain and LlamaIndex it is one line, `RecursiveCharacterTextSplitter(chunk_size, chunk_overlap)`. The two numbers are often the defaults nobody ever tested.
+prod: In LangChain and LlamaIndex this is one line (`RecursiveCharacterTextSplitter`), which means most teams ship untested default chunk sizes. Cut chunks too small and you strip out the caveats that change a policy's meaning; cut them too large and you dilute embeddings and pay to stuff noise into every prompt.
 deep: chunking#How big? | tokens#Text goes in as numbers | tokens#Where tokens bite in production
 repo: text_chunking.py
 probe: current_chunk = \[sentence\] :: Your version has the gap below: one very long sentence becomes one very long chunk.

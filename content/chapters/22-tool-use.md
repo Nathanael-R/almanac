@@ -8,7 +8,9 @@ terms: tools function calling agent actions tool selection
 ---
 ## The model asks, your code acts
 
-You describe some functions. When one would help, the model stops and returns a structured request: this tool, these arguments. **Your code** decides whether to run it, runs it, and sends back the result. The model never touches your systems directly, and that gap is where all your control lives.
+At its core, a language model can only read text and write text. It cannot query your database, call Stripe, or send an email on its own. Tool calling works by giving the model a structured menu of functions alongside the conversation. When the model encounters a question it cannot answer from context alone, it pauses its reply and emits a structured request: call *this* tool with *these* arguments.
+
+From there, **your code** takes over. Your application inspects the request, checks whether the user is allowed to perform it, executes the real function, and feeds the result back into the conversation so the model can write its final answer. The model never touches your systems directly, and that narrow boundary between asking and acting is where all of your control, validation, and safety live. Try the flow in the interactive lab below, then look at what a well-written tool definition actually contains.
 
 ```lab agent
 ```
@@ -32,15 +34,19 @@ tools = [{
 
 ## Write tools for a reader, not a compiler
 
-- **Describe when to use it**, and when to use something else. This is the most valuable text you will write.
-- **Fewer, larger tools.** `schedule_meeting` beats `list_users`, `list_rooms`, `check_calendar` and `create_event` chained together.
-- **Return what is needed.** Twenty useful fields, not a 40 KB API response. Page long lists.
-- **Make mistakes hard.** Use enums, require IDs rather than names, and offer a `dry_run`.
-- **Write errors that say what to do next**: "No order 118. IDs have four digits. Ask the customer to check."
+Most engineers instinctively design tools the way they design internal REST APIs: small, normalised endpoints with terse names and loose JSON payloads. That works well for deterministic code, which reads documentation once at build time. A language model, however, has to pick the right tool on the fly by reading short English descriptions inside a crowded context window. Design your tools for a smart new colleague who has never seen your codebase:
+
+- **Describe when to use it, and when not to.** Clear boundaries between similar tools are the single highest-leverage piece of text you will write. Point directly to the alternative tool whenever confusion is likely.
+- **Prefer fewer, coarser tools.** One `schedule_meeting` tool beats forcing the model to chain `list_users`, `list_rooms`, `check_calendar`, and `create_event` across four separate round trips, each adding latency, tokens, and another chance to drop an argument.
+- **Return only what the model needs.** Twenty clean fields beat a raw 40 KB API payload stuffed with internal metadata. Always paginate long lists and tell the model how many items remain.
+- **Make bad calls hard to construct.** Use enums for fixed choices, require canonical IDs rather than fuzzy display names, and expose a `dry_run` flag for anything consequential.
+- **Write errors that explain the next step.** A bare `"Not found"` leaves the model guessing. `"No order 118. Order IDs have four digits. Ask the customer to double-check"` turns a dead end into a clean recovery.
 
 ## Validate, then dispatch
 
-Arguments come from a model reading untrusted text. Treat them like input from the internet.
+Even with strict JSON schemas, tool arguments are produced by a probabilistic model reading untrusted text. Models still invent tool names, drop required fields, pass extra whitespace, or get nudged into strange arguments by prompt injection hidden inside an email or web page. Treat every tool call the same way you treat a request arriving from the public internet.
+
+Just as importantly, your dispatcher should never let an unexpected exception crash the whole agent loop. If a lookup fails or an argument is missing, catch it and hand back a structured error message. In production, the difference between a brittle agent and a dependable one is often whether errors kill the turn or flow back to the model so it can self-correct.
 
 ```exercise A safe dispatcher
 Complete `dispatch(call, tools)`. Never raise. Return `{"ok": True, "result": ...}` or `{"ok": False, "error": "..."}`. Handle an unknown tool (name the valid ones in the error), missing required arguments, and exceptions inside the tool.
@@ -88,15 +94,27 @@ print(dispatch({"name": "get_order", "args": {"order_id": "1182"}}, TOOLS))
 
 ## Reading and writing are different
 
+Once your dispatcher is safe, the next question is policy: which tools may run automatically, and which ones need friction? Treating a harmless lookup with the same ceremony as a refund makes an assistant painfully slow, while running destructive writes silently is how support incidents become postmortems. Group every tool by its blast radius:
+
 | Kind | Example | Control |
 |---|---|---|
 | Read | Look up an order | Run freely, as the user, within limits |
 | Reversible write | Add a label, create a draft | Run and log, offer undo |
 | Irreversible | Refund, send, delete | Ask a person, and make it safe to repeat |
 
-Authorisation belongs in the tool, using the signed-in user's identity. If the model supplies `customer_id`, an attacker can supply someone else's.
+Authorisation always belongs inside your tool code, derived from the signed-in user's session rather than from the model's arguments. If `get_order` accepts a `customer_id` chosen by the model, a clever prompt — or a malicious string buried in a document the model just read — can supply somebody else's ID and walk straight past your checks. Bind the caller's identity in your own server layer where the model cannot rewrite it.
+
+```note pitfall Model-supplied IDs and missing idempotency keys cause breaches and double charges
+Two classic tool bugs turn an assistant into an incident. First, exposing `customer_id` as a model argument lets an indirect prompt injection inside a support email invoke `get_invoices(customer_id="other_tenant")` and leak another company's billing data. Second, omitting deterministic idempotency keys on write tools means a 30-second payment timeout followed by an agent retry silently charges the card twice. Bind caller identity from server auth state, and derive write idempotency keys from `(run_id, step_id)`.
+```
+
+```note contexttrace Schemas, read-only guards, and permission wrappers
+In **Coding agent**, tool safety lives in ordinary Python rather than prompt wishes. `schema.py` (`describe`) inspects type annotations and requires a docstring before exporting JSON Schema, `tools.py` (`safe_path`, `make_tools`) blocks path traversal outside the workspace and requires unique matches on edits, and `permissions.py` (`guard`) wraps `risky` tools behind an `approve` gate that returns a clear refusal message if declined. In **SQL analyst**, `readonly.py` (`run_query`) enforces `pragma query_only = on` inside SQLite and caps returned rows at `limit` instead of regex-filtering SQL.
+```
 
 ## The whole exchange, message by message
+
+High-level SDK helpers often hide the conversation loop, which feels convenient until an API starts rejecting your requests with cryptic schema errors. Looking at the raw four-message turn makes the protocol click immediately:
 
 ```text One tool call, four messages
 you   → "Where is order 1182?" + the tool definitions
@@ -105,14 +123,16 @@ you   → tool result for t1: {"status": "shipped", "eta": "Friday"}
 model → "It has shipped and should arrive on Friday."          stop reason: end_turn
 ```
 
-Rules that cause most integration bugs:
+Most tool-integration bugs in production come from breaking one of four protocol rules:
 
-- **Every call needs a result with the same id**, even if it failed or you refused to run it. Leave one out and the next request is rejected.
-- The model may ask for **several calls at once**. Run independent reads in parallel, and return *all* results in one message.
-- Send its own message back unchanged, including thinking blocks, before your results.
-- Mark errors as errors. A stack trace is a poor result. "Order not found. Ask for the 4-digit number" is a good one.
+- **Every tool call needs a matching result with the exact same ID**, even if the call failed, timed out, or was blocked by your policy. Drop a single result and the provider will reject the very next request as malformed history.
+- **Expect parallel calls.** A model will often ask for three lookups in a single turn. Run independent reads concurrently so the user waits for the slowest one rather than the sum of all three, and send *all* of their results back together in one message.
+- **Preserve the model's own turn verbatim.** Send the assistant's tool-call message back unchanged — including any reasoning or thinking blocks the provider returned — before appending your tool results.
+- **Mark errors cleanly and write them for the model.** A 40-line Python stack trace wastes tokens and encourages the model to apologise and give up. Flag the result as an error and return a plain sentence such as `"Order not found. Ask the customer for the 4-digit order number."`
 
 ## Rewriting a bad tool
+
+The fastest way to see how much description design matters is to compare a thin wrapper around an internal endpoint with a tool written specifically for a model.
 
 Before:
 
@@ -130,9 +150,11 @@ description: Find a customer's orders by date, product or status. Use when the c
 input: {"status": one of open | shipped | returned, "since": "YYYY-MM-DD", "product": string}
 ```
 
-The new one says when to use it, what comes back, what its limits are and where to go next. If a new colleague could not choose the right tool from the descriptions alone, the model cannot either.
+The rewritten version tells the model *when* to reach for this tool, *what* shape of data comes back, *how much* it returns, and *which tool* to call next once it has an ID. The enum on `status` and the date format hint eliminate whole classes of malformed calls before they ever reach your code. A reliable rule of thumb: if a new teammate could not pick the right tool and fill in its fields from the descriptions alone, the model cannot either.
 
 ## Shape the result
+
+Good inputs are only half the story; what a tool sends *back* can make or break a multi-step run. Raw responses from billing, CRM, or ERP APIs are packed with internal UUIDs, hypermedia links, empty metadata maps, and Unix timestamps that the model never needed. Every extra kilobyte bloats the context window, slows prefill on every subsequent turn, and makes the model more likely to lose track of the actual question. Compare the raw API response with a trimmed view of the exact same facts:
 
 ```python run The same facts in a fraction of the space
 import json
@@ -150,9 +172,11 @@ print("raw:", len(json.dumps(raw)), "characters   shaped:", len(for_the_model(ra
 print(for_the_model(raw))
 ```
 
-Your code keeps the table from `ref 3` to the real id. The model cannot misspell an id it never saw.
+Notice the tiny trick at the end of each line: `ref 1`, `ref 2`, and so on. Your application holds the short lookup table mapping `ref 3` back to `0f8e-0002-aa` on the server side. The model cannot misspell, transpose, or hallucinate a 36-character UUID it never had to copy in the first place.
 
 ## Making writes safe
+
+Read tools mostly risk leaking data or wasting tokens. Write tools can charge cards twice, delete records, or send embarrassing emails to the wrong customer. In production, failures rarely look like clean errors — a network timeout hits right after the payment provider commits, or an agent retries a step because an earlier error message was ambiguous. Build your write path around the concrete ways things go wrong:
 
 | Danger | Protection |
 |---|---|
@@ -163,18 +187,26 @@ Your code keeps the table from `ref 3` to the real id. The model cannot misspell
 | Nobody knows what happened | Audit record: who, what, why, from which conversation |
 | Cannot be undone | Prefer a reversible form: a draft, a hold, a soft delete |
 
-A **dry run** that returns "this would refund $45 to card ending 1881" is cheap to build. It gives the model a chance to notice a mistake and a person something concrete to approve.
+A **dry run** mode that returns `"This would refund $45.00 to card ending 1881"` is cheap to build and pays for itself the first week in production. It gives the model a chance to spot an obvious mismatch before anything moves, and it gives a human approver something concrete to read instead of a cryptic blob of JSON.
 
 ## Many tools
 
-Quality falls as the list grows, and every definition costs tokens on every call. In order: merge overlapping tools, give each kind of task only its own set, then let the model *search* for tools and load the definitions it needs. Another option is one tool that runs code against a small library. The model then combines ten calls in one script and only the result enters the context. This is powerful, and it needs a real sandbox.
+Early prototypes usually start with four or five tools and feel effortless. Six months later, three teams have connected their APIs, the list has grown to fifty tools, and accuracy suddenly drops off a cliff. Every extra definition burns input tokens on every single turn, and overlapping tools cause the model to hesitate or pick the wrong near-twin.
+
+Fix tool sprawl in order of simplicity. First, prune tools nobody calls and merge overlapping ones into a single well-parameterised tool. Second, scope the toolset by workflow or user role so a billing agent never sees shipping-warehouse tools. Third, if you genuinely need dozens of capabilities, expose a lightweight search tool that lets the model discover and load tool definitions on demand. For complex workflows that combine many reads and transformations, another strong pattern is a single code-execution tool wired to a small typed library: the model writes one short script that chains ten calls together, and only the final summary enters the context. That pattern is remarkably effective, provided it runs inside a real sandbox.
+
+```note production Static tool schemas vs tool discovery and sandboxed code execution
+When an agent needs fewer than ~15 tools, passing static JSON schemas directly in the prompt gives the lowest latency and cleanest prefix-cache hits. Past 25–40 tools, bloated definitions degrade selection accuracy and burn thousands of tokens per turn: switch to role-scoped toolsets or on-demand tool search. For analytical or multi-API tasks that chain many reads and filters, a single code-execution tool inside an isolated sandbox (E2B, Modal, or locked-down Docker microVMs) calling a small typed SDK cuts round trips dramatically.
+```
 
 ## Testing tools
 
-1. **Unit tests** for each function, with no model.
-2. **Selection tests:** 50 sentences with the expected tool, including "no tool". Run after every change to any description, because descriptions compete with each other.
-3. **Argument tests:** does "last Tuesday" become the right date? (Put today's date in the context.)
-4. **Error tests:** the tool fails. Does the model recover, tell the truth, or claim success?
+Tool descriptions behave like shared global state: improving the wording on one tool can silently steal traffic from another. Treat your tool layer like a critical interface and test it at four distinct levels:
+
+1. **Unit tests** for every tool function on its own, with no model involved, verifying validation, permissions, pagination, and edge cases.
+2. **Selection tests:** a suite of 50 realistic user requests paired with the expected tool, including cases where the right answer is *no tool at all*. Run this after every edit to any description, because descriptions compete with one another.
+3. **Argument tests:** verify tricky extractions such as turning `"last Tuesday"` into the right ISO date (which also reminds you to inject today's date and timezone into the prompt).
+4. **Error-recovery tests:** deliberately fail the tool with timeouts, missing records, and permission denials, then check whether the model recovers gracefully, tells the truth, or hallucinates success.
 
 ```quiz
 Q: The model keeps choosing `search_orders` when it already has an ID. What do you change first?

@@ -3,10 +3,12 @@ title: Who may do what, to whose data?
 stage: The parts that do the work
 file: access.py
 gives: One door that every request goes through
-prod: [[rbac]] is the part with roles. The other half, "is it *theirs*?", is forgotten more often. The result is called **IDOR**: change the number in the address, and see somebody else's invoice.
+prod: Role-based access control ([[rbac]]) answers "can a member delete?", while ownership checks answer "does this record belong to their tenant?" Forgetting the second half creates **IDOR** bugs, where changing an ID in the URL exposes another customer's data.
 deep: security | rag#Permissions belong in the query
 ---
-Two questions, always both. **Role**: may a member delete? **Ownership**: does the thing belong to their company? And one question for the plan: did they pay for it? Whatever is not expressly allowed is refused, which is known as [[default-deny]].
+Every platform request has to clear three distinct gates in order before it touches a single row of data. First comes **ownership**: even an Acme `admin` must never see a Globex document—and returning `"Not found."` instead of `"Forbidden"` avoids confirming that the other company's record even exists. Second comes **role**: is `action` explicitly listed for this user's role in `ROLES`?
+
+Checking an allow-list rather than a block-list is [[default-deny]]: if someone adds a new `share` action or an `intern` role tomorrow and forgets this file, access stays safely closed. Finally, check **entitlement** so features like `export` only run when the customer's plan includes them.
 
 ```build
 === task

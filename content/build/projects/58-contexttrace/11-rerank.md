@@ -4,10 +4,12 @@ stage: Make it searchable
 file: rerank.py
 node: rerank
 gives: The best chunk moves to first place
-prod: Cohere Rerank, Voyage or a small cross-encoder on your own GPU. Expect 50 to 300 ms, and usually the largest gain in quality.
+prod: Teams typically plug in Cohere Rerank, Voyage, or a compact self-hosted cross-encoder on a GPU for this stage. Adding a reranker usually costs 50 to 300 ms of latency and delivers the single biggest jump in answer accuracy across the whole RAG stack.
 deep: hybrid-and-reranking#What a reranker sees that an embedder cannot | hybrid-and-reranking#Budget the milliseconds | transformers#The problem attention solves
 ---
-Search compares the question with a summary of each chunk made *before* anyone asked. A [[reranker]] reads the question and the chunk **together**, so it sees whether this text answers this question. It is far slower, so it only gets the shortlist.
+First-stage search has a built-in blind spot: each chunk was turned into an embedding long before anyone knew what question would be asked, so retrieval can only compare compressed summaries. For a question like "Who approves an urgent release?", keyword and vector search might pull eight vaguely related deployment passages without spotting which exact line names the approver.
+
+A [[reranker]] closes that gap by reading the question and each candidate passage side by side, scoring whether the text actually answers the ask. Because reading pairs one by one is far too slow for a million chunks, we run it only on the top shortlist—and wrap it in a fallback so a reranker outage degrades ranking slightly instead of taking search down.
 
 ```play Before and after
 look :: Look for a passage that jumps up. Search only compared words, the reranker read it.

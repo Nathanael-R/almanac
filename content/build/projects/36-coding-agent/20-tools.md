@@ -3,10 +3,12 @@ title: Tools that cannot do damage
 stage: The parts that do the work
 file: tools.py
 gives: Reading, editing and testing, inside one folder only
-prod: The attack is called **path traversal** and is older than AI. Real agents add a container or virtual machine around it, a [[sandbox]], because `run_tests` executes code the model wrote.
+prod: Escaping a folder with `../` is called **path traversal** and predates AI by decades. Production coding agents also run inside an isolated container or VM—a [[sandbox]]—because `run_tests` executes arbitrary code the model just wrote.
 deep: coding-agents#The working loop | tool-use#Shape the result | security#Sandboxes for generated code
 ---
-Three tools are enough to fix a bug: read, edit, run the tests. Two decisions matter. Paths must stay inside the project. And an edit replaces a **unique piece of text**, so the model cannot overwrite a file it has not read properly.
+You might imagine a coding agent needs dozens of fancy capabilities, yet three tiny tools are enough to find and fix real bugs: read a file, edit a file, and run the test suite. The craft is not in adding more tools, but in designing guardrails that keep mistakes harmless and easy for the model to recover from.
+
+Two guardrails carry almost all the weight. First, normalise every file path and block anything that steps outside the project folder—otherwise a stray or malicious `../../.ssh/id_rsa` slips right past you. Second, require `edit_file` to match an `old` snippet that appears **exactly once**: if it matches zero times or five times, fail loudly with a clear count so the model re-reads the file instead of silently corrupting it.
 
 ```build
 === task

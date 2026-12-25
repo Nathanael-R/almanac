@@ -4,10 +4,12 @@ stage: Run it for real
 file: cost.py
 node: trace
 gives: You can say what an answer costs before finance asks
-prod: Cost per request, per customer and per feature, on a dashboard next to errors and latency.
+prod: Mature AI teams track cost per request, per customer, and per feature right beside error rates and latency on their main dashboard—so a sudden prompt bloat or retry storm shows up the same afternoon, not on next month's invoice.
 deep: cost-and-latency#A cost review, step by step | choosing-a-model#Cost per completed task | inference#Two phases | self-hosting#What does it cost?
 ---
-Providers charge per million [[token|tokens]]. Reading (input) is cheap, writing (output) is often about five times dearer, and repeated input from the [[prompt-cache|cache]] costs a fraction. One answer costs almost nothing. Two hundred thousand of them are a salary.
+Model providers bill per million [[token|tokens]], and the three buckets on your invoice have very different price tags. Fresh input tokens are relatively cheap, repeated prefix tokens served from the [[prompt-cache|cache]] cost a tiny fraction of that, and generated output tokens are often around five times pricier than input. A single Q&A turn might cost less than a cent—yet at 20,000 questions a day, small habits like stuffing 40 chunks into every prompt add up to a full salary.
+
+There is one more twist when comparing models: failed attempts still cost money. A cheaper model that takes two or three retries to produce a valid answer can end up pricier per *good* answer than a stronger model that nails it on the first try.
 
 ```play Design the bill
 look :: Which bar would you shorten first?

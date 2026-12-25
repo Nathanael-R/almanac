@@ -22,7 +22,7 @@ export function watcher({ file, checks, helpers, code, ask, onClose }) {
     if (!box.children.length) box.replaceChildren(h('p', { class: 'muted pad' }, 'Running it slowly…'));
     let got = null;
     const payload = JSON.stringify([file, source, helpers || '', checks.map((c) => c.expr), which]);
-    const r = await ask(`import json, watch\nprint("@@" + watch.report(*json.loads(${JSON.stringify(payload)})))`, (t) => { if (t.startsWith('@@')) got = JSON.parse(t.slice(2)); });
+    const r = await ask(`import json, watch\nprint("__FB_WATCH__" + watch.report(*json.loads(${JSON.stringify(payload)})))`, (t) => { if (t.startsWith('__FB_WATCH__')) { try { got = JSON.parse(t.slice(12)); } catch { /* ignore non-JSON */ } } });
     if (mine !== turn) return;
     if (!got) { box.replaceChildren(h('p', { class: 'pad' }, r?.text?.split('\n').pop() || 'It could not be replayed.'), h('div', { class: 'row pad' }, h('button', { class: 'quiet', onclick: onClose }, 'Close'))); return; }
     data = { ...got, source: source.split('\n') }; picked = got.which; at = 0;
@@ -37,8 +37,8 @@ export function watcher({ file, checks, helpers, code, ask, onClose }) {
     const words_ = () => {
       rows.forEach((r, i) => r.classList.toggle('look', i + 1 === looking));
       const w = words[looking];
-      now.replaceChildren(h('b', {}, `Line ${looking}`), w?.say ? h('span', { html: mdInline(w.say) }) : h('span', { class: 'muted' }, 'This line continues the one above, or is empty.'));
-      say.replaceChildren(...[w?.parts?.length > 0 && h('h4', {}, 'New to Python? What is in this line'),
+      now.replaceChildren(h('b', {}, `Line ${looking}`), w?.say ? h('span', { html: mdInline(w.say) }) : h('span', { class: 'muted' }, 'Blank line or continuation of the line above.'));
+      say.replaceChildren(...[w?.parts?.length > 0 && h('h4', {}, 'Python syntax on this line'),
         ...(w?.parts || []).map(([t, text, ex]) => { const d = h('details', {}, h('summary', {}, h('code', {}, t), h('span', { html: mdInline(text) }))); d.addEventListener('toggle', () => { if (d.open && !d.dataset.full) { d.dataset.full = 1; d.append(snippet(ex.replace(/^(?! |if |for |print)(.+?) {2,}# (.*)$/gm, 'print($1)  # $2'), 'python', '', true, 'words')); } }); return d; })].filter(Boolean));
     };
     function go(i) {
@@ -52,16 +52,16 @@ export function watcher({ file, checks, helpers, code, ask, onClose }) {
       looking = s.l; words_();
       const end = at === steps.length - 1 && !data.full;
       vars.replaceChildren(...[h('h4', {}, h('code', {}, s.f), s.d > 1 && h('small', {}, ` ${s.d} calls deep`)),
-        s.v.length ? h('dl', {}, s.v.map(([n, v]) => { const o = old.get(n), fresh = prev ? !same(o, v) : false; return h('div', { class: fresh ? 'changed' : '' }, h('dt', {}, h('b', {}, n), h('small', {}, `${NAMES[v.y] || v.y}${v.n != null ? `, ${v.n} inside` : ''}`)), h('dd', {}, value(v, o))); })) : h('p', { class: 'muted' }, 'No names hold anything yet.'),
-        s.e === 'back' && h('p', { class: 'gives' }, 'Hands back ', value(s.r)), s.e === 'error' && h('p', { class: 'verdict bad' }, s.r),
-        end && h('p', { class: `verdict ${data.result.v.t === 'True' ? 'fine' : 'bad'}` }, data.result.v.t === 'True' ? 'The check passes.' : data.result.ok ? 'The check does not pass. Step back to see where it went another way than you expected.' : `It stopped: ${data.result.v.t}`)].filter(Boolean));
+        s.v.length ? h('dl', {}, s.v.map(([n, v]) => { const o = old.get(n), fresh = prev ? !same(o, v) : false; return h('div', { class: fresh ? 'changed' : '' }, h('dt', {}, h('b', {}, n), h('small', {}, `${NAMES[v.y] || v.y}${v.n != null ? `, ${v.n} items` : ''}`)), h('dd', {}, value(v, o))); })) : h('p', { class: 'muted' }, 'No local variables set yet.'),
+        s.e === 'back' && h('p', { class: 'gives' }, 'Returns ', value(s.r)), s.e === 'error' && h('p', { class: 'verdict bad' }, s.r),
+        end && h('p', { class: `verdict ${data.result.v.t === 'True' ? 'fine' : 'bad'}` }, data.result.v.t === 'True' ? 'This check passes.' : data.result.ok ? 'This check did not pass yet. Step back a few lines to see where the values diverged from what you expected.' : `Stopped with an error: ${data.result.v.t}`)].filter(Boolean));
     }
     const step = (d) => { stopPlay(); go(at + d); };
     box.play = h('button', { class: 'primary', onclick: () => { if (timer) return stopPlay(); if (at >= steps.length - 1) go(0); box.play.textContent = 'Pause'; timer = setInterval(() => { if (!box.isConnected || at >= steps.length - 1) return stopPlay(); go(at + 1); }, 750); } }, 'Play');
     box.replaceChildren(...[h('div', { class: 'watch-top' }, h('label', {}, 'What to run ', h('select', { onchange: (e) => load(Number(e.target.value)) }, checks.map((c, i) => h('option', { value: String(i), selected: i === picked }, c.label)))), h('button', { class: 'quiet', onclick: onClose }, 'Close')),
       picked != null && checks[picked] && h('pre', { class: 'code ran' }, h('code', { html: highlight(checks[picked].expr, 'python') })),
       steps.length > 0 && h('div', { class: 'watch-bar' }, box.play, h('button', { class: 'quiet', onclick: () => step(-1) }, 'Back'), h('button', { class: 'quiet', onclick: () => step(1) }, 'Next'), range, count),
-      !steps.length && h('p', { class: 'pad' }, data.stopped ? `It stopped before it could start: ${data.stopped}` : 'This check does not run any line of your file yet. Click a line to read what it means, or choose another check.'),
+      !steps.length && h('p', { class: 'pad' }, data.stopped ? `Could not start tracing: ${data.stopped}` : 'This check did not execute any lines inside your file yet. Click any line below to inspect its syntax, or pick a different check.'),
       now, h('div', { class: 'watch-main' }, list, h('div', { class: 'watch-side' }, steps.length > 0 && vars, say))].filter(Boolean));
     go(0);
   }

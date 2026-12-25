@@ -3,10 +3,12 @@ title: How often is it right?
 stage: The parts that do the work
 file: fieldscore.py
 gives: A number per field, so you know what may run without a person
-prod: This decides the [[straight-through-rate|straight-through rate]], the share of documents no human touches. It is the number the finance department will ask you for.
+prod: Whole-document accuracy sets your [[straight-through-rate|straight-through rate]]—the share of invoices that can clear without a human touching them—which is the exact figure a finance or operations team will ask you for before signing off.
 deep: evaluation#Three kinds of grader | machine-learning#Metrics match costs
 ---
-"It works well" is not a measurement. Compare with the right answers, **per field**, because a wrong reference number is a nuisance and a wrong total is money.
+Testing an extractor on three sample invoices and saying *"looks solid"* is not an evaluation—you need real numbers against a ground-truth set before trusting it with live data. Even then, one headline percentage can mislead you badly, because different fields carry very different stakes: a mangled reference code is a minor annoyance, while a wrong payment total moves real money to the wrong place.
+
+Measuring accuracy **per field** shows you exactly where the model slips, and measuring **whole-document accuracy** tells you how often a human has to intervene. Even if five fields are each 95% accurate, the chance that all five are right on the same invoice is only about 77%—meaning nearly one document in four still needs a fix.
 
 ```build
 === task

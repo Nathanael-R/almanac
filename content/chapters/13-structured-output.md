@@ -8,6 +8,10 @@ terms: structured outputs JSON schema constrained sampling validation
 ---
 ## Four levels of certainty
 
+Language models love to chat, while the rest of your software expects typed records it can store in a database, pass to an API, or render in a table. Bridging that gap is where a lot of early AI code turns brittle—teams ask nicely for JSON in the prompt, write a regex to strip out `"Sure! Here is your JSON:"` and markdown fences, and still get woken up when a stray comma breaks `json.loads`.
+
+Think of structured output as a four-step ladder of guarantees, moving from wishful thinking up to trustworthy application data:
+
 | Approach | What you get |
 |---|---|
 | Ask for JSON in the prompt | Usually JSON, sometimes with a friendly introduction |
@@ -15,7 +19,7 @@ terms: structured outputs JSON schema constrained sampling validation
 | Schema-constrained output | Your fields and types |
 | Schema plus your own checks | Values that make sense |
 
-With constrained output the provider blocks tokens that would break the schema as the text is generated. Use it whenever it exists.
+Whenever your provider supports **schema-constrained output**, skip the first two rungs and start there. Instead of hoping the model remembers your field names, the provider enforces your schema during decoding itself, blocking any token that would violate the JSON structure. Pair that with Pydantic and you get a typed Python object straight back from the API call.
 
 ```python Schema-constrained extraction
 from pydantic import BaseModel
@@ -41,7 +45,9 @@ invoice = reply.parsed_output
 
 ## Valid is not correct
 
-A schema guarantees that `total` is a number. It does not guarantee it is the right number. Add checks that use what you know about the world.
+Schema enforcement is a huge relief, which makes it tempting to stop checking once `reply.parsed_output` succeeds. Do not fall for that. A schema guarantees *shape*, not *truth*: it promises that `total` is a float and `date` is a string, not that the model read the right number off the page or did not swap the subtotal and the VAT.
+
+That is what the fourth rung of the ladder is for: plain, deterministic domain checks written in ordinary Python. Whenever the real world gives you an invariant—line items should sum to the total, dates should match `YYYY-MM-DD`, end dates cannot precede start dates—check it right after parsing. Try writing a small invoice validator below; checks like this catch quiet extraction errors before they ever touch your ledger.
 
 ```exercise Check an invoice
 Return a list of problem names. `"total"` if the lines do not add up to the total (allow 0.01), `"date"` if `date` is not `YYYY-MM-DD`, `"lines"` if there are none. When there are no lines, report only `"lines"`, not `"total"`.
@@ -80,23 +86,33 @@ print(problems(ok))
 
 ## Designing a schema that helps
 
-- **Allow null.** If a field is required and the document lacks it, the model must invent something.
-- **Put evidence before the verdict.** Ask for `quote`, then `category`. The model writes in order, so later fields can use earlier ones.
-- **Use enums** for fixed choices, with an `other` option.
-- **Describe each field** as you would to a person entering the data.
-- **Keep it shallow.** Deep nesting costs accuracy.
+Your Pydantic model is not just a parser for your own code—the provider serialises its field names, types, descriptions, and order right into the prompt and grammar. A thoughtful schema makes the model noticeably more accurate, while a sloppy one pushes it into guessing.
+
+- **Allow null wherever reality can be missing.** If `invoice_number` is required and a receipt does not have one, you have legally forced the model to make one up.
+- **Put evidence before the verdict.** Ask for `quote` or `reasoning` first, then `category` or `decision`. Because a decoder writes left to right, putting evidence first lets the model condition its final label on what it just extracted.
+- **Use enums for fixed choices**, and include an explicit `other` option so unexpected documents do not get crammed into the nearest wrong bucket.
+- **Describe each field clearly**, the way you would brief a careful data-entry clerk ("total including tax, or null if unclear").
+- **Keep the structure shallow.** Deeply nested objects with five levels of wrappers waste tokens and hurt extraction accuracy.
 
 ## When it fails
 
-Constrained output can still end early, be declined, or hit the token limit. Check the stop reason before parsing. If your own checks fail, send the errors back once: "The lines add to 31.00 but total is 30.00. Correct the extraction." If it fails again, send it to a person. Unlimited repair loops are how a nightly job spends a month's budget.
+Even with schema-constrained output turned on, a request can still fail cleanly at the transport or generation layer: the model may refuse unsafe content, or hit `max_tokens` halfway through a long JSON array and return truncated, unparseable text. Always check the API's stop reason before attempting to read the parsed payload.
+
+When the JSON parses cleanly but your own business checks fail, you get one cheap second chance: send the concrete error message back to the model ("The line items add up to 31.00, but `total` is 30.00. Re-check the invoice and correct the extraction."). That single targeted repair loop catches a surprising number of honest misreads. If it fails a second time, stop and route the document to a human reviewer—unbounded retry loops are how a nightly batch job burns through a month's API budget on one corrupt scan.
 
 ```note production Money
-Use integers in the smallest unit, or a decimal type. Floats will eventually be a cent out in front of an accountant.
+Store and calculate money as integer minor units (cents or pence) or with Python's `Decimal` type. Binary floats look fine in prototypes and then show up a cent off in front of an accountant.
+```
+
+```note contexttrace From JSON parsing to semantic checks and bounded repair
+In **Invoice extractor**, structured output is split into four explicit stages. `parsing.py` (`parse`) uses `json.JSONDecoder.raw_decode` to extract the JSON object from conversational chatter. `checking.py` (`problems`) then catches valid JSON that fails business truth—amounts or supplier names absent from the source document, or non-ISO dates. `repairing.py` (`extract`) feeds those exact errors back to the model for at most `limit` calls before flagging `review: True`, while `fieldscore.py` (`by_field`, `all_right`) tracks accuracy. **Document pipeline**'s `review.py` (`decide`) similarly routes low-confidence or over-5,000 invoices to people.
 ```
 
 ## How constrained output works
 
-The provider turns your schema into a grammar. At every step it works out which tokens could legally come next, and gives all the others a probability of zero *before* one is picked. After `{"total": ` only a digit or a minus sign can follow. That is why the shape is guaranteed and the value is not.
+Under the hood, constrained decoding is refreshingly straightforward. Before generation starts, the provider compiles your JSON schema into a state machine (a grammar) that knows which characters or tokens are legally allowed next at any point in the output. At every single generation step, it sets the probability of every illegal token to zero *before* sampling.
+
+After emitting `{"total": `, only digits, a minus sign, or whitespace are allowed to survive the mask—chatter like `"Sure"` or words like `"thirty"` are knocked straight to zero. Run the miniature version below to see how the exact same probability preferences produce polite chatter when unconstrained and clean JSON when masked.
 
 ```python run Constrained decoding in miniature
 import re
@@ -119,9 +135,11 @@ print("free:       ", generate(False))
 print("constrained:", generate(True))
 ```
 
-A side effect: if the model "wants" to say that the page is unreadable, and your schema has no place for it, that message is impossible. It must produce *some* number. **Always leave a legal way out**: a null, a `status` field, an `other` option.
+Notice the subtle danger built into this mechanism: masking removes the model's ability to complain. If someone uploads a blurry coffee-stained photo and the model "wants" to tell you the page is unreadable, a schema with only required fields forbids it from saying so—the grammar forces it to output *some* supplier name and *some* number anyway. **Always design a legal escape hatch into your schema**: nullable fields, a `readable: bool` flag, a `document_type` enum, or an `other` category.
 
 ## A schema that has survived production
+
+Our first `Invoice` class works nicely on clean sample PDFs, then immediately hits reality on day two of live traffic: customers upload payment reminders, credit notes, European number formats (`1.234,56 €`), and skewed scans. Here is what the same schema looks like after surviving a few months of real documents:
 
 ```python Designed for the hard cases, not the easy ones
 class Amount(BaseModel):
@@ -137,30 +155,44 @@ class Extraction(BaseModel):
     notes: str = Field(description="Anything unusual a reviewer should know. Empty if nothing")
 ```
 
-- `document_type` comes first, so later fields are written with it in mind. A reminder is not a second invoice.
-- `printed` next to `minor_units` lets *code* check the conversion.
-- `notes` catches what you did not foresee. Read it every week: it tells you which field to add next.
+Every extra field here earns its keep:
+
+- `document_type` comes first so the model classifies what it is holding before extracting numbers. Catching a payment reminder up front stops your system from paying the same invoice twice.
+- Keeping `printed` right beside `minor_units` lets your *deterministic code* verify the comma-versus-decimal conversion instead of trusting the model blindly.
+- `notes` acts as an early-warning bucket for edge cases you never anticipated. Read a sample of non-empty `notes` every week—they will tell you which structured field you actually need to add next.
 
 ## Changing a schema that is in use
 
-A schema is a contract with your database, your prompts and other teams. Add new fields as optional. Never change the meaning of an existing name: add `total_with_tax` instead of redefining `total`. Store `schema_version` in each record. Old records stay as they were, or are extracted again, never silently mixed.
+Once an extraction schema goes live, it stops being a private Python class and becomes a contract shared with your database tables, downstream pipelines, analytics queries, and evaluation suites. Breaking it casually causes subtle bugs weeks later.
+
+Follow the same discipline you use for public APIs: add new fields as optional with sensible defaults, and never silently change what an existing field means—if `total` used to exclude tax and you now want tax included, add `total_with_tax` rather than redefining `total`. Store an explicit `schema_version` alongside every extracted record so old data stays accurately labelled (or gets re-extracted deliberately) instead of mixing two incompatible conventions in the same table.
+
+```note pitfall Over-complex schemas trigger grammar timeouts and 400s
+Constrained decoding compiles your JSON Schema into a state machine on the provider's servers. Shipping recursive models, deeply nested `anyOf` unions, complex regexes, or 60 optional fields causes providers to reject calls with HTTP `400` schema-complexity errors — or stall for 10 to 30 seconds compiling the grammar on the first request after every schema edit. Keep extraction schemas flat and shallow, run a live-provider schema smoke test in CI, and enforce intricate cross-field rules in Python afterward.
+```
 
 ## Big documents and long lists
 
-"Extract all 400 lines" fails in a sneaky way: the model returns 380 and stops neatly. Defences:
+Asking a model to "extract all 400 line items from this statement" rarely crashes loudly. Instead, it fails in a much sneakier way: around row 380 the model loses track, skips a page, or runs out of patience, then closes the JSON array neatly with `]}` so the schema validates with zero complaints. If you do not guard against omission, you silently under-count real data.
 
-1. Work page by page, and join in code.
-2. Ask for the number of rows it sees, and compare it with the rows returned.
-3. Compare with something printed: a total, or the last line number.
-4. Overlap pages slightly, so that a row split across two pages appears whole once, then remove duplicates.
+Four practical defences catch missing rows reliably:
+
+1. **Chunk by page** (or logical section) and stitch the rows back together in your own code, keeping each call comfortably short.
+2. **Ask for the printed row count** alongside the list, and compare it against `len(rows)` in Python.
+3. **Cross-check against an anchor on the document**, such as a printed subtotal, grand total, or final line number.
+4. **Overlap adjacent pages slightly** when tables break across page boundaries so a split row appears whole at least once, then deduplicate by row key in code.
 
 ## Partial results while streaming
 
-An interface can fill in fields as they arrive if you parse incomplete JSON. Treat those values as a preview. Save and act only when the reply is complete and your checks have passed. A streamed `"amount": 12` may be on its way to `1250`.
+If an extraction takes six seconds to finish, users love seeing fields populate live in the UI rather than staring at a spinner. Streaming partial JSON parsers make that straightforward, filling in keys as tokens arrive.
+
+Just draw a firm line between *display* and *action*: treat streamed partial fields strictly as a preview. Never write them to your database or trigger downstream workflows until the stream completes cleanly, the stop reason is normal, and all of your validation rules pass—a streamed `"amount": 12` can easily be halfway to `1250`.
 
 ## Without schema support
 
-For a small local model, or a provider that lacks it: describe the format, show one example, cut from the first `{` to the last `}`, parse, validate, and on failure send the error back once. Libraries such as Instructor wrap that loop, and Outlines or llama.cpp grammars constrain local models properly. Never use `eval` on model output.
+Occasionally you have to work with an older endpoint, a provider lacking native schema enforcement, or a small self-hosted model. You can still get dependable structure with a disciplined fallback loop: describe the JSON format cleanly in the prompt, include one concrete example, slice from the first `{` to the last `}`, parse and validate with Pydantic, and on failure send the exact validation error back once.
+
+Libraries like Instructor wrap that validation-and-retry loop neatly for API models, while tools like Outlines and `llama.cpp` grammars bring true token-level constrained decoding to local models. Whatever you do, parse with `json.loads`—never pass model output to Python's `eval`, which turns a weird response or prompt injection straight into arbitrary code execution.
 
 ```quiz
 Q: The model invents invoice numbers for documents that have none. What is the best fix?

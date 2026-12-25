@@ -3,10 +3,12 @@ title: From your command line, and from the clock
 stage: The working program
 file: cli.py
 gives: A program you can start by hand or let the system start
-prod: Let the operating system's own scheduler call "tick" every few minutes (cron, Task Scheduler, or a cloud schedule). Your program decides what is due, so a missed call does no harm.
+prod: In production, wire `tick` to your OS or cloud scheduler (cron, Task Scheduler, or EventBridge) every few minutes and let your own code decide what is due—that way a reboot or a skipped ping never causes duplicate runs or lost state.
 deep: harness#Runs nobody watches | deployment
 ---
-Three commands: do a job now, list the skills, and `tick`, which runs whatever is due. State and files live on disk, so a restart forgets nothing.
+All the pieces of your harness are ready; now they need a clean front door that both a teammate and a server scheduler can call. This CLI exposes three small commands: `do` to run a task on demand, `skills` to inspect what the agent knows how to do, and `tick` to check the clock and run any scheduled job that is due.
+
+Running unattended brings three sharp edge cases you have to guard here. Persist `"running"` to `state.json` *before* the agent starts so an overlapping tick cannot double-fire, return a non-zero exit code when the agent hits its step limit so monitoring notices, and block any file path like `../../.bashrc` that tries to escape the `work/` folder.
 
 ```build
 === task

@@ -3,10 +3,12 @@ title: Remember whose words you read
 stage: The parts that do the work
 file: tainted.py
 gives: A rule that holds even when the model is fooled
-prod: Known as **taint tracking**, or Simon Willison's "lethal trifecta": private data, foreign text, a way out. Any two are fine. Agents with all three get robbed.
+prod: Security teams call this **taint tracking**—or Simon Willison's "lethal trifecta": untrusted external text, access to private data, and a channel to send data out. Any two are manageable; once one session touches all three, require explicit human approval before anything leaves.
 deep: security#Taint: remember where text came from | security#Two models with different rights
 ---
-Filters look at words, and there are endless words. This lock looks at **what happened**. Once the agent has read text from a stranger, everything after that is suspicious. From then on, it may not send anything outside without a person's yes.
+Word-based filters are always playing catch-up because attackers can rephrase a prompt injection a thousand different ways. **Taint tracking** stops trying to outguess phrasing and watches *data flow* instead: what has this session touched so far, and what is it trying to do next?
+
+The rule is crisp and forgiving at the same time. Reading private files alone is safe; browsing a public page alone is safe; even emailing a colleague before reading strangers' input is safe. The danger fires only when all three meet in one session—the agent has seen untrusted foreign text *and* private data, and now calls an outbound tool like `send_mail` or `post` (or any unfamiliar plugin, failing closed). That is the exact moment to pause and `"ask"` a human.
 
 ```build
 === task

@@ -43,7 +43,7 @@ export function parseTerms(raw) {
   return raw.replace(/\r\n/g, '\n').split(/^# /m).slice(1).map((b) => {
     const [head, ...lines] = b.trim().split('\n'), [slug, name, kind] = head.split('|').map((s) => s.trim());
     const t = { slug, name, kind, also: [], what: '' };
-    for (const l of lines) { const m = l.match(/^(also|use|here|prod|heard|means|not): (.*)$/); if (!m) t.what += (t.what ? ' ' : '') + l; else t[m[1]] = m[1] === 'also' ? m[2].split(',').map((s) => s.trim()) : m[2]; }
+    for (const l of lines) { const m = l.match(/^(group|explain|example|also|use|here|prod|heard|means|not): (.*)$/); if (!m) t.what += (t.what ? ' ' : '') + l; else t[m[1]] = m[1] === 'also' ? m[2].split(',').map((s) => s.trim()) : m[2]; }
     return t;
   });
 }

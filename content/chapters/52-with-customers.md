@@ -67,9 +67,17 @@ Not a sample somebody chose. The real folder.
 | Who may see what? | Permissions exist only in people's heads |
 | Can we get it every day? | An export, by hand, by somebody who leaves in May |
 
+```note pitfall Tuning on cherry-picked pilot data collapses at launch
+Teams routinely spend a month building a 92%-accurate pilot on 50 tidy PDFs hand-picked by an eager sponsor, only to discover on launch week that real operational folders hold scanned tables, three conflicting policy versions, undocumented SharePoint permissions, and manual CSV exports. Accuracy drops to 55% on day one and executive sponsorship evaporates. Demand access to raw, uncurated production data and real access controls in week one before committing to any acceptance target.
+```
+
 ## Fitting into what exists
 
 You will meet a system from 2004 with no interface. In this order: is there an export? A database you may **read**? Mail or files that go in and out? Only then drive its screens with a [browser agent](#/b/browser-agent). Write to old systems through one small door with a log and an [[idempotency-key]], and make it possible to do by hand on the day it fails.
+
+```note production Direct APIs and read replicas vs brittle UI automation
+When connecting into legacy ERPs, CRMs, or ticketing systems, rank integration paths strictly by maintenance cost: official APIs and webhooks first, read-only database views or scheduled S3/SFTP exports second, and headless browser agents (`Playwright` or computer-use models) strictly last. UI automation demos fast, yet a single button rename or SSO MFA prompt silently breaks nightly workflows — whenever you must use it, gate writes behind idempotency keys and a manual fallback queue.
+```
 
 ## People
 
@@ -109,6 +117,10 @@ for right, n in ((85, 100), (17, 20), (850, 1000)):
 - **Act**, for the easy cases only.
 
 Train people with their own cases for half an hour, and not with slides. Name one person per team who is asked first. Then watch **use**, not logins: how many suggestions are taken without changes?
+
+```note contexttrace Policy-bounded actions, staged rollouts, and day-two watch
+Customer-facing launches stay trustworthy when boundaries live in code from day one. In **Support desk**, `refundrules.py` (`decide`) enforces refund caps deterministically, `promises.py` (`false_promises`) catches claims of unpaid refunds, and `handover.py` (`needs_person`, `summary`) escalates sensitive cases with a crisp brief so customers never repeat themselves. **Shipping** moves changes safely via `releasegate.py` (`may_release`) and `releasetrain.py` (`release`) across canary rings, while **Monitoring**'s `tail.py` (`percentile`), `burn.py` (`alarm`), and `watchman.py` (`Watchman`) track customer-visible slowdowns and regressions after handover.
+```
 
 ## Day two
 

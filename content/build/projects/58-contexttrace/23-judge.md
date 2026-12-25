@@ -4,10 +4,12 @@ stage: Prove it works
 file: judge.py
 node: evaluate
 gives: You know how far you can trust an automatic grade
-prod: Judges run on samples of live traffic. Their agreement with people is measured again whenever the judge's model changes.
+prod: Production teams run LLM judges continuously over sampled live traffic to spot quality regressions early, and re-measure human-versus-judge agreement every time they update the judge prompt or swap the underlying model.
 deep: llm-judges#A judge is a classifier | llm-judges#Validate against people | llm-judges#Known biases | machine-learning#Metrics match costs
 ---
-Is "Your manager has to agree" the same as "requires manager approval"? Code cannot tell, a person can, and a person has no time for 2,000 answers. So a second model grades. That is an [[llm-judge|LLM judge]], and it makes mistakes too.
+String matching works great for exact facts like `25 days` or `$1,500`, but it falls flat the moment phrasing changes: plain code cannot tell that "Your manager has to agree" means the same thing as "requires manager approval." A human reviewer spots that immediately, yet nobody has hours to grade 2,000 answers after every prompt tweak.
+
+The standard solution is an [[llm-judge|LLM judge]]—a second model asked to grade each answer against a rubric. Because judges make mistakes too, you have to grade the judge first against a human-labeled sample. Plain accuracy can fool you (if 90% of answers pass, a lazy judge that always says "pass" scores 90% while catching zero bugs), so we measure both failure recall (`caught`) and Cohen's `kappa`.
 
 ```play A judge that says yes to everything
 look :: Plain agreement flatters a lazy judge. Compare it with kappa.

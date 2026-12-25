@@ -3,10 +3,12 @@ title: Which errors deserve another try?
 stage: The parts that do the work
 file: calling.py
 gives: Short outages that nobody notices
-prod: Official SDKs already retry twice by default. If your code retries three times around that, one failure becomes nine calls. Always check what the layer below does.
+prod: Most official model SDKs already retry temporary errors twice by default. Wrapping an SDK call in your own three-retry loop turns one hiccup into nine requests, so always check what the layer underneath already retries.
 deep: model-apis#Errors | model-apis#Rate limits | reliability#Retries
 ---
-Providers have bad minutes. Some errors heal by waiting, others never will. The [[status-code]] tells you which.
+Even the biggest AI providers have rough minutes—a sudden traffic spike hits your rate limit, or a backend server hiccups and drops a connection. If your chat client gives up on the very first error, users see a scary failure banner for a blip that would have succeeded two seconds later.
+
+At the same time, blindly retrying every failure only makes things worse: repeating a malformed request or a revoked API key ten times wastes time and fills your logs with noise. The HTTP [[status-code]] draws the line between transient hiccups (`429` or `5xx`), which deserve a polite pause and another try, and permanent mistakes (`400`, `401`, `403`), which you should surface immediately.
 
 ```predict
 Q: Which of these is worth repeating unchanged?

@@ -3,10 +3,12 @@ title: Was it worth it?
 stage: The parts that do the work
 file: verdict.py
 gives: A decision with numbers instead of pride
-prod: Always look at the [[regression|regressions]] on **general** tasks too. A model tuned on short support replies may have forgotten how to follow long instructions. It is called [[catastrophic-forgetting]].
+prod: Never evaluate a fine-tuned model on your target task alone—always measure [[regression|regressions]] on general tasks too. A model tuned heavily on terse support tickets can lose its ability to follow nuanced instructions elsewhere, a failure mode known as [[catastrophic-forgetting]].
 deep: fine-tuning#What gets worse | fine-tuning#Should you?
 ---
-After weeks of work, everybody wants the new model to win. So write the rules down **before** the training: how much better must it be, what may get worse, and when has it paid for itself?
+After weeks of curating datasets, running training jobs, and tweaking hyperparameters, every team feels the pull to declare victory and ship their shiny fine-tuned model—even if it only beat a well-written prompt by a single noisy percentage point. Writing the ship criteria into code *before* training begins takes pride out of the decision.
+
+A real verdict checks three hurdles in order against your best prompted baseline: did task accuracy improve by at least `need` (say 3 points), did general capability drop by no more than `allowed` (catching forgetting early), and do the monthly serving savings actually pay back the upfront `training_cost` within twelve months? Only when all three clear is a custom model worth maintaining.
 
 ```build
 === task

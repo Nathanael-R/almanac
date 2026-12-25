@@ -3,10 +3,12 @@ title: Write, one word at a time
 stage: The parts that do the work
 file: generate.py
 gives: The generation loop inside every chatbot
-prod: `max_tokens` is the limit in this loop, and `stop_reason` tells you which exit it took. If it says the limit was reached, the answer is **cut off**, and any JSON in it is broken.
+prod: In every model API, `max_tokens` caps this exact loop and `stop_reason` (or `finish_reason`) tells you why it exited. Always check it: if a reply stopped at the token limit, it was cut off mid-thought and any JSON inside it is broken.
 deep: sampling#From scores to a token, step by step | model-apis#Every way a reply can end
 ---
-Everything comes together in one loop: ask for probabilities, pick, append, repeat. The model has no plan and cannot take a word back. That explains much of its behaviour, such as arguing for a first word that was wrong.
+You now have every ingredient of a real text generator: a model that scores what might come next, temperature to sharpen or soften those scores, and `top_p` to trim the weird tail. Putting them into one loop—ask for probabilities, pick a single word, append it, and feed the updated sequence back in—gives you the exact generation loop running inside every chatbot.
+
+Watching this loop work also explains one of the strangest habits of language models. There is no outline hidden backstage and no backspace key: once the model emits a shaky first word, that word becomes part of the prompt for the next step, so the model keeps writing as if it meant to say it all along. That is also why every loop needs clear exits: a stop token, a dead end, or a hard word limit.
 
 ```build
 === task

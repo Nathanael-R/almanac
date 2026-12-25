@@ -3,10 +3,12 @@ title: Change and delete
 stage: The parts that do the work
 file: collection.py
 gives: A collection that people can use while it changes
-prod: The marks are called [[tombstone|tombstones]], and cleaning up is **vacuum** or **compaction**. After heavy deleting, search gets slower and worse until it runs. For privacy requests, ask when the bytes are *really* gone.
+prod: Databases call these deletion markers [[tombstone|tombstones]], and the background cleanup is **vacuum** or **compaction**. Heavy deletes slow search and bloat memory until compaction runs—and for GDPR or privacy deletion requests, always check when the underlying bytes are truly purged.
 deep: vector-databases#Living with an index | privacy-and-governance#Delete means everywhere
 ---
-Removing a point from a graph or a group is expensive: others point to it. So databases only **mark** it as deleted, skip it in results, and clean up later. An update is a delete plus an insert.
+Real documents do not sit still: prices get edited, policies get replaced, and customers ask to delete old files. Ripping a vector straight out of the middle of an index or shifting an array of millions of entries on every single delete is slow and breaks pointers everywhere.
+
+Instead, vector databases borrow an old trick from storage engines: mark the old slot as dead, skip dead slots whenever you return search results, and handle an update (`upsert`) as a delete followed by a fresh insert. Just remember two things: search has to look past enough candidates so dead slots do not leave you short of `k` hits, and you eventually need a `compact` pass to reclaim the wasted space for good.
 
 ```build
 === task

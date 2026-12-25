@@ -3,10 +3,12 @@ title: Sure? Then decide. Unsure? Ask the expensive one.
 stage: The parts that do the work
 file: cascade.py
 gives: The quality of a large model for a fraction of its price
-prod: A [[cascade]]. The same pattern appears as "confidence routing", "small model first", or "escalation to a human". Check regularly that the cheap part's confidence still means what it did.
+prod: This pattern is a [[cascade]], also called confidence routing, small-model-first, or human escalation. Monitor the cheap model's calibration over time so you notice right away if its confidence scores drift out of step with reality.
 deep: cost-and-latency#Routing | distillation-and-preferences#A cascade in production | machine-learning#Calibration: can you believe the score?
 ---
-Most messages are easy. A cheap classifier handles those, and passes on the ones it is unsure about. The threshold decides how many. It is a money dial and a quality dial in one.
+In almost any real support queue, 80% of incoming messages are completely routine—*"reset my password"*, *"where is my invoice?"*—and only the tricky remainder genuinely needs a big, expensive model to untangle. Sending every single ticket to your frontier model works, yet it burns budget and latency on easy decisions that a tiny embedding classifier could nail in milliseconds.
+
+A cascade puts the cheap classifier in front as a gatekeeper. Whenever its confidence meets your threshold, you accept its label on the spot and skip the big call; whenever it hesitates, you escalate to the stronger model. Moving that single confidence line trades money directly against accuracy—just remember that escalated tickets pay for **both** calls.
 
 ```build
 === task

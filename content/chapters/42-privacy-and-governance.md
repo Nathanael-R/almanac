@@ -20,6 +20,10 @@ Data protection laws such as the EU's GDPR and Nigeria's Data Protection Act sha
 
 A deletion request reaches further than one table: documents, chunks, embeddings, caches, traces, evaluation sets, fine-tuning data and backups. Embeddings count, because text can be partly reconstructed from them. Fine-tuned weights are the hardest case, which is a good reason not to train on personal data.
 
+```note pitfall Forgotten copies and backup restores break compliance
+Calling a consumer or free model tier without a signed zero-data-retention (ZDR) agreement can silently feed customer PII into upstream training pipelines. Just as common: deleting a user from Postgres while leaving their sentences inside `pgvector`, Redis caches, and OpenTelemetry traces — or restoring a weekly backup without replaying your tombstone deletion list, resurrecting deleted accounts. Either mistake turns a routine GDPR audit or enterprise security review into a contract-stopping breach.
+```
+
 ```python run Redact before you log
 import re
 RULES = [
@@ -114,6 +118,10 @@ print("shown:  ", unmask(reply, table))
 
 The same person always gets the same label, so the model can still follow who did what. Limits: the finder misses some names, and the *content* may identify a person anyway ("the only surgeon in Akure"). It lowers risk. It does not make the data anonymous.
 
+```note production Zero-data-retention clouds vs local PII scrubbing
+For regulated workloads (healthcare, finance, EU enterprises), cloud-hosted model endpoints with signed DPAs, regional pinning, and ZDR (`AWS Bedrock`, `Google Vertex AI`, `Azure AI Foundry`, or direct Anthropic/OpenAI enterprise agreements) eliminate training-use risk while keeping frontier quality. When regulated fields must never leave your VPC, combine an in-process scrubber (`Microsoft Presidio` plus domain regex/NER) or self-hosted open weights (`vLLM` inside your private subnet) with an audited miss rate.
+```
+
 ## Deleting, as an engineering task
 
 1. A table of every place that holds personal data, with the query that deletes it there.
@@ -122,6 +130,10 @@ The same person always gets the same label, so the model can still follow who di
 4. A list of deleted ids that is applied again after any backup is restored. This one is nearly always forgotten.
 
 Test it each month with an invented person who has used every feature.
+
+```note contexttrace Isolation, full erasure, masking, and provenance in code
+In **AI platform**, `access.py` (`allowed_to`) checks tenant ownership before role permissions so one company never touches another's rows, `erasure.py` (`erase_tenant`) deletes across files, vectors, caches, and eval sets while retrying downed stores, and `stages.py` (`version_for`, `next_ring`) isolates risky updates to early rings. Before prompts leave your VPC, **Guardrails**'s `redaction.py` (`mask` and `unmask`) swaps PII for consistent placeholders. For generated assets, **Image maker**'s `pngfile.py` (`to_png` and `read_notes`) embeds machine-readable provenance directly inside PNG `tEXt` chunks.
+```
 
 ## Risk assessment in one hour
 

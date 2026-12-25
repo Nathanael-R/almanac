@@ -27,6 +27,10 @@ Stop the harm before you understand it. The question that solves most incidents 
 | JSON errors since the new model | Cut-off output, changed format | Stop reasons, token limit |
 | An agent did something nobody asked for | Injection in content it read | The tool results before that step |
 
+```note pitfall Unpinned model aliases and empty swaps fail with HTTP 200
+Pointing production at a floating alias like `latest`, or letting an indexing job delete old chunks before verifying new vectors, produces the sneakiest AI outage: every server returns HTTP 200, p95 latency actually improves, and standard error alerts stay silent while retrieval returns zero matches or JSON parsers fail on 30% of traffic. Pin dated model snapshots, make index swaps atomic, and alert on sudden *drops* in context size, citation rate, or token spend.
+```
+
 ## Practise
 
 ```exercise Find the expensive bug
@@ -130,11 +134,19 @@ Quality fell somewhere between two releases, and code, prompt, model and index a
 
 Two parts can also be guilty together: a new model *and* an old prompt that was written around the old model's weakness. Then neither swap alone explains everything. Test the pair.
 
+```note contexttrace Spotting spikes, breaking circuits, and bisecting regressions
+Three Fieldbook projects turn this incident playbook into code. **Monitoring** pairs `tail.py` (`percentile`) and `drift.py` (`psi`) to catch p99 spikes and topic shifts early, then runs `bisect_change.py` (`find_culprit`) to isolate the guilty change among 30 prompt, model, or config edits in just five eval runs. To stop the bleeding first, **LLM gateway**'s `circuit.py` (`Breaker`) and `failover.py` (`make_caller`) trip off failing providers automatically, while **Shipping**'s `canarysplit.py` (`judge`) and `releasetrain.py` (`release`) roll bad releases back between canary stages.
+```
+
 ## Roles, even if you are only two
 
 One person **leads**: decides, keeps the timeline, does not type. One **investigates**. One **informs** others every 20 to 30 minutes, even with "no news yet". Alone, set a timer and change hats. The commonest mistake is that everyone investigates and nobody has told the customers.
 
 A first message that works: "Since about 09:00, some answers miss recent documents. Search still works. We have gone back to yesterday's data at 09:28 and are checking. Next update at 10:00." What, since when, what still works, what is being done, when you will write again. No guesses about the cause.
+
+```note production Kill switches, burn-rate alerts, and trace replay
+At 2 a.m., waiting 15 minutes for CI to roll back a runaway agent or grepping raw JSON logs wastes precious minutes. Production teams wire SLO burn-rate alerts (`PagerDuty`, `Incident.io`, `Grafana OnCall`) to runtime kill switches (`LaunchDarkly`, `Statsig`, or a fast config table) for "search-only" fallback and provider switching, paired with a one-command trace replay tool (`Langfuse`, `Braintrust`, or a local replay script) to reproduce any failing run locally in seconds.
+```
 
 ## A report people learn from
 

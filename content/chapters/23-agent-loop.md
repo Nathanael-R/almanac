@@ -56,6 +56,10 @@ If you can draw the steps in advance, you want a workflow. It is cheaper, faster
 
 An agent earns its place when the task is open-ended, valuable enough to pay for many calls, and its mistakes can be noticed and undone.
 
+```note production Plain async loop vs agent frameworks
+For 90% of single-agent features, an 80-line Python or TypeScript `while` loop over the official provider SDK beats heavy agent frameworks (CrewAI, AutoGen, LangChain Agents). You see every exact message, preserve prompt caching, and test every branch in milliseconds with a fake model. Graduate to a framework or runtime (LangGraph, Temporal, OpenAI Agents SDK, Claude Agent SDK) only when you genuinely need durable multi-hour pausing, human-approval checkpoints, or unified streaming and tracing across multiple teams.
+```
+
 ## Limits every loop needs
 
 - Maximum steps, tokens, money and time.
@@ -134,6 +138,10 @@ async def run(self, run_id):
 
 Read it again and notice what is *not* there: no planning module, no personality, no graph. Good agents are plain loops with good tools and hard limits.
 
+```note contexttrace Bounded loops, stuck detection, and action verification
+Three Fieldbook agents share the same compact loop with domain-specific stops. **Coding agent**'s `loop.py` (`run_agent`) caps iterations at `limit`, catches tool exceptions into error strings so the model can recover, and stops when no `"tool"` key appears. **Browser agent** (`webagent.py`, `run`) layers `stuck.py` (`stuck`) onto that loop to flag repeated clicks on the same page before burning its 15-step budget. **Support desk** pairs per-message `deskloop.py` (`turn`, capped at 6 steps) with `promises.py` (`false_promises`) to catch unexecuted refund claims.
+```
+
 ## Reliability is multiplication
 
 ```python run Why long tasks fail, and what a check buys you
@@ -169,6 +177,10 @@ Mark 30 failures with these letters, and the largest group is your work for the 
 ## What it costs
 
 An agent resends its history at every step. With 20 steps and 1,500 new tokens each, the input is not 30,000 tokens but about 315,000. Caching reduces that cost greatly if you only ever *append*. So never edit earlier messages in the middle of a run, and never reorder tools. Clear old tool results in rare, large steps and not a little every turn, because each edit throws the cache away.
+
+```note pitfall An unbounded loop can burn $400 on a single stuck ticket
+When a tool returns an ambiguous error and your loop lacks hard dollar, step, and repeat-call caps, an agent can happily spin for 80 turns resending a 40,000-token history every step. A few stuck background jobs overnight can burn hundreds of dollars and exhaust your organisation's rate limit for live customers. Enforce explicit per-run ceilings on steps, wall-clock seconds, and cumulative cost, and automatically break out or escalate after three identical tool calls.
+```
 
 ## Autonomy is a dial
 

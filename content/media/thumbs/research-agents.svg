@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#151824"/>
+      <stop offset="100%" stop-color="#0e111a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="78%" cy="22%" r="65%">
+      <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="g" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="rgba(255,255,255,0.06)"/>
+    </pattern>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg)"/>
+  <rect width="640" height="360" fill="url(#g)"/>
+  <rect width="640" height="360" fill="url(#glow)"/>
+  
+    <rect x="48" y="138" width="132" height="84" rx="13" fill="#1d2842" stroke="#3b82f6" stroke-width="2"/><text x="114" y="185" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="13.5" font-weight="600" fill="#eff6ff">Orchestrator</text>
+    <g stroke="#60a5fa" stroke-width="2" fill="none">
+      <path d="M180 180 L252 96"/><path d="M180 180 L252 180"/><path d="M180 180 L252 264"/>
+      <path d="M402 96 L468 180" stroke="#4ade80"/><path d="M402 180 L468 180" stroke="#4ade80"/><path d="M402 264 L468 180" stroke="#4ade80"/>
+    </g>
+    <rect x="256" y="70" width="144" height="52" rx="11" fill="#1e2332" stroke="#475569"/><text x="328" y="101" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="13" fill="#e2e8f0">Web Worker</text>
+    <rect x="256" y="154" width="144" height="52" rx="11" fill="#1e2332" stroke="#475569"/><text x="328" y="185" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="13" fill="#e2e8f0">Docs Worker</text>
+    <rect x="256" y="238" width="144" height="52" rx="11" fill="#1e2332" stroke="#475569"/><text x="328" y="269" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="13" fill="#e2e8f0">Fact Checker</text>
+    <rect x="472" y="138" width="122" height="84" rx="13" fill="#132a20" stroke="#22c55e"/><text x="533" y="185" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="13.5" font-weight="600" fill="#86efac">Report</text>
+  
+</svg>

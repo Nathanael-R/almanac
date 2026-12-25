@@ -3,10 +3,12 @@ title: The magazine's front desk
 stage: The working program
 file: cli.py
 gives: Suggestions, related articles, a check for strangers and a score, from one program
-prod: `measure` belongs in the pipeline next to your unit tests. If somebody changes a weight, the number moves before the readers notice.
+prod: Run `measure` right next to your unit tests in CI. When someone tweaks a ranking weight or diversity trade-off, that single offline score catches a drop in quality long before readers notice it.
 deep: embeddings#Other uses | evaluation
 ---
-Four commands, all of them thin. The work happens in the parts you wrote.
+Every hard piece of your magazine recommender—taste profiles, co-reading counts, reciprocal rank fusion, oddity detection, and offline replay—already lives in its own module. Now you put a tidy front desk in front of them: four thin command-line actions (`for`, `like`, `odd`, and `measure`) that turn those functions into a single program anyone on the editorial team can run.
+
+Notice how a clean CLI handles edge cases gracefully instead of crashing with stack traces. A brand-new reader name like `nobody` is not an error—every visitor starts unknown and deserves your starter favourites. By contrast, a typo in an article ID or passing three numbers where six topic scores are required should fail cleanly with one clear `Error:` message and exit code `1`.
 
 ```build
 === task

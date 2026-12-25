@@ -3,10 +3,12 @@ title: Send it off
 stage: Out on the web
 file: webagent.py
 gives: From a sentence to a finished booking, with every step on record
-prod: Keep the steps. When a customer asks "why did it book Kyoto?", this list is the only answer you have.
+prod: Always log every page-and-action step in a browser agent run: when a user asks "Why did it book Kyoto instead of Osaka?" or a site layout changes overnight, that step log is the only audit trail you have.
 deep: agent-loop
 ---
-Look, think, check, act, and look again. Every part exists already, and here they get their order. Note where the check stands: **between** the model and the page. The model cannot reach the page in any other way.
+Every browser agent runs the same tight loop: read the current page, ask the model for one next action, inspect that action, perform it, and look at the updated page. You have already built each safety piece—pruning old pages, parsing numbered controls, spotting loops with `stuck`, and checking destinations with `check_step`. Now you wire them into one clear sequence.
+
+Pay close attention to *where* `check_step` sits: right between the model's output and `tab.act`. The model never touches the browser directly. If a hidden prompt on a travel page tries to lure the agent onto an external voucher site, `check_step` blocks it; and before a real action like `"Book Lima"`, the loop pauses for a true human `confirm`—treating `False` as a hard no.
 
 ```build
 === task

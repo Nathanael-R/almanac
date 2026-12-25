@@ -29,8 +29,8 @@ Take 50 to 100 real interactions. For each, write one plain sentence about what 
 
 Include easy, typical, hard, unanswerable and hostile cases. Start with 30. Aim for a few hundred. Every production bug becomes a new case.
 
-```note contexttrace Your set has stopped teaching you anything
-Hit@1 is 100% on five questions with five short policies. A test everyone passes cannot show improvement. With `top_k=5` you also retrieve almost the whole handbook, so Hit@5 is bound to be perfect. You wrote `fetch_handbook.py` to pull GitLab's public handbook: that is the right next step. Hundreds of similar pages will make retrieval fail in interesting ways.
+```note contexttrace When an eval set stops teaching you anything
+A five-case smoke test hits 100% fast—whether you are extracting clean PDFs in an **Invoice extractor**, comparing variants in **Prompt lab**, or running **ContextTrace** with `top_k=5` over five short policies where retrieval returns almost the entire corpus. Once a suite saturates at 100%, it can no longer tell a real improvement from a regression. Grow the set in **Eval lab** with harder slices—hundreds of near-duplicate handbook pages, skewed multi-page invoices, ambiguous edge cases, and unanswerable prompts—so failures stay visible and measurable.
 ```
 
 ## Three kinds of grader
@@ -86,6 +86,10 @@ print(compare(old, new))
 ## Record enough to repeat it
 
 For each run, save the data version, prompt version, model, settings, code commit, every output and every score. Have the program fill these in.
+
+```note production Bespoke scripts vs dedicated eval platforms
+A lightweight Python runner writing JSONL files to Git works well up to a few hundred cases and a small team: zero vendor lock-in, trivial CI integration, and full control over custom graders. Once product managers, domain experts, and multiple engineers need trace diffs, dataset versioning, and human review queues, tools like Braintrust, Promptfoo, Langfuse, or Arize Phoenix pay for themselves quickly. Pick self-hosted open-source options if sensitive transcripts cannot leave your VPC.
+```
 
 ## One afternoon, from nothing to a first evaluation
 
@@ -149,6 +153,10 @@ Mixing them gives one number that is always 85% and tells you nothing.
 ## Slices
 
 Never report a single average. Tag cases (language, topic, length, customer type, source of the case) and show the table. "Overall 88%, German 61%" is a finding. "88%" is wallpaper.
+
+```note pitfall Top-line averages hide tenant regressions
+If your release gate checks only one aggregate pass rate, a prompt rewrite that lifts short English queries from 84% to 91% can crater multi-document enterprise questions or non-English tickets from 80% to 48% while the overall average still ticks up. Ship that change and your highest-value customer segment breaks silently until churn hits. Gate releases on per-slice floors and keep a held-out split you never tune on.
+```
 
 ## Noise you create yourself
 

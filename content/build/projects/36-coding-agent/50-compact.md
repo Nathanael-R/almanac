@@ -3,10 +3,12 @@ title: Keep the history small
 stage: The parts that do the work
 file: compacting.py
 gives: Long tasks that stay affordable
-prod: Known as **context editing** or **compaction**. It breaks the prompt cache from that point on, so do it rarely and in large steps, not a little every turn.
+prod: Teams call this **context editing** or **compaction**. Because rewriting earlier messages invalidates the provider's prompt cache from that point onward, compact occasionally in meaningful chunks rather than nibbling away on every single turn.
 deep: context-engineering#Tool results are context too | agent-loop#What it costs
 ---
-An agent that read twenty files carries all of them through every following step. Most are no longer needed. The cheapest cure: replace **old, long tool results** with a note. The model can read the file again if it must.
+Watch a coding agent work through a real bug and you will quickly see where the token bill goes. By step twenty, the agent has read ten files and run the test suite five times—and because every model call resends the whole transcript, those huge, stale file dumps get re-billed on every single step even after the agent has moved on.
+
+The simplest, cheapest fix is to leave the conversation structure intact—never deleting the original task or breaking assistant-and-tool message pairs—while swapping **old, bulky tool outputs** for a short placeholder note. Keep the last few tool results untouched so the agent has full detail on its current work, and remind it that it can always call the tool again if it needs an older file back.
 
 ```build
 === task

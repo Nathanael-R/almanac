@@ -3,10 +3,12 @@ title: How sure may you be?
 stage: The parts that do the work
 file: interval.py
 gives: An honest range instead of a proud number
-prod: Write "83%, between 55% and 95%, 12 cases" in your report. It ends most arguments about whether a 3-point change means anything.
+prod: Reporting *"83% (95% CI: 55%–95%, n=12)"* instead of a bare *"83%"* instantly ends most debates about whether a three-point bump is a real improvement or pure sampling noise.
 deep: maths-you-use#Statistics: is that better, or luck? | maths-you-use#Interval by hand
 ---
-10 of 12 passed, so quality is 83%? With twelve other questions it might have been 7 or 12. A [[confidence-interval]] says which true rates fit what you saw.
+Suppose your new prompt passes 10 out of 12 test cases—83%. That sounds impressive until you stop and ask: if you swapped in twelve different real user questions tomorrow, could the same prompt easily score 7 or 12? A tiny test set leaves a huge blur around the true pass rate, and acting on a two-point swing from twelve cases is just chasing luck.
+
+A [[confidence-interval]] puts honest guardrails around your score, telling you the range of true pass rates that plausibly fit what you observed. Using the Wilson formula keeps the interval sensible even at extremes like 12 out of 12 (where the textbook formula absurdly claims zero uncertainty), and inverting it tells you upfront how many cases you actually need before a small gain becomes provable.
 
 ```build
 === task

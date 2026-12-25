@@ -1,60 +1,60 @@
-# Support chatbot | Answers customers on a website and hands over to people
-Sort the message | Decides what it is about, and whether a person should take it | intent classifier, routing | sorter
-Find the answer | Searches help pages and past tickets | RAG, knowledge base, retriever | contexttrace
-Look things up | Reads the order, may start a refund | tool calling, function calls, actions | support-desk
-Remember the customer | Keeps name, language and earlier problems | memory, profile, session store | memory-agent
-Keep it safe | Hides personal data, blocks tricks | guardrails, PII masking, moderation | guardrails
-Know that it works | Test cases before each change, alarms after | evals, resolution rate, CSAT | eval-lab
+# Support chatbot | Handles customer questions on a website and knows when to hand off to a human agent
+Route the message | Classifies what the customer needs and decides whether AI or a human should take it | intent classifier, routing | sorter
+Find the answer | Searches help-center articles and past tickets for grounded facts | RAG, knowledge base, retriever | contexttrace
+Take action safely | Looks up order status and triggers refunds behind clear approval rules | tool calling, function calls, actions | support-desk
+Remember the customer | Tracks user preferences, language, and open issues across sessions | memory, profile, session store | memory-agent
+Keep it safe | Redacts sensitive personal data and blocks prompt-injection tricks | guardrails, PII masking, moderation | guardrails
+Prove it works | Runs automated evals before every release and alerts on live regressions | evals, resolution rate, CSAT | eval-lab
 
-# Company search | One box for every document, message and page
-Read the sources | Loads files from Drive, Slack and Confluence, again and again | connectors, ingestion, sync | document-pipeline
-Search by meaning | Finds passages that say the same in other words | embeddings, HNSW, vector index | vector-database
-Answer with proof | Writes an answer and names its sources | grounding, citations, abstention | contexttrace
-Show only what they may see | Respects the rights of every file | ACL, permission sync, multi-tenancy | ai-platform
-Improve it | Measures whether the right document came first | recall@k, nDCG, golden set | eval-lab
+# Company search | One search bar across every internal document, Slack thread, and wiki page
+Sync the sources | Pulls updated files from Drive, Slack, and Confluence on a reliable schedule | connectors, ingestion, sync | document-pipeline
+Search by meaning | Finds relevant passages even when the user uses completely different words | embeddings, HNSW, vector index | vector-database
+Answer with proof | Generates a cited summary and refuses to guess when evidence is missing | grounding, citations, abstention | contexttrace
+Enforce permissions | Filters results at query time so nobody ever sees restricted files | ACL, permission sync, multi-tenancy | ai-platform
+Measure relevance | Tracks whether the right document landed near the top of the results | recall@k, nDCG, golden set | eval-lab
 
-# Invoice and claims processing | Turns scans into rows in a database
-Sort the pages | Splits a pile of scans and recognises each kind | classification, document splitting | document-pipeline
-Read the fields | Pulls out sender, date and amount | extraction, JSON schema, structured output | extractor
-See the page | Reads tables and stamps as a picture | OCR, vision model, layout | image-search
-Ask when unsure | Sends doubtful ones to a person | human-in-the-loop, straight-through rate | document-pipeline
-Survive the night | Carries on after a crash | workflow engine, checkpoints, dead letters | document-pipeline
+# Invoice & claims pipeline | Turns messy PDFs and scans into validated database records
+Split and classify | Separates multi-page scan bundles and identifies each document type | classification, document splitting | document-pipeline
+Extract structured fields | Pulls out vendor, date, line items, and totals into strict JSON schemas | extraction, JSON schema, structured output | extractor
+Read visual layouts | Understands scanned tables, stamps, and handwriting from page images | OCR, vision model, layout | image-search
+Escalate low-confidence cases | Routes ambiguous documents to a human reviewer instead of guessing | human-in-the-loop, straight-through rate | document-pipeline
+Survive failures overnight | Resumes interrupted batch jobs cleanly without duplicating work | workflow engine, checkpoints, dead letters | document-pipeline
 
-# Coding assistant | Reads a repository, changes it and runs the tests
-Think and act in turns | Asks the model, runs a tool, asks again | agent loop, max turns, tool use | coding-agent
-Connect other tools | Tickets, databases, browsers | MCP server, MCP client | mcp-server
-Fit a repository into the window | Decides what is read and what is dropped | context engineering, compaction | coding-agent
-Complete while you type | A small model, extremely fast | speculative decoding, TTFT, prefix cache | inference-server
-Split large tasks | Several agents at once | orchestrator, sub-agents, worktrees | research-agents
+# Coding assistant | Reads a repository, edits files, and runs tests to verify its own changes
+Think and act in a loop | Calls tools, inspects results, and iterates within a strict turn budget | agent loop, max turns, tool use | coding-agent
+Connect external tools | Plugs into issue trackers, databases, and browsers through one standard protocol | MCP server, MCP client | mcp-server
+Manage the context window | Chooses which files to read and compacts old tool logs before context fills up | context engineering, compaction | coding-agent
+Autocomplete as you type | Uses a tiny, ultra-low-latency model for instant inline suggestions | speculative decoding, TTFT, prefix cache | inference-server
+Delegate big tasks | Splits broad investigations across parallel worker agents and merges results | orchestrator, sub-agents, worktrees | research-agents
 
-# Voice line | Takes bookings by phone
-Know when they stop speaking | Tells a pause from the end | VAD, endpointing, turn detection | voice-agent
-Answer within a second | Every stage passes on its first piece | streaming, TTFT, latency budget | voice-agent
-Do the booking | Checks the calendar, writes the entry | tool calling, idempotency key | contexttrace
-Never go silent | Another provider takes over | fallback, circuit breaker | llm-gateway
+# Voice booking agent | Answers phone calls and books appointments in real time
+Detect turn endings | Tells a natural thinking pause apart from the caller finishing their sentence | VAD, endpointing, turn detection | voice-agent
+Keep latency under a second | Streams speech-to-text, tokens, and text-to-speech in parallel so the line feels alive | streaming, TTFT, latency budget | voice-agent
+Write the booking safely | Checks calendar availability and writes bookings with duplicate-safe keys | tool calling, idempotency key | contexttrace
+Stay online during outages | Fails over to a backup model provider automatically when one degrades | fallback, circuit breaker | llm-gateway
 
-# Hosted open model | Your own model behind an API
-How it works inside | Layers, heads, and a memory of what it read | transformer, attention, KV cache | attention
-Serve many at once | Shares one card between people | vLLM, continuous batching, quantization | inference-server
-Teach it your style | A small addition instead of a new model | LoRA, SFT, DPO | fine-tuning
-Watch it | Speed, queue, quality | p95, GPU utilisation, burn rate | monitoring
+# Self-hosted open model | Runs an open-weights model on your own GPUs behind a private API
+Understand the transformer | Tracks how attention heads and the KV cache turn prompts into tokens | transformer, attention, KV cache | attention
+Share GPUs efficiently | Serves dozens of concurrent users on one GPU with dynamic scheduling and quantization | vLLM, continuous batching, quantization | inference-server
+Specialize the model | Fine-tunes compact adapter weights to teach domain style and format cheaply | LoRA, SFT, DPO | fine-tuning
+Monitor production health | Watches tail latency, queue depth, GPU utilization, and quality drift | p95, GPU utilisation, burn rate | monitoring
 
-# Content moderation | Decides what may stay online
-Decide fast | Cheap rules first, a model for the rest | cascade, threshold, classifier | sorter
-Look at pictures | Finds similar and known pictures | multimodal embeddings, perceptual hash | image-search
-Withstand tricks | People try to get around it on purpose | red teaming, adversarial inputs | guardrails
-Be able to explain it | Records each decision, allows an appeal | audit log, appeal, reviewer queue | ai-platform
-Notice new trends | Tomorrow's posts are different | drift, PSI, relabelling | monitoring
+# Content moderation | Reviews user posts at scale to keep platforms safe
+Filter fast, then deep | Uses cheap rules and small classifiers first, escalating only borderline cases | cascade, threshold, classifier | sorter
+Inspect images | Catches prohibited or near-duplicate visual content using multimodal embeddings | multimodal embeddings, perceptual hash | image-search
+Defend against evasion | Tests for obfuscated spelling, adversarial prompts, and policy bypasses | red teaming, adversarial inputs | guardrails
+Support appeals and audits | Logs every moderation decision with clear policy reasons for human review | audit log, appeal, reviewer queue | ai-platform
+Catch shifting trends | Detects when incoming content drifts away from what the model was trained on | drift, PSI, relabelling | monitoring
 
-# Ask your data | Questions in plain words, numbers from the database
-Write the query | Turns a question into SQL | text-to-SQL, semantic layer | sql-analyst
-Be harmless | Reads only, stops when it takes too long | read-only role, statement timeout | sql-analyst
-Prove the number | Compares results with known ones | execution accuracy, golden queries | eval-lab
-Pay per team | Every department has a budget | chargeback, token budget, gateway | llm-gateway
+# Ask your data | Lets non-technical teammates ask plain-English questions against a SQL database
+Generate valid SQL | Translates business questions into accurate queries using schema definitions | text-to-SQL, semantic layer | sql-analyst
+Guarantee read-only safety | Enforces read-only permissions and query timeouts so nothing can mutate or lock tables | read-only role, statement timeout | sql-analyst
+Verify accuracy automatically | Checks generated SQL against golden queries by comparing real execution outputs | execution accuracy, golden queries | eval-lab
+Track spend by team | Routes requests through a gateway with per-department budgets and chargeback | chargeback, token budget, gateway | llm-gateway
 
-# Assistant that works in a supplier's website | Orders and checks things where there is no API
-See the page | Turns a page into a short numbered list | accessibility tree, DOM snapshot, screenshots | browser-agent
-Act carefully | One click at a time, and a question before anything binding | computer use, confirmation, allowlist | browser-agent
-Resist the page | A text on a page must not become an order | prompt injection, sandbox, egress control | guardrails
-Remember between days | Knows which orders are still open | memory, state store | memory-agent
-Go live and stay live | Containers, slow release, way back | CI/CD, canary, rollback | shipping
+# Browser automation agent | Completes workflows inside legacy web portals that have no API
+Read the page cleanly | Distills noisy HTML into a compact numbered list of interactive elements | accessibility tree, DOM snapshot, screenshots | browser-agent
+Act with human guardrails | Takes one deliberate click at a time and asks confirmation before submitting orders | computer use, confirmation, allowlist | browser-agent
+Resist hostile pages | Prevents untrusted webpage text from hijacking the agent into unwanted actions | prompt injection, sandbox, egress control | guardrails
+Track multi-day tasks | Remembers open orders and past steps across separate runs | memory, state store | memory-agent
+Ship and roll back safely | Packages into containers and rolls out via canary gates with instant rollback | CI/CD, canary, rollback | shipping

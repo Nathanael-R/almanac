@@ -3,10 +3,12 @@ title: Where does one document end?
 stage: The parts that do the work
 file: splitting.py
 gives: Separate documents, each with a kind
-prod: In real life a small model labels each page as "first page of X" or "continues". The kind `unknown` is essential. Without it, the photo of a cat becomes an invoice.
+prod: In production mailrooms, a fast vision or text classifier labels every scanned page as "starts document type X," "continues previous," or `unknown`. Keeping that `unknown` escape hatch is crucial—without it, a random flyer or stray cover sheet gets forced through your invoice extractor.
 deep: chunking | structured-output
 ---
-The scanner makes one long file. Six pages, but how many documents? And reading an invoice needs other questions than reading a contract. So first **split**, then [[classification|classify]].
+Office scanners rarely hand you neat, one-file-per-document folders. More often, an entire morning's mail arrives as one thick six-page PDF—a two-page invoice, a one-page contract, two more invoices, and a stray note jammed at the back. If you feed page 2 of an invoice into an extractor by itself, it has no invoice number or vendor name and bounces straight to a human reviewer.
+
+That is why every document pipeline starts by **splitting** the stream into whole documents and using [[classification|classify]] rules to label each one (`invoice`, `contract`, or `unknown`). Recognizing continuation pages like `"page 2"` keeps multi-page documents intact, while tagging stray or orphaned pages as `unknown` stops junk from corrupting downstream extraction.
 
 ```build
 === task

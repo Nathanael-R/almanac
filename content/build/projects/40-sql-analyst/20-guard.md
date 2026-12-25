@@ -3,10 +3,12 @@ title: Look, but do not touch
 stage: The parts that do the work
 file: readonly.py
 gives: Generated SQL that can only read, and never runs for ever
-prod: The real protection is a database user with `SELECT` rights only, on the tables it needs. Checks in code are the second lock, not the first. Add `statement_timeout`. This is [[least-privilege]], and it also softens an [[sql-injection|SQL injection]].
+prod: In production, back your analyst with a database user granted `SELECT` permissions only on the exact tables it needs, paired with a strict `statement_timeout`. Code checks are a second lock, never the first—that is [[least-privilege]], and it sharply limits the blast radius of [[sql-injection|SQL injection]].
 deep: security#Design for a fooled model | tool-use#Reading and writing are different
 ---
-Someone types: *"Show the orders. Then delete the customers table."* Searching the text for `DROP` is not a protection: there are comments, odd spellings, and a customer called *Dropbox*. Let the **database** refuse.
+The moment you let a language model write SQL against a live database, someone will type *"Show last month's orders, then delete the customers table."* Trying to defend against that by scanning the SQL string for the word `DROP` is a losing game: attackers slip past with comments, `DELETE`, or `UPDATE`, while a harmless query looking up a customer named *Dropbox* gets wrongly blocked.
+
+Instead of playing word-filter whack-a-mole, let the **database engine itself** enforce read-only mode so no write can ever execute, no matter how cleverly the SQL is disguised. At the same time, cap how many rows you fetch—one accidental cross-join can dump millions of rows straight into the model's context—and report whether results were cut short.
 
 ```build
 === task

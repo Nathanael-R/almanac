@@ -3,10 +3,12 @@ title: Decide what counts as right
 stage: The parts that do the work
 file: graders.py
 gives: Graders that agree with a sensible person
-prod: Use the simplest [[grader]] that works: code first, a model as judge only for what code cannot see. Before trusting any grader, read twenty of its decisions.
+prod: Always start with the simplest [[grader]] that works: deterministic code first, and an LLM-as-judge only for nuances code truly cannot check. Before trusting any new grader, manually inspect at least twenty of its pass/fail calls.
 deep: evaluation#Three kinds of grader | evaluation#Common ways to fool yourself
 ---
-"The answer is 42." Is that equal to "42"? Not for `==`. A grader that is too strict makes a good system look bad. One that is too loose passes "It is not 42".
+Grading a language model's reply is trickier than comparing two numbers in a unit test. Suppose the right answer is `"42"`, and the model politely writes `"The answer is 42."` Exact string equality (`==`) marks it wrong, making a solid system look broken. Switch to a careless substring check (`"4" in output`), though, and `"42"` suddenly passes when you expected `"4"`—and `"climate"` passes when you looked for `"Lima"`.
+
+Good code graders thread that needle cleanly. Matching whole words with `re.escape` avoids accidental partial hits and regex surprises, while extracting the **last** number from a reply (after stripping commas like `1,000`) fits how models naturally show their working before stating a final figure.
 
 ```build
 === task

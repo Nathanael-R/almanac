@@ -75,11 +75,19 @@ The loss falls when the preferred answer becomes *relatively* more likely than i
 
 That running away has a name: **reward hacking**. If raters like long answers, answers grow. If tests are the reward, a model may learn to edit the tests. The same will happen to every automatic score that you optimise against, including your own evaluation, so read outputs as well as numbers.
 
+```note contexttrace Chat templates, preference pairs, and reasoning outputs
+In **Fine-tuning**, post-training mechanics become concrete Python checks. `dataset.py` (`bucket`, `split_rows`) deduplicates prompts and hashes by customer ID so the same user never leaks across train and test. `chatformat.py` (`training_example`) wraps turns in `<user>` and `<assistant>` markers and masks prompt tokens to `None` so loss scores only assistant replies. `preference.py` pairs `dpo_loss` with `clean_pairs` to filter length-skewed pairs before reward hacking creeps in. In **Prompt lab**, `reasoning.py` (`read_answer`) separates chain-of-thought from the final `Answer:` line.
+```
+
 ## Reasoning training
 
 The model is given problems with checkable answers. It tries many times, and attempts that end in the right answer are made more likely. Nobody shows it how to reason. Habits such as checking a result and trying another route are rewarded because they work.
 
 Two limits. It transfers best to things like the training problems: maths, code, logic puzzles. Being thorough does not add missing knowledge, so a reasoning model can think for a minute and still invent a citation. Also, visible reasoning is not a dependable record of *why* it answered as it did. Do not use it as an audit trail.
+
+```note pitfall Unfaithful reasoning traces and silent reasoning bills
+Two production traps hit teams adopting reasoning models. First, storing visible chain-of-thought as a compliance audit trail fails because models can rationalise a biased or wrong decision after the fact rather than reporting its true cause. Second, leaving `high` reasoning effort enabled on simple routing or extraction turns a 40-token answer into 2,500 hidden thinking tokens billed at output rates, multiplying cost 10× and pushing p95 latency from 1.5 seconds to 20 seconds.
+```
 
 ## Distilled and small models
 
@@ -95,6 +103,10 @@ A large model's outputs can train a small one. Many "mini" models are made like 
 | Your fine-tuning set | Hundreds to thousands |
 
 The last row next to the first explains a common disappointment: fine-tuning on 500 examples changes *behaviour* well and *knowledge* badly. For knowledge, use retrieval.
+
+```note production Prompting and RAG vs fine-tuning in production
+Over 80% of production features stay on hosted frontier models with sharp prompts and retrieval rather than custom fine-tuning. Retrieval updates in seconds when a price or policy changes, whereas fine-tuning freezes facts into weights and requires a retraining pipeline. Reach for SFT, DPO, or LoRA only once you have 1,000+ vetted production examples and a measured need: strict domain formatting, sub-200 ms latency, or distilling a high-volume workflow onto a cheaper 8B–32B model.
+```
 
 ## Judge a new release in an hour
 

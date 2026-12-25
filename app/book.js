@@ -21,7 +21,7 @@ let shelf = null;
 export async function books() { shelf ??= (await tx('readonly', (s) => s.getAll())).map((b) => ({ ...b, title: plain(b.title), index: new Index(b.passages) })); return shelf; }
 export async function removeBook(id) { await tx('readwrite', (s) => s.delete(id)); shelf = null; }
 
-const clean = (s) => s.replace(/^.*oceanofpdf.*$/gim, '').replace(/\u00ad/g, '').replace(/(\w)-\s*\n\s*([a-z])/g, '$1$2').replace(/\s+/g, ' ').replace(/ ([,;.)])(?=\s|$)/g, '$1').trim();
+const clean = (s) => s.replace(/\u00ad/g, '').replace(/(\w)-\s*\n\s*([a-z])/g, '$1$2').replace(/\s+/g, ' ').replace(/ ([,;.)])(?=\s|$)/g, '$1').trim();
 const SHORT = /(?:^|[\s("“])(?:e\.g|i\.e|etc|vs|cf|al|Dr|Mr|Ms|Mrs|St|No|Fig|[A-Z])\.$/;
 const sentences = (s) => {
   const out = [];
@@ -92,13 +92,20 @@ async function readEpub(buf, onStep) {
   const files = await unzip(buf);
   if (files.has('META-INF/encryption.xml') && files.has('META-INF/rights.xml')) throw new Error('This EPUB is copy-protected, so its text cannot be read. Try a PDF or a DRM-free copy.');
   const xml = (s, t = 'application/xml') => new DOMParser().parseFromString(s, t);
-  const opfPath = xml(await files.get('META-INF/container.xml')()).querySelector('rootfile').getAttribute('full-path');
-  const opf = xml(await files.get(opfPath)());
+  const container = files.get('META-INF/container.xml');
+  if (!container) throw new Error('This file is not a valid EPUB.');
+  const opfPath = xml(await container()).querySelector('rootfile')?.getAttribute('full-path');
+  const opfFile = opfPath && (files.get(opfPath) || files.get(decodeURIComponent(opfPath)));
+  if (!opfFile) throw new Error('This file is not a valid EPUB.');
+  const opf = xml(await opfFile());
   const base = opfPath.includes('/') ? opfPath.slice(0, opfPath.lastIndexOf('/') + 1) : '';
   const items = new Map([...opf.getElementsByTagNameNS('*', 'item')].map((i) => [i.getAttribute('id'), i.getAttribute('href')]));
   const pages = [];
   for (const ref of opf.getElementsByTagNameNS('*', 'itemref')) {
-    const file = files.get(new URL(items.get(ref.getAttribute('idref')), `http://x/${base}`).pathname.slice(1));
+    const href = items.get(ref.getAttribute('idref'));
+    if (!href) continue;
+    const resolved = new URL(href, `http://x/${base}`).pathname.slice(1);
+    const file = files.get(resolved) || files.get(decodeURIComponent(resolved));
     if (!file) continue;
     const doc = xml(await file(), 'text/html');
     if (doc.querySelector('nav,[data-type="index"],[data-type="toc"],[data-type="copyright-page"],[data-type="titlepage"]')) continue;

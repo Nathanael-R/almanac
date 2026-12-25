@@ -4,10 +4,12 @@ stage: Ship it and keep it healthy
 file: rollout.py
 node: release
 gives: A bad release reaches 5% of people, and ends in seconds
-prod: Feature flags (LaunchDarkly, Unleash or a table) and canary releases. The same user always gets the same version.
+prod: Production teams pair feature flags (LaunchDarkly, Unleash, or a simple config table) with staged canary rollouts—hashing user IDs so each person stays consistently on one version while automated guardrails halt a bad release within minutes.
 deep: deployment#Canary, with numbers | deployment#Rolling back, really | agents-and-experiments#A/B tests, in practice | incidents#Bisecting an AI regression
 ---
-Your test set has 200 questions. Tomorrow 10,000 people ask things you never thought of. So let the new version meet a few of them first: a [[canary]]. A [[feature-flag]] decides who, without a new deployment, and turning it off is your [[rollback]].
+Even a thorough 200-question evaluation suite cannot anticipate everything 10,000 real employees will type tomorrow morning. Instead of flipping every user onto a new prompt or model at once, you release it to a small slice first—a [[canary]]. A [[feature-flag]] controls that slice without redeploying code, so turning the dial back to zero gives you an instant [[rollback]].
+
+Two quiet details make a rollout trustworthy. First, assign users deterministically by hashing the flag name with the user ID, so nobody flips back and forth between versions mid-conversation and raising the dial from 10% to 20% only adds users. Second, compare error *rates*—not raw counts—and wait for enough traffic before auto-rolling back, so one unlucky error in three requests does not trigger a false alarm.
 
 ```play Turn the dial
 look :: Drag up and down again. Does anybody switch back and forth?

@@ -7,19 +7,21 @@
 <meta name="description" content="Learn AI engineering by building it, one project at a time">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="manifest" href="/app.webmanifest">
-<meta name="theme-color" content="#f3f6f2">
+<meta name="theme-color" content="#f4f4f5">
 <link rel="stylesheet" href="/style.css">
 <script>try{const t=JSON.parse(localStorage.getItem('fieldbook')||'{}').theme;if(t)document.documentElement.dataset.theme=t}catch{}</script>
 </head>
-<body>
+<body class="at-home">
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar">
-  <button id="menu" class="quiet" aria-controls="nav" aria-expanded="false">Steps</button>
+  <button id="menu" class="quiet" aria-controls="nav" aria-expanded="false">☰ Steps</button>
   <a class="brand" href="#/">Fieldbook</a>
-  <nav class="tools" aria-label="Tools">
-    <a href="#/">Projects</a><a href="#/roadmap">Roadmap</a><a href="#/terms">Terms</a><a href="#/theory">Theory</a><a href="#/review">Review <span id="due" class="due" hidden></span></a><a href="#/playground">Playground</a><a href="#/library">Library</a>
+  <nav class="tools" aria-label="Primary">
+    <a href="#/">Home</a><a href="#/projects">Projects</a><a href="#/theory">Theory <span id="due" class="due" hidden></span></a><a href="#/roadmap">Roadmap</a>
   </nav>
   <button id="search" class="quiet search">Search <kbd>Ctrl K</kbd></button>
+  <a id="lib-btn" class="quiet icon-btn" href="#/library" aria-label="Library, offline mode, and backups" title="Library & backups"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg></a>
+  <button id="theme-toggle" class="quiet theme-btn" type="button" aria-label="Switch color theme" title="Switch Light / Dark mode"></button>
   <button id="ask" class="quiet">Ask</button>
 </header>
 <nav id="nav" class="nav" aria-label="Steps"></nav>

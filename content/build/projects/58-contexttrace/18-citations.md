@@ -4,10 +4,12 @@ stage: Answer, or say no
 file: citations.py
 node: check
 gives: An answer with a false source never reaches a person
-prod: Legal and medical products live or die by this. Some model APIs return citations themselves. Check them all the same.
+prod: Legal, financial, and medical AI products live or die by verifiable citations. Even when a model provider returns structured citation tags natively, run your own deterministic checks before showing the answer to a user.
 deep: rag#Check the citations | rag#Checking that a citation supports the claim | ai-ux#The interface is part of accuracy
 ---
-The model writes "You get 30 days [1]." It looks solid: there is a number in brackets. Source 1 says 25. A [[citation]] is a claim too, and models get them wrong. The good news is that code can check much of it.
+Suppose the model replies, "Full-time employees receive 30 days of leave [1]." At a glance, that bracketed `[1]` makes the sentence look rock-solid—until someone clicks through and sees that Source 1 actually says 25 days. A [[citation]] is itself a claim that models routinely misremember, invent (`[7]` when only two sources exist), or attach to the wrong passage.
+
+The good news is that plain, fast Python catches a surprising share of those mistakes before a user ever sees them. By checking every sentence for a bracketed reference, confirming each cited index exists, and verifying that every number in the claim actually appears in the cited source text, you turn subtle fabrications into concrete, loggable errors.
 
 ```play Try to fool the checker
 text answer = Employees receive 30 days of leave [1]. :: What the model wrote

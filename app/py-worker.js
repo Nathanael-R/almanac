@@ -1,4 +1,14 @@
 import { loadPyodide, version } from '/vendor/pyodide/pyodide.mjs';
+// Keep Python code in Playground / Ask snippets away from local server APIs.
+const _fetch = self.fetch.bind(self);
+self.fetch = (input, init) => {
+  const raw = typeof input === 'string' ? input : input?.url || '';
+  try {
+    const url = new URL(raw, location.href);
+    if (url.origin === location.origin && url.pathname.startsWith('/api/')) return Promise.reject(new Error('Access to Fieldbook APIs is blocked inside Python.'));
+  } catch { /* let _fetch handle invalid URLs */ }
+  return _fetch(input, init);
+};
 let current = 0;
 const say = (kind, text) => postMessage({ id: current, kind, text });
 const ready = loadPyodide({
@@ -15,14 +25,18 @@ const tidy = (e) => {
   return (from > 0 ? ['Traceback (most recent call last):', ...lines.slice(from)] : lines).join('\n');
 };
 onmessage = async ({ data: { id, code, checks, files, helpers, view } }) => {
-  const py = await ready;
+  let py;
+  try { py = await ready; } catch (e) { postMessage({ id, kind: 'done', ok: false, text: `Python could not start: ${e.message || e}` }); return; }
   current = id;
   const globals = py.toPy({ __name__: '__main__' });
   try {
+    const stale = py.FS.readdir('/project').filter((f) => f !== '.' && f !== '..');
+    for (const f of stale) { try { py.FS.unlink(`/project/${f}`); } catch { /* ignore subdirs */ } }
+    const drop = new Set(stale.map((f) => f.replace(/\.py$/, '')));
     if (files) {
-      for (const [name, text] of Object.entries(files)) py.FS.writeFile(`/project/${name}`, text);
-      py.runPython(`import sys, importlib\nfor _n in ${JSON.stringify(Object.keys(files).map((f) => f.replace(/\.py$/, '')))}: sys.modules.pop(_n, None)\nimportlib.invalidate_caches()`);
+      for (const [name, text] of Object.entries(files)) { py.FS.writeFile(`/project/${name}`, text); drop.add(name.replace(/\.py$/, '')); }
     }
+    if (drop.size) py.runPython(`import sys, importlib\nfor _n in ${JSON.stringify([...drop])}: sys.modules.pop(_n, None)\nimportlib.invalidate_caches()`);
     await py.loadPackagesFromImports(code, { messageCallback: () => {} });
     postMessage({ id, kind: 'start' });
     await py.runPythonAsync(code, { globals });

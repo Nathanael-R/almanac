@@ -3,7 +3,7 @@ title: Read the answers from a file
 stage: A program that works
 file: faqfile.py
 gives: Knowledge that anyone can edit without touching your code
-prod: Data and code belong apart. Every AI product has this split: the documents change daily, the program monthly.
+prod: Keeping data separate from code is non-negotiable in production—documents and policies change daily while code deploys weekly. Teams store knowledge in Postgres, S3, or a CMS with versioned re-indexing; hard-coding prompts or facts into source code forces a full release every time a policy changes.
 deep: python-and-services | rag#Things that go wrong in the details
 ---
 So far the answers were written in the code. A colleague from HR will not open your Python file. But they can edit a text:
@@ -33,7 +33,7 @@ def read_faq(text: str) -> list[dict]:
     return found
 === lines
 for number, line in enumerate(text.split("\n")): :: `enumerate` counts along, but from 0. Every editor calls the first line 1. A message that is off by one sends people to the wrong place.
-question = question :: After a pair is complete, forget the question. Otherwise a stray second `A:` quietly creates a double.
+question = question :: After a pair is complete, forget the question. Otherwise a stray second `A:` creates a double.
 found.append({"q": question, "a": line}) :: This keeps the `A:` in the answer. `line[2:]` cuts it off, and `.strip()` removes the space.
 === check
 Reads a pair :: read_faq("Q: one?\nA: yes") == [{"q": "one?", "a": "yes"}] :: `line[2:].strip()`

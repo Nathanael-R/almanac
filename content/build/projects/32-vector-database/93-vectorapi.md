@@ -3,10 +3,12 @@ title: Give it an address
 stage: The working program
 file: api.py
 gives: A database that any program can use over HTTP
-prod: The calls look like those of Qdrant or Pinecone on purpose. After this file their documentation reads like a description of your own code.
+prod: These routes mirror Qdrant and Pinecone deliberately—after building this thin HTTP layer, their REST API docs will read like a slightly larger version of your own code.
 deep: vector-databases | python-and-services
 ---
-The last layer turns requests into calls. Its real work is to be **exact about mistakes**. "Your vector has 3 numbers, I need 8" saves the caller an hour. "Internal server error" costs them one.
+Your vector database can now store points, build clusters, filter by metadata, and compact tombstones—all in Python. Wrapping it in an HTTP handler gives it an address on the network so any service, in any language, can upsert points and run searches with plain JSON requests.
+
+At the API boundary, the most important job is being crisp and honest about caller mistakes. If a client sends a 3-number vector to an 8-dimensional index, asks for `k = 1000000`, or sends broken JSON, returning `400` with *"Your vector has 3 numbers, I need 2"* saves them an hour of debugging—whereas letting an unhandled exception turn into `500 Internal Server Error` makes them think your server is broken.
 
 ```build
 === task

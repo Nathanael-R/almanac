@@ -2,7 +2,7 @@
 title: Images, documents, audio and video
 part: Working with models
 minutes: 16
-summary: What multimodal models are good at, where they quietly fail, and how voice systems are built.
+summary: What multimodal models are good at, where they silently fail, and how voice systems are built.
 book: 1:8-12; 6:273-275
 terms: multimodal image video audio vision documents
 ---
@@ -92,6 +92,10 @@ The crop is cheaper *and* sharper. Many "the model cannot read this" problems en
 
 Keep page number and position of everything you extract. Without them you cannot show a source, highlight a field for a reviewer, or debug.
 
+```note production Tiered document parsing vs vision LLMs for every page
+Sending every PDF page as an image to a frontier vision LLM costs $0.005–$0.02 per page and burns seconds per document — unnecessary when 80% of corporate PDFs already have clean digital text. Production pipelines tier by difficulty: fast local extractors (`pymupdf`/`pypdf`) for clean text layers, layout-aware OCR parsers (Docling, Marker, Azure Document Intelligence, AWS Textract) for multi-column forms and tables, and vision LLMs only for pages with handwriting, dense charts, or failed parser quality checks.
+```
+
 ## Searching pictures and mixed documents
 
 Three approaches, simplest first:
@@ -137,6 +141,10 @@ print(wer("take fifteen drops daily", "take fifty drops daily"))
 ```
 
 "do not take it" heard as "do take it" also scores just 25%. The metric does not know which words matter. You do.
+
+```note contexttrace Image patches, shared spaces, and streaming voice turns
+In **Image search**, `patches.py` (`patches`) slices a 2D pixel grid into padded square patches, `imagecost.py` (`shrink`, `image_tokens`) caps the longest side at 1,568 px and estimates token cost from scaled area, and `contrast.py` (`train_maps`, `similarity_table`) aligns text and image vectors into one shared cosine space. On the audio side, **Voice agent** turns streaming latency into three small modules: `listening.py` (`speech_parts`) merges pauses inside speech, `sentences.py` (`sentences`) flushes each complete sentence to TTS early, and `bargein.py` (`Speaker.interrupted`) cuts playback when the caller speaks.
+```
 
 ## Video
 

@@ -4,12 +4,14 @@ stage: Prove it works
 file: evidence.py
 node: evaluate
 gives: Half an answer no longer counts as a whole one
-prod: Questions that need several passages are where simple RAG fails. Teams keep them as a separate slice.
+prod: Multi-fact questions that span two or more passages are where basic RAG pipelines silently break down. Production teams track them as a dedicated evaluation slice so a high overall average never masks half-answered questions.
 deep: evaluation#A case is a small contract | evaluation#Slices | retrieval-evaluation#Faithfulness, claim by claim
 repo: retrieval_eval.py
 probe: expected_facts :: This function reads `expected_facts`, but your cases are written with `expected_answer`. That is the `KeyError` you would hit.
 ---
-"How much leave do I get, and how early must I ask?" needs 25 days **and** 14 days. Finding one of them counts as a hit, and still the person gets half an answer. You had started on this with `multi_fact_cases`. Let's finish it.
+Real users rarely ask neat, single-fact questions. Someone asks, "How much leave do I get, and how early must I ask?"—a question that requires both `25 days` and `14 days`, often sitting in two different chunks. If your evaluator scores a hit whenever *any* relevant chunk turns up, that half-baked result looks like a win while the employee walks away missing half the answer.
+
+To finish the `multi_fact_cases` check you started, we need two things: a loader that validates every test case up front (catching typos like `expected_answer` instead of `expected_facts` before they silently skew scores), and a `coverage` helper that checks every required fact across all retrieved chunks and tells you exactly which ones went missing.
 
 ```predict
 Q: Your function reads `case["expected_facts"]`, your cases contain `expected_answer`. What is the best repair?

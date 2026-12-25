@@ -128,6 +128,10 @@ for r in (8, 16, 64):
 
 Step 8 deserves stress. After the first run, nine improvements out of ten come from looking at failures and fixing or adding examples like them, not from the settings.
 
+```note contexttrace Split discipline, LoRA deltas, and honest verdicts
+In **Fine-tuning**, `dataset.py` (`bucket` and `split_rows`) hashes each customer ID into a fixed side so new rows never leak past test customers into training, and `trainfile.py` (`inspect_rows`) flags overlap or PII before upload. `lora.py` (`new_adapter` and `train_adapter`) learns only thin low-rank corrections beside frozen weights, while **Neural net**'s `stopping.py` (`best_step`) stops once validation loss climbs past its patience window. Finally, `verdict.py` (`tuning_verdict`) blocks shipping unless the tuned model clears the prompted baseline without regressing general tasks.
+```
+
 ## How much data?
 
 Train on 25%, 50% and 100% of your data and draw the three scores. Still climbing at the end? More data will help. Flat? Then the quality of the data, the model or the task definition is the limit, and another thousand examples will be wasted.
@@ -139,6 +143,10 @@ Training on a narrow task makes a model forget some general ability. Safety beha
 ## Hosted tuning or your own GPU
 
 Hosted: upload a file, get a model name. Easy, few settings, you cannot take the weights with you, and tokens from tuned models may cost more. Your own: full control and the weights are yours, together with drivers, memory errors and serving. Many teams learn on a rented GPU and run on a hosted service.
+
+```note production Managed tuning APIs vs open-weights LoRA stacks
+Hosted fine-tuning (OpenAI, Together, Fireworks, Bedrock) gets a first checkpoint live in an hour with zero GPU ops, and serverless multi-LoRA endpoints bill strictly per token instead of charging for idle GPUs. Self-managed pipelines (`Unsloth`, `Axolotl`, or `TRL` served via `vLLM` on Modal, RunPod, or SkyPilot) give full weight ownership, custom loss masking, and lower unit costs — worth the engineering overhead once monthly volume reaches tens of millions of tokens.
+```
 
 Before either, write down **when you will stop**: "If we do not beat the prompted small model by 5 points after three runs, we keep the prompt."
 

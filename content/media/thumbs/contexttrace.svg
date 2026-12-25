@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="640" height="360">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#141923"/>
+      <stop offset="100%" stop-color="#0e121a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="78%" cy="22%" r="65%">
+      <stop offset="0%" stop-color="#2563eb" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#2563eb" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="g" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="rgba(255,255,255,0.06)"/>
+    </pattern>
+  </defs>
+  <rect width="640" height="360" fill="url(#bg)"/>
+  <rect width="640" height="360" fill="url(#g)"/>
+  <rect width="640" height="360" fill="url(#glow)"/>
+  
+    <rect x="52" y="76" width="154" height="84" rx="12" fill="#1f2533" stroke="#475569"/><text x="129" y="114" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="13.5" font-weight="600" fill="#e2e8f0">BM25 + Vectors</text><text x="129" y="136" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="11.5" fill="#94a3b8">Hybrid RRF</text>
+    <rect x="52" y="196" width="154" height="84" rx="12" fill="#1e293b" stroke="#3b82f6"/><text x="129" y="234" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="13.5" font-weight="600" fill="#93c5fd">Reranker</text><text x="129" y="256" text-anchor="middle" font-family="ui-monospace,Consolas,monospace" font-size="11.5" fill="#94a3b8">score ≥ 0.72</text>
+    <path d="M129 160 L129 192" stroke="#60a5fa" stroke-width="2"/><path d="M206 238 L264 182" stroke="#4ade80" stroke-width="2.4"/>
+    <rect x="270" y="76" width="318" height="204" rx="14" fill="#18222a" stroke="#22c55e" stroke-width="1.8"/>
+    <text x="294" y="114" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="14" font-weight="600" fill="#86efac">Grounded Answer</text>
+    <text x="294" y="146" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="13" fill="#e2e8f0">Annual plans include a 30-day</text>
+    <text x="294" y="168" font-family="system-ui,-apple-system,Segoe UI,sans-serif" font-size="13" fill="#e2e8f0">refund window <tspan fill="#60a5fa" font-weight="700">[Policy §4.2]</tspan>.</text>
+    <rect x="294" y="204" width="268" height="48" rx="9" fill="#111820" stroke="#2d3b48"/>
+    <text x="310" y="233" font-family="ui-monospace,Consolas,monospace" font-size="12" fill="#94a3b8">Weak match → Abstain safely</text>
+  
+</svg>

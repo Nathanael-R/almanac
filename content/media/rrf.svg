@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 630" width="1120" height="630" role="img" aria-label="Hybrid Search &amp; Cross-Encoder Reranking">
+  <defs>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.15" fill="#d8dae0"/>
+    </pattern>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#6b7280"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#2046f0"/>
+    </marker>
+    <marker id="arr-g" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#18794e"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#c23b22"/>
+    </marker>
+    <filter id="sh" x="-4%" y="-6%" width="108%" height="118%">
+      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#141416" flood-opacity="0.06"/>
+    </filter>
+    <style>
+      .t-h{font:650 26px system-ui,-apple-system,Segoe UI,sans-serif;fill:#141416;letter-spacing:-0.4px}
+      .t-sub{font:450 15px system-ui,-apple-system,Segoe UI,sans-serif;fill:#63666f}
+      .b-t{font:640 16px system-ui,-apple-system,Segoe UI,sans-serif;fill:#141416}
+      .b-s{font:450 13px system-ui,-apple-system,Segoe UI,sans-serif;fill:#5f636d}
+      .b-m{font:600 12.5px ui-monospace,Consolas,monospace;fill:#2046f0}
+      .b-tag{font:600 12px system-ui,-apple-system,Segoe UI,sans-serif}
+      .lbl{font:600 13px system-ui,-apple-system,Segoe UI,sans-serif;fill:#4b5563}
+    </style>
+  </defs>
+  <rect width="1120" height="630" rx="18" fill="#fafafa"/>
+  <rect x="20" y="96" width="1080" height="514" rx="14" fill="url(#dots)" opacity="0.65"/>
+  <text x="44" y="50" class="t-h">Hybrid Search &amp; Cross-Encoder Reranking</text>
+  <text x="44" y="75" class="t-sub">Combine exact keyword precision (BM25) with semantic recall (Vectors), fuse by rank, then rerank</text>
+  <g filter="url(#sh)">
+    <rect x="44" y="240" width="190" height="125" rx="14" fill="#ffffff" stroke="#e2e4e9" stroke-width="1.5"/>
+    
+    <text x="62" y="270" class="b-t" fill="#141416">User Query</text>
+    <text x="62" y="294" class="b-s" fill="#5b5f69">"Error code E-409</text><text x="62" y="313" class="b-s" fill="#5b5f69">refund policy for</text><text x="62" y="332" class="b-s" fill="#5b5f69">annual plans"</text>
+  </g><g filter="url(#sh)">
+    <rect x="285" y="140" width="230" height="130" rx="14" fill="#f3f4f6" stroke="#d8dbe2" stroke-width="1.5"/>
+    <rect x="445" y="238" width="58" height="22" rx="11" fill="#e5e7eb"/><text x="474" y="253" text-anchor="middle" class="b-tag" fill="#374151">Exact</text>
+    <text x="303" y="170" class="b-t" fill="#141416">BM25 Keyword Search</text>
+    <text x="303" y="194" class="b-s" fill="#5b5f69">Exact term &amp; ID matches</text><text x="303" y="213" class="b-s" fill="#5b5f69">Catches "E-409", SKUs,</text><text x="303" y="232" class="b-s" fill="#5b5f69">names, acronyms</text>
+  </g><g filter="url(#sh)">
+    <rect x="285" y="315" width="230" height="130" rx="14" fill="#eef2ff" stroke="#b9c8fc" stroke-width="1.5"/>
+    <rect x="429.8" y="413" width="73.19999999999999" height="22" rx="11" fill="#dbe4ff"/><text x="466.4" y="428" text-anchor="middle" class="b-tag" fill="#2046f0">Meaning</text>
+    <text x="303" y="345" class="b-t" fill="#1736c4">Dense Vector Search</text>
+    <text x="303" y="369" class="b-s" fill="#5b5f69">Matches meaning &amp; intent</text><text x="303" y="388" class="b-s" fill="#5b5f69">Finds "yearly billing</text><text x="303" y="407" class="b-s" fill="#5b5f69">cancellation"</text>
+  </g><g filter="url(#sh)">
+    <rect x="568" y="225" width="210" height="155" rx="14" fill="#ffffff" stroke="#e2e4e9" stroke-width="1.5"/>
+    
+    <text x="586" y="255" class="b-t" fill="#141416">RRF Fusion</text>
+    <text x="586" y="279" class="b-s" fill="#5b5f69">Combine by rank, not</text><text x="586" y="298" class="b-s" fill="#5b5f69">incompatible raw</text><text x="586" y="317" class="b-s" fill="#5b5f69">scores:</text><text x="586" y="355" class="b-s" fill="#5b5f69">score = Σ 1 / (60 +</text><text x="586" y="374" class="b-s" fill="#5b5f69">rank)</text><text x="586" y="393" class="b-s" fill="#5b5f69">→ Top 30 candidates</text>
+  </g><g filter="url(#sh)">
+    <rect x="828" y="225" width="248" height="155" rx="14" fill="#eaf7f0" stroke="#a6dfc1" stroke-width="1.5"/>
+    <rect x="975.6" y="348" width="88.39999999999999" height="22" rx="11" fill="#d2f0df"/><text x="1019.8" y="363" text-anchor="middle" class="b-tag" fill="#18794e">Precision</text>
+    <text x="846" y="255" class="b-t" fill="#146340">Cross-Encoder Reranker</text>
+    <text x="846" y="279" class="b-s" fill="#5b5f69">Reads (query + chunk)</text><text x="846" y="298" class="b-s" fill="#5b5f69">jointly via full attention</text><text x="846" y="317" class="b-s" fill="#5b5f69">High precision ranking</text><text x="846" y="336" class="b-s" fill="#5b5f69">→ Top 5 grounded chunks</text>
+  </g><path d="M 234 282 L 281 208" fill="none" stroke="#6b7280" stroke-width="2.2" marker-end="url(#arr)"/><path d="M 234 322 L 281 378" fill="none" stroke="#2046f0" stroke-width="2.2" marker-end="url(#arr-b)"/><path d="M 515 205 L 564 275" fill="none" stroke="#6b7280" stroke-width="2.2" marker-end="url(#arr)"/><path d="M 515 380 L 564 325" fill="none" stroke="#2046f0" stroke-width="2.2" marker-end="url(#arr-b)"/><path d="M 778 302 L 824 302" fill="none" stroke="#18794e" stroke-width="2.2" marker-end="url(#arr-g)"/><g filter="url(#sh)">
+    <rect x="44" y="492" width="1032" height="92" rx="14" fill="#f3f4f6" stroke="#d8dbe2" stroke-width="1.5"/>
+    
+    <text x="62" y="522" class="b-t" fill="#141416">Why two-stage retrieval wins</text>
+    <text x="62" y="546" class="b-s" fill="#5b5f69">Fast retrieval narrows 1,000,000 chunks to 30 in ~20 ms; the slower reranker inspects only those 30 to pick the best 5. If the top score</text><text x="62" y="565" class="b-s" fill="#5b5f69">falls below your abstention threshold, refuse to answer instead of letting the LLM hallucinate.</text>
+  </g>
+</svg>

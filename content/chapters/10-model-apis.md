@@ -63,6 +63,14 @@ Streaming moves some problems. An error can arrive after you have shown half an 
 
 Official SDKs already retry the retryable ones a couple of times. Check before adding your own loop, or two layers of three retries become nine calls.
 
+```note pitfall Stacked retries turn a brief blip into a 9× storm
+Most official SDKs automatically retry `429` and `5xx` errors twice. Wrap that client in your own three-attempt `tenacity` loop without jitter and every failing request fires up to 9 calls during an incident. That multiplied burst immediately burns through your tokens-per-minute quota and keeps your service stuck in `429` errors long after the provider recovers. Own retries in exactly one layer (set `max_retries=0` on the SDK), use exponential backoff with full jitter, and cap total wall-clock wait.
+```
+
+```note contexttrace Stateless history, SSE parsing, and status-aware retries
+In **Chat client**, three modules show the boundary between your app and a stateless API. `conversation.py` (`Chat.send`) resends the entire `messages` list on every turn and appends the assistant reply only after a call succeeds. `sse.py` (`read_stream`) parses `data: ` lines, yields `delta` text, and raises on truncated streams or `max_tokens` cut-offs. `calling.py` (`call`) retries only `429` and `5xx` errors, respecting `wait` headers—a pattern **LLM gateway** hardens with `errors.py` (`can_retry`) and deadline-bounded jitter in `retry.py` (`with_retries`).
+```
+
 ```exercise A conversation that does not grow forever
 Write `trim(messages, budget)`. Keep the newest messages whose combined `tokens` fit in `budget`, in their original order, and make sure the first one kept is from the user.
 === starter

@@ -3,10 +3,12 @@ title: Cut the picture into words
 stage: The parts that do the work
 file: patches.py
 gives: A picture as a sequence, ready for a transformer
-prod: Called a **vision transformer**. Its tiles are 14 or 16 pixels wide. Text smaller than a few pixels per letter is simply not visible after this step.
+prod: This architecture is called a **vision transformer** (ViT), which typically slices images into 14×14 or 16×16 pixel tiles. That explains why tiny text—letters only a few pixels tall—blurs inside a single tile and becomes unreadable to vision models.
 deep: multimodal#Images become tokens too
 ---
-A transformer reads a sequence. A picture is a grid. The trick is almost too simple: cut it into square tiles, called [[patch|patches]], and flatten each into a list of numbers. Each tile then plays the role of a word.
+Everything inside a transformer expects a one-dimensional sequence of vectors, just like a sentence of words. A photograph, however, is a two-dimensional grid of pixels, and treating every single pixel of a 1,000×1,000 image as its own token would create a million-token sequence that no attention layer could handle.
+
+Vision models bridge that gap with a surprisingly simple move: chop the grid into equal square tiles called [[patch|patches]], read them left-to-right and top-to-bottom like lines on a page, and flatten each tile's brightness values into a single vector. If the image's width or height is not an exact multiple of the tile size, pad the leftover edges with zeros so every tile has the exact same length.
 
 ```build
 === task

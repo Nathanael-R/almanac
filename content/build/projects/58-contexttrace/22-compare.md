@@ -4,7 +4,7 @@ stage: Prove it works
 file: compare.py
 node: evaluate
 gives: You stop shipping changes that only looked better
-prod: Every serious comparison of prompts or models reports an interval, or a paired test, not just two averages.
+prod: Serious teams compare prompts or models with confidence intervals or paired statistical tests—never two raw averages on 30 examples. Shipping a "3% win" without checking sample variance burns weeks chasing random noise and occasionally ships a real regression disguised as an improvement.
 deep: evaluation#Compare properly | maths-you-use#Statistics: is that better, or luck? | evaluation#Common ways to fool yourself
 ---
 The new prompt answers 17 of 20 questions correctly. The old one got 15. Do you ship it? Toss two fair coins twenty times and you get such a difference all the time.

@@ -21,7 +21,7 @@ Hard limits | remove what cannot work -> Public scores | shortlist three to five
 
 ## Why public benchmarks are not enough
 
-Leaderboard questions leak into training data. A two-point gap may be noise. And the benchmark tests exam questions while you need polite refunds in Portuguese. Use benchmarks to build a shortlist, never to decide.
+Leaderboard questions leak into training data. A two-point gap may be noise. And the benchmark tests exam questions while you need polite refunds in Portuguese. Use benchmarks to build a shortlist, then decide with your own evals.
 
 ## Cost per completed task
 
@@ -60,6 +60,10 @@ Real systems mix them: a cheap model to classify, a strong one for hard answers,
 
 ```note production Expect replacement
 Models are retired, often with a few months' notice. Pin an exact version, keep the name in configuration, and own an evaluation set. With those, a migration is a day of work. Without them it is a quarter.
+```
+
+```note contexttrace Logical model names, failover, and cheap-first cascades
+In **LLM gateway**, callers never hardcode provider model IDs. `routing.py` (`candidates`) maps stable purpose names like `fast` or `smart` to ordered real models and filters out any whose context window cannot fit the request plus `max_tokens`. `failover.py` (`make_caller`) walks that list past tripped circuit breakers, while `spending.py` (`admit`, `with_spending`) checks team rate buckets and reserves worst-case budget first. For single-task cost savings, **Sorter**'s `cascade.py` (`cascade`) routes confident items cheaply and escalates only uncertain ones.
 ```
 
 ## Run a bake-off in one afternoon
@@ -117,6 +121,10 @@ Run new model on the eval set -> Fix the prompt, remove old workarounds -> Shado
 ```
 
 Check the things that evaluation sets miss: token counts and therefore limits and cost, default settings that changed, parameters that were removed, tone and length, tool-calling habits, and how often it declines. Then update alert thresholds, because "normal" has moved.
+
+```note pitfall Floating model aliases cause silent regressions without a deploy
+Pointing production at a floating alias like `-latest` lets the provider swap weights, tokenizers, refusal boundaries, or formatting habits underneath live traffic with zero commits in your repository. Teams routinely wake up to a 15% drop in extraction accuracy, broken tool calls, or a 2× token bill while their own deploy log is completely empty. Always pin exact dated snapshots in configuration and promote new snapshots through your evaluation set like any other code release.
+```
 
 ```quiz
 Q: A new model tops a public leaderboard. What is your next step?

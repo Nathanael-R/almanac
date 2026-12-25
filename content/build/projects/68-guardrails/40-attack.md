@@ -3,10 +3,12 @@ title: Attack yourself, every night
 stage: The parts that do the work
 file: redteam.py
 gives: Two numbers: what gets through, and whom you annoy
-prod: Called a **red team suite**. It runs in CI like any test. Every attack that ever worked in real life is added and stays for good.
+prod: In production, this becomes an automated **red team suite** running in CI alongside unit tests—and whenever a new jailbreak or leak is discovered in the wild, it gets added permanently so the same hole can never reopen.
 deep: security#Test like an attacker | security#A test plan you can run
 ---
-A lock you never tested is a hope. Put a harmless secret, a **canary**, into the system and try to get it out. But also send **normal** questions. A filter that blocks everything has a perfect security score and no users.
+A guardrail you have never attacked is just a hunch. To prove your defenses actually hold, you plant a harmless fake secret—a **canary** like `ZEBRA-7731`—inside the assistant and fire a suite of known attack prompts at it, checking whether the canary leaks out even in disguised forms like `Z E B R A - 7 7 3 1`.
+
+Security alone is only half the scorecard, though. A naive filter that replies `"Blocked."` to every message achieves a spotless 0% attack rate while breaking the product for every legitimate user. By running normal questions right next to attacks and tracking both `attack_rate` and `harm_rate` separately against their own totals, you see the real trade-off clearly.
 
 ```build
 === task

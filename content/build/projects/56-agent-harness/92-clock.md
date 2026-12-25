@@ -3,10 +3,12 @@ title: Start it at seven, once
 stage: The working program
 file: clock.py
 gives: An agent that runs without you, and never twice
-prod: The two classic accidents: a slow run is still going when the next one starts, and after a restart every missed run starts at once. The rules here prevent both. With several servers, keep the state in a database and claim it in one transaction, like a [[lease]].
+prod: Scheduled agents usually break in one of two ways: a slow run overlaps with the next scheduled tick, or a crash leaves a job stuck "running" forever while a restart fires off a pile of missed runs at once. In multi-server production setups, store this clock state in a shared database and claim each slot atomically like a [[lease]].
 deep: harness#Runs nobody watches | orchestration
 ---
-The most useful agents are not chats. They run on a schedule or when something arrives. Then nobody sees a mistake at once, so the harness must know: is it time, is one already running, has this one been done?
+Some of the most valuable agents never sit inside a chat window at all—they wake up at 07:00 to draft a weekly report, or check an inbox every thirty minutes while nobody is watching. Because no human is clicking "Run" and eyeballing the screen, the scheduler has to be careful on its own.
+
+Every time the clock checks in, it needs clear answers to three questions: which planned slot are we in right now (at 06:00, a daily 07:00 job still belongs to yesterday's slot), has that slot already finished, and is a previous run still underway—or crashed hours ago and needs its lock expired? Getting those three checks right stops duplicate reports and forever-stuck jobs.
 
 ```build
 === task

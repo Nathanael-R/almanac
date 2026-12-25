@@ -3,10 +3,12 @@ title: Rules that do not depend on the model
 stage: The parts that do the work
 file: hooks.py
 gives: Your own code before and after every action
-prod: Coding agents let you register hooks in a settings file: format after every edit, block writes to production, log every command. A sentence in the prompt is a wish. A hook is a rule.
+prod: Production coding agents let you wire hooks straight into a config file to auto-format after edits, block writes to production databases, or audit every shell command. A line in a prompt is only a request; a hook is a rule enforced in code.
 deep: harness#Hooks: rules in code | security#Design for a fooled model
 ---
-"Never send mail outside the company" in the prompt works nearly always. *Nearly* is the problem. A [[hook]] is a function of yours that runs before each tool call and can refuse it, whatever the model was talked into.
+Writing "Never send email outside the company" in your system prompt works almost every time—and *almost* is where security incidents live. A long conversation, an ambiguous user ask, or a clever prompt injection tucked inside a document can still talk the model into firing off `send_mail` to a stranger.
+
+A [[hook]] moves that boundary out of persuasion and into plain code. Your harness runs `before` hooks ahead of every tool call so they can inspect arguments, rewrite them, or deny the action outright—and `after` hooks once the tool returns to scrub sensitive fields like card numbers. If a hook crashes while checking a rule, the safe choice is to refuse the call rather than wave it through.
 
 ```build
 === task

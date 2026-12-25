@@ -30,6 +30,10 @@ A model that is right 90% of the time can be a great product or a dangerous one.
 
 Do not print "87% confident". Models judge their own certainty badly, and people read numbers as facts. Use signals you can measure: no source found, sources disagree, a value failed its check. Say what is uncertain: "I could not find a rule for contractors. The policy below covers employees."
 
+```note pitfall Fake confidence badges breed dangerous automation bias
+Displaying a model-invented "94% confident" score or burying citations at the bottom of a long reply teaches users to stop reading critically. When a plausible hallucination slips into a contract summary, billing note, or clinical draft, reviewers wave it straight through until a customer or auditor catches it — destroying product trust overnight. Replace uncalibrated percentages with fast verification cues: inline highlighted quotes, explicit "no source found" notices, and pre-action previews.
+```
+
 ## Chat is one option among many
 
 A blank text box asks people to invent uses. Often a button in the right place is better: "Summarise this thread", a filled-in form, a suggestion while typing. Use chat when the request is open and takes several turns.
@@ -77,6 +81,10 @@ The middle row is the trap. If checking takes as long as doing, the feature save
 - Stopping must keep what is there, and really stop the bill.
 - For structured results, show the form with fields filling in, not raw text.
 
+```note production Streaming UI toolkits vs raw SSE plumbing
+Building SSE parsers, incremental Markdown renderers, abort-signal cancellation, and live tool-status cards by hand takes weeks and routinely leaks orphaned model streams when users close a tab. Production web teams typically pair typed streaming libraries (`Vercel AI SDK`, `Assistant UI`, `AG-UI`) with server-side stream persistence (Redis streams or Postgres) so refreshes resume cleanly, cancel buttons genuinely halt token generation, and structured agent receipts render properly.
+```
+
 ## Agents: long work, seen from outside
 
 People need to answer five questions at a glance: What is it doing? How far is it? Can I leave? Can I correct it? What did it change?
@@ -86,6 +94,10 @@ So show a plan with ticks and the current step in plain words. Let people leave,
 ## Asking for permission well
 
 Ask rarely and precisely. "Send this message to 3 people outside the company?" with the names and the text is a question a person can answer. "Allow tool use?" teaches them to press yes. Offer steps between always and never: once, for this task, always for this person. Show what was allowed, and let them take it back.
+
+```note contexttrace Barge-in, tool approvals, and human escalation in code
+Real AI interfaces encode uncertainty and control directly in Python. **Voice agent**'s `sentences.py` (`sentences`) speaks the first complete sentence as tokens stream while `bargein.py` (`Speaker.interrupted`) halts audio and trims unspoken words the moment a caller cuts in. **Coding agent**'s `permissions.py` (`guard`) wraps risky tools behind an explicit approval callback so reads run freely while edits ask first. And **Document pipeline**'s `review.py` (`decide`) routes low-confidence, missing-field, or high-value records straight to a human queue instead of guessing silently.
+```
 
 ## First use
 

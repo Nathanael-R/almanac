@@ -82,8 +82,16 @@ The usual cache breakers are timestamps or user names in the system prompt, JSON
 
 Each of these loses something. Test that the facts you care about survive, for example by asking about turn 3 at turn 60.
 
+```note production Append-only caching vs eager compaction
+Summarising conversation history every few turns sounds tidy, yet mutating earlier messages breaks prefix caching on every turn and often *increases* your input bill. In production, keep the prefix append-only so cached reads cost 90% less, swap bulky old tool outputs for short placeholders only when needed, and trigger a full structured compaction only once the session crosses a high-water mark (such as 50% of the context budget) — or isolate sub-tasks in a fresh sub-call so they never bloat the main thread.
+```
+
 ```note idea Read your own prompts
 Log the final text exactly as sent and read ten of them each week. You will find a duplicated document, an empty variable or a contradicting instruction almost every time.
+```
+
+```note contexttrace Trimming, compacting, and offloading bulky outputs
+Three Fieldbook projects show how context budgets work in real code. In **Chat client**, `trimming.py` (`trim`) leaves the system prompt untouched and summarises the oldest turns only when message size exceeds `limit`, keeping the latest exchange intact. In **Coding agent**, `compacting.py` (`compact`) preserves the last `keep` tool results and replaces older outputs over `long` characters with compact stubs. **Agent harness** goes further in `offload.py` (`shorten`, `read_part`, `find`): oversized tool dumps are saved to hashed files so the agent reads only slices it needs.
 ```
 
 ## A budget that decides for you
@@ -148,6 +156,10 @@ The same idea applies to instructions. Keep a short core in the system prompt, a
 ## Tool results are context too
 
 An API that returns 30 fields per customer, when the task needs four, costs tokens on that turn *and on every later one*. Shape results for the reader: only useful fields, readable names, at most 20 rows with "134 more, narrow your search". This is often the largest saving in an agent, and it raises quality as well.
+
+```note pitfall Unbounded tool outputs cause quadratic bills and 400 crashes
+If a search or CRM tool returns an unfiltered 25,000-token JSON payload on step 2 of a 10-step run, every remaining turn resends that blob. One unpaginated query balloons into 200,000+ input tokens on a single ticket, drags p95 latency past 30 seconds, and eventually hits a hard `400` context-length crash halfway through the job. Enforce field projection, row caps, and a hard character ceiling inside every tool wrapper before the response ever enters message history.
+```
 
 ## Resolve conflicts before the model sees them
 

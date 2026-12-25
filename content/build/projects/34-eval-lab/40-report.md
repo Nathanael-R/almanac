@@ -3,10 +3,12 @@ title: Find where it fails
 stage: The parts that do the work
 file: report.py
 gives: The weak spot that the average was hiding
-prod: Ask for [[slice|slices]] by language, customer size, document type and length. A model change that improves the average often breaks one of them.
+prod: Always inspect [[slice|slices]] by language, customer tier, document type, and input length—a model upgrade that lifts the overall average very often hides a sharp regression inside one key segment.
 deep: evaluation#Slices | evaluation#What to tell your manager
 ---
-83% overall can mean "83% everywhere", or "perfect in English and useless in Spanish". The second is a product problem somebody will write an angry mail about.
+An overall pass rate of 83% sounds reassuringly uniform, yet a single average can hide a disaster in plain sight. It might mean steady 83% quality across the board—or it might mean 100% in English and 20% in Spanish, which is the exact kind of silent failure that fills your support inbox the morning after a launch.
+
+Two breakdowns expose what the headline hides. First, group scores by tag (keeping the sample count `n` next to every rate so 50% on two cases never looks like a crisis). Second, when comparing two runs, match every single case by ID to list exactly what got **fixed** and what **broke**—because a net gain of +1 might really be four wins paid for by three angry regressions.
 
 ```build
 === task

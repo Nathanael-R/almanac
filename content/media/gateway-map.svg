@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 630" width="1120" height="630" role="img" aria-label="Production LLM Gateway &amp; Reliability Architecture">
+  <defs>
+    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.15" fill="#d8dae0"/>
+    </pattern>
+    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#6b7280"/>
+    </marker>
+    <marker id="arr-b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#2046f0"/>
+    </marker>
+    <marker id="arr-g" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#18794e"/>
+    </marker>
+    <marker id="arr-r" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#c23b22"/>
+    </marker>
+    <filter id="sh" x="-4%" y="-6%" width="108%" height="118%">
+      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#141416" flood-opacity="0.06"/>
+    </filter>
+    <style>
+      .t-h{font:650 26px system-ui,-apple-system,Segoe UI,sans-serif;fill:#141416;letter-spacing:-0.4px}
+      .t-sub{font:450 15px system-ui,-apple-system,Segoe UI,sans-serif;fill:#63666f}
+      .b-t{font:640 16px system-ui,-apple-system,Segoe UI,sans-serif;fill:#141416}
+      .b-s{font:450 13px system-ui,-apple-system,Segoe UI,sans-serif;fill:#5f636d}
+      .b-m{font:600 12.5px ui-monospace,Consolas,monospace;fill:#2046f0}
+      .b-tag{font:600 12px system-ui,-apple-system,Segoe UI,sans-serif}
+      .lbl{font:600 13px system-ui,-apple-system,Segoe UI,sans-serif;fill:#4b5563}
+    </style>
+  </defs>
+  <rect width="1120" height="630" rx="18" fill="#fafafa"/>
+  <rect x="20" y="96" width="1080" height="514" rx="14" fill="url(#dots)" opacity="0.65"/>
+  <text x="44" y="50" class="t-h">Production LLM Gateway &amp; Reliability Architecture</text>
+  <text x="44" y="75" class="t-sub">Centralize auth, budgets, caching, routing, retries, and provider fallbacks behind one resilient service</text>
+  <g filter="url(#sh)">
+    <rect x="44" y="215" width="165" height="145" rx="14" fill="#ffffff" stroke="#e2e4e9" stroke-width="1.5"/>
+    
+    <text x="62" y="245" class="b-t" fill="#141416">Product Apps</text>
+    <text x="62" y="269" class="b-s" fill="#5b5f69">Web, mobile,</text><text x="62" y="288" class="b-s" fill="#5b5f69">agents &amp; batch</text><text x="62" y="307" class="b-s" fill="#5b5f69">workers</text>
+  </g><g filter="url(#sh)">
+    <rect x="246" y="145" width="225" height="285" rx="14" fill="#eef2ff" stroke="#b9c8fc" stroke-width="1.5"/>
+    <rect x="385.8" y="398" width="73.19999999999999" height="22" rx="11" fill="#dbe4ff"/><text x="422.4" y="413" text-anchor="middle" class="b-tag" fill="#2046f0">Control</text>
+    <text x="264" y="175" class="b-t" fill="#1736c4">LLM Gateway Layer</text>
+    <text x="264" y="199" class="b-s" fill="#5b5f69">1. Auth &amp; tenant quotas</text><text x="264" y="218" class="b-s" fill="#5b5f69">2. Token-bucket rate</text><text x="264" y="237" class="b-s" fill="#5b5f69">limit</text><text x="264" y="256" class="b-s" fill="#5b5f69">3. Prompt / semantic</text><text x="264" y="275" class="b-s" fill="#5b5f69">cache</text><text x="264" y="294" class="b-s" fill="#5b5f69">4. Cost &amp; latency router</text><text x="264" y="313" class="b-s" fill="#5b5f69">   (easy → small model,</text><text x="264" y="332" class="b-s" fill="#5b5f69">hard → frontier model)</text><text x="264" y="351" class="b-s" fill="#5b5f69">5. PII scrub &amp; trace log</text>
+  </g><g filter="url(#sh)">
+    <rect x="515" y="145" width="215" height="130" rx="14" fill="#fdf0ed" stroke="#f2bdb2" stroke-width="1.5"/>
+    <rect x="622" y="243" width="96" height="22" rx="11" fill="#fbd9d1"/><text x="670" y="258" text-anchor="middle" class="b-tag" fill="#c23b22">Resilience</text>
+    <text x="533" y="175" class="b-t" fill="#a62e18">Circuit Breaker</text>
+    <text x="533" y="199" class="b-s" fill="#5b5f69">Trips open on 5xx spikes</text><text x="533" y="218" class="b-s" fill="#5b5f69">Stops retry storms</text><text x="533" y="237" class="b-s" fill="#5b5f69">before</text><text x="533" y="256" class="b-s" fill="#5b5f69">queues pile up</text>
+  </g><g filter="url(#sh)">
+    <rect x="515" y="305" width="215" height="125" rx="14" fill="#eaf7f0" stroke="#a6dfc1" stroke-width="1.5"/>
+    <rect x="667.6" y="398" width="50.4" height="22" rx="11" fill="#d2f0df"/><text x="692.8" y="413" text-anchor="middle" class="b-tag" fill="#18794e">Fast</text>
+    <text x="533" y="335" class="b-t" fill="#146340">Cache Hit Shortcut</text>
+    <text x="533" y="359" class="b-s" fill="#5b5f69">Returns cached reply</text><text x="533" y="378" class="b-s" fill="#5b5f69">in ~15 ms at $0 model</text><text x="533" y="397" class="b-s" fill="#5b5f69">cost (exact or semantic)</text>
+  </g><g filter="url(#sh)">
+    <rect x="780" y="130" width="296" height="92" rx="14" fill="#ffffff" stroke="#e2e4e9" stroke-width="1.5"/>
+    
+    <text x="798" y="160" class="b-t" fill="#141416">Primary Provider (Frontier)</text>
+    <text x="798" y="184" class="b-s" fill="#5b5f69">e.g. Claude / Gemini / GPT</text>
+  </g><g filter="url(#sh)">
+    <rect x="780" y="246" width="296" height="92" rx="14" fill="#f3f4f6" stroke="#d8dbe2" stroke-width="1.5"/>
+    
+    <text x="798" y="276" class="b-t" fill="#141416">Fallback Provider (Secondary)</text>
+    <text x="798" y="300" class="b-s" fill="#5b5f69">Auto-failover on outage or 429</text>
+  </g><g filter="url(#sh)">
+    <rect x="780" y="362" width="296" height="92" rx="14" fill="#eaf7f0" stroke="#a6dfc1" stroke-width="1.5"/>
+    
+    <text x="798" y="392" class="b-t" fill="#146340">Self-Hosted Small Model</text><text x="798" y="412" class="b-t" fill="#146340">(vLLM)</text>
+    <text x="798" y="436" class="b-s" fill="#5b5f69">High-volume cheap routing &amp;</text><text x="798" y="455" class="b-s" fill="#5b5f69">extraction</text>
+  </g><path d="M 209 287 L 242 287" fill="none" stroke="#2046f0" stroke-width="2.2" marker-end="url(#arr-b)"/><path d="M 471 215 L 511 215" fill="none" stroke="#2046f0" stroke-width="2.2" marker-end="url(#arr-b)"/><path d="M 471 365 L 511 365" fill="none" stroke="#18794e" stroke-width="2.2" marker-end="url(#arr-g)"/><path d="M 730 190 L 776 176" fill="none" stroke="#2046f0" stroke-width="2.2" marker-end="url(#arr-b)"/><path d="M 730 225 L 776 286" fill="none" stroke="#c23b22" stroke-width="2.2" stroke-dasharray="6 5" marker-end="url(#arr-r)"/><rect x="712.4" y="251" width="79.2" height="22" rx="11" fill="#ffffff" stroke="#c23b22" stroke-opacity="0.35"/><text x="752" y="266" text-anchor="middle" class="b-tag" fill="#c23b22">failover</text><path d="M 730 375 L 776 402" fill="none" stroke="#18794e" stroke-width="2.2" marker-end="url(#arr-g)"/><g filter="url(#sh)">
+    <rect x="44" y="486" width="1032" height="96" rx="14" fill="#f3f4f6" stroke="#d8dbe2" stroke-width="1.5"/>
+    
+    <text x="62" y="516" class="b-t" fill="#141416">Backoff + Jitter + Idempotency</text>
+    <text x="62" y="540" class="b-s" fill="#5b5f69">Always retry transient 429/503 errors with exponential backoff + random jitter, and never retry non-idempotent side-effecting calls</text><text x="62" y="559" class="b-s" fill="#5b5f69">without an Idempotency-Key.</text>
+  </g>
+</svg>

@@ -3,7 +3,7 @@ title: One action, and only a valid one
 stage: Eyes and hands
 file: oneaction.py
 gives: The model's text turned into an action, or into a useful complaint
-prod: Never run model output as code. `eval` on this line would hand your computer to whoever wrote the web page.
+prod: Never execute raw model output with `eval` or a shell string—a single prompt injection hidden inside a webpage's HTML will immediately hijack your host and exfiltrate credentials. Production browser agents parse strictly typed action schemas inside an isolated Playwright container with domain allowlists.
 deep: tool-use#Validate, then dispatch | security#Design for a fooled model
 ---
 The model answers with one line, such as `click(3)` or `type(2, "6 people")`. **One** action, not five: after the first click the page has changed, and the other four were planned for a page that is gone.
