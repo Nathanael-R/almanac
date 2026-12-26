@@ -1,5 +1,5 @@
 // The builds: many projects, each growing step by step, and a page that reacts to them.
-import { h, esc, store, copy, download, zip } from '/util.js';
+import { h, esc, store, copy, download, zip, bumpActivity, activityMap, activityStats } from '/util.js';
 import { editor, highlight, md, mdInline, renderPage, grade, safe, setTermLinker } from '/render.js';
 import { run, stop, isBusy } from '/run.js';
 import { parseStep, refs, signatures, parseBookMap } from '/steps.js';
@@ -188,7 +188,12 @@ function chaptersForTerm(t) {
   return scored.sort((a, b) => b.score - a.score).slice(0, 3).map((x) => x.c);
 }
 export function termCard(t, { from, plain } = {}) {
-  store.save((s) => { (s.met ??= {})[t.slug] ??= Date.now(); if (!s.cards[`term:${t.slug}`]) s.cards[`term:${t.slug}`] = { box: 0, due: Date.now() + 864e5 }; });
+  store.save((s) => {
+    const first = !s.met?.[t.slug];
+    (s.met ??= {})[t.slug] ??= Date.now();
+    if (first) bumpActivity(s, 'terms');
+    if (!s.cards[`term:${t.slug}`]) s.cards[`term:${t.slug}`] = { box: 0, due: Date.now() + 864e5 };
+  });
   const where = t.steps.map((slug) => steps.find((s) => s.slug === slug)).filter((s) => s && s.slug !== from);
   const chs = chaptersForTerm(t);
   const grp = groupOf(t);
@@ -374,7 +379,7 @@ export function choices(b, id, prompt, onPick) {
   const pick = (o, quiet) => {
     buttons.forEach((x, i) => x.classList.toggle('picked', b.options[i] === o)); buttons.forEach((x, i) => { x.classList.toggle('right', b.options[i] === o && o.right); x.classList.toggle('wrong', b.options[i] === o && !o.right); });
     reply.innerHTML = richInline(o.reply);
-    if (!quiet) { if (id) store.save((s) => { s.guesses[id] = o.text; }); onPick?.(o); }
+    if (!quiet) { if (id) store.save((s) => { if (!s.guesses[id]) bumpActivity(s, 'quizzes'); s.guesses[id] = o.text; }); onPick?.(o); }
   };
   const before = id && b.options.find((o) => o.text === store.get().guesses[id]);
   if (before) pick(before, true);
@@ -570,7 +575,7 @@ function workbenchIDE(b, s, state, { onPass, onInspectFile, onCheckpoint, hasChe
       if (ok) {
         clearTimeout(helpTimer);
         const firstPass = !isBuilt(s);
-        store.save((st) => { st.built[s.slug] = { code, at: Date.now() }; });
+        store.save((st) => { st.built[s.slug] = { code, at: Date.now() }; bumpActivity(st, 'lessons'); });
         out.append(h('div', { class: 'gain wb-gain' },
           h('div', {}, h('b', {}, firstPass ? 'Built! ' : 'All checks pass. '), s.gives, '.'),
           h('div', { class: 'row' },
@@ -1125,7 +1130,7 @@ export async function scratchPage(main, x) {
       live.last = broken ? { ok: false, text: broken } : { ok: true, results, text: `${good} of ${g.steps.length} parts pass` };
       if (broken) { out.replaceChildren(h('div', { class: 'err' }, broken)); return; }
       out.replaceChildren(h('ul', { class: 'checks' }, list));
-      if (good === g.steps.length) { store.save((s) => { s.scratch[key(g)] = { code, done: Date.now() }; if (groups.every((y) => s.scratch[key(y)]?.done)) s.scratch[b.slug] = { ...s.scratch[b.slug], done: Date.now() }; }); out.append(h('p', { class: 'gain' }, h('b', {}, 'Nicely done — you really know this. '), 'Every check passes, written from scratch by you.')); }
+      if (good === g.steps.length) { store.save((s) => { s.scratch[key(g)] = { code, done: Date.now() }; bumpActivity(s, 'lessons'); if (groups.every((y) => s.scratch[key(y)]?.done)) s.scratch[b.slug] = { ...s.scratch[b.slug], done: Date.now() }; }); out.append(h('p', { class: 'gain' }, h('b', {}, 'Nicely done — you really know this. '), 'Every check passes, written from scratch by you.')); }
     } }, 'Check my file');
     host.replaceChildren(groups.length > 1 ? h('fieldset', { class: 'ctl seg' }, h('legend', {}, 'Choose a stage'), h('div', {}, groups.map((y) => h('label', {}, h('input', { type: 'radio', name: 'stage', checked: y === g, onchange: () => { g = y; draw(); } }), h('span', {}, y.name))))) : '',
       h('h2', {}, 'Functions & classes to implement'), h('ul', { class: 'parts-need' }, [...rows.values()]),
@@ -1465,6 +1470,108 @@ export function home(main) {
     h('a', { class: 'bn-full-btn', href: dueCount > 0 ? '#/review' : '#/roadmap' },
       dueCount > 0 ? `Start review (${dueCount} due)` : 'View skill roadmap'));
 
+  // ---------- Card 5 (Full Width): GitHub-style Activity Heatmap ----------
+  const actMap = activityMap(st);
+  const act = activityStats(actMap, Date.now(), 52);
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const fmtDay = (d) => `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+  const fmtBreakdown = (entry) => {
+    if (!entry) return '';
+    const bits = [
+      entry.lessons && `${entry.lessons} lesson${entry.lessons === 1 ? '' : 's'}`,
+      entry.chapters && `${entry.chapters} chapter${entry.chapters === 1 ? '' : 's'}`,
+      entry.quizzes && `${entry.quizzes} quiz${entry.quizzes === 1 ? '' : 'zes'}`,
+      entry.cards && `${entry.cards} card${entry.cards === 1 ? '' : 's'}`,
+      entry.terms && `${entry.terms} term${entry.terms === 1 ? '' : 's'}`,
+    ].filter(Boolean);
+    return bits.length ? ` · ${bits.join(' · ')}` : '';
+  };
+  const dayText = (cell) => {
+    const label = fmtDay(cell.date);
+    if (!cell.count) return `${label} — No activity`;
+    return `${label} — ${cell.count} activit${cell.count === 1 ? 'y' : 'ies'}${fmtBreakdown(cell.entry)}`;
+  };
+  const defaultReadout = act.today > 0
+    ? `Today — ${act.today} activit${act.today === 1 ? 'y' : 'ies'}${fmtBreakdown(actMap.get(act.todayKey))}`
+    : act.total > 0
+      ? `${act.activeDays} active day${act.activeDays === 1 ? '' : 's'} in the past year · hover or click any square to inspect`
+      : 'Complete a lesson, chapter, quiz, or review card to light up your activity grid';
+
+  const readout = h('span', { class: 'hm-readout', 'aria-live': 'polite' }, defaultReadout);
+  let pinned = null;
+  const showCell = (cell) => { readout.textContent = dayText(cell); };
+  const resetReadout = () => { readout.textContent = pinned ? dayText(pinned) : defaultReadout; };
+
+  // Compute month labels positioned at the first week column where each new month appears.
+  const monthLabels = [];
+  let prevM = -1;
+  act.weeks.forEach((days, w) => {
+    const firstValid = days.find((d) => !d.future) || days[0];
+    const m = firstValid.date.getMonth();
+    if (m !== prevM) {
+      if (!(w === 1 && monthLabels.length)) monthLabels.push({ w, label: MONTHS[m] });
+      prevM = m;
+    }
+  });
+  const monthRow = h('div', { class: 'hm-months', style: `--cols:${act.weeks.length}` },
+    monthLabels.map(({ w, label }) => h('span', { style: `grid-column:${w + 1}` }, label)));
+
+  const cells = [];
+  for (let w = 0; w < act.weeks.length; w++) {
+    for (let d = 0; d < 7; d++) {
+      const cell = act.weeks[w][d];
+      if (cell.future) {
+        cells.push(h('span', { class: 'hm-cell future', 'aria-hidden': 'true' }));
+        continue;
+      }
+      const txt = dayText(cell);
+      const btn = h('button', {
+        type: 'button',
+        class: `hm-cell${cell.isToday ? ' today' : ''}`,
+        'data-lvl': String(cell.level),
+        title: txt,
+        'aria-label': txt,
+        onmouseenter: () => showCell(cell),
+        onfocus: () => showCell(cell),
+        onmouseleave: resetReadout,
+        onblur: resetReadout,
+        onclick: () => {
+          const same = pinned === cell;
+          pinned = same ? null : cell;
+          gridEl.querySelectorAll('.hm-cell.sel').forEach((x) => x.classList.remove('sel'));
+          if (!same) btn.classList.add('sel');
+          resetReadout();
+        },
+      });
+      cells.push(btn);
+    }
+  }
+  const gridEl = h('div', { class: 'hm-grid', style: `--cols:${act.weeks.length}` }, cells);
+  const scroller = h('div', { class: 'hm-scroll' },
+    h('div', { class: 'hm-inner' },
+      h('div', { class: 'hm-top-row' }, h('span', { class: 'hm-gutter', 'aria-hidden': 'true' }), monthRow),
+      h('div', { class: 'hm-body-row' },
+        h('div', { class: 'hm-days', 'aria-hidden': 'true' },
+          h('span', {}, ''), h('span', {}, 'Mon'), h('span', {}, ''), h('span', {}, 'Wed'), h('span', {}, ''), h('span', {}, 'Fri'), h('span', {}, '')),
+        gridEl)));
+  requestAnimationFrame(() => { if (scroller.isConnected) scroller.scrollLeft = scroller.scrollWidth; });
+
+  const heatmapCard = h('section', { class: 'bn-card bn-heatmap-card', 'aria-label': 'Learning activity' },
+    h('div', { class: 'bn-head hm-head' },
+      h('div', { class: 'hm-title-wrap' },
+        h('h2', {}, 'Activity'),
+        h('span', { class: 'bn-meta' }, `${act.total} activit${act.total === 1 ? 'y' : 'ies'} in the last year`)),
+      h('div', { class: 'hm-stats' },
+        h('span', { class: `bn-pill${act.currentStreak > 0 ? ' live' : ''}` }, act.currentStreak > 0 ? `${act.currentStreak}-day streak` : '0-day streak'),
+        h('span', { class: 'bn-meta' }, `Best: ${act.longestStreak}d`))),
+    scroller,
+    h('div', { class: 'hm-foot' },
+      readout,
+      h('div', { class: 'hm-legend', 'aria-hidden': 'true' },
+        h('span', {}, 'Less'),
+        ...[0, 1, 2, 3, 4].map((lvl) => h('i', { class: 'hm-swatch', 'data-lvl': String(lvl) })),
+        h('span', {}, 'More'))));
+
   // ---------- Quiet bottom disclosure for System Architecture ----------
   const archFooter = h('details', { class: 'bn-arch' },
     h('summary', {}, 'Explore system architecture & how 9 real AI products fit together'),
@@ -1478,5 +1585,6 @@ export function home(main) {
       tilesCard,
       activityCard,
       progressCard),
+    heatmapCard,
     archFooter));
 }

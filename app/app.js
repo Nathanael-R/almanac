@@ -1,4 +1,4 @@
-import { h, store, download, copy, Index } from '/util.js';
+import { h, store, download, copy, Index, bumpActivity } from '/util.js';
 import { renderPage, editor, runner, question, grade, parseQuiz, md, safe, exportHtml, stripTermsOutsideCode } from '/render.js';
 import { setup, home, projectsCatalog, stepPage, projectPage, scratchPage, termsPage, buildNav, projectView, terms, termCard, plainStep, plainGlossary, findTerms, linkTerms, richInline, drawing, chapterMedia, pictures, places, bookMap, bookIndex } from '/build.js';
 import { kinds } from '/pictures.js';
@@ -218,7 +218,7 @@ function openCheckpoint({ x, next, quizItems, chTerms, onGoNext }) {
   let cardsDeck = null;
 
   const proceed = (markRead = true) => {
-    if (markRead) store.save((s) => { s.read[x.slug] = Date.now(); });
+    if (markRead) store.save((s) => { if (!s.read[x.slug]) bumpActivity(s, 'chapters'); s.read[x.slug] = Date.now(); });
     dlg.close();
     if (onGoNext) onGoNext();
   };
@@ -314,7 +314,7 @@ async function chapter(x) {
     checkpointShown = true;
     openCheckpoint({ x, next: goNext ? next : null, quizItems, chTerms, onGoNext: goNext && next ? () => { location.hash = link(next); } : null });
   };
-  const done = h('button', { class: 'primary', onclick: () => { store.save((s) => { if (s.read[x.slug]) delete s.read[x.slug]; else s.read[x.slug] = Date.now(); }); label(); } });
+  const done = h('button', { class: 'primary', onclick: () => { store.save((s) => { if (s.read[x.slug]) delete s.read[x.slug]; else { s.read[x.slug] = Date.now(); bumpActivity(s, 'chapters'); } }); label(); } });
   const label = () => { done.textContent = isRead(x.slug) ? 'Done. Mark as not done' : isProject ? 'Mark project as finished' : 'Mark chapter as done'; };
   label();
   const note = h('textarea', { id: 'note', rows: '5', placeholder: 'What would you tell yourself in six months?', oninput: () => store.save((s) => { s.notes[x.slug] = note.value; }) });
@@ -323,7 +323,7 @@ async function chapter(x) {
   if (isProject) for (const head of el.querySelectorAll('h2')) {
     const m = head.textContent.match(/^Stage (\d+)/);
     if (!m) continue;
-    const key = `${x.slug}#${m[1]}`, box = h('input', { type: 'checkbox', checked: Boolean(store.get().stages[key]), onchange: () => store.save((s) => { s.stages[key] = box.checked; }) });
+    const key = `${x.slug}#${m[1]}`, box = h('input', { type: 'checkbox', checked: Boolean(store.get().stages[key]), onchange: () => store.save((s) => { s.stages[key] = box.checked; if (box.checked) bumpActivity(s, 'lessons'); }) });
     head.after(h('label', { class: 'tick stage' }, box, `I have finished stage ${m[1]}`));
   }
   const heads = [...el.querySelectorAll('h2')];

@@ -13,7 +13,7 @@ registerHooks({
 });
 
 const { serve } = await import('../server.mjs');
-const { Index, sanitizeState, zip } = await import('../app/util.js');
+const { Index, sanitizeState, zip, dayKey, bumpActivity, activityMap, activityStats } = await import('../app/util.js');
 const { parseQuiz, stripTermsOutsideCode, setTermLinker } = await import('../app/render.js');
 const { formula } = await import('../app/ui.js');
 const { unzip, passagesFrom, parseRefs } = await import('../app/book.js');
@@ -164,4 +164,35 @@ test('byok stores keys isolated from progress store and validates providers', ()
   } finally {
     delete globalThis.localStorage;
   }
+});
+
+test('activity tracker logs daily counts, backfills history without double counting, and computes streaks', () => {
+  const now = new Date(2026, 11, 27, 15, 0, 0).getTime();
+  const d0 = now;
+  const d1 = new Date(2026, 11, 26, 12, 0, 0).getTime();
+  const d2 = new Date(2026, 11, 25, 12, 0, 0).getTime();
+  const d5 = new Date(2026, 11, 22, 12, 0, 0).getTime();
+  const st = sanitizeState({
+    built: { step1: { code: 'x', at: d5 }, step2: { code: 'y', at: d0 } },
+    read: { rag: d5 },
+    activity: {},
+  });
+  bumpActivity(st, 'lessons', 1, d0);
+  bumpActivity(st, 'quizzes', 2, d0);
+  bumpActivity(st, 'chapters', 1, d1);
+  bumpActivity(st, 'cards', 1, d2);
+  const map = activityMap(st);
+  // Explicit d0 entry (3) should NOT double-count built.step2 on d0
+  assert.equal(map.get(dayKey(d0)).total, 3);
+  assert.equal(map.get(dayKey(d0)).lessons, 1);
+  assert.equal(map.get(dayKey(d0)).quizzes, 2);
+  // Historical d5 without explicit activity gets backfilled (built + read = 2)
+  assert.equal(map.get(dayKey(d5)).total, 2);
+  const stats = activityStats(map, now, 52);
+  assert.equal(stats.today, 3);
+  assert.equal(stats.currentStreak, 3);
+  assert.equal(stats.longestStreak, 3);
+  assert.equal(stats.activeDays, 4);
+  assert.equal(stats.total, 7);
+  assert.equal(stats.weeks.length, 52);
 });

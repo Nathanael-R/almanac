@@ -1,5 +1,5 @@
 import { Marked } from '/vendor/marked/marked.esm.js';
-import { h, esc, store, copy } from '/util.js';
+import { h, esc, store, copy, bumpActivity } from '/util.js';
 import { run, stop, isBusy } from '/run.js';
 import { labs } from '/labs.js';
 
@@ -170,7 +170,7 @@ function exercise(text, title, id) {
   const done = h('span', { class: 'done', hidden: !store.get().solved[id] }, 'Solved');
   const reveal = h('div', { hidden: true });
   const r = runner(() => ed.value, { getChecks: () => x.checks, onResult: (res) => {
-    if (res.ok && res.results.every((c) => c.ok)) { store.save((s) => { s.solved[id] = Date.now(); }); done.hidden = false; }
+    if (res.ok && res.results.every((c) => c.ok)) { store.save((s) => { s.solved[id] = Date.now(); bumpActivity(s, 'lessons'); }); done.hidden = false; }
   } });
   return h('section', { class: 'snippet exercise' },
     h('figcaption', {}, h('span', {}, `Build it: ${title}`), done),
@@ -199,6 +199,7 @@ export function grade(id, right) {
   store.save((s) => {
     const box = right ? Math.min((s.cards[id]?.box ?? 0) + 1, GAPS.length - 1) : 0;
     s.cards[id] = { box, due: Date.now() + GAPS[box] * DAY };
+    bumpActivity(s, String(id).startsWith('term:') ? 'cards' : 'quizzes');
   });
 }
 export function question(q, id, onAnswer) {

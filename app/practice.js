@@ -1,5 +1,5 @@
 // Flashcards, puzzles, quick quizzes, outside links and the roadmap page.
-import { h, store } from '/util.js';
+import { h, store, bumpActivity } from '/util.js';
 import { grade } from '/render.js';
 import { parseStep, parseTeasers, parseLinks, parseRoadmap } from '/steps.js';
 import { P, terms, choices, richInline, isBuilt, bookTopic, findTerms } from '/build.js';
@@ -273,7 +273,7 @@ export function roadmapPage(main, jump) {
       h('span', { class: 'rm-rail-bar', 'aria-hidden': 'true' }, railFill));
 
     const nodes = h('div', { class: 'rm-nodes' }, g.topics.map((t, k) => {
-      const tick = h('input', { type: 'checkbox', id: `t${i}-${k}`, checked: ticked(t), onchange: () => { store.save((s) => { (s.know ??= {})[t.name] = tick.checked; }); count(); } });
+      const tick = h('input', { type: 'checkbox', id: `t${i}-${k}`, checked: ticked(t), onchange: () => { store.save((s) => { (s.know ??= {})[t.name] = tick.checked; if (tick.checked) bumpActivity(s, 'terms'); }); count(); } });
       const el = h('div', { class: `rm-node${ticked(t) ? ' done' : ''}` },
         h('div', { class: 'rm-node-top' },
           h('label', { class: 'rm-chk', for: tick.id }, tick, h('span', { class: 'rm-chk-box', 'aria-hidden': 'true' }), h('b', {}, t.name))),
