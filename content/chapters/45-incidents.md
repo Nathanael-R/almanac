@@ -135,7 +135,7 @@ Quality fell somewhere between two releases, and code, prompt, model and index a
 Two parts can also be guilty together: a new model *and* an old prompt that was written around the old model's weakness. Then neither swap alone explains everything. Test the pair.
 
 ```note contexttrace Spotting spikes, breaking circuits, and bisecting regressions
-Three Fieldbook projects turn this incident playbook into code. **Monitoring** pairs `tail.py` (`percentile`) and `drift.py` (`psi`) to catch p99 spikes and topic shifts early, then runs `bisect_change.py` (`find_culprit`) to isolate the guilty change among 30 prompt, model, or config edits in just five eval runs. To stop the bleeding first, **LLM gateway**'s `circuit.py` (`Breaker`) and `failover.py` (`make_caller`) trip off failing providers automatically, while **Shipping**'s `canarysplit.py` (`judge`) and `releasetrain.py` (`release`) roll bad releases back between canary stages.
+Three Almanac projects turn this incident playbook into code. **Monitoring** pairs `tail.py` (`percentile`) and `drift.py` (`psi`) to catch p99 spikes and topic shifts early, then runs `bisect_change.py` (`find_culprit`) to isolate the guilty change among 30 prompt, model, or config edits in just five eval runs. To stop the bleeding first, **LLM gateway**'s `circuit.py` (`Breaker`) and `failover.py` (`make_caller`) trip off failing providers automatically, while **Shipping**'s `canarysplit.py` (`judge`) and `releasetrain.py` (`release`) roll bad releases back between canary stages.
 ```
 
 ## Roles, even if you are only two

@@ -38,7 +38,7 @@ export async function run(code, { lang = 'python', checks, files, helpers, view,
     const src = `const show=(v)=>typeof v==='string'?v:v instanceof Error?String(v):JSON.stringify(v,null,2)??String(v);
 for(const k of ['log','info','warn','error'])console[k]=(...a)=>postMessage({kind:k==='error'?'err':'out',text:a.map(show).join(' ')});
 (async()=>{${code}\n})().then(()=>postMessage({kind:'done',ok:true}),e=>postMessage({kind:'done',ok:false,text:String(e&&e.stack||e)}));`;
-    // Run inside an opaque-origin sandboxed iframe hosting a worker, so JS cannot reach Fieldbook APIs or IndexedDB.
+    // Run inside an opaque-origin sandboxed iframe hosting a worker, so JS cannot reach Almanac APIs or IndexedDB.
     const frame = document.createElement('iframe');
     frame.sandbox = 'allow-scripts';
     frame.hidden = true;

@@ -113,7 +113,7 @@ Most product teams will never need to operate disaggregated GPU fleets, write cu
 Even if you stay on hosted APIs for years, reading through this machinery once pays lasting dividends. Every quirk you see from an API — a sluggish first token after a quiet hour, steep discounts on cached input prefixes, or cheaper asynchronous batch endpoints — makes complete physical sense once you know what is happening on the silicon behind it.
 
 ```note contexttrace Capacity sizing and multi-provider failover in code
-Even before operating a multi-node cluster, two Fieldbook projects let you test the core serving mechanics directly. In **Inference server**, `gpumemory.py` (`weights_gb`, `cache_gb`) and `cacheblocks.py` (`Blocks`) budget and page concurrent KV caches, `quantize.py` (`squeeze_groups`) trades weight precision for memory headroom, `batching.py` (`run_batch`) packs continuous slots, and `cli.py` (`load`, `capacity`) measures sustainable goodput. Above individual servers, **LLM gateway**'s `circuit.py` (`Breaker`) and `failover.py` (`make_caller`) shed overloaded backends and route around outages automatically.
+Even before operating a multi-node cluster, two Almanac projects let you test the core serving mechanics directly. In **Inference server**, `gpumemory.py` (`weights_gb`, `cache_gb`) and `cacheblocks.py` (`Blocks`) budget and page concurrent KV caches, `quantize.py` (`squeeze_groups`) trades weight precision for memory headroom, `batching.py` (`run_batch`) packs continuous slots, and `cli.py` (`load`, `capacity`) measures sustainable goodput. Above individual servers, **LLM gateway**'s `circuit.py` (`Breaker`) and `failover.py` (`make_caller`) shed overloaded backends and route around outages automatically.
 ```
 
 ```quiz

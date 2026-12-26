@@ -1,4 +1,4 @@
-# Topics an AI engineer is expected to know, checked against roadmap.sh, and where Fieldbook teaches each one.
+# Topics an AI engineer is expected to know, checked against roadmap.sh, and where Almanac teaches each one.
 # Topic: links (b project, s lesson, c chapter#section, t term)
 ## Start here | What AI engineering actually looks like day to day, plus the Python and math basics you need
 What an AI engineer does: c/the-job

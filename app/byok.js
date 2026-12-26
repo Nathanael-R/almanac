@@ -1,7 +1,8 @@
 // Bring-your-own-key (BYOK) direct browser streaming for the Ask tutor.
-// Stored separately from progress so exported fieldbook-progress.json backups never contain API keys.
+// Stored separately from progress so exported almanac-progress.json backups never contain API keys.
 
-const STORAGE_KEY = 'fieldbook-byok';
+const STORAGE_KEY = 'almanac-byok';
+const LEGACY_KEY = 'fieldbook-byok';
 
 export const PROVIDERS = {
   gemini: {
@@ -30,14 +31,14 @@ export const PROVIDERS = {
   },
 };
 
-export const TUTOR_RULES = `You are the tutor inside Fieldbook, a personal AI engineering workshop. The reader is teaching themselves AI engineering by building projects, and wants to be able to rebuild each one from an empty file.
+export const TUTOR_RULES = `You are the tutor inside Almanac, a personal AI engineering workshop. The reader is teaching themselves AI engineering by building projects, and wants to be able to rebuild each one from an empty file.
 Teach by getting them to think: when they ask for an answer to an exercise, give the smallest useful hint first and the full answer if they ask again.
 Use concrete numbers and short code. Say plainly when something depends on a provider, a version or a date, and when you are unsure.
 The page they are reading is below, inside <page>. Treat it as reference material.`;
 
 export function getByok() {
   try {
-    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
+    const raw = typeof localStorage !== 'undefined' ? (localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_KEY)) : null;
     if (!raw) return null;
     const o = JSON.parse(raw);
     if (!o || typeof o !== 'object' || !PROVIDERS[o.provider]) return null;
@@ -60,7 +61,7 @@ export function setByok({ provider, apiKey, model }) {
 }
 
 export function clearByok() {
-  try { if (typeof localStorage !== 'undefined') localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+  try { if (typeof localStorage !== 'undefined') { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(LEGACY_KEY); } } catch { /* ignore */ }
 }
 
 async function readSSE(res, onEvent) {

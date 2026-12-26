@@ -62,7 +62,7 @@ Sooner or later someone will turn to you in a meeting and ask, "Can AI do this?"
 A strong engineering answer reframes the question in four concrete pieces: what the exact task is, what error rate the business can tolerate, how you would measure quality on real examples, and what the smallest useful version you could ship in two weeks looks like. That shifts the conversation from hype to engineering. The first project in this book, an invoice extractor, practises that exact habit from start to finish.
 
 ```note contexttrace How this whole workshop connects
-Theory sticks when you build with it. Across Fieldbook's 32 hands-on projects you will move up that exact stack—from a rule-based help desk and an **Invoice extractor**, to **Tokenizer**, **Vector database**, and **RAG (ContextTrace)**, all the way to **Coding agent**, **Agent harness**, **LLM gateway**, **Support desk**, **Inference server**, and **Monitoring**.
+Theory sticks when you build with it. Across Almanac's 32 hands-on projects you will move up that exact stack—from a rule-based help desk and an **Invoice extractor**, to **Tokenizer**, **Vector database**, and **RAG (ContextTrace)**, all the way to **Coding agent**, **Agent harness**, **LLM gateway**, **Support desk**, **Inference server**, and **Monitoring**.
 ```
 
 ## The life of one feature

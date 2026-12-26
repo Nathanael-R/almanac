@@ -141,7 +141,7 @@ Checking only the final answer of an agent misses dangerous near-misses: an agen
 
 Avoid asserting one brittle, exact sequence of tool calls, because smart models find legitimate shortcuts. Instead, assert trajectory *invariants* that must always hold: it verified return eligibility *before* issuing the refund, it never queried another tenant's data, it recovered cleanly from a simulated tool error, and it finished within fifteen steps.
 
-```note contexttrace Inside Fieldbook's Agent harness
+```note contexttrace Inside Almanac's Agent harness
 Every mechanism in this chapter maps one-to-one onto **Agent harness**. `skills.py` (`catalogue` and `open_skill`) shows only trigger summaries until a task matches; `toolbox.py` (`Toolbox.search`) loads niche tools on demand; `hooks.py` (`before`, `after`, `inside_only`) enforces company rules in code around every call; `offload.py` (`shorten`, `read_part`, `find`) saves oversized outputs to files; `tasklist.py` (`Tasks`) keeps multi-step checklists visible; and `clock.py` (`decide`) schedules unattended runs with overlap locks so a slow 07:00 job never collides with the next tick.
 ```
 

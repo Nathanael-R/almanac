@@ -102,7 +102,7 @@ On a small test set, pass rates swing much further by pure chance than human int
 ```
 
 ```note contexttrace Where you write every one of these formulas
-Every formula in this chapter becomes working code across Fieldbook's projects: you implement temperature-scaled softmax and perplexity in **A tiny language model** (`softmax.py`, `perplexity.py`), gradients and backprop in **A neural network that learns** (`backward.py`), confidence intervals in **An evaluation lab** (`interval.py`), and p95/p99 tail latency in **Production monitoring** (`tail.py`).
+Every formula in this chapter becomes working code across Almanac's projects: you implement temperature-scaled softmax and perplexity in **A tiny language model** (`softmax.py`, `perplexity.py`), gradients and backprop in **A neural network that learns** (`backward.py`), confidence intervals in **An evaluation lab** (`interval.py`), and p95/p99 tail latency in **Production monitoring** (`tail.py`).
 ```
 
 ## Matrices: many comparisons at once

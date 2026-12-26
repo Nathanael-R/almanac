@@ -21,7 +21,7 @@ Hiring managers skim dozens of nearly identical chat wrappers every week and pas
 ```
 
 ```note contexttrace Turn a measured project into your interview story
-Any measured Fieldbook project—whether **Eval lab**, **Agent harness**, **LLM gateway**, **Inference server**, or **ContextTrace**—gives you the exact narrative interviewers look for: a baseline, a mistake you caught, a fix you measured, and a trade-off you defended. For example: *"Bare headings were ranking third in retrieval, so I attached section paths to each chunk and Hit@1 jumped from 0.80 to 1.00 on a small set—then I realised the set was too easy, built a 100-case harder suite, and added hybrid search to fix exact-code misses."* Build the version you can explain end to end, including what broke first.
+Any measured Almanac project—whether **Eval lab**, **Agent harness**, **LLM gateway**, **Inference server**, or **ContextTrace**—gives you the exact narrative interviewers look for: a baseline, a mistake you caught, a fix you measured, and a trade-off you defended. For example: *"Bare headings were ranking third in retrieval, so I attached section paths to each chunk and Hit@1 jumped from 0.80 to 1.00 on a small set—then I realised the set was too easy, built a 100-case harder suite, and added hybrid search to fix exact-code misses."* Build the version you can explain end to end, including what broke first.
 ```
 
 ## The design interview

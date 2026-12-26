@@ -1,4 +1,4 @@
-// Fieldbook server. Serves the app on this computer only, and proxies the tutor.
+// Almanac server. Serves the app on this computer only, and proxies the tutor.
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import { createReadStream, existsSync, watch } from 'node:fs';
@@ -106,7 +106,7 @@ function once(fn) {
   return p;
 }
 
-const TUTOR_RULES = `You are the tutor inside Fieldbook, a personal AI engineering workshop. The reader is teaching themselves AI engineering by building projects, and wants to be able to rebuild each one from an empty file.
+const TUTOR_RULES = `You are the tutor inside Almanac, a personal AI engineering workshop. The reader is teaching themselves AI engineering by building projects, and wants to be able to rebuild each one from an empty file.
 Teach by getting them to think: when they ask for an answer to an exercise, give the smallest useful hint first and the full answer if they ask again.
 Use concrete numbers and short code. Say plainly when something depends on a provider, a version or a date, and when you are unsure.
 The page they are reading is below, inside <page>. Treat it as reference material.`;
@@ -219,5 +219,5 @@ const isMain = process.argv[1] && (process.platform === 'win32'
   : path.resolve(process.argv[1]) === fileURLToPath(import.meta.url));
 if (isMain) {
   http.createServer((req, res) => serve(req, res).catch((e) => { console.error(e); if (!res.headersSent) res.writeHead(500); res.end(); }))
-    .listen(PORT, '127.0.0.1', () => console.log(`Fieldbook is open at http://localhost:${PORT}`));
+    .listen(PORT, '127.0.0.1', () => console.log(`Almanac is open at http://localhost:${PORT}`));
 }

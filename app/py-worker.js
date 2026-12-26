@@ -5,7 +5,7 @@ self.fetch = (input, init) => {
   const raw = typeof input === 'string' ? input : input?.url || '';
   try {
     const url = new URL(raw, location.href);
-    if (url.origin === location.origin && url.pathname.startsWith('/api/')) return Promise.reject(new Error('Access to Fieldbook APIs is blocked inside Python.'));
+    if (url.origin === location.origin && url.pathname.startsWith('/api/')) return Promise.reject(new Error('Access to Almanac APIs is blocked inside Python.'));
   } catch { /* let _fetch handle invalid URLs */ }
   return _fetch(input, init);
 };

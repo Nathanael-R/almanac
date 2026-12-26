@@ -91,7 +91,7 @@ Log the final text exactly as sent and read ten of them each week. You will find
 ```
 
 ```note contexttrace Trimming, compacting, and offloading bulky outputs
-Three Fieldbook projects show how context budgets work in real code. In **Chat client**, `trimming.py` (`trim`) leaves the system prompt untouched and summarises the oldest turns only when message size exceeds `limit`, keeping the latest exchange intact. In **Coding agent**, `compacting.py` (`compact`) preserves the last `keep` tool results and replaces older outputs over `long` characters with compact stubs. **Agent harness** goes further in `offload.py` (`shorten`, `read_part`, `find`): oversized tool dumps are saved to hashed files so the agent reads only slices it needs.
+Three Almanac projects show how context budgets work in real code. In **Chat client**, `trimming.py` (`trim`) leaves the system prompt untouched and summarises the oldest turns only when message size exceeds `limit`, keeping the latest exchange intact. In **Coding agent**, `compacting.py` (`compact`) preserves the last `keep` tool results and replaces older outputs over `long` characters with compact stubs. **Agent harness** goes further in `offload.py` (`shorten`, `read_part`, `find`): oversized tool dumps are saved to hashed files so the agent reads only slices it needs.
 ```
 
 ## A budget that decides for you

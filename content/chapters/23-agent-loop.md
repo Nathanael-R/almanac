@@ -139,7 +139,7 @@ async def run(self, run_id):
 Read it again and notice what is *not* there: no planning module, no personality, no graph. Good agents are plain loops with good tools and hard limits.
 
 ```note contexttrace Bounded loops, stuck detection, and action verification
-Three Fieldbook agents share the same compact loop with domain-specific stops. **Coding agent**'s `loop.py` (`run_agent`) caps iterations at `limit`, catches tool exceptions into error strings so the model can recover, and stops when no `"tool"` key appears. **Browser agent** (`webagent.py`, `run`) layers `stuck.py` (`stuck`) onto that loop to flag repeated clicks on the same page before burning its 15-step budget. **Support desk** pairs per-message `deskloop.py` (`turn`, capped at 6 steps) with `promises.py` (`false_promises`) to catch unexecuted refund claims.
+Three Almanac agents share the same compact loop with domain-specific stops. **Coding agent**'s `loop.py` (`run_agent`) caps iterations at `limit`, catches tool exceptions into error strings so the model can recover, and stops when no `"tool"` key appears. **Browser agent** (`webagent.py`, `run`) layers `stuck.py` (`stuck`) onto that loop to flag repeated clicks on the same page before burning its 15-step budget. **Support desk** pairs per-message `deskloop.py` (`turn`, capped at 6 steps) with `promises.py` (`false_promises`) to catch unexecuted refund claims.
 ```
 
 ## Reliability is multiplication

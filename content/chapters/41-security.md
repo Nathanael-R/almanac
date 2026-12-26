@@ -125,7 +125,7 @@ print("plus private files:     ", s.may("send_email", "boss@ourco.com"))
 The rule is in ordinary code. No clever wording can argue with it. The price is that some honest tasks need a click, which is exactly the trade to discuss with your team.
 
 ```note contexttrace Taint tracking, output stripping, and token boundaries
-Fieldbook wires these boundaries in plain Python rather than hopeful system prompts. In **Guardrails**, `redaction.py` (`mask`) strips PII before model calls, `tainted.py` (`Session.note` and `Session.may`) revokes risky tools once untrusted text enters a session, `outgoing.py` (`clean_output`) removes foreign Markdown images and leaked secrets, and `redteam.py` (`attack_report`) probes defenses with a planted canary. **Tokenizer**'s `special.py` (`chat_to_ids`) prevents user text from forging role tokens, while **Browser agent**'s `fence.py` (`check_step`) enforces allowed hosts and approval prompts on every click.
+Almanac wires these boundaries in plain Python rather than hopeful system prompts. In **Guardrails**, `redaction.py` (`mask`) strips PII before model calls, `tainted.py` (`Session.note` and `Session.may`) revokes risky tools once untrusted text enters a session, `outgoing.py` (`clean_output`) removes foreign Markdown images and leaked secrets, and `redteam.py` (`attack_report`) probes defenses with a planted canary. **Tokenizer**'s `special.py` (`chat_to_ids`) prevents user text from forging role tokens, while **Browser agent**'s `fence.py` (`check_step`) enforces allowed hosts and approval prompts on every click.
 ```
 
 ## Two models with different rights

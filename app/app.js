@@ -31,7 +31,7 @@ async function body(x) {
   }
   return bodies.get(x.url);
 }
-const setTitle = (t) => { document.title = t ? `${t} · Fieldbook` : 'Fieldbook'; };
+const setTitle = (t) => { document.title = t ? `${t} · Almanac` : 'Almanac'; };
 
 // ---------- the build list ----------
 function drawNav(slug) { buildNav(nav, slug); }
@@ -500,7 +500,7 @@ async function library() {
   const draw = async () => { index.replaceChildren(bookIndex()); shelf.replaceChildren(...(await books()).map((b) => h('div', { class: 'book' }, h('b', {}, b.title), h('small', {}, `${b.passages.length.toLocaleString('en')} passages`), h('button', { class: 'quiet', onclick: async (e) => { if (e.target.dataset.sure) { await removeBook(b.id); draw(); } else { e.target.dataset.sure = 1; e.target.textContent = 'Remove for good?'; } } }, 'Remove')))); };
   await draw();
   const off = h('p', { class: 'muted', role: 'status' });
-  const cacheName = async () => (await caches.keys()).find((k) => /^fieldbook-\d+$/.test(k)) || 'fieldbook-27';
+  const cacheName = async () => (await caches.keys()).find((k) => /^(?:almanac|fieldbook)-\d+$/.test(k)) || 'almanac-32';
   const cached = async () => { const c = 'caches' in window && await caches.open(await cacheName()); return c ? { text: Boolean(await c.match(M.chapters.at(-1).url)), python: Boolean(await c.match('/vendor/pyodide/pyodide.asm.wasm')) } : {}; };
   const describe = async () => { const c = await cached(); off.textContent = c.text && c.python ? 'Everything is saved in this browser, including Python. The book opens even when the server is stopped.' : c.text ? 'All text is saved in this browser. Python is not saved yet.' : 'Not saved yet.'; };
   describe();
@@ -526,18 +526,18 @@ async function library() {
       const d = JSON.parse(await f.text());
       if (!d || typeof d !== 'object' || Array.isArray(d) || !d.read || typeof d.read !== 'object' || Array.isArray(d.read)) throw 0;
       store.replace(d); backup.textContent = 'Progress restored.';
-    } catch { backup.textContent = 'That file is not a Fieldbook backup.'; }
+    } catch { backup.textContent = 'That file is not an Almanac backup.'; }
     restore.value = '';
   } });
   const backup = h('p', { class: 'muted', role: 'status' });
   const theme = h('select', { id: 'theme', onchange: () => applyTheme(theme.value) }, [['', 'Match my computer'], ['light', 'Light'], ['dark', 'Dark']].map(([v, t]) => h('option', { value: v, selected: v === (store.get().theme || '') }, t)));
-  main.replaceChildren(h('div', { class: 'page plain library' }, h('header', {}, h('h1', {}, 'Library'), h('p', { class: 'lede' }, 'Bring your own reference books, save Fieldbook for offline study, and back up your progress.')),
-    h('section', {}, h('h2', {}, 'Your reference books'), h('p', {}, 'Add a PDF, EPUB, or text book and Fieldbook will surface matching passages alongside lessons, terms, theory chapters, and Ask answers. Everything is indexed locally in your browser — nothing is ever uploaded, and quotes are excluded from exports.'), shelf, h('label', { for: 'file' }, 'Add a PDF, EPUB, or text file'), input, status),
+  main.replaceChildren(h('div', { class: 'page plain library' }, h('header', {}, h('h1', {}, 'Library'), h('p', { class: 'lede' }, 'Bring your own reference books, save Almanac for offline study, and back up your progress.')),
+    h('section', {}, h('h2', {}, 'Your reference books'), h('p', {}, 'Add a PDF, EPUB, or text book and Almanac will surface matching passages alongside lessons, terms, theory chapters, and Ask answers. Everything is indexed locally in your browser — nothing is ever uploaded, and quotes are excluded from exports.'), shelf, h('label', { for: 'file' }, 'Add a PDF, EPUB, or text file'), input, status),
     index,
     h('section', {}, h('h2', {}, 'Saved passages'), store.get().pins.length ? store.get().pins.map(quoteBox) : h('p', { class: 'muted' }, 'No passages saved yet. Click Save on any book quote to collect it here.')),
     h('section', {}, h('h2', {}, 'Offline access'), off, saveAll),
-    h('section', {}, h('h2', {}, 'Export as a single file'), h('p', {}, 'Download a self-contained HTML file you can read on a phone, tablet, or flight with no internet connection. Interactive code blocks and labs are converted into clean, readable text.'), h('div', { class: 'row' }, h('label', { for: 'which' }, 'Include'), which, h('button', { class: 'quiet', onclick: async () => { const v = which.value, list = v === '*' ? [...build, ...all] : v === 'build' ? build : v === 'projects' ? M.projects : v.startsWith('b:') ? [...builds, ...steps].filter((x) => `b:${x.project || x.slug}` === v) : M.chapters.filter((c) => c.part === v); download('fieldbook.html', exportHtml(await getAll(list), v === '*' ? 'Fieldbook' : v === 'build' ? 'Fieldbook projects' : v === 'projects' ? 'Real-world briefs' : v.startsWith('b:') ? builds.find((b) => `b:${b.slug}` === v).title : v), 'text/html'); } }, 'Download HTML'))),
-    h('section', {}, h('h2', {}, 'Back up your progress'), h('p', {}, 'Your completed steps, notes, flashcards, and saved snippets live in this browser. Export a JSON backup to keep them safe or transfer them to another machine.'), h('div', { class: 'row' }, h('button', { class: 'quiet', onclick: () => download('fieldbook-progress.json', JSON.stringify(store.get(), null, 2), 'application/json') }, 'Download backup'), h('label', { for: 'restore' }, 'Restore from backup'), restore), backup),
+    h('section', {}, h('h2', {}, 'Export as a single file'), h('p', {}, 'Download a self-contained HTML file you can read on a phone, tablet, or flight with no internet connection. Interactive code blocks and labs are converted into clean, readable text.'), h('div', { class: 'row' }, h('label', { for: 'which' }, 'Include'), which, h('button', { class: 'quiet', onclick: async () => { const v = which.value, list = v === '*' ? [...build, ...all] : v === 'build' ? build : v === 'projects' ? M.projects : v.startsWith('b:') ? [...builds, ...steps].filter((x) => `b:${x.project || x.slug}` === v) : M.chapters.filter((c) => c.part === v); download('almanac.html', exportHtml(await getAll(list), v === '*' ? 'Almanac' : v === 'build' ? 'Almanac projects' : v === 'projects' ? 'Real-world briefs' : v.startsWith('b:') ? builds.find((b) => `b:${b.slug}` === v).title : v), 'text/html'); } }, 'Download HTML'))),
+    h('section', {}, h('h2', {}, 'Back up your progress'), h('p', {}, 'Your completed steps, notes, flashcards, and saved snippets live in this browser. Export a JSON backup to keep them safe or transfer them to another machine.'), h('div', { class: 'row' }, h('button', { class: 'quiet', onclick: () => download('almanac-progress.json', JSON.stringify(store.get(), null, 2), 'application/json') }, 'Download backup'), h('label', { for: 'restore' }, 'Restore from backup'), restore), backup),
     h('section', {}, h('h2', {}, 'Appearance'), h('label', { for: 'theme' }, 'Theme '), theme)));
 }
 
@@ -562,7 +562,7 @@ async function openFinder() {
 }
 
 // ---------- tutor ----------
-// Answers take the form that fits the question. With a BYOK or local API key a model designs them; without one Fieldbook answers locally.
+// Answers take the form that fits the question. With a BYOK or local API key a model designs them; without one Almanac answers locally.
 const chats = new Map();
 const geminiTurns = new Map();
 const isLocalHost = ['localhost', '127.0.0.1'].includes(location.hostname);
@@ -647,7 +647,7 @@ function drawTutor() {
         h('span', { class: 'byok-row-top' }, 'API key ', keyLink),
         h('div', { class: 'row' }, keyIn, revealBtn)),
       h('div', { class: 'row' }, saveBtn, clearBtn, byokStatus),
-      h('p', { class: 'muted byok-note' }, 'Stored only in this browser (never included in progress backups). Requests go directly from your browser to your provider. Without a key, Ask answers locally from Fieldbook.')));
+      h('p', { class: 'muted byok-note' }, 'Stored only in this browser (never included in progress backups). Requests go directly from your browser to your provider. Without a key, Ask answers locally from Almanac.')));
   refreshByokUi();
 
   ask = async (q) => {
@@ -715,7 +715,7 @@ function drawTutor() {
     if (!byok && problem === 'setup') noServerKey = true;
     if (problem && !reply.content) {
       const parts = await fromBook(q), b = h('button', { class: 'quiet', onclick: () => copy(prompt(q), b) }, 'Copy prompt for another assistant');
-      reply.el.replaceChildren(renderUI(parts, uiContext()), h('p', { class: 'source' }, problem === 'setup' || problem === 'offline' ? 'Answered locally from Fieldbook (add a BYOK key below for live AI tutoring). ' : `${problem} Showing a local Fieldbook answer instead. `, b));
+      reply.el.replaceChildren(renderUI(parts, uiContext()), h('p', { class: 'source' }, problem === 'setup' || problem === 'offline' ? 'Answered locally from Almanac (add a BYOK key below for live AI tutoring). ' : `${problem} Showing a local Almanac answer instead. `, b));
     } else if (problem) {
       reply.el.append(h('p', { class: 'source' }, problem));
     } else if (usedProvider && reply.content) {

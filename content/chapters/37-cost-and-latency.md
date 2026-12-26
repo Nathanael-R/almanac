@@ -133,7 +133,7 @@ Draw them as bars on a time line. Bars that do not depend on each other should o
 **Hedging**: if there is no first token after your 95th percentile, send a second request and use whichever answers first. It adds around 5% cost and cuts the worst waits sharply. Never do this for calls that change something.
 
 ```note contexttrace Cutting perceived latency and surprise token bills
-Three Fieldbook projects put these levers into production code. **Voice agent**'s `sentences.py` (`sentences`) emits complete clauses to speech synthesis as soon as punctuation arrives instead of waiting for the full reply, while `bargein.py` (`Speaker`) stops playback immediately when the caller speaks. **LLM gateway**'s `caching.py` (`cache_key` and `with_cache`) short-circuits repeated queries under a strict TTL and `prices.py` (`worst_case`) prices requests upfront. For vision workloads, **Image search**'s `imagecost.py` (`shrink` and `image_tokens`) downscales oversized photos before calculating their patch-token bill.
+Three Almanac projects put these levers into production code. **Voice agent**'s `sentences.py` (`sentences`) emits complete clauses to speech synthesis as soon as punctuation arrives instead of waiting for the full reply, while `bargein.py` (`Speaker`) stops playback immediately when the caller speaks. **LLM gateway**'s `caching.py` (`cache_key` and `with_cache`) short-circuits repeated queries under a strict TTL and `prices.py` (`worst_case`) prices requests upfront. For vision workloads, **Image search**'s `imagecost.py` (`shrink` and `image_tokens`) downscales oversized photos before calculating their patch-token bill.
 ```
 
 ## Budgets that act

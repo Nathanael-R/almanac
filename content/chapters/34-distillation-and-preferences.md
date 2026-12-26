@@ -106,7 +106,7 @@ for cut in (0.0, 0.80, 0.88, 0.95, 1.01):
 In the middle there is a point that is as good as the large model alone at a fraction of the price. Finding it needs a labelled sample and a calibrated score, nothing more.
 
 ```note contexttrace Preference pairs and model cascades in code
-You implement both levers directly in two Fieldbook projects. In **Fine-tuning**, `preference.py` runs `clean_pairs` to drop lopsided pairs where chosen replies are much longer than rejected ones, then computes `dpo_loss` against the frozen reference model so style shifts stay bounded. In **Sorter**, `cascade.py` (`cascade`) sends every incoming ticket to a cheap fast model first and escalates only cases whose confidence falls below `line` to the strong model—matching top-tier accuracy at a fraction of the bill.
+You implement both levers directly in two Almanac projects. In **Fine-tuning**, `preference.py` runs `clean_pairs` to drop lopsided pairs where chosen replies are much longer than rejected ones, then computes `dpo_loss` against the frozen reference model so style shifts stay bounded. In **Sorter**, `cascade.py` (`cascade`) sends every incoming ticket to a cheap fast model first and escalates only cases whose confidence falls below `line` to the strong model—matching top-tier accuracy at a fraction of the bill.
 ```
 
 ## Where preference pairs come from

@@ -137,7 +137,7 @@ Two orchestration bugs trigger ugly production outages. First, calling `datetime
 ```
 
 ```note contexttrace Splitting batches, stopping research, and idempotent schedules
-Three Fieldbook projects show orchestration mechanics in plain Python. In **Document pipeline**, `splitting.py` (`split_documents`) segments multi-page scans into independent jobs and `review.py` (`decide`) escalates only missing, low-confidence, or over-5,000 items to people. In **Research agents**, `briefing.py` (`brief`) scopes each worker with teammates' topics (`others`) and call caps, while `stopping.py` (`why_stop`) halts runs on budget, round limits, or two dry rounds in a row. For unattended schedules, **Agent harness**'s `clock.py` (`slot`, `decide`, `begin`, `finish`) prevents overlapping or duplicate cron runs across restarts.
+Three Almanac projects show orchestration mechanics in plain Python. In **Document pipeline**, `splitting.py` (`split_documents`) segments multi-page scans into independent jobs and `review.py` (`decide`) escalates only missing, low-confidence, or over-5,000 items to people. In **Research agents**, `briefing.py` (`brief`) scopes each worker with teammates' topics (`others`) and call caps, while `stopping.py` (`why_stop`) halts runs on budget, round limits, or two dry rounds in a row. For unattended schedules, **Agent harness**'s `clock.py` (`slot`, `decide`, `begin`, `finish`) prevents overlapping or duplicate cron runs across restarts.
 ```
 
 ## Undoing half a job

@@ -8,7 +8,7 @@ terms: AI engineering stack application development model development infrastruc
 ---
 ## Read a name as a job
 
-A new colleague says: "We're on LangGraph with Qdrant, LiteLLM in front, Langfuse for traces." It sounds like four things to learn. It is four **jobs**, each of which you build across Fieldbook: an agent loop with saved state, a vector index, a gateway, and a record of what happened.
+A new colleague says: "We're on LangGraph with Qdrant, LiteLLM in front, Langfuse for traces." It sounds like four things to learn. It is four **jobs**, each of which you build across Almanac: an agent loop with saved state, a vector index, a gateway, and a record of what happened.
 
 So when you hear a new name, ask three questions. Which job does it do? What would I write if it did not exist? What happens to us if it disappears?
 
@@ -101,7 +101,7 @@ FAISS is a library and not a database: no server, no permissions, no backup. Emb
 Langfuse was bought by ClickHouse in January 2026 and stays open source. Helicone [was bought by Mintlify](https://www.helicone.ai/blog/joining-mintlify) and only gets maintenance. This is why you ask what happens to you if a tool disappears.
 ```
 
-```note contexttrace How every category maps to a Fieldbook project
+```note contexttrace How every category maps to an Almanac project
 Whenever a new vendor or framework makes headlines, you can map it back to a system you build yourself: serving engines like vLLM map to **A model server** (`gpumemory.py`, `batching.py`), gateways like LiteLLM map to **An LLM gateway** (`routing.py`), agent frameworks map to **Coding agent** and **Agent harness** (`hooks.py`, `toolbox.py`), and observability stacks map to **Production monitoring** (`tail.py`, `bisect_change.py`).
 ```
 

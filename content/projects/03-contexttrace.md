@@ -7,7 +7,7 @@ needs: chunking, hybrid-and-reranking, rag, evaluation, retrieval-evaluation
 book: 6:253-275; 4:200-208
 terms: RAG retrieval chunks citations evaluation context
 ---
-The steps in Fieldbook give you each file, tested against stand-ins. Here you connect them to Postgres, S3 and a real model, in your own code.
+The steps in Almanac give you each file, tested against stand-ins. Here you connect them to Postgres, S3 and a real model, in your own code.
 
 ## Where you left it
 

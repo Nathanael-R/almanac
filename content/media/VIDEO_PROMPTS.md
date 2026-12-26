@@ -1,6 +1,6 @@
-# Fieldbook Illustrated Diagrams & Short Video Clips
+# Almanac Illustrated Diagrams & Short Video Clips
 
-Fieldbook automatically discovers any image (`.jpg`, `.png`, `.webp`) and video (`.mp4`, `.webm`) in `content/media/` matching a diagram slug in `content/build/pictures.md`.
+Almanac automatically discovers any image (`.jpg`, `.png`, `.webp`) and video (`.mp4`, `.webm`) in `content/media/` matching a diagram slug in `content/build/pictures.md`.
 
 When `<slug>.mp4` is added alongside `<slug>.jpg`:
 - The interactive diagram gains a **Watch clip** tab automatically (using `<slug>.jpg` as its poster frame).
@@ -8,7 +8,7 @@ When `<slug>.mp4` is added alongside `<slug>.jpg`:
 
 ## Generating Short Explainer Videos (Flow, Veo, or Gemini Omni 1.2 Flash)
 
-Each prompt below is written for **first-frame-to-video** (`8s`–`10s`, `16:9`, `720p` or `1080p`, single continuous motion-graphic shot, no dialogue) using the matching illustration in `content/media/` as the starting frame so the video matches Fieldbook's exact visual identity.
+Each prompt below is written for **first-frame-to-video** (`8s`–`10s`, `16:9`, `720p` or `1080p`, single continuous motion-graphic shot, no dialogue) using the matching illustration in `content/media/` as the starting frame so the video matches Almanac's exact visual identity.
 
 ### 1. `ai-app.mp4` (First frame: `content/media/ai-app.jpg`)
 > Use this image as the starting frame. In a single unbroken, calm editorial motion-graphic shot, softly animate the cobalt data packets pulsing along the curved lines: first from Your Question into Your Program, then down to Your Documents and back up with amber retrieved passages, then right to the Language Model chip which glows gently and streams a grounded answer back, lighting up the Trace Log bars and ending with a crisp green pulse on the Cited Answer badge. Subtle ambient electronic chime sound design, no dialogue, keep all text sharp and stationary.

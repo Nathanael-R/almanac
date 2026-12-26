@@ -82,4 +82,4 @@ await fs.writeFile(path.join(apiDir, 'manifest'), JSON.stringify(m));
 await fs.writeFile(path.join(apiDir, 'project'), JSON.stringify(p));
 
 const { files, bytes } = await dirStats(DIST);
-console.log(`Built Fieldbook static site -> dist/ (${files} files, ${(bytes / 1024 / 1024).toFixed(2)} MB)`);
+console.log(`Built Almanac static site -> dist/ (${files} files, ${(bytes / 1024 / 1024).toFixed(2)} MB)`);

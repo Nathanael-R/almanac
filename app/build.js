@@ -862,7 +862,7 @@ function systemView({ here, big } = {}) {
 // ---------- a step as plain text, for downloads ----------
 export const plainStep = (text) => plainTerms(parseStep(text).map((b) => {
   if (b.kind === 'md') return b.text;
-  if (b.kind === 'play') return `**${b.title}** (interactive in Fieldbook)\n`;
+  if (b.kind === 'play') return `**${b.title}** (interactive in Almanac)\n`;
   if (b.kind === 'predict' || b.kind === 'work') return `**${b.kind === 'work' ? `${b.who}:` : 'Think first.'}** ${b.q || b.text}\n\n${b.options.map((o) => `- ${o.right ? '**Best.** ' : ''}${o.text} ${o.reply}`).join('\n')}\n`;
   return `## Build it\n\n${b.task}\n\n\`\`\`python Start\n${b.starter}\n\`\`\`\n\n${b.notes.map((n) => `- \`${n.find}\`: ${n.text}`).join('\n')}\n\n\`\`\`python One solution\n${b.solution}\n\`\`\`\n`;
 }).join('\n'));
@@ -1158,11 +1158,11 @@ function thrown() {
   const show = (i) => { const y = P.systems[i]; store.save((s) => { s.system = i; }); out.replaceChildren(h('p', { class: 'sys-what' }, y.what), h('ol', { class: 'partsline' }, y.parts.map((p) => { const b = builds.find((k) => k.slug === p.project); return h('li', { class: b && !openIn(b) ? 'done' : '' }, h('p', {}, h('b', {}, p.part), ` — ${p.does}`), h('p', { class: 'names' }, `Terms you will hear: ${p.names}. `, b && h('a', { href: `#/b/${b.slug}` }, `Build it in ${b.title}`))); }))); };
   const at = P.systems[store.get().system] ? store.get().system : 0;
   show(at);
-  return h('section', { class: 'thrown' }, h('h2', {}, 'How real AI systems fit together'), h('p', { class: 'muted' }, 'Pick a real product below to see what lives under the hood — and which Fieldbook project teaches you to build each piece.'), h('fieldset', { class: 'seg' }, h('legend', { class: 'sr' }, 'System'), h('div', {}, P.systems.map((y, i) => h('label', {}, h('input', { type: 'radio', name: 'system', checked: i === at, onchange: () => show(i) }), h('span', {}, y.name))))), out);
+  return h('section', { class: 'thrown' }, h('h2', {}, 'How real AI systems fit together'), h('p', { class: 'muted' }, 'Pick a real product below to see what lives under the hood — and which Almanac project teaches you to build each piece.'), h('fieldset', { class: 'seg' }, h('legend', { class: 'sr' }, 'System'), h('div', {}, P.systems.map((y, i) => h('label', {}, h('input', { type: 'radio', name: 'system', checked: i === at, onchange: () => show(i) }), h('span', {}, y.name))))), out);
 }
 function askBox() {
   const q = h('input', { type: 'text', id: 'askhome', placeholder: 'e.g. RAG vs fine-tuning' });
-  return h('form', { class: 'askbox', onsubmit: (e) => { e.preventDefault(); openTutor(q.value || 'What is the difference between RAG and fine-tuning?'); q.value = ''; } }, h('label', { for: 'askhome' }, 'Stuck on a concept or term? Ask Fieldbook.'), h('div', { class: 'row' }, q, h('button', { class: 'quiet' }, 'Explain it')));
+  return h('form', { class: 'askbox', onsubmit: (e) => { e.preventDefault(); openTutor(q.value || 'What is the difference between RAG and fine-tuning?'); q.value = ''; } }, h('label', { for: 'askhome' }, 'Stuck on a concept or term? Ask Almanac.'), h('div', { class: 'row' }, q, h('button', { class: 'quiet' }, 'Explain it')));
 }
 const thumbUrl = (slug) => `/content/media/thumbs/${slug}.svg`;
 

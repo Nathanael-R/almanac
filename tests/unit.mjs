@@ -156,6 +156,7 @@ test('byok stores keys isolated from progress store and validates providers', ()
     const saved = setByok({ provider: 'gemini', apiKey: '  AIzaTestKey123  ', model: '' });
     assert.deepEqual(saved, { provider: 'gemini', apiKey: 'AIzaTestKey123', model: PROVIDERS.gemini.defaultModel });
     assert.deepEqual(getByok(), saved);
+    assert.equal(mem.has('almanac'), false);
     assert.equal(mem.has('fieldbook'), false);
     assert.equal(setByok({ provider: 'evil', apiKey: 'x', model: 'y' }), null);
     clearByok();

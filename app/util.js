@@ -29,7 +29,7 @@ export function h(tag, attrs = {}, ...kids) {
 }
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-const KEY = 'fieldbook';
+const KEY = 'almanac', LEGACY_KEY = 'fieldbook';
 const OBJ_KEYS = ['built', 'drafts', 'scratch', 'guesses', 'read', 'stages', 'cards', 'solved', 'notes', 'met', 'know'];
 const ARR_KEYS = ['snippets', 'pins'];
 const isPlain = (x) => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
@@ -46,7 +46,7 @@ export function sanitizeState(raw) {
   return out;
 }
 let state;
-try { state = sanitizeState(JSON.parse(typeof localStorage !== 'undefined' ? localStorage.getItem(KEY) || '{}' : '{}')); } catch { state = blank(); }
+try { state = sanitizeState(JSON.parse(typeof localStorage !== 'undefined' ? (localStorage.getItem(KEY) || localStorage.getItem(LEGACY_KEY) || '{}') : '{}')); } catch { state = blank(); }
 export const store = {
   get: () => state,
   save(fn) { fn(state); try { if (typeof localStorage !== 'undefined') localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* quota or private mode */ } if (typeof dispatchEvent === 'function') dispatchEvent(new Event('progress')); },
