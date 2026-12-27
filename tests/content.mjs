@@ -9,7 +9,7 @@ const m = await manifest(), P = await project();
 const slugs = new Set(m.chapters.map((c) => c.slug));
 const terms = new Set(P.terms.map((t) => t.slug));
 const NOTES = new Set(['production', 'pitfall', 'contexttrace', 'idea', 'tip', 'dated']);
-const labs = new Set([...fs.readFileSync('app/labs.js', 'utf8').matchAll(/^  (\w+): (?:lab\(|\{ title)/gm)].map((x) => x[1]));
+const labs = new Set([...fs.readFileSync('app/labs.js', 'utf8').matchAll(/^  (?:'([\w-]+)'|(\w+)): (?:lab\(|\{ title)/gm)].map((x) => x[1] || x[2]));
 const bad = [];
 let runs = 0, exercises = 0, quizzes = 0;
 let out = [];
