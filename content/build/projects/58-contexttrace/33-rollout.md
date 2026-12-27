@@ -4,7 +4,7 @@ stage: Ship it and keep it healthy
 file: rollout.py
 node: release
 gives: A bad release reaches 5% of people, and ends in seconds
-prod: Production teams pair feature flags (LaunchDarkly, Unleash, or a simple config table) with staged canary rollouts, hashing user IDs so each person stays consistently on one version while automated guardrails halt a bad release within minutes.
+prod: Teams do this with feature flags, from LaunchDarkly or Unleash or just a config table. Hashing the user ID keeps each person on the same version. If the numbers look bad, the rollout stops by itself.
 deep: deployment#Canary, with numbers | deployment#Rolling back, really | agents-and-experiments#A/B tests, in practice | incidents#Bisecting an AI regression
 ---
 Even a thorough 200-question evaluation suite cannot anticipate everything 10,000 real employees will type tomorrow morning. Instead of flipping every user onto a new prompt or model at once, you release it to a small slice first: a [[canary]]. A [[feature-flag]] controls that slice without redeploying code, so turning the dial back to zero gives you an instant [[rollback]].

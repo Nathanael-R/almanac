@@ -3,7 +3,7 @@ title: Change one corner, keep the rest
 stage: The parts that do the work
 file: inpaint.py
 gives: The tool people really use: edit a part of a picture
-prod: Called **inpainting**. Most business use is editing rather than inventing: new background, remove a cable, extend the edge. The kept part must be exactly the customer's product, so check it dot by dot.
+prod: This is **inpainting**. Most companies want to edit a picture they already have: change the background, remove a cable, extend an edge. The customer's product mustn't change at all, so compare those pixels one by one.
 deep: image-generation#Editing | multimodal#Generating media
 ---
 Half of the picture is yours, the other half shall be new, and both must fit together. The solution is almost cheeky. After every step, put the known part back, with just as much noise as the rest has at that moment. The model sees it and fills the gap to match.

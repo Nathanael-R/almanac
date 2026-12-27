@@ -4,7 +4,7 @@ stage: Run it for real
 file: cache.py
 node: protect
 gives: Repeated questions are instant, and never cross customers
-prod: Redis, with a key that contains the tenant, the prompt version and the index version. Forgetting one of them is a data leak or a stale answer.
+prod: You'd use Redis for this. The key needs the tenant, the prompt version and the index version. Leave out the tenant and one customer can see another's answer. Leave out a version and people get old answers.
 deep: cost-and-latency#When does caching pay? | cost-and-latency#Caching answers | memory#Remembering safely
 ---
 Forty people ask about leave every Monday. Answer once, keep it, hand it out: a [[cache]]. It is a few lines of code, with two famous ways to go wrong. You serve an answer that is no longer true, or one that belongs to somebody else.

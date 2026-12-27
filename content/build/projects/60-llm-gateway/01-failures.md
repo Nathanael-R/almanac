@@ -3,7 +3,7 @@ title: Decide how it fails
 stage: One door
 file: errors.py
 gives: One list of everything that can go wrong, in words a caller can act on
-prod: Read a gateway's error codes before its features. `402`, `429` and `503` need three different reactions, and the calling team writes its code against yours. Once published, a code is a promise: people build alerts on it.
+prod: When you try out a gateway, read its error codes first. `402`, `429` and `503` each need a different reaction, and other teams will write code and alerts around yours. That makes them hard to change later.
 deep: reliability#Assume failure | model-apis
 ---
 Five teams at your company call models. Each has its own keys, its own retry code and its own surprise on the invoice. You are building the one service they will all go through: an [[llm-gateway]].

@@ -4,7 +4,7 @@ stage: Index it by itself
 file: reindex.py
 node: worker
 gives: Documents can change without a moment of missing answers
-prod: Think of this as blue-green deployment for your search index: Elasticsearch uses an index alias to flip traffic instantaneously, while Postgres systems use a `live_version` column or view so readers never see half-built data.
+prod: You build the new index next to the old one and switch over when it's ready. Elasticsearch does the switch with an index alias. In Postgres you'd use a `live_version` column or a view. Either way, nobody searches a half-built index.
 deep: deployment#Changing an index without anyone noticing | chunking#Keep it current | deployment#Database changes
 repo: chunking.py
 probe: def reindex_document_with_headings :: You already embed before you delete, so a failed embedding loses nothing. That was a good instinct.

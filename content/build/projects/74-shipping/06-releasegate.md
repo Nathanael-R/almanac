@@ -3,7 +3,7 @@ title: The gate before the release
 stage: Fit for a server
 file: releasegate.py
 gives: A yes or no, with reasons, that no tired person can wave through
-prod: In AI teams this gate has two locks: ordinary tests, and an evaluation. The second one makes people nervous, because its number wobbles.
+prod: AI teams check two things before a release: the ordinary tests and an evaluation. The second makes people nervous, because the score moves a little even when nothing has changed.
 deep: deployment#A build that tests AI | evaluation
 ---
 A test says yes or no. An [[eval]] says "91%", and yesterday it said "92%". Is that worse, or just luck?

@@ -4,7 +4,7 @@ stage: Answer, or say no
 file: tenancy.py
 node: guard
 gives: Nobody sees a document they may not open
-prod: In production Postgres setups, row-level security pushes tenant checks straight into the database engine itself, so even if a developer forgets a `WHERE tenant_id = ...` clause in a new query, one customer's documents can never leak to another.
+prod: Sooner or later someone will forget `WHERE tenant_id = ...` in a query. Postgres has row-level security for that. The database checks the tenant itself, so the forgotten line doesn't show one customer another customer's documents.
 deep: rag#Permissions belong in the query | vector-databases#Filters are the hard part | privacy-and-governance#Delete means everywhere
 repo: chunking.py
 probe: def retrieve_chunks :: `retrieve_chunks` searches every document in the table. With a second customer, that is a data leak.

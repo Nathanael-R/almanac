@@ -3,7 +3,7 @@ title: Let a person's knowledge win
 stage: The working program
 file: verified.py
 gives: Questions somebody has checked always get the checked answer
-prod: Snowflake, Databricks and Looker sell this under names like "verified queries" and "[[semantic-layer|semantic layer]]". When two teams report different revenue, the cause is a definition, not the model.
+prod: Snowflake, Databricks and Looker sell this as "verified queries" or a "[[semantic-layer|semantic layer]]". If two teams report different revenue, they've usually defined it differently, and a better model won't fix that.
 deep: evaluation | datasets
 ---
 "Revenue" means paid orders without refunds. That was decided in a meeting, and it is in no table. A model guesses it right most of the time, and "most of the time" is not enough for the board.

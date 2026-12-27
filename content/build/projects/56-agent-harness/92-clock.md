@@ -3,7 +3,7 @@ title: Start it at seven, once
 stage: The working program
 file: clock.py
 gives: An agent that runs without you, and never twice
-prod: Scheduled agents usually break in one of two ways: a slow run overlaps with the next scheduled tick, or a crash leaves a job stuck "running" forever while a restart fires off a pile of missed runs at once. In multi-server production setups, store this clock state in a shared database and claim each slot atomically like a [[lease]].
+prod: Scheduled agents tend to go wrong in two ways. A slow run is still going when the next one starts, or a crash leaves a job marked "running" for good. If you have several servers, keep this in a shared database and let one server claim each run, like a [[lease]].
 deep: harness#Runs nobody watches | orchestration
 ---
 Some of the most valuable agents never sit inside a chat window at all: they wake up at 07:00 to draft a weekly report, or check an inbox every thirty minutes while nobody is watching. Because no human is clicking "Run" and eyeballing the screen, the scheduler has to be careful on its own.

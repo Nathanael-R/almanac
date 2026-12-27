@@ -3,7 +3,7 @@ title: Which change did it?
 stage: The parts that do the work
 file: bisect_change.py
 gives: The guilty change among thirty, in five tests
-prod: Engineers already rely on `git bisect` to hunt down bad code commits, but in AI systems the culprit is just as often a prompt edit, model swap, index rebuild, or config flag. Logging every one of those changes on a single timeline lets you bisect any quality drop in minutes.
+prod: You may have used `git bisect` to find a bad commit. With AI it's just as often a prompt edit, a new model, a rebuilt index or a setting. Log all of those in one place and you can search them the same way.
 deep: incidents#Bisecting an AI regression | incidents#First ten minutes
 ---
 Quality dropped from 92% to 74% sometime over the past week, and thirty-two small tweaks went out since the last green check: prompt edits, chunk-size adjustments, a reranker flag, and a few code deploys. Testing each change one by one when a full evaluation takes twenty minutes would burn through an entire night.

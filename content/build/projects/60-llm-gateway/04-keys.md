@@ -3,7 +3,7 @@ title: Know who is asking
 stage: One door
 file: keys.py
 gives: Every request belongs to a team, and a leaked key can be switched off
-prod: Real systems add an expiry date, permissions per key and a "last used" time, so unused keys can be removed. Inside one company the keys are often replaced by short-lived tokens from the identity system (OIDC, workload identity).
+prod: Real systems also give keys an expiry date, their own permissions and a "last used" time, so you can remove the ones nobody uses. Inside a company you may not see keys at all, but short-lived tokens from the identity system (OIDC or workload identity).
 deep: security#Secrets and system prompts | privacy-and-governance
 ---
 Teams get a key from **us** and never see the provider's keys. That alone removes the worst habit in the company: one provider key, pasted into eleven repositories.

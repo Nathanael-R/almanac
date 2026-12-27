@@ -3,7 +3,7 @@ title: Run it on every pull request
 stage: The working program
 file: cli.py
 gives: A tool that tests a version, keeps the result, and blocks a bad release
-prod: Drop `python run.py compare main.json branch.json` into a GitHub Actions workflow and an exit code of `1` turns the merge button red. That simple handshake is the entire engine behind [[ci-cd]] for AI features.
+prod: Put `python run.py compare main.json branch.json` in a GitHub Actions workflow. If it exits with `1`, the pull request can't be merged. That's [[ci-cd]] for an AI feature.
 deep: evaluation | deployment
 ---
 Running an eval once in a notebook is helpful; saving every run alongside its metadata (which version ran, how many cases were in the suite, and how long it took) turns it into engineering evidence you can actually trust a month later. Without that record, an old JSON file with *"83%"* inside tells nobody what was tested.

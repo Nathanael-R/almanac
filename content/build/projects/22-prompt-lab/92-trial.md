@@ -3,7 +3,7 @@ title: The cheapest prompt that is good enough
 stage: The working program
 file: trial.py
 gives: A decision between prompts, with numbers behind it
-prod: Hosted prompt platforms package this exact loop as "experiments" or "playground comparisons". The runner itself is only a few dozen lines: the real moat is the curated set of test cases you build from your own users' failures.
+prod: Prompt tools sell this as "experiments" or "playground comparisons". The code for it is short. The hard part is collecting good test cases, and the best ones come from things that went wrong for your own users.
 deep: prompting#Improve with evidence | evaluation
 ---
 Suppose your team has four competing prompt drafts: a bare question, a crisp formatting rule, a step-by-step instruction, and a dramatic paragraph begging the model to *"take a deep breath and be a world-class expert"*. Eyeballing two outputs and declaring a winner by gut feel is how verbose, expensive prompts sneak into production without actually beating simpler ones.

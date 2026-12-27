@@ -3,7 +3,7 @@ title: Change the database while it is in use
 stage: Fit for a server
 file: migrations.py
 gives: Database changes that run once, in order, and never half
-prod: Application code rolls back in seconds, whereas destructive database migrations (dropping columns, changing vector dimensions) can corrupt or lock live tables for hours. Production teams use Alembic or Flyway with expand-and-contract migrations so old and new code versions can run side by side safely during deploys.
+prod: You can roll code back in seconds. If you've dropped a column or changed the size of your vectors, you can't. Teams use Alembic or Flyway, and add the new column before they remove the old one, so that both versions of the code work during the deploy.
 deep: deployment#Database changes
 ---
 Version 2 needs a new column. You cannot stop the shop, and during the release old and new code run **side by side**. So a [[migration]] has rules:

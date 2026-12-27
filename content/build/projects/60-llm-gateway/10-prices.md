@@ -3,7 +3,7 @@ title: Count money in whole numbers
 stage: Nobody spends it all
 file: prices.py
 gives: The exact cost of an answer, and the most it could have cost
-prod: Prices change, and cached input, batch jobs and long prompts have prices of their own. So real gateways keep a price table **with dates**, and store the computed cost with each request. Otherwise last month's report changes when you edit the table.
+prod: Prices change, and cached input, batch jobs and long prompts are priced differently. Keep a **date** with each price, and save what each request cost when it ran. Otherwise last month's report changes when you update a price.
 deep: cost-and-latency#Measure first | cost-and-latency#Unit economics
 ---
 Last month one team left a loop running over a weekend. Nobody noticed until the invoice. This stage makes that impossible, and it begins with knowing what a request costs.

@@ -4,7 +4,7 @@ stage: One running service
 file: indexer.py
 node: worker
 gives: Uploads become searchable by themselves, even through crashes and outages
-prod: Run several of these as their own deployment, apart from the web servers. Watch the age of the oldest waiting job. That number tells you when to add workers.
+prod: Run several of these separately from your web servers. Watch how long the oldest job has been waiting, and add workers when it starts to climb.
 deep: architecture | reliability | orchestration
 ---
 You have written all the pieces: `make_chunks`, `embed_chunks`, `claim`, `finish`, `next_step`. This file is the loop that joins them, and its value is in what happens when something goes wrong in between.

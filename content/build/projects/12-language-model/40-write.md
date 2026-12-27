@@ -3,7 +3,7 @@ title: Write, one word at a time
 stage: The parts that do the work
 file: generate.py
 gives: The generation loop inside every chatbot
-prod: In every model API, `max_tokens` caps this exact loop and `stop_reason` (or `finish_reason`) tells you why it exited. Always check it: if a reply stopped at the token limit, it was cut off mid-thought and any JSON inside it is broken.
+prod: `max_tokens` in a model API is the limit on this loop, and `stop_reason` (or `finish_reason`) tells you why it ended. Check it before you use the reply. If it ran out of tokens, the text stops halfway and any JSON in it is broken.
 deep: sampling#From scores to a token, step by step | model-apis#Every way a reply can end
 ---
 You now have every ingredient of a real text generator: a model that scores what might come next, temperature to sharpen or soften those scores, and `top_p` to trim the weird tail. Putting them into one loop (ask for probabilities, pick a single word, append it, and feed the updated sequence back in) gives you the exact generation loop running inside every chatbot.

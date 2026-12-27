@@ -3,7 +3,7 @@ title: May I?
 stage: The parts that do the work
 file: permissions.py
 gives: An agent that asks before it changes anything
-prod: Real agent controls like `allowed_tools`, "ask every time", and "always allow" all boil down to this wrapper. Only gate genuinely risky actions: prompt people on every harmless read and they start clicking yes on autopilot, a well-known hazard called [[automation-bias]].
+prod: Settings such as `allowed_tools`, "ask every time" and "always allow" work like this wrapper. Only ask about things that could do damage. If you ask about every file it reads, people stop looking and click yes. That's called [[automation-bias]].
 deep: orchestration#Approvals that people really read | ai-ux#Asking for permission well
 ---
 Reading a file cannot break anything; editing code, sending an email, or triggering a payment can. Yet writing *"Always ask the user before editing"* inside a system prompt is not real security: a clever user message or a poisoned README can easily talk a model out of following its own instructions.

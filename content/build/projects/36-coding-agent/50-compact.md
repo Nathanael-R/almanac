@@ -3,7 +3,7 @@ title: Keep the history small
 stage: The parts that do the work
 file: compacting.py
 gives: Long tasks that stay affordable
-prod: Teams call this **context editing** or **compaction**. Because rewriting earlier messages invalidates the provider's prompt cache from that point onward, compact occasionally in meaningful chunks rather than nibbling away on every single turn.
+prod: You'll see this called **context editing** or **compaction**. Changing old messages means the provider can't reuse its cache from that point on, so do it once in a while and cut a lot at a time.
 deep: context-engineering#Tool results are context too | agent-loop#What it costs
 ---
 Watch a coding agent work through a real bug and you will quickly see where the token bill goes. By step twenty, the agent has read ten files and run the test suite five times, and because every model call resends the whole transcript, those huge, stale file dumps get re-billed on every single step even after the agent has moved on.

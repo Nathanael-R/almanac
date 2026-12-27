@@ -3,7 +3,7 @@ title: Send the blame backwards
 stage: The parts that do the work
 file: backward.py
 gives: For every weight, which way to nudge it
-prod: One line in PyTorch: `loss.backward()`. If the loss turns into `nan`, gradients grew out of control here, and the usual cures are a smaller learning rate or gradient clipping.
+prod: PyTorch does all of this in one line, `loss.backward()`. If your loss suddenly shows `nan`, the gradients have probably blown up. Try a smaller learning rate or gradient clipping.
 deep: neural-networks#Backpropagation, one number at a time | maths-you-use#Slopes: how learning happens
 ---
 The result is wrong. Whose fault is it? Start at the result and walk back through the history, multiplying slopes on the way. That is [[backpropagation]], and the rule for multiplying is the **chain rule** from school.

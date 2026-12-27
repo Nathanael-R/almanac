@@ -3,7 +3,7 @@ title: People who read this
 stage: The parts that do the work
 file: together.py
 gives: Links between articles that no text contains
-prod: This is **collaborative filtering** in its simplest form. It knows nothing about the content, so it finds pairs such as nappies and beer, and it has nothing to say about an article from this morning.
+prod: This is a basic form of **collaborative filtering**. It only looks at what people chose together, so it can discover odd pairs like nappies and beer. It can't help with an article published this morning, because nobody has read it yet.
 deep: machine-learning | embeddings#Where vectors fail
 ---
 Embeddings compare texts. Readers know more: those who finish "Bread for beginners" often go on to "Forms people finish", and no text explains why. Count what is read together.

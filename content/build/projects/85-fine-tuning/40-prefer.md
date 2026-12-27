@@ -3,7 +3,7 @@ title: This one rather than that one
 stage: The parts that do the work
 file: preference.py
 gives: A way to teach taste, when no answer is "the" right one
-prod: [[dpo]] is the simple form of what made chat models polite. Pairs come from thumbs up and down, or from people editing drafts. Watch the length: people prefer long answers, and the model learns *that* first.
+prod: [[dpo]] is a simpler version of how chat models learned to be polite. The pairs come from thumbs up and down, or from people editing drafts. Watch the length of the answers, because people tend to prefer long ones and the model picks that up first.
 deep: distillation-and-preferences#Preferences | distillation-and-preferences#Where preference pairs come from
 ---
 Some things cannot be shown with one correct answer: friendliness, brevity, when to ask back. But people can easily say **which of two is better**. DPO turns each such pair into a push: make the better one more probable and the worse one less, compared with how the model was **before**.

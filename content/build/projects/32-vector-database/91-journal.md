@@ -3,7 +3,7 @@ title: Never lose a write
 stage: The working program
 file: journal.py
 gives: What the database has confirmed is still there after a power cut
-prod: Postgres calls it the WAL, Redis the AOF, Kafka is built from nothing else. First write down what you are about to do, then do it.
+prod: Postgres calls this the WAL and Redis calls it the AOF. Kafka is built around the same idea. You write down what you're about to do before you do it, so you can recover after a crash.
 deep: vector-databases | reliability
 ---
 Your collection lives in memory. A database must do better: once it has said "saved", the data survives. Writing the whole collection to disk after every change is far too slow.

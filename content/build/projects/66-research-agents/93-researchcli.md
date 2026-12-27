@@ -3,7 +3,7 @@ title: A report you could hand to your boss
 stage: The working program
 file: cli.py
 gives: A question in, a report with sources and open points out
-prod: When a real decision-maker opens an AI research report, they look for two signals immediately: can every factual claim be traced to a numbered source, and is the report upfront about conflicts and gaps? Put both front and center in the output.
+prod: People who have to make a decision from your report look for two things: where each claim came from, and what you couldn't find out. Make both easy to see.
 deep: orchestration | ai-ux
 ---
 All the background research in the world is wasted if the final report smooths over uncertainty and reads like a confident sales brochure. When one industry report estimates a market at 4 billion and another says 6 billion, picking one silently misleads the reader; an honest report surfaces both side by side under `## Sources disagree`.

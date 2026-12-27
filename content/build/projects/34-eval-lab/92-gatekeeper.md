@@ -3,7 +3,7 @@ title: May this version go out?
 stage: The working program
 file: gatekeeper.py
 gives: A clear yes or no, with reasons, that nobody has to argue about
-prod: This is an [[eval-gate]]. Agree on the rules while nothing is on fire. On release day everybody has a reason why this one time does not count.
+prod: This is an [[eval-gate]]. Agree on the rules before release day. Once everyone is in a hurry, there's always a reason to make an exception.
 deep: evaluation | agents-and-experiments | deployment
 ---
 Two runs lie side by side. The new one passes 11 of 12, the old one 8 of 12. Ship it? Three questions come first:

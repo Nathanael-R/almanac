@@ -3,7 +3,7 @@ title: Every request, through every rule
 stage: The working program
 file: platformcore.py
 gives: The whole product in one class: settings, rights, budget, version, answer, proof
-prod: Read `ask` from top to bottom and you have the agenda of a security review at a large customer. They ask about each line, and you can show it.
+prod: Read `ask` from top to bottom. A big customer's security team will ask you about nearly every line, and you can show them the code.
 deep: architecture | security | privacy-and-governance
 ---
 The order is the point. Who are you, and may you? Can your company still pay? Which version do you get? Only then the model. And at the end, whatever happened, a line in the [[audit-log]]. The refused attempts are the interesting ones.

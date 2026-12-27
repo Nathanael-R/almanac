@@ -3,7 +3,7 @@ title: The file you would really upload
 stage: The working program
 file: trainfile.py
 gives: A training file that a provider accepts, and a report that says what is in it
-prod: Most disappointing fine-tuning runs go wrong long before the GPU starts: test prompts accidentally leaked into the training file, customer emails or phone numbers baked into target answers, or a lopsided dataset where half the rows teach one repetitive boilerplate reply.
+prod: When fine-tuning goes badly, the data is usually to blame. Test questions got into the training file, or customers' phone numbers did, or half the rows teach the same standard reply.
 deep: datasets | fine-tuning | privacy-and-governance
 ---
 Formatting training data for a fine-tuning API is the easy part: just one JSONL line per conversation containing `system`, `user`, and `assistant` messages. The part that saves weeks of debugging is the inspection report you generate right beside it, because once weights are updated you cannot open up a model and inspect what it memorized.

@@ -4,7 +4,7 @@ stage: Make it searchable
 file: similarity.py
 node: embed
 gives: One function that tells you how related two texts are
-prod: In production you rarely compute cosine by hand: you rely on `<=>` in pgvector or `metric="cosine"` in a vector database. Still, always check whether your store returns *similarity* (higher is closer) or *distance* (lower is closer), because flipping them ranks your worst matches first.
+prod: You'd normally let the database do this, with `<=>` in pgvector or `metric="cosine"` elsewhere. Check whether it gives you *similarity*, where higher is better, or *distance*, where lower is better. If you mix them up, your worst matches come first.
 deep: maths-you-use#Vectors: meaning as a list of numbers | embeddings#How it learned what "similar" means | embeddings#Cosine, dot product or distance? | neural-networks#One neuron
 repo: similarity.py
 try: yes

@@ -3,7 +3,7 @@ title: Train on your own table
 stage: The working program
 file: cli.py
 gives: A classifier for any table of numbers, from CSV to prediction
-prod: Most models that earn money are this size and work on tables: fraud, churn, prices. Tools such as XGBoost usually win there, and they have the same loop of fit, validate, save, predict.
+prod: Plenty of the models that make companies money are this small. They work on tables and predict things like fraud, churn or prices. XGBoost often does better on that kind of data, but you still fit, validate, save and predict.
 deep: machine-learning | neural-networks
 ---
 The last file joins reading, splitting, training and saving. One trap waits here: columns of very different size. If one column is an age and the next a salary, the salary drowns the age. So every column is moved to the same range, and that **scale is saved with the model**, since predictions need exactly the same one.

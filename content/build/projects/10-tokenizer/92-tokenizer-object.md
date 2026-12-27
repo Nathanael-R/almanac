@@ -3,7 +3,7 @@ title: One tokenizer you can save and hand to others
 stage: The working program
 file: tokenizer.py
 gives: Train once, use anywhere, and nobody can fake a control token
-prod: This is the file `tokenizer.json` that comes with every open model. Model and tokenizer belong together. With the wrong tokenizer the model answers with noise, and nothing raises an error.
+prod: Every open model comes with a `tokenizer.json` like this one. If you load the wrong one you won't get an error. The model just answers with nonsense.
 deep: tokens | security
 ---
 Now all parts become one object with four things: rules, vocabulary, [[special-token]]s and a [[cache]].

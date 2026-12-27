@@ -3,7 +3,7 @@ title: Know which model is live, and get back in a minute
 stage: The working program
 file: modelregistry.py
 gives: Every model has a birth certificate, and going back is one command
-prod: MLflow, SageMaker and Hugging Face offer registries. The question they answer comes months later, usually from a lawyer: which data was this model trained on?
+prod: MLflow, SageMaker and Hugging Face all have registries. You'll be glad of yours months later, when someone (often a lawyer) asks what data a model was trained on.
 deep: deployment | fine-tuning
 ---
 After three months there are twelve model files with names like `final_v2_new`. Which one is live? What was it trained on? Was it better than the one before?

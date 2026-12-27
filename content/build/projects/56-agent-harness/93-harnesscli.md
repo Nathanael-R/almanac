@@ -3,7 +3,7 @@ title: From your command line, and from the clock
 stage: The working program
 file: cli.py
 gives: A program you can start by hand or let the system start
-prod: In production, wire `tick` to your OS or cloud scheduler (cron, Task Scheduler, or EventBridge) every few minutes and let your own code decide what is due. That way a reboot or a skipped ping never causes duplicate runs or lost state.
+prod: Let cron, Task Scheduler or EventBridge call `tick` every few minutes, and let your code decide what's due. Then a reboot or a missed call won't make a job run twice.
 deep: harness#Runs nobody watches | deployment
 ---
 All the pieces of your harness are ready; now they need a clean front door that both a teammate and a server scheduler can call. This CLI exposes three small commands: `do` to run a task on demand, `skills` to inspect what the agent knows how to do, and `tick` to check the clock and run any scheduled job that is due.

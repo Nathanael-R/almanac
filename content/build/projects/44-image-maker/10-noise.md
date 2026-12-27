@@ -3,7 +3,7 @@ title: Ruin a picture, exactly
 stage: The parts that do the work
 file: noise.py
 gives: Any amount of noise, on demand
-prod: This list is the **noise schedule**. Libraries offer several under the name *scheduler*, and switching it can change quality or speed without touching the model.
+prod: This list is the **noise schedule**. Image libraries offer several and call them *schedulers*. You can try another one to get better or faster pictures without changing the model.
 deep: image-generation#Noise in, picture out | maths-you-use
 ---
 A model cannot learn "draw something from nothing". It can learn "this picture is a little dirty, clean it". So take good pictures, add noise in known amounts, and you have endless exercises with solutions. That is [[diffusion]].

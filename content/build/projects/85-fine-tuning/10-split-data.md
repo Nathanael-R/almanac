@@ -3,7 +3,7 @@ title: Do not test on what you taught
 stage: The parts that do the work
 file: dataset.py
 gives: A test score you can believe
-prod: "Tuned model reaches 98%!" is nearly always [[data-leakage]]. Split by customer, by document or by date, never by row. Then search for near-duplicates across the border.
+prod: If someone tells you their tuned model reaches 98%, suspect [[data-leakage]]. Split your data by customer, document or date, not by row. Then look for near-copies that ended up on both sides.
 deep: datasets#Clean | datasets#From raw logs to a training file | fine-tuning#How much data?
 ---
 **What is [[fine-tuning]]?** More training, on your examples, starting from a finished model. It teaches **behaviour**: style, format, a narrow skill. For *facts*, use search. Facts change, and weights do not.

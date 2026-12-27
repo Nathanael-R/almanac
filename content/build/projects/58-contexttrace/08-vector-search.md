@@ -4,7 +4,7 @@ stage: Make it searchable
 file: vector_search.py
 node: search
 gives: A question finds its chunks, best first
-prod: A few hundred thousand vectors are fine with plain comparison. Above that, an HNSW index trades a little recall for much speed.
+prod: You can compare against a few hundred thousand vectors one by one and be fine. Beyond that, use an HNSW index. It's much faster and misses the odd result.
 deep: vector-databases#Exact search first | vector-databases#HNSW, with your hands | vector-databases#Sizing before you buy | maths-you-use#Matrices: many comparisons at once
 repo: chunking.py
 probe: def retrieve_chunks :: Your `retrieve_chunks` does this in SQL. It returns text only, so a caller cannot see how good the match was.

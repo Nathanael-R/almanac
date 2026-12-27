@@ -3,7 +3,7 @@ title: Reserve, then settle
 stage: Nobody spends it all
 file: ledger.py
 gives: A budget that holds, even with a hundred requests at the same time
-prod: Hotels do this with your credit card. The important line is the `UPDATE ... WHERE`: check and change in **one** statement. If you `SELECT` first and `UPDATE` afterwards, two servers both see the last free dollar. That bug never appears on your laptop.
+prod: Hotels do this when they hold money on your card. The line to look at is `UPDATE ... WHERE`, because it checks and changes in **one** step. If you `SELECT` first and `UPDATE` after, two servers can both spend the last dollar, and you'll never see it happen on your laptop.
 deep: cost-and-latency#Budgets that act | reliability#Do it once
 ---
 You know what a request costs only at the **end**, when the answer is written. If you ask "is there money left?" at the start and book at the end, a hundred requests that run together all see the same free dollar.

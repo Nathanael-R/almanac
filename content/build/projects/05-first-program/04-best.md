@@ -3,7 +3,7 @@ title: Find the best answer
 stage: The words of the language
 file: best.py
 gives: The one entry that fits the question best
-prod: "Go through all of them and keep the best" is the most common loop in programming. In AI it chooses the next word, the nearest document, and the best of five answers.
+prod: You'll write this loop all the time: go through everything, keep the best one. AI systems use it to pick the next word, the nearest document, or the best of five answers.
 deep: hybrid-and-reranking#Rerank the shortlist
 ---
 A **dictionary** keeps values under names instead of positions:

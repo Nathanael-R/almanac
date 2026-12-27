@@ -3,7 +3,7 @@ title: One gate around the whole assistant
 stage: The working program
 file: shield.py
 gives: Every word in and out, and every tool, passes the same checks
-prod: Attackers look for the one path that was forgotten: the error message, the export, the retry. That is why there must be a single gate and no second way in.
+prod: Attackers look for the way out you forgot, like an error message, an export or a retry. Send everything through one gate and you have only one place to check.
 deep: security | observability
 ---
 Three locks from the earlier parts now sit in one object, in this order: personal data is masked **before** the model sees it, the answer is cleaned **before** the user sees it, and tools ask `Session` **before** they run.

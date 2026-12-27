@@ -3,7 +3,7 @@ title: Ask several times and vote
 stage: The parts that do the work
 file: vote.py
 gives: A steadier answer, and a sign of doubt
-prod: In production, the vote share is often more valuable than the winning answer itself: whenever agreement falls below your threshold, route that case to a human or a stronger model, turning voting into a simple doubt detector.
+prod: How many votes the winner got can tell you more than the answer itself. If the samples don't agree, send that case to a person or a stronger model.
 deep: sampling#Several samples instead of one | llm-judges
 ---
 On a tricky reasoning problem, a single call to a language model can easily take a wrong turn mid-calculation and land on a silly answer. Ask the exact same question five times with fresh randomness, though, and something useful happens: wrong answers tend to scatter across different numbers, while the right answer keeps showing up again and again. Taking the majority winner is called [[self-consistency]].

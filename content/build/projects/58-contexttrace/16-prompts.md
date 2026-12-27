@@ -4,7 +4,7 @@ stage: Answer, or say no
 file: prompts.py
 node: prompt
 gives: A prompt you can read, test and trust
-prod: Treat prompts like production code: keep them in Git or a prompt registry, and stamp the prompt version ID onto every trace so you can always answer "Which wording was live when answers broke on Tuesday?"
+prod: Keep prompts in Git or a prompt registry, and save the version with every request. When answers go wrong on a Tuesday, you can look up which wording was live.
 deep: prompting#A prompt is a specification | context-engineering#The window is a budget | context-engineering#Order for caching | rag#Retrieve, then answer
 ---
 Out of the box, the language model has never seen your company handbook. All it receives is a single block of text assembled right here: your instructions, the retrieved passages, and the user's question. Feeding retrieved documents into the model like this is [[rag|retrieval-augmented generation]], and tying every claim strictly to those passages (rather than the model's general memory) is [[grounding]].

@@ -3,7 +3,7 @@ title: Tell a colleague what to do
 stage: The parts that do the work
 file: briefing.py
 gives: Workers that do their part, and nothing twice
-prod: Every spawned worker starts completely blind and sees **only** the brief you hand it. In production multi-agent systems, most wasted spend and duplicate work trace straight back to vague briefs that leave workers guessing at scope and overlap.
+prod: A worker knows **only** what you put in the brief. If the brief is vague, workers guess, and two of them end up doing the same job. A lot of the wasted money in multi-agent systems comes from that.
 deep: orchestration#A brief that works | context-engineering
 ---
 When you spin up a worker agent, it wakes up with a completely blank slate: it cannot see the user's original question, nor can it peek at what its teammates are researching. Hand it a one-line prompt like `"Research size."` and it will wander off without knowing *which* market, what decision is at stake, or whether another worker is already pulling competitor names.

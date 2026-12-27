@@ -3,7 +3,7 @@ title: Bring back the right three
 stage: The parts that do the work
 file: recalling.py
 gives: A short note in the prompt, with what matters now
-prod: Production memory systems rank stored facts by blending [[embedding|embedding]] similarity, recency, and importance, and prefixing the injected block with a "may be out of date" note encourages the model to verify stale details rather than state them as gospel.
+prod: Real systems choose memories by how relevant they are (using [[embedding|embeddings]]), how recent and how important. It also helps to tell the model that they "may be out of date", so it checks before it states an old address as fact.
 deep: memory#Reading is half the work | context-engineering#Resolve conflicts before the model sees them
 ---
 Once an assistant has learned dozens or hundreds of facts about a person, stuffing every single one into the system prompt wastes tokens and feels uncanny: nobody asking "What time is it?" wants the assistant chiming in about their six-year-old daughter. Selective recall chooses just the few facts that actually belong in *this* turn.

@@ -3,7 +3,7 @@ title: One command for each job
 stage: Out to the users
 file: cli.py
 gives: The commands that you, the pipeline and the platform all use
-prod: When developers and GitHub Actions run the exact same CLI entrypoints for migrations, smoke checks, and eval gates, "works on my laptop, breaks in CI" disappears. Skipping shared release commands lets broken prompts or missing environment variables slip past CI straight into production.
+prod: If you and GitHub Actions run the same commands for migrations, checks and evals, you'll hear "it works on my laptop" a lot less. It also means nobody forgets a step.
 deep: deployment#Evaluation in CI
 ---
 `check` is the heart. The pipeline runs it for each pull request, you run it before you push. It tests the service, asks a few questions with known answers, and looks at the Dockerfile. If anything is wrong, it ends with a number other than 0, and the merge button stays grey.

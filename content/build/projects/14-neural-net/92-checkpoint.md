@@ -3,7 +3,7 @@ title: Save the network, even if the power fails
 stage: The working program
 file: checkpointing.py
 gives: Hours of training survive a crash, and the model can move to another machine
-prod: Large training runs save a [[checkpoint]] every few minutes, because with a thousand machines one of them always breaks. The atomic rename you write here is the standard trick for any file that must never be half written.
+prod: Big training runs save a [[checkpoint]] every few minutes, because with a thousand machines something is always breaking. Writing to a temporary file and renaming it is the usual way to avoid ending up with half a file.
 deep: neural-networks | reliability
 ---
 A trained network is a list of numbers plus its shape. Saving it is one line, and that line has a hole: if the process dies while writing, the old file is gone and the new one is half a file.

@@ -3,7 +3,7 @@ title: Think, act, look
 stage: The parts that do the work
 file: react.py
 gives: A model that uses tools through plain text
-prod: Today's APIs have [[tool-calling]] built in, and you should use it. ReAct is still worth knowing: open models without tool calling need it, and every agent trace you will ever read has this shape.
+prod: Most APIs now have [[tool-calling]] built in, so use that when you can. ReAct is still worth knowing, because some open models need it and most agent logs you read will follow the same pattern.
 deep: agent-loop#Build the loop once | tool-use#The model asks, your code acts
 ---
 [[react]] stands for *reason and act*. The model writes a thought and one action. **Your code** carries it out and writes the observation. Then the model goes on.

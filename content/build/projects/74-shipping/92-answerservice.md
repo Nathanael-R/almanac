@@ -3,7 +3,7 @@ title: The service itself
 stage: Out to the users
 file: service.py
 gives: A web service that a platform can start, watch and stop
-prod: Look at `handle`. It knows nothing about sockets, so tests call it directly. The part that speaks HTTP is thin and boring, as it should be.
+prod: Look at `handle`. It doesn't know anything about HTTP, so you can call it straight from a test. The part that does speak HTTP is small enough that there isn't much to go wrong.
 deep: python-and-services | reliability
 ---
 Now the parts become a server with three addresses: `/healthz` (alive), `/readyz` (ready) and `/answer`.

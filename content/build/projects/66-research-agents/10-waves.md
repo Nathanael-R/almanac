@@ -3,7 +3,7 @@ title: What can happen at the same time?
 stage: The parts that do the work
 file: planning.py
 gives: The shortest order of work
-prod: A plan where tasks wait for others is a [[dag|DAG]], a graph without circles. Airflow, GitHub Actions, `make` and spreadsheets all use this algorithm, the *topological sort*.
+prod: A plan where some tasks wait for others is a [[dag|DAG]]. Airflow, GitHub Actions, `make` and spreadsheets all work out the order this way. It's called a *topological sort*.
 deep: orchestration#Why use more than one | orchestration#The arithmetic of splitting
 ---
 "Compare" needs "size" and "players" first. "Rules" needs nothing. The main agent, the [[orchestrator]], writes such a plan, and you turn it into **waves**: everything in one wave can run at once.

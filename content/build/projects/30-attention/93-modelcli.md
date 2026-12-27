@@ -3,7 +3,7 @@ title: Read a model's card and know what it needs
 stage: The working program
 file: cli.py
 gives: From six numbers on a web page to gigabytes and dollars
-prod: Every open model has a file `config.json` with these numbers. People who can read it answer "does it fit on our card?" in a minute, without downloading 16 GB first.
+prod: Every open model has a `config.json` with these numbers in it. If someone asks whether a model fits on your GPU, you can work it out from that file without downloading 16 GB first.
 deep: transformers | self-hosting | inference
 ---
 You know every table in the model, so you can count any model on the internet. The shape of Llama 3 8B: 32 layers, width 4,096, 32 heads, 8 heads for keys and values, feed-forward width 14,336, vocabulary 128,256. Its feed-forward part has three tables instead of two.

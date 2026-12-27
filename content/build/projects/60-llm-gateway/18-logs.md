@@ -3,7 +3,7 @@ title: One line for every request
 stage: Run it for real
 file: logs.py
 gives: Any single request can be found and explained afterwards
-prod: This is a "wide event": one line with many fields, instead of ten lines with one each. It answers questions nobody thought of before, such as "which team, on which model, was slow on Tuesday between two and three?"
+prod: This is called a "wide event": you write one line with many fields where you might have written ten short ones. Later you can ask things you hadn't planned for, like "which team was slow on Tuesday between two and three, and on which model?"
 deep: observability#What to record on a model span | observability#What not to log
 ---
 "It was slow around two." With 80,000 requests a day you need to find **theirs**. So each request leaves one line, as JSON, always with the same fields.

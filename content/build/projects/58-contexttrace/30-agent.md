@@ -4,7 +4,7 @@ stage: Give it hands
 file: agent.py
 node: agent
 gives: Questions with several parts get several searches, within limits
-prod: "Agentic RAG" in talks and job ads. Each extra search costs a model call, so there is always a limit on rounds.
+prod: In talks and job ads this is "agentic RAG". Each extra search is another model call, so set a limit on the number of rounds.
 deep: agent-loop#The loop, ready for production | tool-use#The model asks, your code acts | memory#Three places to remember | mcp#What travels over the wire
 ---
 Up to here your code decides every step: search, then answer. That is a [[workflow]]. In an [[agent]] the *model* decides the next step, sees the result, and decides again. It suits questions whose steps you cannot know in advance. It is also slower, dearer and harder to predict.

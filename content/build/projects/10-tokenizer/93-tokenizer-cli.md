@@ -3,7 +3,7 @@ title: A tool people can use without reading your code
 stage: The working program
 file: cli.py
 gives: Train, encode, decode and count from the command line
-prod: Tools like OpenAI's `tiktoken` and Hugging Face's `tokenizers` expose this exact quartet of commands. Many teams run a tiny token-counting CLI in CI so a silently bloating prompt fails the build before it hits production.
+prod: `tiktoken` and Hugging Face's `tokenizers` give you the same four commands. Some teams also count prompt tokens in CI, so they notice when a prompt has quietly doubled in size.
 deep: tokens | cost-and-latency
 ---
 A library of clean Python functions is great for you, but useless to a teammate (or a shell script) who just wants to count the tokens in a prompt file without opening your source code. Wrapping your tokenizer in a small command-line tool turns it into something anyone can run in a terminal or wire into a build pipeline.

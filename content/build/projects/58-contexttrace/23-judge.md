@@ -4,7 +4,7 @@ stage: Prove it works
 file: judge.py
 node: evaluate
 gives: You know how far you can trust an automatic grade
-prod: Production teams run LLM judges continuously over sampled live traffic to spot quality regressions early, and re-measure human-versus-judge agreement every time they update the judge prompt or swap the underlying model.
+prod: Teams let a judge score a sample of real traffic so they notice when quality drops. If you change the judge's prompt or its model, compare it with human scores again before you trust it.
 deep: llm-judges#A judge is a classifier | llm-judges#Validate against people | llm-judges#Known biases | machine-learning#Metrics match costs
 ---
 String matching works great for exact facts like `25 days` or `$1,500`, but it falls flat the moment phrasing changes: plain code cannot tell that "Your manager has to agree" means the same thing as "requires manager approval." A human reviewer spots that immediately, yet nobody has hours to grade 2,000 answers after every prompt tweak.

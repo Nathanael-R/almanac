@@ -4,7 +4,7 @@ stage: Make it searchable
 file: embedder.py
 node: embed
 gives: Re-indexing costs nothing for text that did not change
-prod: Production pipelines always send embeddings in batches and cache results by both the exact text **and** the model name. Leaving the model name out of the key is a quiet trap: after a model upgrade, old cached vectors get mixed into the new vector space and ruin search quality.
+prod: Send texts to the embedding model in batches and cache the results. Put the model name in the cache key as well as the text. Otherwise, after you upgrade the model, old and new vectors get mixed together and search gets worse without any error.
 deep: embeddings#Embedding a million chunks without tears | embeddings#Changing models means starting again | model-apis#Batch what nobody is waiting for
 repo: chunking.py
 probe: def embed_chunks :: Your `embed_chunks` sends every chunk every time. Fix one typo in a 500-page document and you pay for 500 pages.

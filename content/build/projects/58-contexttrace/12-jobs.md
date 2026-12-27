@@ -4,7 +4,7 @@ stage: Index it by itself
 file: jobs.py
 node: worker
 gives: A crashed worker's document is picked up by another
-prod: `SELECT ... FOR UPDATE SKIP LOCKED` turns Postgres into a job queue. Celery, SQS and RabbitMQ do the same with a visibility timeout.
+prod: With `SELECT ... FOR UPDATE SKIP LOCKED`, Postgres can be your job queue. Celery, SQS and RabbitMQ get the same result by hiding a job from other workers for a while.
 deep: architecture#Request, stream or job? | orchestration#Durable execution: the rules | reliability#Exactly once does not exist
 repo: chunking.py
 probe: processing :: You set `processing` but never commit it. If the worker dies, the row still says `pending`, as if nobody had started.

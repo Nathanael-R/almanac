@@ -3,7 +3,7 @@ title: Where does the second go?
 stage: The parts that do the work
 file: latency.py
 gives: An answer in under a second, and a list of what to cut
-prod: Write such a [[latency-budget]] on the wall. When somebody wants to add a step ("just a quick safety check, 300 ms"), everybody sees what it costs.
+prod: Write your [[latency-budget]] down where the whole team can see it. When someone suggests "just a quick safety check, 300 ms", you can all see where that time would have to come from.
 deep: cost-and-latency#Where the seconds go | inference#Two phases
 ---
 Between "caller stops" and "agent starts" lie four stages: waiting for silence, speech to text, the model, text to speech. If each waits until the one before is **completely** done, it takes seconds. If each passes on its first piece at once, only the *first pieces* add up. That is [[streaming]] through a pipeline.

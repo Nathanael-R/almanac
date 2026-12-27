@@ -3,7 +3,7 @@ title: Several at once, but not all
 stage: The parts that do the work
 file: workers.py
 gives: A night shift that ends before morning
-prod: In Python you would use `asyncio.Semaphore(8)` or a pool. The right number comes from the **slowest shared thing**, usually the provider's [[rate-limit]], not from your processor.
+prod: In Python you'd use `asyncio.Semaphore(8)` or a pool. To choose the number, look at the **slowest thing they all share**. That's usually the provider's [[rate-limit]], and rarely your own processor.
 deep: reliability#Overload | python-and-services
 ---
 Reading takes 4 seconds a page, and nearly all of it is **waiting** for the model. So do several at a time. All 10,000 at once gets you errors for too many requests. A fixed number of workers, each taking the next job when free, is called **bounded [[concurrency]]**.

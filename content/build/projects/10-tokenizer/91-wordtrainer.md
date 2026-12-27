@@ -3,7 +3,7 @@ title: Train on a real file, without waiting all day
 stage: The working program
 file: wordtrainer.py
 gives: Training that scales, and tokens that never swallow half a sentence
-prod: GPT's tokenizers cut text with a pattern like this one before merging. The pattern explains odd behaviour, such as numbers being split into groups of three digits.
+prod: GPT's tokenizers also split text with a pattern before they merge anything. It explains some odd behaviour, like long numbers being cut into groups of three digits.
 deep: tokens
 ---
 Your first trainer walks through the whole text for every new rule. On a book, that takes hours. It also learns merges across words, such as `e t` from "the text".

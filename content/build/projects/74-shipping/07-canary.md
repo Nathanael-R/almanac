@@ -3,7 +3,7 @@ title: Five percent first
 stage: Fit for a server
 file: canarysplit.py
 gives: A fair split of the users, and a judge for the numbers
-prod: Miners took a canary along because it reacted to gas first. Here a few users play that part, for minutes and not for hours.
+prod: The name comes from the canaries miners took underground, because the birds reacted to gas first. Here, a few users get the new version for some minutes before everyone else does.
 deep: deployment#Canary, with numbers | maths-you-use
 ---
 Tests only find what somebody thought of. Real users do the rest. So a [[canary]] release sends 5% of them to the new version and compares.

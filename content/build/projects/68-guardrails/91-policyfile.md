@@ -3,7 +3,7 @@ title: Rules in a file, and no way around them
 stage: The working program
 file: policyfile.py
 gives: Security can be reviewed and changed without touching code
-prod: Security teams read and sign off files like this one. "Fail closed" is the word to know: if the rules cannot be read, everything stays shut.
+prod: A security team would read this file and sign it off. "Fail closed" means that if the rules can't be read, nothing gets through.
 deep: security | privacy-and-governance
 ---
 Which sites may be linked? Which words are secret? Such rules change more often than code, and other people are responsible for them. So they move into a file.

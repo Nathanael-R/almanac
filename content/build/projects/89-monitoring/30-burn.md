@@ -3,7 +3,7 @@ title: Wake someone, or write a ticket?
 stage: The parts that do the work
 file: burn.py
 gives: Alarms that people still believe after a year
-prod: This is the **multi-window burn rate** alert from Google's SRE books. "We are burning at 14x" is something people really say. Typical numbers are below.
+prod: This is the **multi-window burn rate** alert from Google's SRE books. People really do say things like "we're burning at 14x". You'll find typical numbers below.
 deep: observability#Alerts worth waking up for | reliability#Promise something, then spend it
 ---
 You promise 99% good answers: that is an [[slo]]. So 1% may be bad, the [[error-budget]]. "Alarm at 1% bad" would ring all day. Ask instead: **how fast** are we using up the budget? At burn rate 1 it lasts exactly the month. At 14, two days.

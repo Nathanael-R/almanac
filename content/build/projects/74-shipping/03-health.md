@@ -3,7 +3,7 @@ title: Alive is not ready
 stage: Fit for a server
 file: health.py
 gives: Two honest answers for the system that runs your servers
-prod: Mixing up these two is behind many famous outages: the database hiccups for ten seconds, and the platform kills every healthy server at once.
+prod: People mix these two up, and it has caused some big outages. The database has trouble for ten seconds, and the platform restarts every healthy server at once.
 deep: deployment#A small, good production setup
 ---
 Your program does not run on "a server". A platform starts several copies, watches them and replaces them. It asks each copy two different questions:

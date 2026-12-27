@@ -3,7 +3,7 @@ title: Train it on a book of your own
 stage: The working program
 file: cli.py
 gives: A language model for any text file, with an honest score
-prod: Holding back a test slice before training is the oldest rule in machine learning. Every serious training run reports both training loss and held-out validation loss, because only the second number reflects how the model handles new text.
+prod: Put some text aside before you train, and don't let the model see it. Training runs report a loss for both parts, and the one on the held-back text tells you how the model will do on something new.
 deep: machine-learning | evaluation
 ---
 Up to now your model has only learned from a tiny built-in sample. Here you turn it into a real command-line tool that can train on any text file you point it at (a favourite novel, old blog posts, or your own notes), save the learned counts to disk, write new sentences on demand, and score how well it predicts text.

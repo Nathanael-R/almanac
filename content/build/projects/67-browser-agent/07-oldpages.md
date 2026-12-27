@@ -3,7 +3,7 @@ title: Forget old pages
 stage: Eyes and hands
 file: oldpages.py
 gives: A history that stays small, however long the task
-prod: Long browser tasks cost mostly for pages nobody needs any more. Removing old tool results is often the largest saving in an agent, and it can make answers better.
+prod: In a long browser task, most of the cost is old pages that nobody needs any more. Dropping them can be the biggest saving you make, and the answers sometimes get better too.
 deep: context-engineering#What a summary must keep | context-engineering#Order for caching
 ---
 After 20 steps, the conversation contains 20 pages. 19 of them no longer exist. The model pays for them at each step, and worse, it may read an old number and click it.

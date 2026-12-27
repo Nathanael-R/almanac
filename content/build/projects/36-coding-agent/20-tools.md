@@ -3,7 +3,7 @@ title: Tools that cannot do damage
 stage: The parts that do the work
 file: tools.py
 gives: Reading, editing and testing, inside one folder only
-prod: Escaping a folder with `../` is called **path traversal** and predates AI by decades. Production coding agents also run inside an isolated container or VM (a [[sandbox]]) because `run_tests` executes arbitrary code the model just wrote.
+prod: Using `../` to get out of a folder is called **path traversal**, and people were doing it long before AI. Real coding agents also run in a container or VM (a [[sandbox]]), because `run_tests` runs code the model has only just written.
 deep: coding-agents#The working loop | tool-use#Shape the result | security#Sandboxes for generated code
 ---
 You might imagine a coding agent needs dozens of fancy capabilities, yet three tiny tools are enough to find and fix real bugs: read a file, edit a file, and run the test suite. The craft is not in adding more tools, but in designing guardrails that keep mistakes harmless and easy for the model to recover from.

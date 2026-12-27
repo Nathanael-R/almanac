@@ -3,7 +3,7 @@ title: One turn of the conversation
 stage: Hands that cannot slip
 file: deskloop.py
 gives: From one customer message to one answer, with as many tool calls as needed
-prod: The same loop as in every agent. What differs for support is the end: running out of steps must become a handover, not an error.
+prod: This is the same loop as in any other agent. The difference is what happens when it runs out of steps: a support agent should pass the customer to a person, not show an error.
 deep: agent-loop#Build the loop once | agent-loop#Limits every loop needs
 ---
 You know the loop from the coding agent. Here it runs once **per message**, and the history stays. So the agent remembers in the third message what was said in the first.

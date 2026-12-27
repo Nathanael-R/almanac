@@ -3,7 +3,7 @@ title: Let it think, then read the answer
 stage: The parts that do the work
 file: reasoning.py
 gives: The answer, kept apart from the thinking
-prod: Newer models think by themselves before they answer, and you set how much with a setting such as effort. Then "think step by step" adds little. The rule stays the same: never show the thinking as the answer, and never parse a number out of the middle of it.
+prod: Newer models think before they answer anyway, and you control how much with a setting such as effort. Adding "think step by step" doesn't do much for them. You still shouldn't show that thinking as the answer, or pull a number out of the middle of it.
 deep: prompting#Asking for reasoning | how-models-are-made
 ---
 [[chain-of-thought]] means letting the model write the steps before the answer. A model produces one token after another, so an answer in the first token leaves no room for work. With the steps on paper, every step can use the one before.

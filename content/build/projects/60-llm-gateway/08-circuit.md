@@ -3,7 +3,7 @@ title: Stop knocking on a dead door
 stage: Stays up
 file: circuit.py
 gives: An outage costs a few slow requests instead of all of them
-prod: Watch for breakers that open and close all day ("flapping"): the limit is too tight, or it counts errors that are the caller's fault. A breaker's state belongs on the dashboard. "Alpha open since 14:02" ends many discussions.
+prod: If a breaker keeps opening and closing, the limit is too tight, or it's counting errors that were the caller's fault. Show its state on the dashboard, so that people can see "Alpha open since 14:02" and stop guessing.
 deep: reliability#Circuit breakers and fallbacks | incidents#Eight you will meet
 ---
 Alpha is down. Every request first waits for Alpha to time out and only then goes to Beta. Everyone gets an answer, ten seconds late, for an hour. Retrying makes it worse.

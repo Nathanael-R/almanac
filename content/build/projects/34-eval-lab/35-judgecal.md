@@ -3,7 +3,7 @@ title: Grade the model judge before trusting it
 stage: The parts that do the work
 file: judgecal.py
 gives: A calibration check that catches lenient or biased LLM judges before they run in CI
-prod: Using an uncalibrated LLM-as-a-judge in CI is one of the fastest ways to ship silent regressions: a rubber-stamping judge approves broken outputs while inflating your dashboard pass rate. Production eval teams in Braintrust, Langfuse, or custom pipelines score their judge against 50–100 human-labelled examples first, tracking true-positive rate (TPR), true-negative rate (TNR), and false-pass rate before turning on automated gating.
+prod: A judge that says yes to everything gives you a lovely pass rate and lets bad answers through. Before you let one block releases, have people label 50 to 100 examples and see how often the judge agrees. Pay most attention to the bad answers it passed.
 deep: llm-judges#Validate against people | llm-judges#Correct the score of an imperfect judge | llm-judges#Known biases
 ---
 Deterministic graders (`contains_answer`, `number_close`) are rock-solid for structured fields, yet open-ended summaries, tone checks, and faithfulness require a model judge. The catch is that an [[llm-judge|LLM judge]] is itself a fallible classifier: it can rubber-stamp fluent hallucinations (high false-pass rate) or penalise concise correct answers.

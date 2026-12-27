@@ -3,7 +3,7 @@ title: Decode, and stream without broken characters
 stage: The parts that do the work
 file: decoder.py
 gives: Numbers back into text, one piece at a time, with no � on screen
-prod: Broken emoji and flickering non-Latin characters are a classic bug in hand-rolled streaming servers. Production libraries solve it with an incremental decoder (or detokenizer) that buffers incomplete UTF-8 byte sequences between chunks.
+prod: If you've seen a chat app flash a broken emoji for a moment, this is why. The server sent half a character. Good libraries hold on to the incomplete bytes until the rest arrives.
 deep: tokens#Special tokens | ai-ux#Streaming, properly
 ---
 Turning token numbers back into text sounds simple enough: every number maps to a small sequence of bytes, so you just look each one up and stitch them together. When you decode a whole reply at once, that is indeed all it takes.

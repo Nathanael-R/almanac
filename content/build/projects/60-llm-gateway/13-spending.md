@@ -3,7 +3,7 @@ title: Admit it, then let it run
 stage: Nobody spends it all
 file: spending.py
 gives: No request reaches a provider without a place in the queue and money behind it
-prod: Decide on purpose what happens if the ledger's database is down. **Fail closed**: nobody gets answers. **Fail open**: everybody does, without limits. Many teams choose fail open with a small emergency limit for each server. What matters is that somebody chose.
+prod: Decide what should happen if the ledger's database goes down. If you **fail closed**, nobody gets an answer. If you **fail open**, everyone does and nothing is limited. Many teams fail open with a small emergency limit on each server.
 deep: cost-and-latency#Budgets that act | architecture#Guardrails
 ---
 Here you write your first **layer**. It takes the `app` from the last stage and returns a new one that asks two questions first: is there room in the bucket, and is there money?

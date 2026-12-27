@@ -4,7 +4,7 @@ stage: Run it for real
 file: limits.py
 node: protect
 gives: One customer's script cannot use up everybody's capacity
-prod: `429 Too Many Requests` with a `Retry-After` header. Usually in the gateway or in Redis, so that all servers share one count.
+prod: The caller gets `429 Too Many Requests` and a `Retry-After` header. The counting usually happens in the gateway or in Redis, so that all your servers share one count.
 deep: model-apis#Rate limits | reliability#Overload | reliability#Limits protect you as well
 ---
 Someone at Globex writes a loop with a bug, and it asks 50 questions a second. Your provider's limit is shared by all your customers, so Acme gets errors for Globex's mistake. This is the [[noisy-neighbour|noisy neighbour]]. The cure is a [[rate-limit]] for each customer.

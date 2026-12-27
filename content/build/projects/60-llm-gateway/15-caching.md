@@ -3,7 +3,7 @@ title: Do not ask the same thing twice
 stage: Fast and cheap
 file: caching.py
 gives: Repeated questions are answered at once, for nothing
-prod: Measure the hit rate before you are proud of a cache. FAQ-like traffic reaches 30%, open chat almost 0. Matching *similar* questions (a [[semantic-cache]]) finds more hits and also wrong ones: "cancel my order" and "don't cancel my order" are very similar.
+prod: Check how often your cache is actually used. With FAQ-style questions it might be 30%, and in open chat it's close to zero. A [[semantic-cache]] also matches *similar* questions, but "cancel my order" and "don't cancel my order" look very similar to it.
 deep: cost-and-latency#Caching answers | cost-and-latency#When does caching pay?
 ---
 The support page asks the model to explain the same 40 error codes all day. The answer does not change, so keep it.

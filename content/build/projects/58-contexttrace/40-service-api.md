@@ -4,7 +4,7 @@ stage: One running service
 file: api.py
 node: guard
 gives: A web page and an API that anyone with a token can use
-prod: FastAPI would do the routing and write the documentation for you. Who the caller is, what they may touch and what an error reveals stay your job.
+prod: FastAPI would handle the routing and write the docs for you. You'd still have to decide who the caller is, what they're allowed to see, and how much an error message gives away.
 deep: deployment | security | python-and-services
 ---
 The last file. Everything behind it trusts what this file says about **who is asking**, so there is one rule: the tenant comes from the token, never from the request.

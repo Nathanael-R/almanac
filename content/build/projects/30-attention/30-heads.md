@@ -3,7 +3,7 @@ title: Several questions at once
 stage: The parts that do the work
 file: heads.py
 gives: A model that can track grammar, topic and names at the same time
-prod: That is the `num_attention_heads` setting (often 32 or 64) in every model's `config.json`. Modern models frequently share keys and values across groups of heads (**grouped-query attention**) to cut KV-cache memory sharply.
+prod: Look for `num_attention_heads` in a model's `config.json`. It's often 32 or 64. Newer models let several heads share the same keys and values, called **grouped-query attention**, which saves a lot of memory.
 deep: transformers#Shapes through one layer | transformers#Making attention cheaper
 ---
 When a word looks back across a sentence, it rarely wants just one thing. In *"the cat that chased the mice slept"*, the word *slept* needs to find its grammatical subject (*cat*), notice the tense, and keep track of the overall scene, all at once. A single set of attention weights can only blend everything into one compromise average.

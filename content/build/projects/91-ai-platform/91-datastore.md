@@ -3,7 +3,7 @@ title: One database, a hundred companies, no mix-ups
 stage: The working program
 file: datastore.py
 gives: Nobody can forget the customer filter, because there is no way to leave it out
-prod: Postgres offers row-level security for the same idea. The classic incident is one forgotten `WHERE tenant = ...` in a report that somebody wrote on a Friday.
+prod: Postgres has row-level security for this. The usual accident is a report somebody wrote on a Friday, with `WHERE tenant = ...` missing.
 deep: architecture | security | privacy-and-governance
 ---
 Every row belongs to a customer. If each query has to remember `WHERE tenant = ?`, then one day somebody forgets it.

@@ -3,7 +3,7 @@ title: Remember what is missing
 stage: A program that works
 file: openlist.py
 gives: A list of unanswered questions, the most frequent first
-prod: The list of failed questions is the best plan for next week that an AI team can have. In larger systems this is called error analysis.
+prod: If you're not sure what to work on next week, read the list of questions your bot got wrong. Bigger teams do the same thing and call it error analysis.
 deep: evaluation#Start by reading
 ---
 When the program does not know, somebody should hear about it. We need something that **keeps** data and can **do** things with it. That is an **object**, and a `class` is the plan for it.

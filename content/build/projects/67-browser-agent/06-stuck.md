@@ -3,7 +3,7 @@ title: Notice when it goes in circles
 stage: Eyes and hands
 file: stuck.py
 gives: An alarm before the money is burned
-prod: A step limit alone lets an agent waste 50 steps. Teams stop on "no progress" and count how often it happens, because it points to pages the agent cannot handle.
+prod: With only a step limit, an agent can waste 50 steps clicking the same button. Teams also stop it when nothing is changing. They count how often that happens, because it shows which pages it can't handle.
 deep: agent-loop#Limits every loop needs
 ---
 Agents get stuck in two ways. They repeat the same step: click, nothing, click, nothing. Or they swing: forward, back, forward, back.

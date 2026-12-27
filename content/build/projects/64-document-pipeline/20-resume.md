@@ -3,7 +3,7 @@ title: Crash, and carry on
 stage: The parts that do the work
 file: checkpoints.py
 gives: A night's work that never starts again from zero
-prod: Temporal, Airflow and Step Functions sell this. They call it [[durable-execution]]. The rule stays the same everywhere: every step must be safe to run twice.
+prod: Temporal, Airflow and Step Functions do this for you, and call it [[durable-execution]]. You still have to make sure each step is safe to run twice.
 deep: orchestration#Durable execution: the rules | reliability#Do it once
 ---
 At 3 am, after 6,000 documents, the server restarts. Beginning again costs hours and money. So write down each finished step, a [[checkpoint]], and skip it next time.

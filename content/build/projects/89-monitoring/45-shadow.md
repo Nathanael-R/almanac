@@ -3,7 +3,7 @@ title: Test a new model on live traffic without risking users
 stage: The parts that do the work
 file: shadow.py
 gives: A shadow-mode traffic gate that catches regressions before any user sees them
-prod: Before swapping a frontier model for a cheaper or fine-tuned replacement, teams replay 5%–10% of real production traffic in shadow mode, serving the proven model to users while asynchronously scoring the candidate's disagreement rate, p95 latency ratio, and cost savings so surprises surface on dashboards instead of in customer support tickets.
+prod: Before you switch to a cheaper model, send it a copy of 5% to 10% of your real traffic and don't show anyone the answers. Compare how often it disagrees, how slow it is and what you'd save. Then you find the problems before your customers do.
 deep: deployment#Canary, with numbers | agents-and-experiments#Offline and online | observability#Alerts worth waking up for
 ---
 Offline evaluation sets are essential, yet they always lag behind what users actually type today. When you want to switch to a 5x cheaper model or a rewritten prompt, pushing it straight to even 10% of live customers means real people absorb the fallout if a new edge case breaks.

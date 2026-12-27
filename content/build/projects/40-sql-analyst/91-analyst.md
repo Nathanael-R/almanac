@@ -3,7 +3,7 @@ title: Ask, fail, repair, answer
 stage: The working program
 file: analyst.py
 gives: A question in plain words becomes a table, with the query to check it
-prod: Always show the SQL. A wrong number looks exactly like a right one, and the query is the only place where somebody can notice that refunds were counted.
+prod: Show people the SQL. A wrong number looks just as convincing as a right one, and somebody reading the query might spot that it counted refunds.
 deep: tool-use | reliability
 ---
 The database is the best teacher a model can have: it says exactly what was wrong. "No such column: revenue" together with the first try is usually enough for a right second try.

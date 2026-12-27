@@ -3,7 +3,7 @@ title: Which errors deserve another try?
 stage: The parts that do the work
 file: calling.py
 gives: Short outages that nobody notices
-prod: Most official model SDKs already retry temporary errors twice by default. Wrapping an SDK call in your own three-retry loop turns one hiccup into nine requests, so always check what the layer underneath already retries.
+prod: Most official SDKs already retry temporary errors twice. If you wrap that in your own loop of three, one bad moment can turn into nine requests. Check what the SDK does before you add retries.
 deep: model-apis#Errors | model-apis#Rate limits | reliability#Retries
 ---
 Even the biggest AI providers have rough minutes: a sudden traffic spike hits your rate limit, or a backend server hiccups and drops a connection. If your chat client gives up on the very first error, users see a scary failure banner for a blip that would have succeeded two seconds later.

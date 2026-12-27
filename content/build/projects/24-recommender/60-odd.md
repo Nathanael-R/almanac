@@ -3,7 +3,7 @@ title: What does not belong here?
 stage: The parts that do the work
 file: odd.py
 gives: An alarm for things unlike everything you know
-prod: The same function watches for unusual questions to a chatbot, broken documents in a pipeline, and strange payments. It says "different" and never "bad", so a person or a second check must decide.
+prod: The same function can spot strange questions to a chatbot, broken documents or unusual payments. It only tells you that something is different. Someone still has to look and decide whether it's a problem.
 deep: embeddings#Other uses | incidents
 ---
 [[anomaly-detection]] turns the question around. Not "what is nearest?" but "is *anything* near?" A normal article has neighbours. An advertisement for casino chips, sent in as an article, has none.

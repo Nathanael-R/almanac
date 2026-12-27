@@ -3,7 +3,7 @@ title: A number that remembers
 stage: The parts that do the work
 file: value.py
 gives: Arithmetic that records how each result was made
-prod: PyTorch calls this a tensor with `requires_grad=True`. The recorded history is the **computation graph**, and it is why training needs several times more memory than using a model.
+prod: In PyTorch this is a tensor with `requires_grad=True`. The history it keeps is the **computation graph**. Storing that history is why training a model takes several times more memory than using one.
 deep: neural-networks#One neuron | neural-networks#Why training needs far more memory than using
 ---
 **What is a [[neural-network]]?** A formula with many adjustable numbers, called [[parameters|weights]]. Training means nudging the weights until the formula's answers are right.

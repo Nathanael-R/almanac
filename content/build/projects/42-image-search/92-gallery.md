@@ -3,7 +3,7 @@ title: Find pictures that look alike
 stage: The working program
 file: gallery.py
 gives: Search a folder with a picture, and find copies nobody knew about
-prod: Shops use it for "more like this", marketplaces to find stolen photos. In production a trained model such as CLIP or SigLIP makes the vectors. The gallery around it stays the same.
+prod: Shops use this for "more like this", and marketplaces use it to find stolen photos. They'd get the vectors from a trained model such as CLIP or SigLIP, but the gallery code would look much the same.
 deep: multimodal | embeddings
 ---
 Now the tiles pay off. For every tile, note **how bright** it is and **how much happens** in it, sideways and downwards. Put these notes in one row, and you have a vector: an [[embedding]] made by hand.

@@ -3,7 +3,7 @@ title: Read and write real picture files
 stage: The working program
 file: imagefile.py
 gives: Pictures from disk, whatever their size, ready for a model
-prod: A picture from a stranger is untrusted input. A tiny file can claim to be 50,000 by 50,000 pixels and fill your memory. Check the claimed size before you make room for it.
+prod: Be careful with pictures from people you don't know. A tiny file can claim to be 50,000 by 50,000 pixels and use up all your memory when you open it. Check the size it claims first.
 deep: multimodal | security
 ---
 The simplest picture format in the world is PGM: the letters `P2`, the size, the largest value, and then the grey values as plain numbers. Every image program can export it, and you can open it in a text editor.

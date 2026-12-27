@@ -4,7 +4,7 @@ stage: One running service
 file: pipeline.py
 node: model
 gives: The whole answer path in one readable function
-prod: This function is what frameworks like LangChain and LlamaIndex hide. Teams often write it themselves after a while, because each line is a decision about quality, cost or safety.
+prod: This is the function that LangChain and LlamaIndex hide from you. Many teams end up writing their own, because each line affects quality, cost or safety and they want to be able to change it.
 deep: architecture | advanced-retrieval | reliability
 ---
 Fourteen of your files meet here. The order is not a matter of taste:

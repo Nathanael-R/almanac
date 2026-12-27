@@ -3,7 +3,7 @@ title: Show, don't explain
 stage: The parts that do the work
 file: fewshot.py
 gives: The right examples for each question
-prod: Called **dynamic few-shot**. Large example collections live in a vector database, and the nearest few are fetched for each request. Fixed examples are cheaper, because the start of the prompt can be cached.
+prod: This is called **dynamic few-shot**. Teams with lots of examples keep them in a vector database and fetch the closest few for each request. Using the same examples every time is cheaper, because the start of the prompt can be cached.
 deep: prompting#Examples teach more than you intend | embeddings#Other uses
 ---
 Asking without examples is called **zero-shot**. Adding a few is [[few-shot]]. Your company says `FAULT`, and the model says "Product complaint". You could explain your six labels in a page of text, or show one example of each.

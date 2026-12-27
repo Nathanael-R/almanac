@@ -3,7 +3,7 @@ title: Try again, but not forever
 stage: Stays up
 file: retry.py
 gives: Short hiccups disappear before anyone notices
-prod: Agree on **one** place that retries. If the app tries 3 times, the gateway 3 times and the SDK 3 times, one failing request becomes 27. Gateways therefore often retry just once, and then move on to another provider.
+prod: Pick **one** place to do the retrying. If the app, the gateway and the SDK each try 3 times, one failed request becomes 27. Many gateways retry once and then switch to another provider.
 deep: reliability#Retries | reliability#Timeouts that cooperate
 ---
 A provider that says "overloaded" is often fine a second later. So we try again, but with three limits:

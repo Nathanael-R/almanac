@@ -3,7 +3,7 @@ title: Pack it into a container
 stage: Out to the users
 file: container.py
 gives: A Dockerfile you understand line by line, and a check for the usual mistakes
-prod: Most container incidents (multi-gigabyte images that slow autoscaling, baked-in `.env` secrets, or running as `root`) show up right in the Dockerfile. Production teams use multi-stage builds, pinned base digests, non-root users, and `.dockerignore` so cold starts stay fast and blast radius stays small.
+prod: A lot of container trouble starts in the Dockerfile: huge images that are slow to start, a `.env` file copied in by mistake, everything running as `root`. Use a multi-stage build, a pinned base image, a normal user and a `.dockerignore`.
 deep: deployment
 ---
 "But it works on my laptop!" "Then we'll ship your laptop." That is a [[container]]: your code, the right Python and all libraries, packed into one **image**. It runs the same everywhere.

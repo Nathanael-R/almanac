@@ -3,7 +3,7 @@ title: Put it together
 stage: A program that works
 file: cli.py
 gives: A help desk that you start from the command line
-prod: "Command line" sounds old, but it is how AI engineers start servers, trainings and evaluations every day. A program that takes its input there can be run by a machine at night.
+prod: AI engineers use the command line every day to start servers, training runs and evaluations. It also means a machine can run your program overnight without anyone clicking a button.
 deep: python-and-services
 ---
 Now all your files work together. `from replies import reply` fetches a function out of another file. This is how large programs are built: small files, each with one job.

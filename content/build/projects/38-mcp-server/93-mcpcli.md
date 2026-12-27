@@ -3,7 +3,7 @@ title: Two programs that find each other
 stage: The working program
 file: cli.py
 gives: A server you can add to Claude, and a host to test it with
-prod: Plugging your server into Claude Desktop or another MCP client takes just one config entry pointing at this command: `{"mcpServers": {"weather": {"command": "python", "args": ["/full/path/run.py", "serve"]}}}`.
+prod: To use your server in Claude Desktop or another MCP client, add one entry to its config: `{"mcpServers": {"weather": {"command": "python", "args": ["/full/path/run.py", "serve"]}}}`.
 deep: mcp
 ---
 An MCP server is meant to be launched behind the scenes by a host application like Claude Desktop, reading JSON-RPC lines on standard input and writing replies to standard output. That makes testing awkward unless you also have a small host of your own to talk to it from the terminal.

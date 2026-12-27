@@ -3,7 +3,7 @@ title: One job per prompt
 stage: The parts that do the work
 file: chain.py
 gives: Small prompts in a row, with a check after each
-prod: Teams call this **prompt chaining**, and the check between two steps a **gate**. When something breaks, the log says which step it was. With one giant prompt you only know that it broke.
+prod: This is **prompt chaining**, and the check between two steps is a **gate**. When something goes wrong, the log shows you which step did it. With one huge prompt, all you know is that the answer was bad.
 deep: prompting#Chains: one job per prompt | orchestration
 ---
 "Read the message, find the order number, look up the rule, write a friendly reply in French" is four jobs. One prompt does all of them half well. Four prompts do each one well, and between them you can check the result with ordinary code.

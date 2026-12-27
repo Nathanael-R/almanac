@@ -3,7 +3,7 @@ title: Somebody new, and one happy vote
 stage: The parts that do the work
 file: newcomer.py
 gives: A sensible page for people you know nothing about
-prod: Use the same formula wherever you sort by an average: restaurants, sellers, prompt variants, support agents. Sorting by a plain average puts the thing with one vote on top.
+prod: You'll need this whenever you sort by an average: restaurants, sellers, prompt versions, support agents. Otherwise something with a single five-star vote goes to the top.
 deep: maths-you-use | machine-learning
 ---
 A person who came a minute ago has no history. This is the [[cold-start]] problem, and the honest answer is to show what most people like. But "Soup from leftovers" has a perfect 5.0, from one reader. Its author's sister, perhaps.

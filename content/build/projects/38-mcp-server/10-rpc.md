@@ -3,7 +3,7 @@ title: A letter with a number on it
 stage: The parts that do the work
 file: rpc.py
 gives: Requests and replies that find each other again
-prod: JSON-RPC 2.0 is from 2010 and also connects your code editor to its language tools. Error codes such as `-32601`, "method not found", are the same everywhere.
+prod: JSON-RPC 2.0 has been around since 2010, and your code editor uses it to talk to its language tools. The error codes are standard, so `-32601` means "method not found" wherever you see it.
 deep: mcp#What travels over the wire
 ---
 **What is [[mcp]]?** An agreement on how an assistant and a tool provider talk. Without it, connecting 5 assistants to 20 systems takes 100 integrations. With it, 25.

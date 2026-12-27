@@ -3,7 +3,7 @@ title: The training loop people really use
 stage: The working program
 file: fitting.py
 gives: Training that shuffles, stops in time and keeps the best version
-prod: PyTorch Lightning and the Hugging Face `Trainer` are this function with more options. When someone reads out "epoch 7, val loss 0.31", they are reading your history list.
+prod: The Hugging Face `Trainer` and PyTorch Lightning do what this function does, with a lot more options. When someone says "epoch 7, val loss 0.31", they're reading from the same kind of history list.
 deep: neural-networks | machine-learning
 ---
 `train` looks at all rows for every step. Real loops take a small **batch**, step, and take the next. One pass over all rows is an **epoch**. After every epoch they measure the [[loss]] on rows kept aside. When that stops falling, more training is only [[overfitting]].

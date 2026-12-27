@@ -3,7 +3,7 @@ title: Open the desk
 stage: A desk that is open
 file: desk.py
 gives: One method that a website, an app or a phone line can call
-prod: Note the order: rules before the model, checks after it. In almost every production agent, the model is one line in the middle.
+prod: Look at the order here: rules first, then the model, then checks on what it said. In most real agents, calling the model is one line in the middle.
 deep: architecture | security
 ---
 Everything comes together. Read the solution as a list of layers. Before the model: is a colleague already on it? Does this need a person anyway? After the model: does the answer promise something false? Was a rule touched that needs a person?

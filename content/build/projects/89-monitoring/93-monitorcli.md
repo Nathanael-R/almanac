@@ -3,7 +3,7 @@ title: From alarm to cause
 stage: The working program
 file: cli.py
 gives: One tool to watch, to look closer, and to find what changed
-prod: "What changed?" is always the first question in a real incident review. Because most AI regressions come from a prompt tweak, a reindex, or a flag flip rather than application code, logging every change in one unified timeline turns hours of finger-pointing into a five-minute lookup.
+prod: The first thing anyone asks in an incident is "What changed?" With AI it's often a prompt, a reindex or a flag, and none of those show up in the code history. Keep them all on one timeline and you can answer in five minutes.
 deep: incidents | observability
 ---
 Getting paged tells you *that* something broke, not where to look or what to undo. An overall failure rate blends healthy billing chats with a broken `"app crash"` topic, hiding where users are actually hurting, and even once you spot the pain, you still need to find which of the week's changes triggered it.

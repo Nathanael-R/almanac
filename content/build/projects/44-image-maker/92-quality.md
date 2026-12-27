@@ -3,7 +3,7 @@ title: Is it good, varied, and your own?
 stage: The working program
 file: quality.py
 gives: Three numbers for a thing people judge by eye
-prod: Real teams compare with models that match pictures and words, and always with people choosing between two pictures. The copying check is the one lawyers ask about.
+prod: Teams use models that score how well a picture fits its words, and they also ask people to choose between two pictures. The check for copied images is the one the lawyers will ask you about.
 deep: image-generation#Judging pictures | evaluation
 ---
 "Looks nice" does not survive a thousand pictures a day. Three questions can be measured. Does it show what was asked? Are the pictures different from each other? Is one of them simply a training picture?

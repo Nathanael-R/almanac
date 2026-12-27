@@ -3,7 +3,7 @@ title: Names that stay, models that change
 stage: Stays up
 file: routing.py
 gives: Teams ask for "smart", and you decide what that means today
-prod: Models are retired every few months. With names like `smart` in 40 services and one table here, a retirement is a change of one line. Teams that need a fixed model for their tests should still be able to ask for it by its exact name.
+prod: Models get retired every few months. If 40 services ask for `smart` and one table says what that means, you change one line. Let teams ask for an exact model as well, because some need it to stay the same for their tests.
 deep: choosing-a-model#More than one model | cost-and-latency#Routing
 ---
 If teams write `alpha-large` in their code, then on the day Alpha retires it you have to find and change every service. So they ask for a **purpose**: `smart` or `fast`. A table turns that into a list of real models, best first. This is [[model-routing]] in its simplest form.

@@ -3,7 +3,7 @@ title: Stop one noisy tenant from starving everyone else
 stage: The parts that do the work
 file: quotas.py
 gives: Per-tenant sliding-window token quotas that prevent noisy-neighbour outages
-prod: Multi-tenant AI platforms share upstream provider rate limits across all customers. Without per-tenant request and token quotas enforced in Redis (via atomic Lua scripts) or an API gateway, a single customer running a bulk backfill burns your entire Anthropic or OpenAI TPM quota, throwing 429 errors at every other paying tenant on the platform.
+prod: All your customers share the same limit at Anthropic or OpenAI. If one of them starts a huge import, it can use the lot, and everyone else gets 429 errors. Give each customer their own limit, in Redis or in an API gateway.
 deep: reliability#Limits protect you as well | privacy-and-governance#Questions a big customer will ask
 ---
 When you host an AI platform for a hundred companies, your upstream model providers give *you* one shared rate limit (tokens per minute and requests per minute). If you do not enforce per-tenant quotas at your own front door, one customer kicking off an automated script at 9 a.m. can burn your entire shared token allowance, and suddenly every other tenant starts seeing `429 Too Many Requests` errors.

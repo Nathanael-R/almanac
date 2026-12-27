@@ -3,7 +3,7 @@ title: A test set that others can add to
 stage: The working program
 file: suitefile.py
 gives: Cases live in a file, and a broken case is caught before it costs money
-prod: The test set is the most valuable file in an AI team, more than the prompt. It lives in git, is reviewed like code, and grows with every bug a customer reports.
+prod: Look after your test set more carefully than your prompt. Keep it in git, review changes to it, and add a case each time a customer reports a bug.
 deep: evaluation | datasets
 ---
 Test cases in Python code can only be changed by programmers. In a file with **one JSON object per line**, support staff and lawyers can add theirs too. Then mistakes come in: two cases with one name, a missing answer, a grader that does not exist.

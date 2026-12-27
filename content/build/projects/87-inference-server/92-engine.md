@@ -3,7 +3,7 @@ title: The scheduler at the heart of it all
 stage: The working program
 file: engine.py
 gives: One loop that serves everybody at once, and never runs out of memory
-prod: vLLM, TGI and SGLang all have this loop. When your provider is "slow today", your request is standing in `waiting`, or it was pushed back there.
+prod: vLLM, TGI and SGLang all have a loop like this one. When your provider feels slow, your request is probably sitting in `waiting`.
 deep: inference | self-hosting | reliability
 ---
 One turn of the loop makes one token for **everybody** who is running. That is [[continuous-batching]]. Before each turn, people who wait may come in, if there is a place and enough blocks for their prompt.

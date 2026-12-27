@@ -3,7 +3,7 @@ title: Speak to both providers
 stage: One door
 file: adapters.py
 gives: Code further in never learns whose model answered
-prod: This is the **adapter pattern**. Chat text is the easy part. Tool calls, images, cached tokens and thinking differ much more, and a gateway that hides them also takes them away. LiteLLM is mostly a very large version of this file.
+prod: This is the **adapter pattern**. Plain chat is easy to translate. Tool calls, images, cached tokens and thinking differ a lot between providers, and a gateway that hides the differences can also hide the features. LiteLLM is mostly a much bigger version of this file.
 deep: architecture#The gateway | model-apis
 ---
 Alpha wants the system text as a separate field and answers with a list of parts. Beta wants it as the first message and answers with choices. If these differences spread through your code, changing provider takes months. So each provider gets one **adapter**: our `Request` in, our `Reply` out.

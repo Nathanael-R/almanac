@@ -3,7 +3,7 @@ title: Special tokens, and who may write them
 stage: The parts that do the work
 file: special.py
 gives: Markers for "user" and "assistant" that a user cannot forge
-prod: Chat models are trained on a strict layout of role markers (such as `<|im_start|>user`) known as the **chat template**. Whenever a self-hosted model starts rambling or finishing your sentences, a mismatched chat template is the first place to look.
+prod: Chat models learn from text with role markers in it, such as `<|im_start|>user`. That layout is the **chat template**. If a model you host yourself starts rambling or finishing your sentences for you, check the template first.
 deep: tokens#Special tokens | security#The root problem
 ---
 A chat interface feels like two people passing messages back and forth, yet to the language model it is still one flat stream of numbers. To mark where one speaker stops and the next begins, tokenizers reserve [[special-token|special tokens]] for *start of turn*, *end of turn*, and *stop generating*. Each one has its own dedicated ID that ordinary text can never produce.

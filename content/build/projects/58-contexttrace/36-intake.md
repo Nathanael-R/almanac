@@ -4,7 +4,7 @@ stage: One running service
 file: intake.py
 node: upload
 gives: Uploading, replacing and deleting a document, each safe to repeat
-prod: Large files do not go through your server. The browser gets a presigned URL, uploads straight to S3, and tells you when it is done.
+prod: You don't want large files going through your own server. Give the browser a presigned URL, let it upload straight to S3, and have it tell you when it's done.
 deep: architecture | security | reliability
 ---
 Your `accept_upload` from the first step already knows what to refuse. Now it gets a database behind it, and three cases a real customer brings:

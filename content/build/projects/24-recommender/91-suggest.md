@@ -3,7 +3,7 @@ title: One list from three ideas
 stage: The working program
 file: suggest.py
 gives: Suggestions for anybody, new or old
-prod: Production recommenders apply final business rules (hiding out-of-stock items, regional blocks, or repeating the same author too often) in one clean post-ranking pass so product and legal teams can inspect them in one place.
+prod: Real recommenders also have business rules, such as hiding items that are out of stock or not showing the same author five times. Keep them together in one step at the end, so the product and legal teams can see what they do.
 deep: hybrid-and-reranking#Combine by rank, not by score | embeddings#Other uses
 ---
 You now have three separate signals for what a reader might enjoy next: starter picks for brand-new visitors, articles close to their overall taste vector, and items other readers opened right after their latest article. Bringing those signals together into one list is trickier than adding their raw scores, because a cosine similarity of `0.82` and a co-reading count of `14` live on completely different scales.

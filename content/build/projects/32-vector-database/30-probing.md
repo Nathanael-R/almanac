@@ -3,7 +3,7 @@ title: Look in a few shelves
 stage: The parts that do the work
 file: probing.py
 gives: Search ten times faster, and a number for what it misses
-prod: `SET ivfflat.probes = 10` in pgvector, `nprobe` in FAISS. HNSW's `ef_search` plays the same role. Default values favour speed, so quality is often lost here without anybody noticing.
+prod: In pgvector you'd write `SET ivfflat.probes = 10`, and in FAISS it's `nprobe`. HNSW has `ef_search`, which does a similar job. The defaults are set for speed, so your search may be missing good results without you noticing.
 deep: vector-databases#Approximate search | retrieval-evaluation
 ---
 Now search only the groups whose centres are nearest to the question. This is **approximate nearest neighbour** search, or [[ann]]. The true best match may sit just across the border in a group you did not open.

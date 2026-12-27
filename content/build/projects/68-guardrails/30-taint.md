@@ -3,7 +3,7 @@ title: Remember whose words you read
 stage: The parts that do the work
 file: tainted.py
 gives: A rule that holds even when the model is fooled
-prod: Security teams call this **taint tracking**, or Simon Willison's "lethal trifecta": untrusted external text, access to private data, and a channel to send data out. Any two are manageable; once one session touches all three, require explicit human approval before anything leaves.
+prod: Security people call this **taint tracking**. Simon Willison has a name for the dangerous mix, the "lethal trifecta": text from strangers, private data, and a way to send things out. If one session has all three, ask a person before anything leaves.
 deep: security#Taint: remember where text came from | security#Two models with different rights
 ---
 Word-based filters are always playing catch-up because attackers can rephrase a prompt injection a thousand different ways. **Taint tracking** stops trying to outguess phrasing and watches *data flow* instead: what has this session touched so far, and what is it trying to do next?

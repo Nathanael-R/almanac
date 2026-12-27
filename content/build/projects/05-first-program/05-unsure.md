@@ -3,7 +3,7 @@ title: Say "I don't know"
 stage: The words of the language
 file: replies.py
 gives: An answer when the program is sure, and honesty when it is not
-prod: This one `if` separates useful AI products from embarrassing ones. At work it is called abstention, and teams argue for weeks about where the line should be.
+prod: Knowing when to say "I don't know" is called abstention. It's one `if` in the code, but teams can spend weeks arguing about where to set the line.
 deep: rag#Knowing when not to answer
 ---
 `best` always finds something if at least one word fits. Ask *"Who won the train race?"* and it shares the word "train" with the ticket question. Without a limit, your program would proudly explain how to hand in a receipt.

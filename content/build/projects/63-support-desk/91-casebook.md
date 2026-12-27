@@ -3,7 +3,7 @@ title: Remember every case
 stage: A desk that is open
 file: casebook.py
 gives: Conversations that survive a restart and wait for a colleague
-prod: Conversations never live in the memory of a server: there are several servers, and each may restart at any time. That is why web services are called stateless.
+prod: Don't keep conversations in a server's memory. You'll have several servers, and any of them can restart at any time. A service that works this way is called stateless.
 deep: python-and-services
 ---
 Between two messages of a customer may lie ten seconds or two days. The next message may reach another server. So everything about a case goes into the database after each turn, and is read again before the next.

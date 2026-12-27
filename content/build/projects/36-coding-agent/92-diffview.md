@@ -3,7 +3,7 @@ title: Show people what will change
 stage: The working program
 file: diffview.py
 gives: A change that a person can judge in ten seconds
-prod: The format is the [[patch]] format of git, so every developer reads it without thinking. An agent that says "I fixed it" asks for trust. A diff asks for a decision.
+prod: This is git's [[patch]] format, so developers already know how to read it. Showing the change lets people check it for themselves, which beats "I fixed it".
 deep: coding-agents | ai-ux
 ---
 Before anything is written, a person looks. They will not read whole files. Show the changed lines with a little around them, `-` for the old and `+` for the new.

@@ -3,7 +3,7 @@ title: Attack yourself on every change
 stage: The working program
 file: cli.py
 gives: A red team that never sleeps, and a build that fails when a lock breaks
-prod: New attacks appear every week. Each one becomes a line in the case file, for ever. The value of the file grows with every incident.
+prod: New attacks turn up every week. Add each one to the case file and leave it there. After a few years that file knows more about your weak spots than anyone on the team.
 deep: security | evaluation
 ---
 A guard that was tested once is a guard that worked once. Somebody loosens a rule, and an old attack works again. So the attacks run on every change, like any other test.

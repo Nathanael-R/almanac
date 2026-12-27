@@ -3,7 +3,7 @@ title: The page moved
 stage: Eyes and hands
 file: relocate.py
 gives: The same button found again after the page has changed
-prod: "Stale element" is the classic error of browser automation. Tests that fail once a week without a reason, called flaky tests, usually have this cause.
+prod: If you've automated a browser before, you've probably seen "stale element". It's also behind a lot of tests that fail once a week for no clear reason.
 deep: reliability#Assume failure
 ---
 The model sees `[4] button "Search"`. While it thinks, an advert appears on top. Now number 4 is the "Day" box, and Search is number 5. Clicking 4 would be wrong. On a bad day, 4 is "Delete".

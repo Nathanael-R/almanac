@@ -3,7 +3,7 @@ title: Give it an address
 stage: The working program
 file: api.py
 gives: A database that any program can use over HTTP
-prod: These routes mirror Qdrant and Pinecone deliberately: after building this thin HTTP layer, their REST API docs will read like a slightly larger version of your own code.
+prod: These routes are modelled on Qdrant and Pinecone. Their API docs should look familiar now.
 deep: vector-databases | python-and-services
 ---
 Your vector database can now store points, build clusters, filter by metadata, and compact tombstones, all in Python. Wrapping it in an HTTP handler gives it an address on the network so any service, in any language, can upsert points and run searches with plain JSON requests.

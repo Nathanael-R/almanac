@@ -3,7 +3,7 @@ title: A complete attention layer, with its memory
 stage: The working program
 file: layer.py
 gives: The layer every model repeats, in a slow and a fast version that agree
-prod: Serving engines such as vLLM run only the fast version. A test that both versions give the same numbers is the first thing people write when they build one.
+prod: Servers like vLLM only run the fast version. The people who write them still test it against the slow one, to check that both give the same numbers.
 deep: transformers | inference
 ---
 So far every head looked at the raw vectors. A real layer first multiplies them by three learned tables: one makes the **queries** (what am I looking for?), one the **keys** (what do I offer?), one the **values** (what do I pass on?). A fourth table mixes the heads' results.

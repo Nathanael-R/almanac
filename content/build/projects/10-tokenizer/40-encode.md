@@ -3,7 +3,7 @@ title: Encode new text
 stage: The parts that do the work
 file: encoder.py
 gives: Text in, token numbers out, exactly like a real tokenizer
-prod: `tiktoken.encode(text)` runs this exact earliest-merge-first algorithm in Rust at over a million tokens a second. Always count tokens with the target model's exact tokenizer: guessing with `len(text) / 4` or reusing another model's tokenizer causes surprise context-overflow errors and mispriced cost estimates.
+prod: `tiktoken` does the same thing in Rust, at over a million tokens a second. Use the tokenizer that belongs to your model when you count. If you guess with `len(text) / 4`, or borrow another model's tokenizer, your cost estimates will be off and some prompts won't fit.
 deep: tokens#What tokens explain
 ---
 Training made the rules. **Encoding** applies them to text it has never seen. The order is what people get wrong: not the commonest pair *in this text*, but the pair whose rule was learned **first**.

@@ -3,7 +3,7 @@ title: The loop
 stage: The parts that do the work
 file: loop.py
 gives: An agent, in twenty lines
-prod: Every framework marketed as an "agent platform" has this exact twenty-line loop at its core. In production, its step limit is your single most important safety dial, because every extra step resends the entire growing transcript and bills you for it.
+prod: Agent frameworks have a loop like this in the middle. Set the step limit with care. Each extra step sends the whole conversation again, so an agent that gets stuck can cost a lot.
 deep: agent-loop#Build the loop once | agent-loop#Limits every loop needs | agent-loop#Reliability is multiplication
 ---
 **What is an [[agent]]?** Strip away the hype and it is surprisingly plain: a language model running inside a loop with a handful of tools. You hand the model a goal; if it asks to call a tool, your code runs that tool, appends the output back into the conversation, and asks the model what to do next. When it finally replies with ordinary text instead of a tool call, the loop ends.

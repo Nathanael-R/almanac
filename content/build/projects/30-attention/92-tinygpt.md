@@ -3,7 +3,7 @@ title: The whole model, from word to next word
 stage: The working program
 file: tinygpt.py
 gives: A complete GPT that you can read from top to bottom
-prod: Andrej Karpathy's nanoGPT has this shape, and so do the open models of today. They differ in details: other positions, other normalising, more layers. Read any model file and you will recognise these lines.
+prod: Andrej Karpathy's nanoGPT looks a lot like this, and so do today's open models. They handle positions and normalising a bit differently and have more layers, but you'll recognise most of the code.
 deep: transformers | inference
 ---
 Now everything goes into one class. Words become vectors from a table. Positions are added. Then the same [[attention]] block runs several times. At the end, the vector of the last word is compared with the vector of **every** word in the vocabulary. The closest ones get the highest scores: the [[logits]].

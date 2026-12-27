@@ -3,7 +3,7 @@ title: Talk to a real model
 stage: Fit for a server
 file: provider.py
 gives: One function for all model calls, for the real API and for tests
-prod: Every AI codebase has this file. When a model is replaced, a limit changes or a new way of ending appears, only this file changes.
+prod: Most AI codebases have a file like this. When you switch models, or a limit changes, or the API adds a new way to stop, this should be the only file you touch.
 deep: model-apis#The shape of a request | model-apis#Every way a reply can end
 ---
 This is the real call. The `anthropic` package has a client object, and you give it a model, a [[system-prompt]], the messages and an upper limit for the answer.

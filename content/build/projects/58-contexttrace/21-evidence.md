@@ -4,7 +4,7 @@ stage: Prove it works
 file: evidence.py
 node: evaluate
 gives: Half an answer no longer counts as a whole one
-prod: Multi-fact questions that span two or more passages are where basic RAG pipelines silently break down. Production teams track them as a dedicated evaluation slice so a high overall average never masks half-answered questions.
+prod: Some questions need facts from two different passages, and simple RAG often finds just one of them. Score those questions separately, or a good average will hide the half-answered ones.
 deep: evaluation#A case is a small contract | evaluation#Slices | retrieval-evaluation#Faithfulness, claim by claim
 repo: retrieval_eval.py
 probe: expected_facts :: This function reads `expected_facts`, but your cases are written with `expected_answer`. That is the `KeyError` you would hit.

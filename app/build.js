@@ -962,7 +962,7 @@ export async function stepPage(main, x, text) {
   }
 
   mobBtns.lesson = h('button', { type: 'button', class: 'wb-mob-btn on', 'aria-pressed': 'true', onclick: () => { if (activeTab === 'demo') setTab('lesson'); setMobView('lesson'); } }, 'Lesson');
-  mobBtns.code = h('button', { type: 'button', class: 'wb-mob-btn', 'aria-pressed': 'false', onclick: () => setMobView('code', true) }, 'Code & Tests ', mobCodeBadge);
+  mobBtns.code = h('button', { type: 'button', class: 'wb-mob-btn', 'aria-pressed': 'false', onclick: () => setMobView('code', true) }, 'Code ', mobCodeBadge);
   const mobBar = h('div', { class: `wb-mob-bar${hasDemo ? ' has-demo' : ''}`, role: 'group', 'aria-label': 'Switch between Lesson, Code, and Live demo' }, mobBtns.lesson, mobBtns.code, demoBtn);
 
   const wbBar = h('div', { class: 'wb-bar' },
