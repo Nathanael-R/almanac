@@ -245,7 +245,7 @@ dialog label{font-weight:650}dialog input{flex:1;min-width:0}dialog ul{list-styl
   .mob-nav-head{display:flex;align-items:center;justify-content:space-between;height:3.5rem;padding:0 .9rem 0 1.15rem;border-bottom:1px solid var(--line);flex:none}
   .mob-nav-head .brand{margin:0}
   .mob-nav-links{display:flex;flex-direction:column;gap:.2rem;padding:.75rem;flex:1;overflow-y:auto}
-  .mob-nav-links a,.mob-nav-foot a{display:flex;align-items:center;justify-content:space-between;gap:.6rem;min-height:2.75rem;padding:.55rem .85rem;border-radius:8px;color:var(--ink);text-decoration:none;font-size:1rem;font-weight:520}
+  .mob-nav-links a,.mob-nav-foot a{display:flex;align-items:center;gap:.25rem;min-height:2.75rem;padding:.55rem .85rem;border-radius:8px;color:var(--ink);text-decoration:none;font-size:1rem;font-weight:520}
   .mob-nav-links a:hover,.mob-nav-foot a:hover{background:var(--pad)}
   .mob-nav-links a[aria-current],.mob-nav-foot a[aria-current]{background:var(--pad);font-weight:660;color:var(--ink)}
   .mob-nav-foot{display:flex;flex-direction:column;gap:.18rem;padding:.75rem;border-top:1px solid var(--line);flex:none}
@@ -1302,3 +1302,4 @@ html:not(.at-step){scrollbar-gutter:stable}
 .visual-video{aspect-ratio:16/9}
 .wb-mob-badge{display:inline-block;min-width:3.5rem;text-align:center}
 .off-stat{min-height:3.24em}
+.mob-nav-links .due{margin-left:auto}
