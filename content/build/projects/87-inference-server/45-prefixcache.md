@@ -8,12 +8,12 @@ deep: inference#The other tricks | cost-and-latency#Caching answers | inference#
 ---
 In almost every real AI product, requests share a massive common beginning: a 2,000-token system prompt, twenty tool schemas, or a shared company handbook. Recomputing the [[kv-cache]] prefill for those identical tokens on every single request wastes GPU compute and drags down time to first token.
 
-Modern serving engines solve this with **prefix caching**: they split each prompt into fixed-size token blocks (`block_size`) and key each block by the chained hash of every block before it (`parent_hash + current_block`). That chaining rule is why prompt layout matters so much in production—as long as two requests match from block 0 onward, every shared block is a free cache hit, whereas changing a single token in block 0 (like `"Current time: 10:42:07"`) alters every downstream hash and wipes out the entire cache.
+Modern serving engines solve this with **prefix caching**: they split each prompt into fixed-size token blocks (`block_size`) and key each block by the chained hash of every block before it (`parent_hash + current_block`). That chaining rule is why prompt layout matters so much in production. As long as two requests match from block 0 onward, every shared block is a free cache hit, whereas changing a single token in block 0 (like `"Current time: 10:42:07"`) alters every downstream hash and wipes out the entire cache.
 
 ```predict
 Q: Your agent sends a 4,000-token system prompt + tool menu on every request. Someone adds `Current time: 10:42:07` on line 1. What happens to your prefix cache hit rate?
 - It drops slightly because only the first line changes >> Prefix cache blocks are chained from token 0, so a change in block 0 invalidates every block after it.
-+ It collapses to 0% because every downstream block depends on the earlier tokens' attention state >> Attention is causal—later KV vectors depend on earlier tokens, so dynamic fields must always go at the end of the prompt.
++ It collapses to 0% because every downstream block depends on the earlier tokens' attention state >> Attention is causal: later KV vectors depend on earlier tokens, so dynamic fields must always go at the end of the prompt.
 - Nothing, because the cache matches substrings anywhere in the prompt >> Prefix caching only reuses an exact matching prefix from position 0.
 ```
 
@@ -54,7 +54,7 @@ def prefix_hits(prompts: list[list[str]], block_size: int = 4) -> dict:
 
 ```work Tariq, inference engineer
 "Our Anthropic bill doubled overnight after we moved the user's name and current date to the top of the system prompt."
-- "The new model version must have raised prices." >> Check your cache-read token ratio first—moving two dynamic fields to the top explains a 2x–5x bill jump all by itself.
-+ "Putting per-request text at the front busted our prefix cache on every turn—move stable instructions and tools first, dynamic fields last." >> Ordering prompts from most-static to most-dynamic is one of the highest-ROI optimizations in AI engineering.
+- "The new model version must have raised prices." >> Check your cache-read token ratio first. Moving two dynamic fields to the top explains a 2x–5x bill jump all by itself.
++ "Putting per-request text at the front busted our prefix cache on every turn. Move stable instructions and tools first, dynamic fields last." >> Ordering prompts from most-static to most-dynamic is one of the highest-ROI optimizations in AI engineering.
 - "Turn off prompt caching so the bill is predictable." >> Disabling caching locks in the higher bill permanently instead of fixing the prompt ordering.
 ```

@@ -3,12 +3,12 @@ title: What is near, and not yet read
 stage: The parts that do the work
 file: nearest.py
 gives: A ranked list for one reader
-prod: At millions of items, this candidate-retrieval step runs on an approximate vector index to gather a few hundred possibilities, which a slower second-stage model then orders—the same "retrieve, then rank" pattern used in search with a [[reranker]].
+prod: At millions of items, this candidate-retrieval step runs on an approximate vector index to gather a few hundred possibilities, which a slower second-stage model then orders, the same "retrieve, then rank" pattern used in search with a [[reranker]].
 deep: vector-databases | embeddings#Cosine, dot product or distance?
 ---
 You have turned a reader's history into a single taste vector pointing towards the topics they enjoy. Now you put that profile to work: compare it against every article's vector using the dot product, sort from highest match to lowest, and return the top `k` suggestions.
 
-Two small details separate a clean recommender from an awkward one. First, always filter out everything in `seen`—because the article closest to what someone just finished reading is almost always that exact same article, and recommending it straight back looks broken. Second, break score ties consistently by article ID so your results stay predictable across runs and tests.
+Two small details separate a clean recommender from an awkward one. First, always filter out everything in `seen`, because the article closest to what someone just finished reading is almost always that exact same article, and recommending it straight back looks broken. Second, break score ties consistently by article ID so your results stay predictable across runs and tests.
 
 ```build
 === task

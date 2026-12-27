@@ -3,12 +3,12 @@ title: Stop one noisy tenant from starving everyone else
 stage: The parts that do the work
 file: quotas.py
 gives: Per-tenant sliding-window token quotas that prevent noisy-neighbour outages
-prod: Multi-tenant AI platforms share upstream provider rate limits across all customers. Without per-tenant request and token quotas enforced in Redis (via atomic Lua scripts) or an API gateway, a single customer running a bulk backfill burns your entire Anthropic or OpenAI TPM quota—throwing 429 errors at every other paying tenant on the platform.
+prod: Multi-tenant AI platforms share upstream provider rate limits across all customers. Without per-tenant request and token quotas enforced in Redis (via atomic Lua scripts) or an API gateway, a single customer running a bulk backfill burns your entire Anthropic or OpenAI TPM quota, throwing 429 errors at every other paying tenant on the platform.
 deep: reliability#Limits protect you as well | privacy-and-governance#Questions a big customer will ask
 ---
-When you host an AI platform for a hundred companies, your upstream model providers give *you* one shared rate limit (tokens per minute and requests per minute). If you do not enforce per-tenant quotas at your own front door, one customer kicking off an automated script at 9 a.m. can burn your entire shared token allowance—and suddenly every other tenant starts seeing `429 Too Many Requests` errors.
+When you host an AI platform for a hundred companies, your upstream model providers give *you* one shared rate limit (tokens per minute and requests per minute). If you do not enforce per-tenant quotas at your own front door, one customer kicking off an automated script at 9 a.m. can burn your entire shared token allowance, and suddenly every other tenant starts seeing `429 Too Many Requests` errors.
 
-A sliding-window quota tracker isolates tenants cleanly. For each tenant, it remembers `(timestamp, tokens)` entries inside the last `window_s` seconds, evicts expired entries before checking, and rejects a new request with a clear `retry_after` wait time whenever adding it would breach that tenant's token ceiling—keeping one noisy neighbour completely contained.
+A sliding-window quota tracker isolates tenants cleanly. For each tenant, it remembers `(timestamp, tokens)` entries inside the last `window_s` seconds, evicts expired entries before checking, and rejects a new request with a clear `retry_after` wait time whenever adding it would breach that tenant's token ceiling, keeping one noisy neighbour completely contained.
 
 ```predict
 Q: Customer A starts a 50,000-document backfill on your multi-tenant AI platform. Within two minutes, Customer B's live support chat starts failing with 429 errors. What is missing?
@@ -75,7 +75,7 @@ class TenantQuota:
 
 ```work Jordan, enterprise SRE
 "Why can't we just buy a higher rate limit tier from our model provider instead of building per-tenant quotas?"
-- "Good idea—a higher tier solves noisy neighbours without extra code." >> A single runaway script or infinite loop from one customer can burn any tier in minutes unless each tenant has its own ceiling.
+- "Good idea. A higher tier solves noisy neighbours without extra code." >> A single runaway script or infinite loop from one customer can burn any tier in minutes unless each tenant has its own ceiling.
 + "Higher tiers raise total headroom, yet per-tenant quotas are what stop one customer's bug or burst from taking down every other tenant." >> Isolation protects your SLA for all paying customers and gives you clear `Retry-After` signals for the bursting tenant.
 - "Just slow down every request by 500ms globally." >> Artificial global delays punish well-behaved customers while still letting a heavy tenant monopolise concurrency.
 ```

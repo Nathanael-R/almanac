@@ -3,6 +3,8 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import { createReadStream, existsSync, watch } from 'node:fs';
 import path from 'node:path';
+import { promisify } from 'node:util';
+import { gzip } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import Anthropic from '@anthropic-ai/sdk';
 import { parseStep, parseSystems, parseTerms, termLinks } from './app/steps.js';
@@ -101,9 +103,24 @@ const kept = new Map();
 try { watch(path.join(ROOT, 'content'), { recursive: true }, () => kept.clear()).unref(); } catch { kept.set = () => kept; }
 function once(fn) {
   if (kept.has(fn)) return kept.get(fn);
-  const p = fn().then(JSON.stringify).catch((e) => { kept.delete(fn); throw e; });
+  const p = fn().then((x) => Buffer.from(JSON.stringify(x))).catch((e) => { kept.delete(fn); throw e; });
   kept.set(fn, p);
   return p;
+}
+
+// Text and wasm shrink a lot, so they are sent gzipped to browsers that accept it. Fonts, images and zips already are.
+const SHRINKS = /^(?:text\/|application\/(?:json|wasm|manifest\+json)|image\/svg)/;
+const zip = promisify(gzip), zipped = new WeakMap(); // keyed by buffer, so the kept API answers are compressed once
+async function deliver(req, res, headers, data) {
+  if (SHRINKS.test(headers['content-type'])) {
+    headers.vary = 'accept-encoding';
+    if (data.length > 1024 && /\bgzip\b(?!\s*;\s*q=0(?:\.0*)?\s*(?:,|$))/i.test(req.headers['accept-encoding'] || '')) {
+      if (!zipped.has(data)) zipped.set(data, zip(data));
+      data = await zipped.get(data);
+      headers['content-encoding'] = 'gzip';
+    }
+  }
+  res.writeHead(200, { ...headers, 'content-length': data.length }).end(data);
 }
 
 const TUTOR_RULES = `You are the tutor inside Almanac, a personal AI engineering workshop. The reader is teaching themselves AI engineering by building projects, and wants to be able to rebuild each one from an empty file.
@@ -171,12 +188,10 @@ export async function serve(req, res) {
     return tutor(req, res);
   }
   if (pathname === '/api/manifest') {
-    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-cache' }).end(await once(manifest));
-    return;
+    return deliver(req, res, { 'content-type': 'application/json', 'cache-control': 'no-cache' }, await once(manifest));
   }
   if (pathname === '/api/project') {
-    res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-cache' }).end(await once(project));
-    return;
+    return deliver(req, res, { 'content-type': 'application/json', 'cache-control': 'no-cache' }, await once(project));
   }
   // Read-only view of your real ContextTrace: Python files in its top folder, nothing else.
   const mine = pathname.match(/^\/api\/repo\/([a-z_]+\.py)$/);
@@ -209,8 +224,7 @@ export async function serve(req, res) {
       createReadStream(file).pipe(res);
       return;
     }
-    const data = await fs.readFile(file);
-    res.writeHead(200, { 'content-type': type, 'cache-control': cache }).end(data);
+    await deliver(req, res, { 'content-type': type, 'cache-control': cache }, await fs.readFile(file));
   } catch { res.writeHead(404).end('Not found'); }
 }
 

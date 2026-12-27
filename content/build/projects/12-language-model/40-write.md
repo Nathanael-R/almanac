@@ -6,7 +6,7 @@ gives: The generation loop inside every chatbot
 prod: In every model API, `max_tokens` caps this exact loop and `stop_reason` (or `finish_reason`) tells you why it exited. Always check it: if a reply stopped at the token limit, it was cut off mid-thought and any JSON inside it is broken.
 deep: sampling#From scores to a token, step by step | model-apis#Every way a reply can end
 ---
-You now have every ingredient of a real text generator: a model that scores what might come next, temperature to sharpen or soften those scores, and `top_p` to trim the weird tail. Putting them into one loop—ask for probabilities, pick a single word, append it, and feed the updated sequence back in—gives you the exact generation loop running inside every chatbot.
+You now have every ingredient of a real text generator: a model that scores what might come next, temperature to sharpen or soften those scores, and `top_p` to trim the weird tail. Putting them into one loop (ask for probabilities, pick a single word, append it, and feed the updated sequence back in) gives you the exact generation loop running inside every chatbot.
 
 Watching this loop work also explains one of the strangest habits of language models. There is no outline hidden backstage and no backspace key: once the model emits a shaky first word, that word becomes part of the prompt for the next step, so the model keeps writing as if it meant to say it all along. That is also why every loop needs clear exits: a stop token, a dead end, or a hard word limit.
 

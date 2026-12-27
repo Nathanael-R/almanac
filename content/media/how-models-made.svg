@@ -56,6 +56,6 @@
     <rect x="44" y="425" width="1032" height="145" rx="14" fill="#f3f4f6" stroke="#d8dbe2" stroke-width="1.5"/>
     
     <text x="62" y="455" class="b-t" fill="#141416">Where product engineering teams actually operate</text>
-    <text x="62" y="479" class="b-s" fill="#5b5f69">• Almost no company pretrains from scratch — teams build on frontier or open-weight models via Prompting, RAG, and Evals first.</text><text x="62" y="498" class="b-s" fill="#5b5f69">• When prompting hits a latency, cost, or style ceiling, teams run Stage 2 (LoRA SFT) or Stage 3 (DPO) on 500–20,000 verified examples.</text><text x="62" y="517" class="b-s" fill="#5b5f69">• Trade-off: Post-training shapes style and tool reliability, but cannot invent deep domain facts missing from pretraining without RAG.</text>
+    <text x="62" y="479" class="b-s" fill="#5b5f69">• Almost no company pretrains from scratch: teams build on frontier or open-weight models via Prompting, RAG, and Evals first.</text><text x="62" y="498" class="b-s" fill="#5b5f69">• When prompting hits a latency, cost, or style ceiling, teams run Stage 2 (LoRA SFT) or Stage 3 (DPO) on 500–20,000 verified examples.</text><text x="62" y="517" class="b-s" fill="#5b5f69">• Trade-off: Post-training shapes style and tool reliability, but cannot invent deep domain facts missing from pretraining without RAG.</text>
   </g>
 </svg>

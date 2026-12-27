@@ -8,7 +8,7 @@ terms: hybrid search BM25 term-based retrieval reranking reciprocal rank fusion
 ---
 ## Keyword search is not obsolete
 
-With all the excitement around embeddings, it is easy to treat classic keyword search like legacy technology. That is a costly mistake. Vector search shines on paraphrases and concepts, yet it fumbles exact product codes, legal citations, people's names, and rare technical jargon—the exact places where lexical matching is unbeatable.
+With all the excitement around embeddings, it is easy to treat classic keyword search like legacy technology. That is a costly mistake. Vector search shines on paraphrases and concepts, yet it fumbles exact product codes, legal citations, people's names, and rare technical jargon, the exact places where lexical matching is unbeatable.
 
 The standard algorithm for keyword search is **BM25**, a scoring formula that rewards documents containing the query's *rarest* words, applies diminishing returns to repeated mentions, and normalises for document length so long pages do not win just by having more text. It needs no neural network, costs virtually nothing to run, and lets you inspect exactly why a document ranked first. Run the complete implementation below and see how it scores a tiny policy set:
 
@@ -38,7 +38,7 @@ Notice why the first document beats `"equipment budget and equipment list"` even
 
 ## Combine by rank, not by score
 
-Running keyword search and vector search side by side gives you two ranked lists of candidates. Now you need to merge them into one shortlist. Your first instinct might be to add the two scores together—except BM25 outputs unbounded positive numbers (like `14.2`) while cosine similarity lives between `-1` and `1`. Adding them directly lets whichever scale happens to be numerically larger drown out the other.
+Running keyword search and vector search side by side gives you two ranked lists of candidates. Now you need to merge them into one shortlist. Your first instinct might be to add the two scores together, except BM25 outputs unbounded positive numbers (like `14.2`) while cosine similarity lives between `-1` and `1`. Adding them directly lets whichever scale happens to be numerically larger drown out the other.
 
 **Reciprocal rank fusion (RRF)** solves this simply: ignore the raw scores and use only each document's *position* in each list. Every list awards `1 / (k + rank)` points, where `k` (typically `60`) softens the gap between rank 1 and rank 2. A document that sits near the top of *both* lists moves to the front, while strong matches from either list still make the shortlist. Implement RRF below (it is five lines of Python you will reuse often).
 
@@ -97,7 +97,7 @@ It is easy to spend weeks building multi-hop query agents when your basic retrie
 4. Query rewriting (for messy multi-turn follow-ups).
 5. Anything cleverer, like decomposition or agentic search.
 
-Measure your evaluation set after every single step. Look at two numbers side by side: **Recall@50** and **Recall@5**. If the right chunk is missing from your top 50, a reranker cannot magically conjure it up—go back and fix chunking, embeddings, or keyword indexing. If the right chunk *is* in the top 50 but stuck down at position 18 instead of the top 5, a reranker is the exact surgical fix you need.
+Measure your evaluation set after every single step. Look at two numbers side by side: **Recall@50** and **Recall@5**. If the right chunk is missing from your top 50, a reranker cannot magically conjure it up. Go back and fix chunking, embeddings, or keyword indexing. If the right chunk *is* in the top 50 but stuck down at position 18 instead of the top 5, a reranker is the exact surgical fix you need.
 
 ```note contexttrace Adding hybrid search without a second database
 When you build **ContextTrace** or a catalogue **Recommender** on Postgres, you do not need to deploy Elasticsearch just to go hybrid: Postgres already ships with full-text search via a `tsvector` column and a GIN index alongside `pgvector` (or your own **Vector database** index). Keep one caveat in mind: Postgres's built-in `ts_rank` is not true BM25, because it ignores how rare a term is across the whole corpus (`idf`). Even so, fusing it with vector search via RRF is an immediate leap on exact names, SKUs, and error codes, and extensions like `pg_search` can add full BM25 later when needed.
@@ -108,18 +108,18 @@ When you build **ContextTrace** or a catalogue **Recommender** on Postgres, you 
 Every piece of that ten-line BM25 function corresponds to a common-sense rule about text:
 
 1. **Rare words carry the signal (`idf`).** Seeing `"damaged"` in 1 out of 4 documents says far more than seeing `"equipment"` in half of them.
-2. **Repetition saturates quickly (`k1`).** Mentioning a keyword three times is stronger than once, yet mentioning it thirty times adds almost nothing—stopping keyword-stuffed pages from gaming the ranking. Setting `k1 = 0` turns BM25 into pure presence-or-absence matching.
+2. **Repetition saturates quickly (`k1`).** Mentioning a keyword three times is stronger than once, yet mentioning it thirty times adds almost nothing, stopping keyword-stuffed pages from gaming the ranking. Setting `k1 = 0` turns BM25 into pure presence-or-absence matching.
 3. **Long documents get damped (`b`).** A 20-page manual naturally mentions more query words by pure chance than a concise three-line FAQ. Setting `b = 0` turns length normalisation off.
 
 The classic defaults (`k1 = 1.2`, `b = 0.75`) are remarkably sturdy across most domains. If all your chunks are already cut to roughly the same token length, `b` barely moves the needle; if you search short titles where repeating a word means nothing, lowering `k1` helps.
 
-In real production search, **the text analyzer matters far more than tuning `k1` or `b`**. Does `"cancelled"` stem down to match `"cancel"`? Does `"ERR-4021"` stay one token or split into `"err"` and `"4021"`? Are accents folded (`café` → `cafe`)? Does German `"Kündigungsfrist"` split into searchable parts? Whenever keyword search disappoints, do not guess—print the exact tokens your analyzer produced for both the query *and* the document. Nine times out of ten, the bug jumps straight off the screen.
+In real production search, **the text analyzer matters far more than tuning `k1` or `b`**. Does `"cancelled"` stem down to match `"cancel"`? Does `"ERR-4021"` stay one token or split into `"err"` and `"4021"`? Are accents folded (`café` → `cafe`)? Does German `"Kündigungsfrist"` split into searchable parts? Whenever keyword search disappoints, do not guess. Print the exact tokens your analyzer produced for both the query *and* the document. Nine times out of ten, the bug jumps straight off the screen.
 
 ## Two ways to fuse
 
 **RRF** is the right default because it requires zero parameter tuning and handles wildly different score distributions without breaking a sweat. Its one real blind spot is that it throws away *margins*: whether rank 1 beat rank 2 by a hair or by a landslide, RRF gives them nearly identical credit (`1/61` vs `1/62`).
 
-**Weighted score fusion** preserves those margins by normalising both lists onto a shared `[0, 1]` scale and taking a weighted average—at the cost of having to tune the weight on labelled queries (and re-tune when models change). Run the comparison below to see where an exact error-code hit exposes RRF's blind spot:
+**Weighted score fusion** preserves those margins by normalising both lists onto a shared `[0, 1]` scale and taking a weighted average, at the cost of having to tune the weight on labelled queries (and re-tune when models change). Run the comparison below to see where an exact error-code hit exposes RRF's blind spot:
 
 ```python run RRF against weighted scores
 keyword = {"A": 14.2, "B": 5.1, "C": 4.9}          # A is an exact match on an error code
@@ -142,7 +142,7 @@ print("RRF:              ", rrf(keyword, vector))
 for w in (0.3, 0.5, 0.7): print(f"weight {w} keyword:", weighted(keyword, vector, w))
 ```
 
-Document `A` crushed the keyword score (`14.2` vs `5.1`) because it matched the exact error code, yet vector search placed it fourth, so RRF demoted `A` behind `B`. If you keep RRF for its simplicity, one lightweight heuristic covers this case cleanly: whenever the user's query looks like an exact identifier, SKU, or error code, give keyword search a higher weight—or rely on your reranker to see the exact match and lift `A` right back to number one.
+Document `A` crushed the keyword score (`14.2` vs `5.1`) because it matched the exact error code, yet vector search placed it fourth, so RRF demoted `A` behind `B`. If you keep RRF for its simplicity, one lightweight heuristic covers this case cleanly: whenever the user's query looks like an exact identifier, SKU, or error code, give keyword search a higher weight, or rely on your reranker to see the exact match and lift `A` right back to number one.
 
 ## What a reranker sees that an embedder cannot
 
@@ -160,7 +160,7 @@ A **cross-encoder reranker** feeds the question and the passage into the same tr
 Check your reranker's maximum input length too. Many fast cross-encoders cap out at 512 tokens total for question *plus* chunk; longer chunks get silently truncated at the tail, which means a fact sitting in the final paragraph of a big chunk becomes invisible during reranking.
 
 ```note pitfall 512-token reranker truncation hides the answer
-Many popular open cross-encoders (`bge-reranker-base`, MiniLM) silently slice off everything past 512 combined tokens for query plus passage. If your ingestion pipeline emits 650-token chunks and a user sends a 120-token question, the reranker never even sees the final third of every chunk — demoting any passage whose exception or dollar limit sits in the closing paragraph with zero warnings logged. Keep chunks safely under the reranker's window or pick a long-context reranker (Cohere, Voyage, Jina, or BGE-M3).
+Many popular open cross-encoders (`bge-reranker-base`, MiniLM) silently slice off everything past 512 combined tokens for query plus passage. If your ingestion pipeline emits 650-token chunks and a user sends a 120-token question, the reranker never even sees the final third of every chunk, demoting any passage whose exception or dollar limit sits in the closing paragraph with zero warnings logged. Keep chunks safely under the reranker's window or pick a long-context reranker (Cohere, Voyage, Jina, or BGE-M3).
 ```
 
 ## Similar is not the same as useful
@@ -184,7 +184,7 @@ print("with variety:", mmr(3))
 
 ## Budget the milliseconds
 
-Every extra retrieval stage adds latency before the user sees their first streamed word, so write your latency budget down explicitly: query rewrite `300 ms` · embed `50 ms` · keyword and vector search together `40 ms` · rerank `150 ms` · time to first LLM token `600 ms`. Added up end to end, that is a little over a second—snappy enough to feel responsive, provided you keep every stage disciplined.
+Every extra retrieval stage adds latency before the user sees their first streamed word, so write your latency budget down explicitly: query rewrite `300 ms` · embed `50 ms` · keyword and vector search together `40 ms` · rerank `150 ms` · time to first LLM token `600 ms`. Added up end to end, that is a little over a second, snappy enough to feel responsive, provided you keep every stage disciplined.
 
 Three practical moves protect that latency budget in production: fire your keyword query and embedding/vector search concurrently instead of sequentially; skip the LLM query rewrite on the first turn when the question already stands on its own; and wrap the reranker in a strict timeout (say `400 ms`) that falls back to the RRF fused order if the reranking API slows down. **Search should degrade gracefully instead of throwing an error page.**
 

@@ -27,7 +27,7 @@ for name, batch, each in (("write, 1 person", 1, 1), ("write, 32 people", 32, 1)
     print(f"{name:27} {speed:>9,.0f} tokens/s   limited by {limit}")
 ```
 
-That single simulation explains the economics of serving at a glance: for one lonely user, the GPU hauls eight gigabytes of weights across memory just to produce a single token. With 32 concurrent users, it hauls those *exact same* eight gigabytes once and produces 32 tokens in nearly the same time — until the batch grows large enough to hit the compute ceiling instead. (In a real server, each active conversation's KV cache must also be streamed from memory on every step, which pulls the crossover point earlier on long contexts.)
+That single simulation explains the economics of serving at a glance: for one lonely user, the GPU hauls eight gigabytes of weights across memory just to produce a single token. With 32 concurrent users, it hauls those *exact same* eight gigabytes once and produces 32 tokens in nearly the same time, until the batch grows large enough to hit the compute ceiling instead. (In a real server, each active conversation's KV cache must also be streamed from memory on every step, which pulls the crossover point earlier on long contexts.)
 
 ## Mixture of experts
 
@@ -36,7 +36,7 @@ Dense transformers activate every single weight on every single token, which mak
 - **The upside**: near-frontier model quality at the latency and cost of a dramatically smaller model.
 - **The catch**: every expert still has to stay resident in GPU memory, and when many tokens pile into the same popular experts, load imbalance creates hidden bottlenecks.
 
-That is why MoE models shine in high-traffic data-centre clusters — where large batches keep all experts busy across multiple GPUs — and disappoint on a single developer workstation that simply lacks the RAM to load the whole parameter footprint.
+That is why MoE models shine in high-traffic data-centre clusters (where large batches keep all experts busy across multiple GPUs) and disappoint on a single developer workstation that simply lacks the RAM to load the whole parameter footprint.
 
 ## When it does not fit on one GPU
 
@@ -71,7 +71,7 @@ Inference infrastructure has its own dense ecosystem of projects and file format
 | GGUF | The usual file for laptops |
 
 ```note production Simple replica fleets vs multi-node LLM orchestrators
-Up to a handful of GPUs serving one model, plain `vLLM` or `SGLang` replicas behind Envoy or NGINX with queue-depth autoscaling (`KEDA`) stay clean and easy to troubleshoot. Once you run dozens of GPUs needing prefix-aware routing, disaggregated prefill/decode pools, or multi-LoRA placement, specialised orchestrators (`llm-d`, `NVIDIA Dynamo`, `Ray Serve LLM`, `SGLang Router`) save months of brittle custom glue — trading simplicity for a heavier Kubernetes operational footprint.
+Up to a handful of GPUs serving one model, plain `vLLM` or `SGLang` replicas behind Envoy or NGINX with queue-depth autoscaling (`KEDA`) stay clean and easy to troubleshoot. Once you run dozens of GPUs needing prefix-aware routing, disaggregated prefill/decode pools, or multi-LoRA placement, specialised orchestrators (`llm-d`, `NVIDIA Dynamo`, `Ray Serve LLM`, `SGLang Router`) save months of brittle custom glue, trading simplicity for a heavier Kubernetes operational footprint.
 ```
 
 ## Cold starts
@@ -86,7 +86,7 @@ for name, args in (("weights from the internet", (140, 0.3)), ("weights on a loc
     print(f"{name:26} {total / 60:5.1f} min   longest: {max(parts, key=parts.get)}")
 ```
 
-The remedies are straightforward once you see where the minutes actually go: pre-stage weights on fast local NVMe storage instead of downloading them over the network, keep your container image lean, and keep at least one warm replica alive during active hours. **Scale to zero** works nicely for internal tools, nightly batch pipelines, and staging environments — not for an interactive chat where a user abandons the page after ten seconds.
+The remedies are straightforward once you see where the minutes actually go: pre-stage weights on fast local NVMe storage instead of downloading them over the network, keep your container image lean, and keep at least one warm replica alive during active hours. **Scale to zero** works nicely for internal tools, nightly batch pipelines, and staging environments, not for an interactive chat where a user abandons the page after ten seconds.
 
 ## Adding and removing machines
 
@@ -98,7 +98,7 @@ Scale on the signals users actually experience: waiting queue depth, time to fir
 
 An ordinary round-robin load balancer treats every backend replica as interchangeable. For language models, that blind symmetry throws away huge performance wins because different replicas hold different warm state in GPU memory:
 
-- **Cache-aware routing**: steer follow-up turns of a conversation — or requests sharing a large document prefix — back to the replica whose KV cache already holds that prefix, slashing TTFT and prefill compute.
+- **Cache-aware routing**: steer follow-up turns of a conversation (or requests sharing a large document prefix) back to the replica whose KV cache already holds that prefix, slashing TTFT and prefill compute.
 - **Adapter-aware routing**: when a hundred customers share one base model with their own lightweight [[lora]] adapters, route each tenant's traffic to a replica that already has that adapter loaded in memory.
 - **Balance locality against load**: never route purely by cache hit. If every user in your product starts with the same huge system prompt, naive cache affinity will pile 100% of traffic onto a single melting GPU while its peers sit idle.
 
@@ -108,9 +108,9 @@ Routing purely by prompt-prefix hash when 90% of requests share the same 8,000-t
 
 ## Before you build any of this
 
-Most product teams will never need to operate disaggregated GPU fleets, write custom prefix routers, or babysit vLLM autoscalers — and you should be glad of that. Rent managed inference APIs first, and only take on self-hosting when your monthly token bill, strict data-residency regulations, or a custom fine-tuned model genuinely forces the move.
+Most product teams will never need to operate disaggregated GPU fleets, write custom prefix routers, or babysit vLLM autoscalers, and you should be glad of that. Rent managed inference APIs first, and only take on self-hosting when your monthly token bill, strict data-residency regulations, or a custom fine-tuned model genuinely forces the move.
 
-Even if you stay on hosted APIs for years, reading through this machinery once pays lasting dividends. Every quirk you see from an API — a sluggish first token after a quiet hour, steep discounts on cached input prefixes, or cheaper asynchronous batch endpoints — makes complete physical sense once you know what is happening on the silicon behind it.
+Even if you stay on hosted APIs for years, reading through this machinery once pays lasting dividends. Every quirk you see from an API (a sluggish first token after a quiet hour, steep discounts on cached input prefixes, or cheaper asynchronous batch endpoints) makes complete physical sense once you know what is happening on the silicon behind it.
 
 ```note contexttrace Capacity sizing and multi-provider failover in code
 Even before operating a multi-node cluster, two Almanac projects let you test the core serving mechanics directly. In **Inference server**, `gpumemory.py` (`weights_gb`, `cache_gb`) and `cacheblocks.py` (`Blocks`) budget and page concurrent KV caches, `quantize.py` (`squeeze_groups`) trades weight precision for memory headroom, `batching.py` (`run_batch`) packs continuous slots, and `cli.py` (`load`, `capacity`) measures sustainable goodput. Above individual servers, **LLM gateway**'s `circuit.py` (`Breaker`) and `failover.py` (`make_caller`) shed overloaded backends and route around outages automatically.

@@ -6,14 +6,14 @@ gives: A SQL safety gate that blocks runaway scans and caps row counts
 prod: Blocking `DROP` and `DELETE` is only step one in production text-to-SQL. Teams pair a read-only database role and `statement_timeout` with an AST parser like `sqlglot` that rejects `SELECT *`, blocks accidental `CROSS JOIN`s, and enforces a strict `LIMIT` so one curious question never scans 50 million rows and stalls the read replica.
 deep: tool-use#Validate, then dispatch | security#Design for a fooled model
 ---
-Making your SQL connection read-only stops the model from deleting tables, yet a completely legal `SELECT` can still take down production. Ask an analyst agent *"show me every order matched with every customer event"* and it can happily generate `SELECT * FROM orders CROSS JOIN events` with no `LIMIT`—scanning tens of millions of rows, saturating replica CPU, and dumping megabytes of raw rows straight into your model's [[context-window]].
+Making your SQL connection read-only stops the model from deleting tables, yet a completely legal `SELECT` can still take down production. Ask an analyst agent *"show me every order matched with every customer event"* and it can happily generate `SELECT * FROM orders CROSS JOIN events` with no `LIMIT`, scanning tens of millions of rows, saturating replica CPU, and dumping megabytes of raw rows straight into your model's [[context-window]].
 
 Before any generated query ever touches the database, a deterministic query guard inspects and hardens it in code. It rejects wildcard `SELECT *` queries (which drag unexpected columns and PII into prompts), blocks `CROSS JOIN`s, caps oversized `LIMIT` clauses down to `max_rows`, and appends a safe `LIMIT` when the model forgot one.
 
 ```predict
 Q: Your SQL analyst connects through a read-only Postgres user. Can a bad LLM-generated query still cause a production outage?
 - No, read-only users cannot change data >> Data stays safe, yet availability does not: a huge unindexed join can pin CPU and memory on your database replica.
-+ Yes—an unbounded `SELECT *` or `CROSS JOIN` can exhaust replica CPU and flood the model's context >> Read-only protects integrity; row limits, query guards, and statement timeouts protect availability and cost.
++ Yes. An unbounded `SELECT *` or `CROSS JOIN` can exhaust replica CPU and flood the model's context >> Read-only protects integrity; row limits, query guards, and statement timeouts protect availability and cost.
 - Only if the user writes SQL injection >> Even a completely innocent question can trigger an accidental Cartesian join when schemas are ambiguous.
 ```
 
@@ -63,7 +63,7 @@ def harden_sql(sql: str, max_rows: int = 100) -> dict:
 
 ```work Devon, database engineer
 "The LLM analyst just ran a 45-second query with no LIMIT on our analytics replica during the board meeting."
-- "Tell the prompt 'always add LIMIT 100'." >> Prompts are suggestions, not locks—a model will still forget `LIMIT` on complex CTEs or follow-ups.
+- "Tell the prompt 'always add LIMIT 100'." >> Prompts are suggestions, not locks. A model will still forget `LIMIT` on complex CTEs or follow-ups.
 + "Enforce `LIMIT`, reject `SELECT *` and `CROSS JOIN` in code, and set a database `statement_timeout`." >> Deterministic query hardening plus a database-level timeout protects the replica even when the model makes a mistake.
-- "Switch to a larger model—smarter models write faster SQL." >> Even frontier models write unbounded queries when users ask for "all orders".
+- "Switch to a larger model. Smarter models write faster SQL." >> Even frontier models write unbounded queries when users ask for "all orders".
 ```

@@ -6,9 +6,9 @@ gives: An agent that runs without you, and never twice
 prod: Scheduled agents usually break in one of two ways: a slow run overlaps with the next scheduled tick, or a crash leaves a job stuck "running" forever while a restart fires off a pile of missed runs at once. In multi-server production setups, store this clock state in a shared database and claim each slot atomically like a [[lease]].
 deep: harness#Runs nobody watches | orchestration
 ---
-Some of the most valuable agents never sit inside a chat window at all—they wake up at 07:00 to draft a weekly report, or check an inbox every thirty minutes while nobody is watching. Because no human is clicking "Run" and eyeballing the screen, the scheduler has to be careful on its own.
+Some of the most valuable agents never sit inside a chat window at all: they wake up at 07:00 to draft a weekly report, or check an inbox every thirty minutes while nobody is watching. Because no human is clicking "Run" and eyeballing the screen, the scheduler has to be careful on its own.
 
-Every time the clock checks in, it needs clear answers to three questions: which planned slot are we in right now (at 06:00, a daily 07:00 job still belongs to yesterday's slot), has that slot already finished, and is a previous run still underway—or crashed hours ago and needs its lock expired? Getting those three checks right stops duplicate reports and forever-stuck jobs.
+Every time the clock checks in, it needs clear answers to three questions: which planned slot are we in right now (at 06:00, a daily 07:00 job still belongs to yesterday's slot), has that slot already finished, and is a previous run still underway, or crashed hours ago and needs its lock expired? Getting those three checks right stops duplicate reports and forever-stuck jobs.
 
 ```build
 === task

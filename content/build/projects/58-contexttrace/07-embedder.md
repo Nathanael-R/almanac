@@ -11,7 +11,7 @@ probe: def embed_chunks :: Your `embed_chunks` sends every chunk every time. Fix
 ---
 Every network round-trip to an embedding API adds 100 to 300 ms of latency and a small slice of your bill. If a 500-page handbook gets one typo fixed and you re-embed all 2,000 chunks one by one, a tiny edit turns into seven minutes of waiting and repeated spend for text that never changed.
 
-Two simple habits solve this. First, cache every chunk's vector using a key built from both the text and the model name so unchanged paragraphs cost zero calls—and duplicate chunks inside the same upload are only embedded once. Second, pack whatever is genuinely new into [[batch|batches]] so hundreds of texts ride in a single request, then return every vector in its original chunk order.
+Two simple habits solve this. First, cache every chunk's vector using a key built from both the text and the model name so unchanged paragraphs cost zero calls, and duplicate chunks inside the same upload are only embedded once. Second, pack whatever is genuinely new into [[batch|batches]] so hundreds of texts ride in a single request, then return every vector in its original chunk order.
 
 ```play What re-indexing costs
 look :: Two savings: skip what did not change, and send many texts at once.

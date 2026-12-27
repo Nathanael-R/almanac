@@ -3,12 +3,12 @@ title: What does a picture cost?
 stage: The parts that do the work
 file: imagecost.py
 gives: The right size before you send, and no surprise on the bill
-prod: Providers bill images as [[vision-tokens|image tokens]]. Each vendor and model version uses its own exact tile size and ceiling, so always look up the current docs and verify against real usage—though the same resize-then-count arithmetic applies everywhere.
+prod: Providers bill images as [[vision-tokens|image tokens]]. Each vendor and model version uses its own exact tile size and ceiling, so always look up the current docs and verify against real usage, though the same resize-then-count arithmetic applies everywhere.
 deep: multimodal#What an image costs
 ---
-Because a vision model slices every picture into patch tokens, uploading an image is not free—its token bill scales directly with its pixel **area**. Send a raw 4,000×3,000 phone photo straight to an API and you waste both bandwidth and tokens; most providers shrink oversized images to a maximum longest side anyway, only after you have already paid to upload them.
+Because a vision model slices every picture into patch tokens, uploading an image is not free: its token bill scales directly with its pixel **area**. Send a raw 4,000×3,000 phone photo straight to an API and you waste both bandwidth and tokens; most providers shrink oversized images to a maximum longest side anyway, only after you have already paid to upload them.
 
-Shrinking images yourself before sending keeps costs predictable and speeds up every request. One easy mistake is forcing width and height both to the same maximum, which squashes a wide receipt into an unreadable square. Instead, scale both dimensions by the same ratio (never enlarging small images), then estimate the token count—roughly `width × height / 750`—so you can balance readability against cost.
+Shrinking images yourself before sending keeps costs predictable and speeds up every request. One easy mistake is forcing width and height both to the same maximum, which squashes a wide receipt into an unreadable square. Instead, scale both dimensions by the same ratio (never enlarging small images), then estimate the token count (roughly `width × height / 750`) so you can balance readability against cost.
 
 ```build
 === task

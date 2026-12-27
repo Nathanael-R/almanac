@@ -102,7 +102,7 @@ Once your dispatcher is safe, the next question is policy: which tools may run a
 | Reversible write | Add a label, create a draft | Run and log, offer undo |
 | Irreversible | Refund, send, delete | Ask a person, and make it safe to repeat |
 
-Authorisation always belongs inside your tool code, derived from the signed-in user's session rather than from the model's arguments. If `get_order` accepts a `customer_id` chosen by the model, a clever prompt — or a malicious string buried in a document the model just read — can supply somebody else's ID and walk straight past your checks. Bind the caller's identity in your own server layer where the model cannot rewrite it.
+Authorisation always belongs inside your tool code, derived from the signed-in user's session rather than from the model's arguments. If `get_order` accepts a `customer_id` chosen by the model, a clever prompt (or a malicious string buried in a document the model just read) can supply somebody else's ID and walk straight past your checks. Bind the caller's identity in your own server layer where the model cannot rewrite it.
 
 ```note pitfall Model-supplied IDs and missing idempotency keys cause breaches and double charges
 Two classic tool bugs turn an assistant into an incident. First, exposing `customer_id` as a model argument lets an indirect prompt injection inside a support email invoke `get_invoices(customer_id="other_tenant")` and leak another company's billing data. Second, omitting deterministic idempotency keys on write tools means a 30-second payment timeout followed by an agent retry silently charges the card twice. Bind caller identity from server auth state, and derive write idempotency keys from `(run_id, step_id)`.
@@ -127,7 +127,7 @@ Most tool-integration bugs in production come from breaking one of four protocol
 
 - **Every tool call needs a matching result with the exact same ID**, even if the call failed, timed out, or was blocked by your policy. Drop a single result and the provider will reject the very next request as malformed history.
 - **Expect parallel calls.** A model will often ask for three lookups in a single turn. Run independent reads concurrently so the user waits for the slowest one rather than the sum of all three, and send *all* of their results back together in one message.
-- **Preserve the model's own turn verbatim.** Send the assistant's tool-call message back unchanged — including any reasoning or thinking blocks the provider returned — before appending your tool results.
+- **Preserve the model's own turn verbatim.** Send the assistant's tool-call message back unchanged (including any reasoning or thinking blocks the provider returned) before appending your tool results.
 - **Mark errors cleanly and write them for the model.** A 40-line Python stack trace wastes tokens and encourages the model to apologise and give up. Flag the result as an error and return a plain sentence such as `"Order not found. Ask the customer for the 4-digit order number."`
 
 ## Rewriting a bad tool
@@ -176,7 +176,7 @@ Notice the tiny trick at the end of each line: `ref 1`, `ref 2`, and so on. Your
 
 ## Making writes safe
 
-Read tools mostly risk leaking data or wasting tokens. Write tools can charge cards twice, delete records, or send embarrassing emails to the wrong customer. In production, failures rarely look like clean errors — a network timeout hits right after the payment provider commits, or an agent retries a step because an earlier error message was ambiguous. Build your write path around the concrete ways things go wrong:
+Read tools mostly risk leaking data or wasting tokens. Write tools can charge cards twice, delete records, or send embarrassing emails to the wrong customer. In production, failures rarely look like clean errors: a network timeout hits right after the payment provider commits, or an agent retries a step because an earlier error message was ambiguous. Build your write path around the concrete ways things go wrong:
 
 | Danger | Protection |
 |---|---|

@@ -31,7 +31,7 @@ A model that is right 90% of the time can be a great product or a dangerous one.
 Do not print "87% confident". Models judge their own certainty badly, and people read numbers as facts. Use signals you can measure: no source found, sources disagree, a value failed its check. Say what is uncertain: "I could not find a rule for contractors. The policy below covers employees."
 
 ```note pitfall Fake confidence badges breed dangerous automation bias
-Displaying a model-invented "94% confident" score or burying citations at the bottom of a long reply teaches users to stop reading critically. When a plausible hallucination slips into a contract summary, billing note, or clinical draft, reviewers wave it straight through until a customer or auditor catches it — destroying product trust overnight. Replace uncalibrated percentages with fast verification cues: inline highlighted quotes, explicit "no source found" notices, and pre-action previews.
+Displaying a model-invented "94% confident" score or burying citations at the bottom of a long reply teaches users to stop reading critically. When a plausible hallucination slips into a contract summary, billing note, or clinical draft, reviewers wave it straight through until a customer or auditor catches it, destroying product trust overnight. Replace uncalibrated percentages with fast verification cues: inline highlighted quotes, explicit "no source found" notices, and pre-action previews.
 ```
 
 ## Chat is one option among many

@@ -6,7 +6,7 @@ gives: One door that every request goes through
 prod: Role-based access control ([[rbac]]) answers "can a member delete?", while ownership checks answer "does this record belong to their tenant?" Forgetting the second half creates **IDOR** bugs, where changing an ID in the URL exposes another customer's data.
 deep: security | rag#Permissions belong in the query
 ---
-Every platform request has to clear three distinct gates in order before it touches a single row of data. First comes **ownership**: even an Acme `admin` must never see a Globex document—and returning `"Not found."` instead of `"Forbidden"` avoids confirming that the other company's record even exists. Second comes **role**: is `action` explicitly listed for this user's role in `ROLES`?
+Every platform request has to clear three distinct gates in order before it touches a single row of data. First comes **ownership**: even an Acme `admin` must never see a Globex document, and returning `"Not found."` instead of `"Forbidden"` avoids confirming that the other company's record even exists. Second comes **role**: is `action` explicitly listed for this user's role in `ROLES`?
 
 Checking an allow-list rather than a block-list is [[default-deny]]: if someone adds a new `share` action or an `intern` role tomorrow and forgets this file, access stays safely closed. Finally, check **entitlement** so features like `export` only run when the customer's plan includes them.
 

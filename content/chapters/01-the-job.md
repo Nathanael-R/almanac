@@ -62,12 +62,12 @@ Sooner or later someone will turn to you in a meeting and ask, "Can AI do this?"
 A strong engineering answer reframes the question in four concrete pieces: what the exact task is, what error rate the business can tolerate, how you would measure quality on real examples, and what the smallest useful version you could ship in two weeks looks like. That shifts the conversation from hype to engineering. The first project in this book, an invoice extractor, practises that exact habit from start to finish.
 
 ```note contexttrace How this whole workshop connects
-Theory sticks when you build with it. Across Almanac's 32 hands-on projects you will move up that exact stack—from a rule-based help desk and an **Invoice extractor**, to **Tokenizer**, **Vector database**, and **RAG (ContextTrace)**, all the way to **Coding agent**, **Agent harness**, **LLM gateway**, **Support desk**, **Inference server**, and **Monitoring**.
+Theory sticks when you build with it. Across Almanac's 32 hands-on projects you will move up that exact stack, from a rule-based help desk and an **Invoice extractor**, to **Tokenizer**, **Vector database**, and **RAG (ContextTrace)**, all the way to **Coding agent**, **Agent harness**, **LLM gateway**, **Support desk**, **Inference server**, and **Monitoring**.
 ```
 
 ## The life of one feature
 
-It is easy to think of an AI feature as a prompt wrapped in an API endpoint. In practice, most of the real engineering happens before the first prompt and after the first release. Step through the lifecycle below—nearly every later chapter and project zooms into one of these stages:
+It is easy to think of an AI feature as a prompt wrapped in an API endpoint. In practice, most of the real engineering happens before the first prompt and after the first release. Step through the lifecycle below: nearly every later chapter and project zooms into one of these stages:
 
 ```flow From idea to durable feature
 Frame | pick a real problem and a measurable bar -> Collect cases | gather 50 real examples first -> Baseline | one prompt, one model, scored -> Improve | prompt, then context, then tools, then model -> Contain & ship | guardrails, 1% rollout, kill switch -> Watch & feed back | read live traces, turn failures into tests
@@ -93,7 +93,7 @@ Every step up in architectural complexity buys you capability, but it also buys 
 Move up a level only when your measurements prove the current level cannot reach the target. In design reviews, "Why isn't this one level lower?" is often the sharpest and kindest question you can ask. It keeps the team focused on user outcomes instead of accidental complexity.
 
 ```note production Thin SDKs vs heavy frameworks
-Most production teams start with the provider's official SDK, plain Python or TypeScript, and their existing Postgres database. Heavy orchestration frameworks (LangChain, LlamaIndex, CrewAI) speed up early demos, yet their abstractions often hide the exact prompt, complicate retries, and lag behind new provider features. Reach for a heavier layer only when a specific need earns it — such as durable multi-step workflows (Temporal, LangGraph) or dedicated tracing platforms — rather than adopting a framework on day one.
+Most production teams start with the provider's official SDK, plain Python or TypeScript, and their existing Postgres database. Heavy orchestration frameworks (LangChain, LlamaIndex, CrewAI) speed up early demos, yet their abstractions often hide the exact prompt, complicate retries, and lag behind new provider features. Reach for a heavier layer only when a specific need earns it (such as durable multi-step workflows (Temporal, LangGraph) or dedicated tracing platforms) rather than adopting a framework on day one.
 ```
 
 ## Put a price on it before you build

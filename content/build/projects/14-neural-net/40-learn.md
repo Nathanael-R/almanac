@@ -6,7 +6,7 @@ gives: The training loop, the same five lines everywhere
 prod: In PyTorch, this exact loop is the classic five-line pattern: `optimizer.zero_grad()`, compute `loss`, `loss.backward()`, and `optimizer.step()`. Recognise those five lines and you can follow almost any training script in the wild.
 deep: neural-networks#Train one | neural-networks#Mini-batches | neural-networks#The learning rate over time
 ---
-Right now your network starts with random weights, so its answers are pure guesses. To improve it, you first boil every mistake across your training examples down into a single score called the [[loss]]—zero means perfect, larger means further off. Once you have that number, `backward` tells every weight which way a tiny nudge would push the loss.
+Right now your network starts with random weights, so its answers are pure guesses. To improve it, you first boil every mistake across your training examples down into a single score called the [[loss]]: zero means perfect, larger means further off. Once you have that number, `backward` tells every weight which way a tiny nudge would push the loss.
 
 [[gradient-descent]] is simply taking that hint repeatedly: clear the old gradients, measure the loss, run `backward`, and nudge each weight slightly downhill. How big that nudge is depends on the [[learning-rate]]. Set it too small and training crawls for ages; set it too large and the weights leap straight across the valley, making the loss bounce wildly instead of settling down.
 

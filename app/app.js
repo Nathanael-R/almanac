@@ -1,4 +1,4 @@
-import { h, store, download, copy, Index, bumpActivity } from '/util.js';
+import { h, icon, store, download, copy, Index, bumpActivity, copyLabel } from '/util.js';
 import { renderPage, editor, runner, question, grade, parseQuiz, md, safe, exportHtml, stripTermsOutsideCode } from '/render.js';
 import { setup, home, projectsCatalog, stepPage, projectPage, scratchPage, termsPage, buildNav, projectView, terms, termCard, plainStep, plainGlossary, findTerms, linkTerms, richInline, drawing, chapterMedia, pictures, places, bookMap, bookIndex } from '/build.js';
 import { kinds } from '/pictures.js';
@@ -68,11 +68,12 @@ setupPractice({ M, body: (x) => body(x) });
 
 function theoryHubTabs(active) {
   const dueN = due().length;
+  const TAB_ICONS = { chapters: 'book', terms: 'tag', review: 'repeat' };
   const tab = (id, href, label, badge) => h('a', {
     href,
     class: `hub-tab${active === id ? ' on' : ''}`,
     'aria-current': active === id ? 'page' : null,
-  }, label, badge);
+  }, icon(TAB_ICONS[id]), label, badge);
   return h('nav', { class: 'hub-tabs', 'aria-label': 'Theory sections' },
     tab('chapters', '#/theory', `Chapters (${M.chapters.length})`),
     tab('terms', '#/terms', `Terms (${terms.size})`),
@@ -118,8 +119,8 @@ function theory() {
     h('div', { class: 'th-next-copy' },
       h('span', { class: 'bn-sub' }, readTotal ? `Continue reading · ${readTotal} of ${M.chapters.length} read` : 'Start reading · Chapter 1'),
       h('h2', {}, nextUnread.title),
-      h('p', { class: 'muted' }, `${nextUnread.part} · ${nextUnread.minutes} min — ${nextUnread.summary}`)),
-    h('a', { class: 'primary go', href: link(nextUnread) }, readTotal ? 'Continue chapter' : 'Read Chapter 1'));
+      h('p', { class: 'muted' }, `${nextUnread.part} · ${nextUnread.minutes} min. ${nextUnread.summary}`)),
+    h('a', { class: 'primary go', href: link(nextUnread) }, readTotal ? 'Continue chapter' : 'Read chapter 1', icon('right', 'end')));
 
   const list = h('div', { class: 'th-parts' }, parts.map((p) => {
     const readInPart = p.chapters.filter((c) => isRead(c.slug)).length;
@@ -129,7 +130,7 @@ function theory() {
       const done = isRead(c.slug);
       const num = String(M.chapters.indexOf(c) + 1).padStart(2, '0');
       const card = h('a', { href: link(c), class: `th-item${done ? ' done' : ''}` },
-        h('span', { class: 'bn-av', 'aria-hidden': 'true' }, done ? '✓' : num),
+        h('span', { class: 'bn-av', 'aria-hidden': 'true' }, done ? icon('check', 'solo') : num),
         h('div', { class: 'th-item-body' },
           h('div', { class: 'th-item-top' },
             h('b', {}, c.title),
@@ -152,7 +153,7 @@ function theory() {
     h('header', { class: 'hub-head' },
       h('div', {},
         h('h1', {}, 'Theory'),
-        h('p', { class: 'muted' }, 'Clear mental models, plain-English jargon breakdowns, and spaced-repetition recall in one place.')),
+        h('p', { class: 'muted' }, 'Chapters to read, terms to look up, and review cards to help you remember them.')),
       theoryHubTabs('chapters')),
     continueCard,
     h('div', { class: 'th-controls' }, h('label', { for: 'th-find', class: 'sr' }, 'Search chapters'), search, filterBar),
@@ -194,13 +195,13 @@ async function chapterWarmup(prev, current) {
   const openWarmup = () => {
     open = true;
     host.hidden = false;
-    tryBtn.hidden = true;
+    tryBtn.style.visibility = 'hidden'; // keeps Skip from sliding under the pointer
     const status = h('div', { class: 'warmup-done', hidden: true });
     const qEl = question(pick.q, pick.id, (ok) => {
       status.hidden = false;
       status.replaceChildren(
-        h('span', { class: ok ? 'ok' : 'muted' }, ok ? 'Warmed up — ready for the new chapter.' : 'Good refresher — queued in Review so it sticks.'),
-        h('button', { class: 'quiet', type: 'button', onclick: () => { wrap.replaceWith(h('p', { class: 'warmup-pill' }, h('span', { class: 'ok' }, '✓'), ` Warm-up from ${prev.title} complete`)); } }, 'Dismiss'));
+        h('span', { class: ok ? 'ok' : 'muted' }, ok ? 'Correct. On to the new chapter.' : 'Not quite. It is in Review for tomorrow.'),
+        h('button', { class: 'quiet', type: 'button', onclick: () => { wrap.replaceWith(h('p', { class: 'warmup-pill' }, h('span', { class: 'ok' }, icon('check')), ` Warm-up from ${prev.title} complete`)); } }, 'Dismiss'));
     });
     host.replaceChildren(qEl, status);
   };
@@ -242,12 +243,12 @@ function openCheckpoint({ x, next, quizItems, chTerms, onGoNext }) {
       if (quizDone) {
         const missed = quizItems.length - quizRight;
         bodyEl.replaceChildren(h('div', { class: 'cp-summary' },
-          h('b', {}, missed === 0 ? `Clean sweep — ${quizRight} of ${quizItems.length}.` : `${quizRight} of ${quizItems.length} right.`),
+          h('b', {}, missed === 0 ? `All ${quizItems.length} right.` : `${quizRight} of ${quizItems.length} right.`),
           h('p', {}, missed === 0
             ? 'Every question is scheduled in Review on a spaced interval.'
             : `${missed === 1 ? 'The missed question is' : `The ${missed} missed questions are`} queued for tomorrow’s Review so ${missed === 1 ? 'it sticks' : 'they stick'}.`),
           h('div', { class: 'row' },
-            chTerms.length > 0 && h('button', { class: 'primary', type: 'button', onclick: () => renderTab('cards') }, `Practice ${chTerms.length} flashcards →`),
+            chTerms.length > 0 && h('button', { class: 'primary', type: 'button', onclick: () => renderTab('cards') }, `Practice ${chTerms.length} flashcards`, icon('right', 'end')),
             h('button', { class: 'quiet', type: 'button', onclick: () => { quizIndex = 0; quizRight = 0; quizDone = false; renderTab('quiz'); } }, 'Retry check'))));
         return;
       }
@@ -256,7 +257,7 @@ function openCheckpoint({ x, next, quizItems, chTerms, onGoNext }) {
       const nextBtn = h('button', { class: 'primary', type: 'button', hidden: true, onclick: () => {
         if (quizIndex + 1 < quizItems.length) { quizIndex++; renderTab('quiz'); }
         else { quizDone = true; renderTab('quiz'); }
-      } }, quizIndex + 1 < quizItems.length ? 'Next question →' : 'See score');
+      } }, quizIndex + 1 < quizItems.length ? ['Next question', icon('right', 'end')] : 'See score');
       const qEl = question(item.q, item.id, (ok) => {
         if (ok) quizRight++;
         nextBtn.hidden = false;
@@ -270,7 +271,7 @@ function openCheckpoint({ x, next, quizItems, chTerms, onGoNext }) {
         h('div', { class: 'cp-q-foot' }, nextBtn));
       return;
     }
-    cardsDeck ??= deck(chTerms, { title: 'Lock in the vocabulary', say: 'Flip through the key terms from this chapter — cards you miss resurface in Review tomorrow.' });
+    cardsDeck ??= deck(chTerms, { title: 'Key terms', say: 'The main terms from this chapter. Cards you miss come back in Review tomorrow.' });
     bodyEl.replaceChildren(cardsDeck);
   };
 
@@ -286,14 +287,14 @@ function openCheckpoint({ x, next, quizItems, chTerms, onGoNext }) {
         h('span', { class: 'fc-kind' }, 'Chapter checkpoint'),
         h('h2', {}, x.title)),
       h('div', { class: 'row' },
-        next && h('button', { class: 'quiet', type: 'button', onclick: () => proceed(false) }, `Skip to ${next.title} →`),
+        next && h('button', { class: 'quiet', type: 'button', onclick: () => proceed(false) }, `Skip to ${next.title}`, icon('right', 'end')),
         h('button', { class: 'quiet', type: 'button', onclick: () => dlg.close() }, 'Close'))),
     tabBar,
     bodyEl,
     h('div', { class: 'cp-foot' },
       h('span', { class: 'muted' }, next ? 'Ready for the next chapter whenever you are.' : 'Everything you rate updates your Review schedule.'),
       next
-        ? h('button', { class: 'primary', type: 'button', onclick: () => proceed(true) }, `Continue to ${next.title} →`)
+        ? h('button', { class: 'primary', type: 'button', onclick: () => proceed(true) }, `Continue to ${next.title}`, icon('right', 'end'))
         : h('button', { class: 'primary', type: 'button', onclick: () => proceed(true) }, 'Mark chapter done'))].filter(Boolean));
 
   dlg.addEventListener('close', () => dlg.remove());
@@ -343,7 +344,7 @@ async function chapter(x) {
     }
   } }, h('small', {}, next.kind !== x.kind ? 'Next · Real-world brief' : hasCheckpoint ? 'Next · Quick check & flashcards' : 'Next'), next.title);
   main.replaceChildren(h('article', { class: 'page' },
-    h('header', {}, !isProject && usedIn(x.slug), h('p', { class: 'where' }, isProject ? `Real-world brief · ${x.level} · ${x.time}` : `${x.part} · ${x.minutes} min`), h('h1', {}, x.title), h('p', { class: 'lede' }, x.summary),
+    h('header', {}, h('p', { class: 'where' }, isProject ? `Real-world brief · ${x.level} · ${x.time}` : `${x.part} · ${x.minutes} min`), h('h1', {}, x.title), h('p', { class: 'lede' }, x.summary), !isProject && usedIn(x.slug),
       isProject && x.needs && h('p', { class: 'needs' }, 'Theory behind it: ', x.needs.split(',').map((s) => M.chapters.find((c) => c.slug === s.trim())).filter(Boolean).map((c, n) => [n ? ', ' : '', h('a', { href: link(c) }, c.title)])),
       refs.length > 0 && h('p', { class: 'needs' }, 'Read alongside: ', h('cite', {}, 'AI Engineering'), ' by Chip Huyen, ', refs.map((r) => `chapter ${r.ch}, pages ${r.from}${r.to === r.from ? '' : `–${r.to}`}`).join('; '))),
     h('div', { class: 'cols-page' }, h('div', {}, warmup, el, !isProject && further((l) => l.kind === 'chapter' && l.slug === x.slug),
@@ -352,9 +353,9 @@ async function chapter(x) {
           h('div', {}, h('b', {}, 'Chapter checkpoint'), h('p', { class: 'muted' }, `${cpHint}. Opens automatically when you click Next, or practice anytime.`)),
           h('button', { class: 'quiet', type: 'button', onclick: () => launchCheckpoint(Boolean(next)) }, 'Practice checkpoint')),
         h('label', { for: 'note' }, 'Your notes on this chapter'), note, h('div', { class: 'row' }, done,
-        h('button', { class: 'quiet', onclick: () => download(`${x.slug}.html`, exportHtml([{ ...x, body: text }], x.title), 'text/html') }, 'Download as web page'),
+        h('button', { class: 'quiet', onclick: () => download(`${x.slug}.html`, exportHtml([{ ...x, body: text }], x.title), 'text/html') }, icon('download'), 'Download as web page'),
         h('button', { class: 'quiet', onclick: () => download(`${x.slug}.md`, `# ${x.title}\n\n${x.summary}\n${stripTermsOutsideCode(text)}${note.value ? `\n## My notes\n\n${note.value}\n` : ''}`, 'text/markdown') }, 'Markdown'),
-        h('button', { class: 'quiet', onclick: () => print() }, 'Print or save as PDF'))),
+        h('button', { class: 'quiet', onclick: () => print() }, icon('print'), 'Print or save as PDF'))),
       h('nav', { class: 'turn', 'aria-label': 'Previous and next' }, prev ? h('a', { href: link(prev) }, h('small', {}, prev.kind !== x.kind ? 'Previous · Theory' : 'Previous'), prev.title) : h('span'), nextLink)),
     h('nav', { class: 'toc', 'aria-label': 'On this page' }, h('p', {}, 'On this page'), h('ul', {}, heads.map((d) => h('li', {}, h('a', { href: '#', onclick: (e) => { e.preventDefault(); d.scrollIntoView(); d.tabIndex = -1; d.focus({ preventScroll: true }); } }, d.textContent))))))));
 
@@ -390,9 +391,9 @@ function playground() {
     host.replaceChildren(h('figcaption', {}, h('span', {}, h('label', { for: 'lang' }, 'Language '), h('select', { id: 'lang', onchange: (e) => { lang = e.target.value; mount(first[lang]); } }, [['python', 'Python'], ['javascript', 'JavaScript']].map(([v, t]) => h('option', { value: v, selected: v === lang }, t))))),
       ed.el, h('div', { class: 'row pad' }, r.btn, r.status, h('span', { class: 'grow' }), h('label', { for: 'name', class: 'sr' }, 'Snippet name'), name,
         h('button', { class: 'quiet', onclick: () => { store.save((s) => { s.snippets.unshift({ name: name.value.trim() || `Snippet ${s.snippets.length + 1}`, code: ed.value, lang, at: Date.now() }); }); name.value = ''; saved(); } }, 'Save'),
-        h('button', { class: 'quiet', onclick: () => download(`snippet.${lang === 'python' ? 'py' : 'js'}`, ed.value) }, 'Download')), r.out);
+        h('button', { class: 'quiet', onclick: () => download(`snippet.${lang === 'python' ? 'py' : 'js'}`, ed.value) }, icon('download'), 'Download')), r.out);
   };
-  const saved = () => list.replaceChildren(...(store.get().snippets.length ? store.get().snippets.map((s) => h('li', {}, h('button', { class: 'quiet', onclick: () => { lang = s.lang; mount(s.code); scrollTo(0, 0); } }, s.name), h('small', {}, s.lang === 'python' ? 'Python' : 'JavaScript'), h('button', { class: 'quiet', 'aria-label': `Delete ${s.name}`, onclick: () => { store.save((st) => { st.snippets = st.snippets.filter((y) => y.at !== s.at); }); saved(); } }, 'Delete'))) : [h('li', { class: 'muted' }, 'No saved snippets yet. Name a piece of code above and click Save to keep it handy.')]));
+  const saved = () => list.replaceChildren(...(store.get().snippets.length ? store.get().snippets.map((s) => h('li', {}, h('button', { class: 'quiet', onclick: () => { lang = s.lang; mount(s.code); scrollTo(0, 0); } }, s.name), h('small', {}, s.lang === 'python' ? 'Python' : 'JavaScript'), h('button', { class: 'quiet', 'aria-label': `Delete ${s.name}`, onclick: () => { store.save((st) => { st.snippets = st.snippets.filter((y) => y.at !== s.at); }); saved(); } }, icon('trash'), 'Delete'))) : [h('li', { class: 'muted' }, 'No saved snippets yet. Name a piece of code above and click Save to keep it handy.')]));
   mount(from?.code || first[lang]);
   saved();
   main.replaceChildren(h('div', { class: 'home hub-page' },
@@ -401,8 +402,8 @@ function playground() {
         h('h1', {}, 'Projects'),
         h('p', { class: 'muted' }, 'Try ideas freely in Python or JavaScript. Everything runs locally in this browser tab.')),
       h('nav', { class: 'hub-tabs', 'aria-label': 'Projects sections' },
-        h('a', { href: '#/projects', class: 'hub-tab' }, `Catalog (${M.builds.length})`),
-        h('a', { href: '#/playground', class: 'hub-tab on', 'aria-current': 'page' }, 'Playground'))),
+        h('a', { href: '#/projects', class: 'hub-tab' }, icon('folder'), `Catalog (${M.builds.length})`),
+        h('a', { href: '#/playground', class: 'hub-tab on', 'aria-current': 'page' }, icon('terminal'), 'Playground'))),
     h('div', { class: 'bn-card pad-card' }, host),
     h('section', { class: 'bn-card' }, h('h2', {}, 'Saved snippets'), list)));
 }
@@ -415,7 +416,7 @@ async function review() {
     h('header', { class: 'hub-head' },
       h('div', {},
         h('h1', {}, 'Theory'),
-        h('p', { class: 'muted' }, 'Spaced repetition for the terms and quiz questions you have met — resurfacing each one right before it fades.')),
+        h('p', { class: 'muted' }, 'Spaced repetition for the terms and quiz questions you have met. Each one comes back just before you would forget it.')),
       theoryHubTabs('review')),
     box,
     practiseAhead()));
@@ -425,7 +426,7 @@ async function review() {
       const cards = Object.values(store.get().cards || {});
       const soon = Math.min(...cards.map((c) => c.due));
       box.replaceChildren(h('section', { class: 'review-empty' },
-        h('b', {}, done ? `Session complete — ${done} card${done === 1 ? '' : 's'} reviewed.` : cards.length ? 'You are all caught up.' : 'No review cards queued yet.'),
+        h('b', {}, done ? `Done. ${done} card${done === 1 ? '' : 's'} reviewed.` : cards.length ? 'You are all caught up.' : 'No review cards queued yet.'),
         h('p', {}, Number.isFinite(soon)
           ? `${cards.length} card${cards.length === 1 ? '' : 's'} in your schedule. Your next card comes due on ${new Date(soon).toLocaleDateString('en', { weekday: 'long', day: 'numeric', month: 'long' })}.`
           : 'Click any underlined term while building a project (or drill flashcards below) and it will resurface here automatically right before you would forget it.'),
@@ -470,10 +471,10 @@ async function review() {
           h('span', { class: `fc-badge ${m.cls}` }, m.text)),
         h('div', { class: 'fc-body' },
           t.heard ? h('p', { class: 'fc-quote' }, `“${t.heard}”`) : h('strong', { class: 'fc-term' }, t.name),
-          h('span', { class: 'fc-prompt' }, t.heard ? 'Imagine a teammate drops this in Slack or a meeting — what do they mean? Click or press Space to reveal.' : 'Explain it in your own words, then click or press Space to reveal.')),
+          h('span', { class: 'fc-prompt' }, t.heard ? 'Imagine a teammate drops this in Slack or a meeting. What do they mean? Click or press Space to reveal.' : 'Explain it in your own words, then click or press Space to reveal.')),
         h('div', { class: 'fc-foot' },
           h('span', { class: 'muted' }, 'Spaced review'),
-          h('span', { class: 'fc-flip-cta' }, 'Reveal answer ↵')));
+          h('span', { class: 'fc-flip-cta' }, 'Reveal answer')));
       box.replaceChildren(bar, front);
       front.focus({ preventScroll: true });
       return;
@@ -507,7 +508,7 @@ async function library() {
   const index = h('div');
   const draw = async () => { index.replaceChildren(bookIndex()); shelf.replaceChildren(...(await books()).map((b) => h('div', { class: 'book' }, h('b', {}, b.title), h('small', {}, `${b.passages.length.toLocaleString('en')} passages`), h('button', { class: 'quiet', onclick: async (e) => { if (e.target.dataset.sure) { await removeBook(b.id); draw(); } else { e.target.dataset.sure = 1; e.target.textContent = 'Remove for good?'; } } }, 'Remove')))); };
   await draw();
-  const off = h('p', { class: 'muted', role: 'status' });
+  const off = h('p', { class: 'muted off-stat', role: 'status' }, 'Checking what is saved…');
   const cacheName = async () => (await caches.keys()).find((k) => /^(?:almanac|fieldbook)-\d+$/.test(k)) || 'almanac-32';
   const cached = async () => { const c = 'caches' in window && await caches.open(await cacheName()); return c ? { text: Boolean(await c.match(M.chapters.at(-1).url)), python: Boolean(await c.match('/vendor/pyodide/pyodide.asm.wasm')) } : {}; };
   const describe = async () => { const c = await cached(); off.textContent = c.text && c.python ? 'Everything is saved in this browser, including Python. The book opens even when the server is stopped.' : c.text ? 'All text is saved in this browser. Python is not saved yet.' : 'Not saved yet.'; };
@@ -540,13 +541,13 @@ async function library() {
   const backup = h('p', { class: 'muted', role: 'status' });
   const theme = h('select', { id: 'theme', onchange: () => applyTheme(theme.value) }, [['', 'Match my computer'], ['light', 'Light'], ['dark', 'Dark']].map(([v, t]) => h('option', { value: v, selected: v === (store.get().theme || '') }, t)));
   main.replaceChildren(h('div', { class: 'page plain library' }, h('header', {}, h('h1', {}, 'Library'), h('p', { class: 'lede' }, 'Bring your own reference books, save Almanac for offline study, and back up your progress.')),
-    h('section', {}, h('h2', {}, 'Your reference books'), h('p', {}, 'Add a PDF, EPUB, or text book and Almanac will surface matching passages alongside lessons, terms, theory chapters, and Ask answers. Everything is indexed locally in your browser — nothing is ever uploaded, and quotes are excluded from exports.'), shelf, h('label', { for: 'file' }, 'Add a PDF, EPUB, or text file'), input, status),
+    h('section', {}, h('h2', {}, icon('library'), 'Your reference books'), h('p', {}, 'Add a PDF, EPUB, or text book and Almanac will surface matching passages alongside lessons, terms, theory chapters, and Ask answers. Everything is indexed locally in your browser. Nothing is uploaded, and quotes are excluded from exports.'), shelf, h('label', { for: 'file' }, 'Add a PDF, EPUB, or text file'), input, status),
     index,
-    h('section', {}, h('h2', {}, 'Saved passages'), store.get().pins.length ? store.get().pins.map(quoteBox) : h('p', { class: 'muted' }, 'No passages saved yet. Click Save on any book quote to collect it here.')),
-    h('section', {}, h('h2', {}, 'Offline access'), off, saveAll),
-    h('section', {}, h('h2', {}, 'Export as a single file'), h('p', {}, 'Download a self-contained HTML file you can read on a phone, tablet, or flight with no internet connection. Interactive code blocks and labs are converted into clean, readable text.'), h('div', { class: 'row' }, h('label', { for: 'which' }, 'Include'), which, h('button', { class: 'quiet', onclick: async () => { const v = which.value, list = v === '*' ? [...build, ...all] : v === 'build' ? build : v === 'projects' ? M.projects : v.startsWith('b:') ? [...builds, ...steps].filter((x) => `b:${x.project || x.slug}` === v) : M.chapters.filter((c) => c.part === v); download('almanac.html', exportHtml(await getAll(list), v === '*' ? 'Almanac' : v === 'build' ? 'Almanac projects' : v === 'projects' ? 'Real-world briefs' : v.startsWith('b:') ? builds.find((b) => `b:${b.slug}` === v).title : v), 'text/html'); } }, 'Download HTML'))),
-    h('section', {}, h('h2', {}, 'Back up your progress'), h('p', {}, 'Your completed steps, notes, flashcards, and saved snippets live in this browser. Export a JSON backup to keep them safe or transfer them to another machine.'), h('div', { class: 'row' }, h('button', { class: 'quiet', onclick: () => download('almanac-progress.json', JSON.stringify(store.get(), null, 2), 'application/json') }, 'Download backup'), h('label', { for: 'restore' }, 'Restore from backup'), restore), backup),
-    h('section', {}, h('h2', {}, 'Appearance'), h('label', { for: 'theme' }, 'Theme '), theme)));
+    h('section', {}, h('h2', {}, icon('bookmark'), 'Saved passages'), store.get().pins.length ? store.get().pins.map(quoteBox) : h('p', { class: 'muted' }, 'No passages saved yet. Click Save on any book quote to collect it here.')),
+    h('section', {}, h('h2', {}, icon('offline'), 'Offline access'), off, saveAll),
+    h('section', {}, h('h2', {}, icon('file'), 'Export as a single file'), h('p', {}, 'Download a self-contained HTML file you can read on a phone, tablet, or flight with no internet connection. Interactive code blocks and labs are converted into clean, readable text.'), h('div', { class: 'row' }, h('label', { for: 'which' }, 'Include'), which, h('button', { class: 'quiet', onclick: async () => { const v = which.value, list = v === '*' ? [...build, ...all] : v === 'build' ? build : v === 'projects' ? M.projects : v.startsWith('b:') ? [...builds, ...steps].filter((x) => `b:${x.project || x.slug}` === v) : M.chapters.filter((c) => c.part === v); download('almanac.html', exportHtml(await getAll(list), v === '*' ? 'Almanac' : v === 'build' ? 'Almanac projects' : v === 'projects' ? 'Real-world briefs' : v.startsWith('b:') ? builds.find((b) => `b:${b.slug}` === v).title : v), 'text/html'); } }, 'Download HTML'))),
+    h('section', {}, h('h2', {}, icon('archive'), 'Back up your progress'), h('p', {}, 'Your completed steps, notes, flashcards, and saved snippets live in this browser. Export a JSON backup to keep them safe or transfer them to another machine.'), h('div', { class: 'row' }, h('button', { class: 'quiet', onclick: () => download('almanac-progress.json', JSON.stringify(store.get(), null, 2), 'application/json') }, icon('download'), 'Download backup'), h('label', { for: 'restore' }, 'Restore from backup'), restore), backup),
+    h('section', {}, h('h2', {}, icon('theme'), 'Appearance'), h('label', { for: 'theme' }, 'Theme '), theme)));
 }
 
 // ---------- search ----------
@@ -559,7 +560,7 @@ async function openFinder() {
   const d = $('#finder'), out = h('ul'), q = h('input', { type: 'search', id: 'q', autocomplete: 'off', placeholder: 'Try "prompt injection" or "KV cache"' });
   q.addEventListener('input', () => {
     const seen = new Set(), hits = finder ? finder.search(q.value, 40).filter((r) => { const k = r.doc.x.kind + r.doc.x.slug; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 8) : [];
-    out.replaceChildren(...(hits.length ? hits.map((r) => h('li', {}, h('a', { href: link(r.doc.x), onclick: () => { d.close(); if (r.doc.head) jump = r.doc.head; if (location.hash === link(r.doc.x)) route(); } }, h('b', {}, r.doc.x.title), h('small', {}, `${{ b: 'Project', s: 'Step', t: 'Term', c: 'Theory', p: 'Real-world brief' }[r.doc.x.kind]} · ${r.doc.head || r.doc.x.summary}`)))) : q.value.trim() ? [h('li', { class: 'muted' }, 'No matches found. Try a shorter keyword like "cache", "eval", or "chunk".')] : []));
+    out.replaceChildren(...(hits.length ? hits.map((r) => h('li', {}, h('a', { href: link(r.doc.x), onclick: () => { d.close(); if (r.doc.head) jump = r.doc.head; if (location.hash === link(r.doc.x)) route(); } }, icon({ b: 'folder', s: 'code', t: 'tag', c: 'book', p: 'file' }[r.doc.x.kind]), h('b', {}, r.doc.x.title), h('small', {}, `${{ b: 'Project', s: 'Step', t: 'Term', c: 'Theory', p: 'Real-world brief' }[r.doc.x.kind]} · ${r.doc.head || r.doc.x.summary}`)))) : q.value.trim() ? [h('li', { class: 'muted' }, 'No matches found. Try a shorter keyword like "cache", "eval", or "chunk".')] : []));
   });
   d.replaceChildren(h('form', { method: 'dialog' }, h('label', { for: 'q' }, 'Search projects, terms and theory'), h('div', { class: 'row' }, q, h('button', { class: 'quiet' }, 'Close'))), out);
   d.querySelector('form').addEventListener('submit', (e) => { if (e.submitter === d.querySelector('button') && document.activeElement !== q) return; const a = out.querySelector('a'); if (a) { e.preventDefault(); a.click(); } });
@@ -610,7 +611,7 @@ function drawTutor() {
   const provSel = h('select', { id: 'byok-prov', 'aria-label': 'AI provider' }, Object.values(PROVIDERS).map((p) => h('option', { value: p.id, selected: (saved?.provider || 'gemini') === p.id }, p.name)));
   const keyIn = h('input', { id: 'byok-key', type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: PROVIDERS[provSel.value].placeholder, value: saved?.apiKey || '' });
   const modelIn = h('input', { id: 'byok-model', type: 'text', autocomplete: 'off', spellcheck: 'false', value: saved?.model || PROVIDERS[provSel.value].defaultModel });
-  const keyLink = h('a', { class: 'byok-link', href: PROVIDERS[provSel.value].keyUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Get key ↗');
+  const keyLink = h('a', { class: 'byok-link', href: PROVIDERS[provSel.value].keyUrl, target: '_blank', rel: 'noopener noreferrer' }, 'Get key');
   const modelHint = h('small', { class: 'muted' }, PROVIDERS[provSel.value].modelsHint);
   const byokStatus = h('small', { class: 'muted', role: 'status' });
   const revealBtn = h('button', { type: 'button', class: 'quiet', onclick: () => { const show = keyIn.type === 'password'; keyIn.type = show ? 'text' : 'password'; revealBtn.textContent = show ? 'Hide' : 'Show'; } }, 'Show');
@@ -722,7 +723,7 @@ function drawTutor() {
     }
     if (!byok && problem === 'setup') noServerKey = true;
     if (problem && !reply.content) {
-      const parts = await fromBook(q), b = h('button', { class: 'quiet', onclick: () => copy(prompt(q), b) }, 'Copy prompt for another assistant');
+      const parts = await fromBook(q), b = h('button', { class: 'quiet', onclick: () => copy(prompt(q), b) }, copyLabel('Copy prompt for another assistant'));
       reply.el.replaceChildren(renderUI(parts, uiContext()), h('p', { class: 'source' }, problem === 'setup' || problem === 'offline' ? 'Answered locally from Almanac (add a BYOK key below for live AI tutoring). ' : `${problem} Showing a local Almanac answer instead. `, b));
     } else if (problem) {
       reply.el.append(h('p', { class: 'source' }, problem));
@@ -734,7 +735,7 @@ function drawTutor() {
     send.disabled = false; settle(mine);
   };
   const first = at && terms.get(onPage().terms[0]);
-  const ideas = h('div', { class: 'ideas' }, h('p', {}, 'Ask anything in plain English. Depending on your question, you will get a side-by-side comparison, an interactive diagram, a quick quiz, or a code hint.'), (at?.live ? ['I am stuck — can you look at my code?', 'Explain this page visually', first && `What is ${first.name}?`, 'Quiz me on this page'] : at ? ['Explain this page visually', first && `What is ${first.name}?`, 'Quiz me on this page'] : ['What is an embedding?', 'What is the difference between RAG and fine-tuning?', 'How does an agent work?', 'How do I estimate LLM costs?', 'Quiz me']).filter(Boolean).map((t) => h('button', { class: 'chipq', onclick: () => ask(t) }, t)));
+  const ideas = h('div', { class: 'ideas' }, h('p', {}, 'Ask anything in plain English. Depending on your question, you will get a side-by-side comparison, an interactive diagram, a quick quiz, or a code hint.'), (at?.live ? ['I am stuck. Can you look at my code?', 'Explain this page visually', first && `What is ${first.name}?`, 'Quiz me on this page'] : at ? ['Explain this page visually', first && `What is ${first.name}?`, 'Quiz me on this page'] : ['What is an embedding?', 'What is the difference between RAG and fine-tuning?', 'How does an agent work?', 'How do I estimate LLM costs?', 'Quiz me']).filter(Boolean).map((t) => h('button', { class: 'chipq', onclick: () => ask(t) }, t)));
   ideas.hidden = log.length > 0;
   el.replaceChildren(h('header', {}, h('div', {}, h('b', {}, 'Ask'), h('small', {}, at ? `About “${at.x.title}”` : 'Ask about any AI engineering concept')), h('button', { class: 'quiet', onclick: toggleTutor }, 'Close')), h('div', { class: 'talkbox' }, ideas, list),
     h('div', { class: 'compose' }, h('label', { class: 'sr', for: 'say' }, 'Your question'), h('div', { class: 'row' }, input, send), setup));
@@ -766,6 +767,7 @@ async function route() {
     else { setTitle(''); home(main); }
   } catch (e) { main.replaceChildren(h('div', { class: 'page plain' }, h('h1', {}, 'This page did not open'), h('p', {}, e.message), h('p', {}, h('a', { href: '#/' }, 'Back to Home')))); }
   document.body.classList.toggle('at-home', x?.kind !== 's');
+  document.documentElement.classList.toggle('at-step', location.hash.startsWith('#/s/')); // lessons scroll inside their panes
   document.body.classList.toggle('at-step', x?.kind === 's');
   drawNav(slug);
   document.querySelectorAll('.tools a, #mob-nav a').forEach((a) => (
@@ -810,9 +812,13 @@ function syncThemeUI() {
 }
 function applyTheme(mode) {
   store.save((s) => { s.theme = mode; });
-  if (mode) document.documentElement.dataset.theme = mode;
-  else delete document.documentElement.dataset.theme;
+  const root = document.documentElement;
+  root.classList.add('theming'); // switch every colour at once, not each at its own hover speed
+  if (mode) root.dataset.theme = mode;
+  else delete root.dataset.theme;
   syncThemeUI();
+  void getComputedStyle($('#theme-toggle') || root).backgroundColor;
+  requestAnimationFrame(() => root.classList.remove('theming'));
 }
 $('#theme-toggle')?.addEventListener('click', () => applyTheme(effectiveTheme() === 'dark' ? 'light' : 'dark'));
 sysDark.addEventListener?.('change', syncThemeUI);

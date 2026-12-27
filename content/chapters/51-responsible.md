@@ -20,7 +20,7 @@ A loan assistant that recommends lower credit limits to women than to equally qu
 
 It is easy to blame bias solely on the base model's internet pre-training data and feel powerless to fix it. Models certainly inherit human prejudices from what people wrote, yet in shipped products the sharpest, most preventable unfairness usually comes from much closer to home:
 
-- **Your historical data**: training or prompting on last year's human decisions as "ground truth" faithfully reproduces — and scales up — last year's blind spots.
+- **Your historical data**: training or prompting on last year's human decisions as "ground truth" faithfully reproduces (and scales up) last year's blind spots.
 - **Your evaluation set**: if 90% of your test cases come from one region, dialect, or demographic, your headline score stays comforting even while the remaining 10% gets terrible results.
 - **Your proxies**: dropping the `gender` or `ethnicity` column proves nothing if first names, postcodes, career breaks, or part-time work history reconstruct the same signal.
 - **Your threshold**: applying one rigid cut-off score across every population can produce wildly different false-rejection rates when score distributions differ across groups.
@@ -54,11 +54,11 @@ print("score differences:", gaps, " average:", sum(gaps) / len(gaps))
 print("Same text, other name. A gap that is always on one side is not chance.")
 ```
 
-One uncomfortable truth surprises engineers the first time they encounter it: there is no single universal formula for "fair". Equal approval shares across groups, equal false-negative rates, and equal calibration of a score *cannot all hold simultaneously* whenever underlying base rates differ. That is a theorem, not a bug in your code. Because choosing which property matters most is a value judgement with real human consequences, it must be decided openly by the people accountable for the product and written down — never left to an arbitrary default inside a library.
+One uncomfortable truth surprises engineers the first time they encounter it: there is no single universal formula for "fair". Equal approval shares across groups, equal false-negative rates, and equal calibration of a score *cannot all hold simultaneously* whenever underlying base rates differ. That is a theorem, not a bug in your code. Because choosing which property matters most is a value judgement with real human consequences, it must be decided openly by the people accountable for the product and written down, never left to an arbitrary default inside a library.
 
 ## Moderation
 
-When users can type free-form text and your model writes free-form replies, defence in depth means checking *both* directions: screen what comes in before it hits your main prompt, and screen what goes out before it reaches the user. Use a small, fast classifier built specifically for moderation — several major providers expose dedicated moderation endpoints cheaply or even at zero cost.
+When users can type free-form text and your model writes free-form replies, defence in depth means checking *both* directions: screen what comes in before it hits your main prompt, and screen what goes out before it reaches the user. Use a small, fast classifier built specifically for moderation: several major providers expose dedicated moderation endpoints cheaply or even at zero cost.
 
 Good moderation is rarely a blunt binary block. Real traffic falls along a spectrum where nuance matters enormously:
 
@@ -81,10 +81,10 @@ Three everyday safety terms come up in almost every design review, and keeping t
 
 - **Constrain the output**: wherever a workflow only has five valid responses or actions, lock the output to an enum instead of letting the model improvise free prose.
 - **Red teaming**: structured adversarial testing where dedicated reviewers actively try to break your guardrails and provoke harmful outputs before launch.
-- **Jailbreak**: a user deliberately talking the model out of its safety boundaries — distinct from [[prompt-injection]], where untrusted *data* the model reads hijacks its instructions.
+- **Jailbreak**: a user deliberately talking the model out of its safety boundaries, distinct from [[prompt-injection]], where untrusted *data* the model reads hijacks its instructions.
 
 ```note production Layered moderation: fast classifiers vs frontier LLM guards
-Running a frontier LLM to judge every prompt and response synchronously doubles latency and inflates token bills. Production safety pipelines stack cheap layers first: deterministic allow-lists and constrained enums (0 ms), dedicated low-latency moderation models (`OpenAI Moderation API`, `Llama Guard`, `ShieldGemma`, `Azure Content Safety`, 20–80 ms) on high-risk surfaces, and asynchronous frontier audits on sampled traffic — reserving human review queues for user appeals and high-stakes decisions.
+Running a frontier LLM to judge every prompt and response synchronously doubles latency and inflates token bills. Production safety pipelines stack cheap layers first: deterministic allow-lists and constrained enums (0 ms), dedicated low-latency moderation models (`OpenAI Moderation API`, `Llama Guard`, `ShieldGemma`, `Azure Content Safety`, 20–80 ms) on high-risk surfaces, and asynchronous frontier audits on sampled traffic, reserving human review queues for user appeals and high-stakes decisions.
 ```
 
 ## Know who is using it
@@ -97,7 +97,7 @@ Safety also requires operational accountability alongside prompt filters. When a
 
 ## People who must be able to object
 
-Whenever an AI system influences a decision that materially affects someone's life — hiring, credit, university admissions, insurance, healthcare triage, or public benefits — `"the algorithm decided"` is never an acceptable answer. Build four concrete safeguards directly into the product workflow:
+Whenever an AI system influences a decision that materially affects someone's life (hiring, credit, university admissions, insurance, healthcare triage, or public benefits), `"the algorithm decided"` is never an acceptable answer. Build four concrete safeguards directly into the product workflow:
 
 1. **Be transparent** that an automated system was involved in the review or decision.
 2. **Explain the basis** in clear, plain language that an affected person can actually verify and challenge.

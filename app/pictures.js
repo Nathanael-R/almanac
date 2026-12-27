@@ -86,7 +86,7 @@ let uid = 0;
 export function zoomImage(src, alt) {
   const dlg = h('dialog', { class: 'lightbox', 'aria-label': alt, onclick: (e) => { if (e.target === dlg) dlg.close(); } },
     h('div', { class: 'lb-bar' }, h('b', {}, alt), h('button', { class: 'quiet', onclick: () => dlg.close() }, 'Close')),
-    h('img', { src, alt }));
+    h('img', { src, alt, width: '1120', height: '630' }));
   dlg.addEventListener('close', () => dlg.remove());
   document.body.append(dlg);
   dlg.showModal();
@@ -95,7 +95,7 @@ export function mediaCard({ title, caption, image, video }) {
   const body = video
     ? h('video', { class: 'visual-video', src: video, poster: image || undefined, controls: true, playsinline: true, preload: 'metadata' })
     : h('button', { class: 'visual-zoom', type: 'button', 'aria-label': `Enlarge illustration: ${title}`, onclick: () => zoomImage(image, title) },
-        h('img', { class: 'visual-img', src: image, alt: title, loading: 'lazy', decoding: 'async' }),
+        h('img', { class: 'visual-img', src: image, alt: title, loading: 'lazy', decoding: 'async', width: '1120', height: '630' }),
         h('span', { class: 'zoom-hint' }, 'Click to enlarge'));
   return h('figure', { class: 'visual-card' },
     h('figcaption', {}, h('span', {}, title), video && image && h('button', { class: 'quiet', type: 'button', onclick: () => zoomImage(image, title) }, 'View diagram')),
@@ -351,7 +351,7 @@ export function picture(p, { rich = esc, compact = false, media = null } = {}) {
       stopPlay();
       flowPane.hidden = mode !== 'flow';
       mediaPane.hidden = mode === 'flow';
-      if (mode === 'image') mediaPane.replaceChildren(h('button', { class: 'visual-zoom', type: 'button', 'aria-label': `Enlarge illustration: ${p.title}`, onclick: () => zoomImage(media.image, p.title) }, h('img', { class: 'visual-img', src: media.image, alt: p.title, loading: 'lazy', decoding: 'async' }), h('span', { class: 'zoom-hint' }, 'Click to enlarge')), h('p', { class: 'muted', html: rich(p.claim) }));
+      if (mode === 'image') mediaPane.replaceChildren(h('button', { class: 'visual-zoom', type: 'button', 'aria-label': `Enlarge illustration: ${p.title}`, onclick: () => zoomImage(media.image, p.title) }, h('img', { class: 'visual-img', src: media.image, alt: p.title, loading: 'lazy', decoding: 'async', width: '1120', height: '630' }), h('span', { class: 'zoom-hint' }, 'Click to enlarge')), h('p', { class: 'muted', html: rich(p.claim) }));
       else if (mode === 'video') mediaPane.replaceChildren(h('video', { class: 'visual-video', src: media.video, poster: media.image || undefined, controls: true, playsinline: true, preload: 'metadata' }), h('p', { class: 'muted', html: rich(p.claim) }));
     };
     modeBar = h('fieldset', { class: 'seg pic-modes' }, h('legend', { class: 'sr' }, 'View'), h('div', {}, tabs.map(([m, label], i) => h('label', {}, h('input', { type: 'radio', name: `${id}-m`, checked: !i, onchange: () => setMode(m) }), h('span', {}, label)))));

@@ -3,7 +3,7 @@ title: Pick a threshold from real costs
 stage: The parts that do the work
 file: calibration.py
 gives: A cascade cutoff chosen from real mistake costs, not a guess
-prod: Production ticket routers and fraud filters never hard-code `confidence >= 0.7`. Teams sweep thresholds on a held-out calibration set against actual business costs—a misrouted billing dispute can cost $25 in customer churn while calling a larger fallback model costs $0.02—and re-calibrate whenever the model or traffic mix shifts.
+prod: Production ticket routers and fraud filters never hard-code `confidence >= 0.7`. Teams sweep thresholds on a held-out calibration set against actual business costs (a misrouted billing dispute can cost $25 in customer churn while calling a larger fallback model costs $0.02), and re-calibrate whenever the model or traffic mix shifts.
 deep: machine-learning#Calibration: can you believe the score? | machine-learning#Metrics match costs | evaluation#Slices
 ---
 In the last step you wired up a [[cascade]] that accepts a fast model's guess above a confidence cutoff and escalates everything below it to a slower, pricier model. That raises the question every team argues over in code review: should the cutoff be `0.60`, `0.75`, or `0.90`?
@@ -14,7 +14,7 @@ Guessing a round number usually backfires. If escalating to the large model cost
 Q: Calling the big fallback model costs $0.02. Sending a billing ticket to the wrong team costs $20.00. What should happen to your cascade threshold?
 - Keep it at 0.50 to maximise speed >> At 0.50 you save pennies on fast calls while paying $20 every time a coin-flip guess misses.
 + Raise it high, escalating anything that is not nearly certain >> Because a mistake is 1,000x pricier than a fallback call, escalating borderline tickets is massively cheaper overall.
-- Lower it when traffic grows >> Higher volume multiplies mistake costs just as fast as API costs—the optimal cutoff depends on the cost ratio, not traffic size.
+- Lower it when traffic grows >> Higher volume multiplies mistake costs just as fast as API costs: the optimal cutoff depends on the cost ratio, not traffic size.
 ```
 
 ```build
@@ -60,7 +60,7 @@ def pick_cascade_threshold(scored: list[tuple[float, bool]], wrong_cost: float, 
 
 ```work Nadia, support lead
 "Our fast classifier is 88% accurate at confidence 0.65, so why are we paying to escalate those tickets?"
-- "Good point—88% sounds solid, let's drop the cutoff to 0.60." >> Without checking the cost of the remaining 12% errors, "sounds solid" can cost far more in rework than the LLM calls it saves.
+- "Good point. 88% sounds solid, let's drop the cutoff to 0.60." >> Without checking the cost of the remaining 12% errors, "sounds solid" can cost far more in rework than the LLM calls it saves.
 + "Let's check the math: 12% wrong at $25 a miss costs $3.00 per ticket, while escalating costs $0.02." >> Expected value turns gut-feel arguments into clear arithmetic everyone on the team can agree on.
-- "Never escalate—just retrain the fast model until it hits 100%." >> Ambiguous tickets never hit 100%; a well-calibrated cascade handles the easy 80% cheaply and protects customers on the messy 20%.
+- "Never escalate. Just retrain the fast model until it hits 100%." >> Ambiguous tickets never hit 100%; a well-calibrated cascade handles the easy 80% cheaply and protects customers on the messy 20%.
 ```

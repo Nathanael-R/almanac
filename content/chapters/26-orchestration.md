@@ -133,7 +133,7 @@ A durable engine replays your workflow from the start after a crash and hands ba
 - **Keep steps small enough** that repeating one is acceptable, and large enough that you do not record thousands.
 
 ```note pitfall Non-deterministic replays and colliding writers corrupt live runs
-Two orchestration bugs trigger ugly production outages. First, calling `datetime.now()`, generating a random UUID, or editing branch order inside a durable workflow while old runs are still active breaks replay determinism — crashing hundreds of in-flight jobs on deploy. Second, running five parallel sub-agents that write to the same Git branch or CRM record causes silent last-write-wins overwrites. Move all I/O and clock reads inside recorded steps, version workflow code, and give every parallel writer an isolated workspace or record lock.
+Two orchestration bugs trigger ugly production outages. First, calling `datetime.now()`, generating a random UUID, or editing branch order inside a durable workflow while old runs are still active breaks replay determinism, crashing hundreds of in-flight jobs on deploy. Second, running five parallel sub-agents that write to the same Git branch or CRM record causes silent last-write-wins overwrites. Move all I/O and clock reads inside recorded steps, version workflow code, and give every parallel writer an isolated workspace or record lock.
 ```
 
 ```note contexttrace Splitting batches, stopping research, and idempotent schedules
@@ -177,7 +177,7 @@ Show the exact action, the reason in one sentence, the evidence, and what happen
 | You do not want to host the loop | A provider's managed agent service |
 
 ```note production Postgres job table vs Temporal, Restate, Inngest, and LangGraph
-Do not stand up a distributed workflow cluster on day one. For multi-step jobs lasting under a few minutes, a Postgres `jobs` table using `FOR UPDATE SKIP LOCKED` plus step checkpoints handles thousands of runs with zero extra infrastructure. Graduate to Temporal, Restate, DBOS, or Inngest when workflows sleep for days waiting on human approvals or coordinate cross-service sagas — and choose LangGraph when your primary need is stateful agent-graph checkpointing and UI streaming inside Python or TypeScript.
+Do not stand up a distributed workflow cluster on day one. For multi-step jobs lasting under a few minutes, a Postgres `jobs` table using `FOR UPDATE SKIP LOCKED` plus step checkpoints handles thousands of runs with zero extra infrastructure. Graduate to Temporal, Restate, DBOS, or Inngest when workflows sleep for days waiting on human approvals or coordinate cross-service sagas, and choose LangGraph when your primary need is stateful agent-graph checkpointing and UI streaming inside Python or TypeScript.
 ```
 
 ```quiz

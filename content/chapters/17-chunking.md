@@ -8,7 +8,7 @@ terms: chunking documents retrieval optimization overlap contextual
 ---
 ## The pipeline nobody demos
 
-When a RAG prototype gives vague or wrong answers, teams almost always rush to rewrite the prompt or swap in a bigger chat model. Yet in practice, most retrieval failures are decided way upstream during ingestion—long before a single user question or language model gets involved.
+When a RAG prototype gives vague or wrong answers, teams almost always rush to rewrite the prompt or swap in a bigger chat model. Yet in practice, most retrieval failures are decided way upstream during ingestion, long before a single user question or language model gets involved.
 
 ```flow From file to searchable
 Fetch | who owns it, when it changed -> Parse | text, tables, headings -> Clean | menus, footers, duplicates -> Chunk | self-contained pieces -> Enrich | title, section, permissions -> Embed and store
@@ -18,7 +18,7 @@ No amount of clever prompting or reranking can rescue a chunk that was mangled b
 
 ## How big?
 
-Choosing a chunk size is always a tug-of-war between two competing needs. Small chunks—a sentence or two—produce sharp, focused embeddings that match a narrow question with high precision, but they strip away the surrounding context, exceptions, and qualifications that make the fact true. Large chunks preserve the full story, but they pack three or four topics into one blurred vector and flood your prompt with irrelevant paragraphs.
+Choosing a chunk size is always a tug-of-war between two competing needs. Small chunks (a sentence or two) produce sharp, focused embeddings that match a narrow question with high precision, but they strip away the surrounding context, exceptions, and qualifications that make the fact true. Large chunks preserve the full story, but they pack three or four topics into one blurred vector and flood your prompt with irrelevant paragraphs.
 
 Experiment with chunk boundaries in the lab below to see how the same document behaves under different cuts, then match your strategy to the actual shape of your content:
 
@@ -35,10 +35,10 @@ Experiment with chunk boundaries in the lab below to see how the same document b
 | Small to search, large to read | Long documents: match a sentence, send its section |
 
 ```note contexttrace Headings belong with their body text
-When building **ContextTrace** or a **Document pipeline** ingestion stage, a classic first-run failure is emitting a bare heading like `"ANNUAL LEAVE POLICY"` as its own orphan chunk—watching it rank in the top three while carrying zero answer text. Attaching each heading path to the paragraphs beneath it often lifts Hit@1 immediately without touching the embedding model. Just as important: stamp the chunking strategy name and version into your **Vector database** rows straight from the code that executed, never by hand in a config file, so your experiment audit trail always matches what actually ran.
+When building **ContextTrace** or a **Document pipeline** ingestion stage, a classic first-run failure is emitting a bare heading like `"ANNUAL LEAVE POLICY"` as its own orphan chunk, watching it rank in the top three while carrying zero answer text. Attaching each heading path to the paragraphs beneath it often lifts Hit@1 immediately without touching the embedding model. Just as important: stamp the chunking strategy name and version into your **Vector database** rows straight from the code that executed, never by hand in a config file, so your experiment audit trail always matches what actually ran.
 ```
 
-Even when you start with a simple fixed-size baseline, adding a small overlap between neighbouring windows keeps a key fact from being sliced cleanly in two at a boundary. Write a clean sliding-window helper below—making sure not to emit a pointless trailing window that is already completely covered by the previous one.
+Even when you start with a simple fixed-size baseline, adding a small overlap between neighbouring windows keeps a key fact from being sliced cleanly in two at a boundary. Write a clean sliding-window helper below, making sure not to emit a pointless trailing window that is already completely covered by the previous one.
 
 ```exercise Overlapping windows
 Split a list of words into windows of `size`, each starting `size - overlap` after the last. Do not produce a final window that is entirely contained in the one before it.
@@ -67,13 +67,13 @@ print(windows(list("abcdefgh"), 4, 2))
 
 ## Give each chunk its context
 
-Open any real corporate document and grab paragraph seven out of the middle. It will read something like: *"This increased 3% over the previous quarter, except for Tier 2 accounts."* On its own, that chunk is an orphan—neither the embedder nor the LLM knows which product, which year, or which metric "this" refers to.
+Open any real corporate document and grab paragraph seven out of the middle. It will read something like: *"This increased 3% over the previous quarter, except for Tier 2 accounts."* On its own, that chunk is an orphan: neither the embedder nor the LLM knows which product, which year, or which metric "this" refers to.
 
 Two techniques fix orphan chunks reliably. The cheap, high-leverage fix is prepending the structural path (`Q3 Revenue Report > Enterprise > Pricing`) to every chunk before embedding. When documents have weak headings or heavy cross-references, you can go a step further at ingestion time (contextual retrieval): hand a fast, cheap model the whole document and ask it to write one short situating sentence for each chunk, then embed that sentence together with the chunk. You pay a tiny one-time cost at ingestion and harvest better recall on every search afterwards.
 
 ## Keep metadata from the start
 
-Resist the temptation to store only `(chunk_text, embedding)` when you set up your ingestion table. Capture rich metadata on day one: the source document ID and URL, page or section heading, effective date, version, language, and—crucially—**who is allowed to read it**.
+Resist the temptation to store only `(chunk_text, embedding)` when you set up your ingestion table. Capture rich metadata on day one: the source document ID and URL, page or section heading, effective date, version, language, and, crucially, **who is allowed to read it**.
 
 Every single one of those columns pays off quickly: citations need titles and page numbers, freshness rules need dates, updates and removals need stable source IDs, and access control needs permission scopes inside the database query. Realising you forgot `tenant_id` or `updated_at` six months later means re-ingesting and re-embedding your entire library from scratch.
 
@@ -83,15 +83,15 @@ A document store is never finished after the first bulk import. Policies get rev
 
 - **Identify content by hash**, storing a `content_hash` on each document row so unchanged files are skipped cleanly on every sync.
 - **Replace chunks atomically when a file changes.** Compute all new embeddings *first*, then delete the old chunks and insert the new ones inside a single database transaction. Getting that order right ensures that if the embedding API fails halfway through, the previous good version stays searchable.
-- **Propagate deletions automatically.** When a source document is removed, its chunks must vanish immediately alongside it—an `ON DELETE CASCADE` foreign key guarantees no ghost chunks linger behind.
+- **Propagate deletions automatically.** When a source document is removed, its chunks must vanish immediately alongside it: an `ON DELETE CASCADE` foreign key guarantees no ghost chunks linger behind.
 
 ```note pitfall The status nobody sees
-A subtle concurrency bug in ingestion workers happens when code sets `status = "processing"` in memory but does not commit until the entire indexing run finishes. Because Postgres isolates uncommitted changes, no other worker ever sees `"processing"`, so two workers happily index the exact same document at once. Always commit the claim first—ideally atomically with `UPDATE ... SET status='processing' WHERE id=... AND status='pending'`—and proceed only if exactly one row was updated.
+A subtle concurrency bug in ingestion workers happens when code sets `status = "processing"` in memory but does not commit until the entire indexing run finishes. Because Postgres isolates uncommitted changes, no other worker ever sees `"processing"`, so two workers happily index the exact same document at once. Always commit the claim first (ideally atomically with `UPDATE ... SET status='processing' WHERE id=... AND status='pending'`) and proceed only if exactly one row was updated.
 ```
 
 ## The same page, chunked badly and well
 
-To make the stakes concrete, take a real policy page whose heading is `"Refunds > Digital goods"` and whose body says: *"Not refundable after download. Contact support within 14 days if the file is damaged."* Now watch what happens to a simple user question—`"Can I return an e-book?"`—under three chunking choices:
+To make the stakes concrete, take a real policy page whose heading is `"Refunds > Digital goods"` and whose body says: *"Not refundable after download. Contact support within 14 days if the file is damaged."* Now watch what happens to a simple user question (`"Can I return an e-book?"`) under three chunking choices:
 
 | Version | Chunk text | What happens to "Can I return an e-book?" |
 |---|---|---|
@@ -136,7 +136,7 @@ def chunk(markdown, limit=14):
 for where, text in chunk(page): print(f"[{where}] {text}")
 ```
 
-Notice the progression: the splitter always cuts at the strongest natural border that fits—section first, then paragraph, then sentence—and never tears a sentence in half just to hit an arbitrary character count.
+Notice the progression: the splitter always cuts at the strongest natural border that fits (section first, then paragraph, then sentence) and never tears a sentence in half just to hit an arbitrary character count.
 
 ## Search small, read large
 
@@ -145,21 +145,21 @@ What if your domain genuinely needs *both* razor-sharp search precision and rich
 Three practical details keep parent-document retrieval tidy: deduplicate parents whenever three matching child sentences come from the same section, put a hard token cap on parent size so one monster section cannot blow your context budget, and keep the citation anchored to the matched child span so users can jump straight to the exact line.
 
 ```note production Structure-aware defaults vs semantic and contextual chunking
-Start with deterministic heading- and paragraph-aware splitting (300–600 tokens, 10–15% overlap, section breadcrumbs prepended): it runs in milliseconds, costs zero LLM calls, and solves ~80% of corpora cleanly. Reach for LLM-generated contextual prefixes or parent–child hierarchies only when evals show retrieval missing orphan pronouns or cross-referenced legal/financial clauses — and skip embedding-based "semantic splitters" unless head-to-head benchmarks on your own queries prove they beat simpler structural cuts.
+Start with deterministic heading- and paragraph-aware splitting (300–600 tokens, 10–15% overlap, section breadcrumbs prepended): it runs in milliseconds, costs zero LLM calls, and solves ~80% of corpora cleanly. Reach for LLM-generated contextual prefixes or parent–child hierarchies only when evals show retrieval missing orphan pronouns or cross-referenced legal/financial clauses, and skip embedding-based "semantic splitters" unless head-to-head benchmarks on your own queries prove they beat simpler structural cuts.
 ```
 
 ## Tables, lists and code
 
 Plain prose is the easy case. Real enterprise knowledge bases are packed with structured content that naive text splitters shred into nonsense:
 
-- **Tables:** if a long table must be split, repeat the header row at the top of every chunk so numbers keep their column names. For wide tables, serialise each row into a self-contained sentence (`"Plan: Pro. Price: $20. Users: 5."`)—and ask yourself whether a structured table actually belongs in SQL where it can be queried exactly instead of guessed via RAG.
+- **Tables:** if a long table must be split, repeat the header row at the top of every chunk so numbers keep their column names. For wide tables, serialise each row into a self-contained sentence (`"Plan: Pro. Price: $20. Users: 5."`), and ask yourself whether a structured table actually belongs in SQL where it can be queried exactly instead of guessed via RAG.
 - **Numbered steps:** keep procedures intact as a single unit. Retrieving steps 1 through 3 of a six-step safety or rollback checklist is often more dangerous than finding nothing at all.
 - **Code:** parse syntax trees and split by function, method, or class, carrying the file path, module imports, and enclosing class signature at the top of every chunk.
 - **Conversations and tickets:** chunk by complete exchange (question plus resolution) with a one-line header naming the topic, rather than cutting mid-thread.
 
 ## Deduplicate, or drown
 
-Almost every company document store contains five slightly different copies of the same policy: `draft`, `final`, `final_v2`, an exported PDF, and a pasted wiki page. Left unchecked, retrieval dutifully fills all five of your top-5 slots with copies of the same paragraph—crowding out other relevant policies and feeding the LLM contradictory numbers from old versions.
+Almost every company document store contains five slightly different copies of the same policy: `draft`, `final`, `final_v2`, an exported PDF, and a pasted wiki page. Left unchecked, retrieval dutifully fills all five of your top-5 slots with copies of the same paragraph, crowding out other relevant policies and feeding the LLM contradictory numbers from old versions.
 
 Exact hashes catch identical files, while **shingling** (comparing overlapping word n-grams) catches near-duplicates where only a few words changed. Run the quick check below:
 
@@ -177,13 +177,13 @@ print("old and new version:", round(overlap(v1, v2), 2))
 print("different policy:   ", round(overlap(v1, other), 2))
 ```
 
-Notice what that high overlap score tells you—and what it does *not*. It flags that `v1` and `v2` are versions of the same text, but it cannot tell you which one is legally current, and here they directly contradict each other (`25` vs `28` days). Resolve duplicates using document metadata (effective date, approval status, canonical source), keep the authoritative version active, and mark superseded copies as archived. When your collection grows to millions of texts, **MinHash** approximates this exact overlap score without having to compare every pair of documents.
+Notice what that high overlap score tells you, and what it does *not*. It flags that `v1` and `v2` are versions of the same text, but it cannot tell you which one is legally current, and here they directly contradict each other (`25` vs `28` days). Resolve duplicates using document metadata (effective date, approval status, canonical source), keep the authoritative version active, and mark superseded copies as archived. When your collection grows to millions of texts, **MinHash** approximates this exact overlap score without having to compare every pair of documents.
 
 ## Measuring a chunking change
 
 One subtle trap hits almost every team the first time they test a new chunking strategy: their evaluation set was labelled with chunk IDs (`"question 4 -> chunk 57"`). The instant you change chunk sizes or boundaries, every chunk ID changes and your entire evaluation set breaks.
 
-Anchor your retrieval labels to things that survive re-chunking instead: the **document ID plus the exact quoted sentence** that answers the question. Count a retrieval as a hit whenever any returned chunk contains that span. And when comparing two strategies, always hold the **total retrieved token budget** equal—not the number of chunks. Comparing top-5 chunks of 500 words against top-5 chunks of 100 words just gives the larger chunker five times as much context to get lucky with; compare 25 small chunks against 5 large ones so the race is genuinely fair.
+Anchor your retrieval labels to things that survive re-chunking instead: the **document ID plus the exact quoted sentence** that answers the question. Count a retrieval as a hit whenever any returned chunk contains that span. And when comparing two strategies, always hold the **total retrieved token budget** equal, not the number of chunks. Comparing top-5 chunks of 500 words against top-5 chunks of 100 words just gives the larger chunker five times as much context to get lucky with; compare 25 small chunks against 5 large ones so the race is genuinely fair.
 
 ```quiz
 Q: Retrieval finds the right document but the wrong section of it. What do you inspect first?

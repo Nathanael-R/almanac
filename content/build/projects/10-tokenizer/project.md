@@ -1,7 +1,7 @@
 ---
 title: Tokenizer from scratch
 level: Small
-summary: Language models never actually read letters or words—they read integer IDs produced by a tokenizer. Build the same byte-pair encoder used inside GPT and Llama, and token bills, context limits, and strange model blind spots immediately click into place.
+summary: Language models never actually read letters or words. They read integer IDs produced by a tokenizer. Build the same byte-pair encoder used inside GPT and Llama, and token bills, context limits, and strange model blind spots immediately click into place.
 teaches: Tokens, UTF-8, byte pair encoding, special tokens, token budgets
 milestones: The parts that do the work :: You can turn any text into numbers and back | The working program :: You train, save and use your own tokenizer from the command line
 run: python run.py
@@ -26,13 +26,13 @@ view.figures([("Tokens", len(ids)), ("Bytes", len(words.encode())), ("Characters
 Once you know how text gets sliced into tokens, a surprising number of everyday AI engineering details suddenly make sense:
 
 - **API bills and latency.** Model providers meter both input and output in tokens, and languages or formats that split into more pieces (like non-Latin scripts, URLs, or dense JSON) cost more and run slower.
-- **Context windows and rate limits.** A "200k context window" or a "tokens-per-minute" quota is counted in tokens, not words or characters—so a single pasted log file can burn through your budget faster than expected.
+- **Context windows and rate limits.** A "200k context window" or a "tokens-per-minute" quota is counted in tokens, not words or characters, so a single pasted log file can burn through your budget faster than expected.
 - **Document chunking for search.** Every embedding model has a hard token ceiling, which is why retrieval pipelines slice documents by token count rather than character length.
 - **Fine-tuning pipelines.** Training data has to be encoded with the exact tokenizer and special control tokens the base model was pretrained with, or the model cannot tell where a user turn ends and an assistant turn begins.
 
 ## What to look for on an engineering team
 
-In production codebases, teams rarely maintain a custom tokenizer—you will usually see `tiktoken`, `sentencepiece`, `tokenizer.json`, or Hugging Face's `AutoTokenizer`. When you join a team, two questions save hours of debugging: *does our token counter match the exact model we are calling*, and *do we count tokens before sending the request?* Estimating with the wrong tokenizer (or using a rough word-count heuristic) is one of the most common reasons long customer documents crash in production with a "context length exceeded" error.
+In production codebases, teams rarely maintain a custom tokenizer: you will usually see `tiktoken`, `sentencepiece`, `tokenizer.json`, or Hugging Face's `AutoTokenizer`. When you join a team, two questions save hours of debugging: *does our token counter match the exact model we are calling*, and *do we count tokens before sending the request?* Estimating with the wrong tokenizer (or using a rough word-count heuristic) is one of the most common reasons long customer documents crash in production with a "context length exceeded" error.
 
 ## Production stack, trade-offs, and what blows up
 

@@ -7,7 +7,7 @@ gives: An answer with a false source never reaches a person
 prod: Legal, financial, and medical AI products live or die by verifiable citations. Even when a model provider returns structured citation tags natively, run your own deterministic checks before showing the answer to a user.
 deep: rag#Check the citations | rag#Checking that a citation supports the claim | ai-ux#The interface is part of accuracy
 ---
-Suppose the model replies, "Full-time employees receive 30 days of leave [1]." At a glance, that bracketed `[1]` makes the sentence look rock-solid—until someone clicks through and sees that Source 1 actually says 25 days. A [[citation]] is itself a claim that models routinely misremember, invent (`[7]` when only two sources exist), or attach to the wrong passage.
+Suppose the model replies, "Full-time employees receive 30 days of leave [1]." At a glance, that bracketed `[1]` makes the sentence look rock-solid, until someone clicks through and sees that Source 1 actually says 25 days. A [[citation]] is itself a claim that models routinely misremember, invent (`[7]` when only two sources exist), or attach to the wrong passage.
 
 The good news is that plain, fast Python catches a surprising share of those mistakes before a user ever sees them. By checking every sentence for a bracketed reference, confirming each cited index exists, and verifying that every number in the claim actually appears in the cited source text, you turn subtle fabrications into concrete, loggable errors.
 

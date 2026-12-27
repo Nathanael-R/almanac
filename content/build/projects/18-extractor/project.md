@@ -24,7 +24,7 @@ view.say(f"Accepted after {r['calls']} calls." if not r["review"] else "A person
 
 Structured extraction is one of the highest-return uses of language models in industry because it bridges messy human paperwork and strict business databases:
 
-- **Back-office paperwork.** Companies use this exact pattern to pull line items and totals out of receipts, insurance claims, resumes, supplier contracts, lab reports, and inbound support emails—turning hours of manual data entry into automated pipelines.
+- **Back-office paperwork.** Companies use this exact pattern to pull line items and totals out of receipts, insurance claims, resumes, supplier contracts, lab reports, and inbound support emails, turning hours of manual data entry into automated pipelines.
 - **Tool and function calling.** Under the hood, every agent tool call works the same way: the model reads free-form context and must emit structured JSON arguments that match a strict contract before your code executes anything.
 
 ## What to look for on an engineering team

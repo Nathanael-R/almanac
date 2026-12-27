@@ -27,6 +27,51 @@ export function h(tag, attrs = {}, ...kids) {
   el.append(...kids.flat(Infinity).filter((x) => x != null && x !== false));
   return el;
 }
+// Scroll behaviour that respects the reduced-motion setting.
+export const glide = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+// One line-icon set for the whole app. side: '' before text, 'end' after text, 'solo' alone.
+const ICONS = {
+  home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-8h6v8"/>',
+  folder: '<path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  book: '<path d="M12 7v14"/><path d="M12 7a4 4 0 0 0-4-4H2v15h7a3 3 0 0 1 3 3 3 3 0 0 1 3-3h7V3h-6a4 4 0 0 0-4 4"/>',
+  map: '<path d="m9 4-6 3v13l6-3 6 3 6-3V4l-6 3z"/><path d="M9 4v13M15 7v13"/>',
+  chat: '<path d="M21 12a8 8 0 0 1-8 8H4l2-3.5A8 8 0 1 1 21 12"/>',
+  library: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>',
+  terminal: '<path d="m5 7 5 5-5 5M13 18h6"/>',
+  tag: '<path d="M3 3h9l9 9-9 9-9-9z"/><path d="M7.5 7.5h.01"/>',
+  repeat: '<path d="m17 2 4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
+  hint: '<path d="M9 18h6M10 21h4"/><path d="M8.5 14.5a6 6 0 1 1 7 0c-.6.5-1 1.2-1 2h-5c0-.8-.4-1.5-1-2"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7"/><circle cx="12" cy="12" r="3"/>',
+  reset: '<path d="M3 4v6h6"/><path d="M3.5 10A9 9 0 1 1 3 13"/>',
+  play: '<path d="m7 4 13 8-13 8z"/>',
+  stop: '<rect x="6" y="6" width="12" height="12" rx="1"/>',
+  list: '<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+  left: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  right: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  download: '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
+  code: '<path d="m8 7-5 5 5 5M16 7l5 5-5 5"/>',
+  diagram: '<rect x="3" y="3" width="7" height="6" rx="1"/><rect x="14" y="15" width="7" height="6" rx="1"/><path d="M6.5 9v9H14"/>',
+  server: '<rect x="3" y="4" width="18" height="7" rx="1.5"/><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 7.5h.01M7 16.5h.01"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  circle: '<circle cx="12" cy="12" r="7"/>',
+  alert: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>',
+  print: '<path d="M7 9V3h10v6M7 17H4a1 1 0 0 1-1-1v-6a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-3"/><rect x="7" y="14" width="10" height="7"/>',
+  bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/>',
+  offline: '<path d="M3 3l18 18M8.5 16a5 5 0 0 1 7 0M5 12.5a10 10 0 0 1 4-2.3M15 10.3a10 10 0 0 1 4 2.2M12 20h.01"/>',
+  file: '<path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5"/>',
+  archive: '<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/>',
+  theme: '<circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18" fill="currentColor"/>',
+  cards: '<rect x="3" y="7" width="13" height="14" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v12"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>',
+  trash: '<path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15"/>',
+};
+export function icon(name, side = '') {
+  const t = document.createElement('template');
+  t.innerHTML = `<svg class="ico${side ? ` ${side}` : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+  return t.content.firstChild;
+}
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const KEY = 'almanac', LEGACY_KEY = 'fieldbook';
@@ -152,10 +197,25 @@ export function download(name, text, type = 'text/plain') {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
+// A label with several states that is always as wide as its longest one, so a button never resizes mid-click.
+export function stack(states, now = Object.keys(states)[0]) {
+  const el = h('span', { class: 'stack' }, Object.entries(states).map(([k, v]) => h('span', { 'data-k': k }, v)));
+  el.show = (k) => { for (const x of el.children) x.toggleAttribute('data-off', x.dataset.k !== k); };
+  el.show(now);
+  return el;
+}
+export const copyLabel = (text, withIcon) => stack({ idle: [withIcon && icon('copy'), text], done: 'Copied', fail: 'Failed' });
 export async function copy(text, button) {
-  const old = button.textContent;
+  const label = button.querySelector('.stack');
+  if (label?.show) {
+    try { await navigator.clipboard.writeText(text); label.show('done'); } catch { label.show('fail'); }
+    clearTimeout(label.timer);
+    label.timer = setTimeout(() => label.show('idle'), 1400);
+    return;
+  }
+  const old = [...button.childNodes];
   try { await navigator.clipboard.writeText(text); button.textContent = 'Copied'; } catch { button.textContent = 'Copy failed'; }
-  setTimeout(() => { button.textContent = old; }, 1400);
+  setTimeout(() => { button.replaceChildren(...old); }, 1400);
 }
 
 const STOP = new Set('a an and are as at be been but by can do does for from get has have how if in into is it its just more most not of on one or our out so than that the their them then there these they this to up use used using was we what when which who why will with you your'.split(' '));

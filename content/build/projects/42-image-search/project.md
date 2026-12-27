@@ -23,15 +23,15 @@ view.grid(picture(KINDS[best]), [""] * 8, [""] * 8, "Best match")
 
 ## Where you see this in real products
 
-Multimodal models no longer treat vision and language as separate worlds—putting pixels and words on the same map unlocks features across consumer and enterprise apps:
+Multimodal models no longer treat vision and language as separate worlds: putting pixels and words on the same map unlocks features across consumer and enterprise apps:
 
 - **Visual search and content moderation.** Searching your phone's photo library for "beach sunset," matching a snapshot of a jacket to a store catalog, or automatically flagging unsafe user uploads all rely on shared image-text embeddings.
 - **Layout-aware document understanding.** For messy scanned invoices, slide decks, and multi-column PDFs, feeding page images directly into a vision-language model frequently outperforms traditional OCR pipelines because tables, checkboxes, and visual hierarchy stay intact.
-- **Hidden token costs.** Because images turn into grids of patch tokens, a single high-resolution full-page screenshot can consume more input tokens—and add more latency—than your entire system prompt, user question, and answer combined.
+- **Hidden token costs.** Because images turn into grids of patch tokens, a single high-resolution full-page screenshot can consume more input tokens (and add more latency) than your entire system prompt, user question, and answer combined.
 
 ## What to look for on an engineering team
 
-In production codebases you will encounter models like `CLIP`, `SigLIP`, or hosted multimodal embedding endpoints alongside vision-capable LLMs. One of the first places to look is the **image preprocessing step** where uploads get resized before hitting the model. Shrink images too aggressively and fine print or table numbers become unreadable; send raw 4K screenshots and you pay for thousands of wasted tokens that the API downscales anyway. Choosing resolution deliberately—and testing it on real edge-case documents—is an engineering decision many teams overlook.
+In production codebases you will encounter models like `CLIP`, `SigLIP`, or hosted multimodal embedding endpoints alongside vision-capable LLMs. One of the first places to look is the **image preprocessing step** where uploads get resized before hitting the model. Shrink images too aggressively and fine print or table numbers become unreadable; send raw 4K screenshots and you pay for thousands of wasted tokens that the API downscales anyway. Choosing resolution deliberately (and testing it on real edge-case documents) is an engineering decision many teams overlook.
 
 ## Production stack, trade-offs, and what blows up
 

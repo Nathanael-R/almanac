@@ -3,7 +3,7 @@ title: Count what two sentences share
 stage: The words of the language
 file: score.py
 gives: One number that says how well two sentences match
-prod: This is keyword search in its simplest form. In production teams use BM25 inside Postgres `tsvector`, Elasticsearch, or OpenSearch—and pair it with embeddings because pure word overlap misses synonyms like "vacation" vs "annual leave", while pure embeddings miss exact error codes and part numbers.
+prod: This is keyword search in its simplest form. In production teams use BM25 inside Postgres `tsvector`, Elasticsearch, or OpenSearch, and pair it with embeddings because pure word overlap misses synonyms like "vacation" vs "annual leave", while pure embeddings miss exact error codes and part numbers.
 deep: hybrid-and-reranking#Keyword search is not obsolete
 ---
 How does a program know which answer fits a question? It cannot understand either. But it can count how many words they share.

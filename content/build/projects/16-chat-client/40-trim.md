@@ -3,10 +3,10 @@ title: When the conversation gets too long
 stage: The parts that do the work
 file: trimming.py
 gives: Long chats that keep the important parts
-prod: In production this shows up as **truncation**, **compaction**, or a **sliding window**—it is what coding assistants are doing when they say they are compacting the conversation, and any detail dropped here is why the model suddenly "forgets" an earlier constraint.
+prod: In production this shows up as **truncation**, **compaction**, or a **sliding window**. It is what coding assistants are doing when they say they are compacting the conversation, and any detail dropped here is why the model suddenly "forgets" an earlier constraint.
 deep: context-engineering#Long conversations and agents | context-engineering#What a summary must keep
 ---
-Because you resend the entire chat on every turn, a lively conversation grows steadily until it runs straight into the [[context-window]] ceiling. At that point something has to give—and ignoring the limit simply chooses an API crash for your user right when they are deepest into a task.
+Because you resend the entire chat on every turn, a lively conversation grows steadily until it runs straight into the [[context-window]] ceiling. At that point something has to give, and ignoring the limit simply chooses an API crash for your user right when they are deepest into a task.
 
 Cutting the oldest messages sounds obvious, yet naive slicing creates two subtle traps. Drop everything older than four turns and you throw away crucial facts like the customer's order number; slice at an arbitrary message index and you might leave an assistant reply first, which many APIs reject. Instead, you summarise what gets dropped into one compact opening user message and keep as many recent turns as still fit.
 

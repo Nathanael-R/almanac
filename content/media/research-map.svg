@@ -66,6 +66,6 @@
     <rect x="44" y="490" width="1032" height="92" rx="14" fill="#ffffff" stroke="#e2e4e9" stroke-width="1.5"/>
     
     <text x="62" y="520" class="b-t" fill="#141416">Rule of thumb</text>
-    <text x="62" y="544" class="b-s" fill="#5b5f69">Do not add multi-agent complexity when one well-prompted agent with good tools works — fan out only when tasks truly need isolated</text><text x="62" y="563" class="b-s" fill="#5b5f69">context or parallel speed.</text>
+    <text x="62" y="544" class="b-s" fill="#5b5f69">Do not add multi-agent complexity when one well-prompted agent with good tools works. Fan out only when tasks truly need isolated</text><text x="62" y="563" class="b-s" fill="#5b5f69">context or parallel speed.</text>
   </g>
 </svg>

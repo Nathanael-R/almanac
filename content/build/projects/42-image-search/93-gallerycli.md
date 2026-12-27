@@ -3,12 +3,12 @@ title: Search a folder of pictures
 stage: The working program
 file: cli.py
 gives: A picture search for any folder, and the price before you send one to a model
-prod: Computing an image embedding takes orders of magnitude longer than comparing two vectors. Production galleries store each picture's embedding beside it and recompute only when the file contents—or the embedding model—change.
+prod: Computing an image embedding takes orders of magnitude longer than comparing two vectors. Production galleries store each picture's embedding beside it and recompute only when the file contents (or the embedding model) change.
 deep: multimodal | cost-and-latency
 ---
 You now have patch extraction, similarity search, duplicate detection, and image token pricing all working in separate modules. This final command-line tool pulls them into a practical folder utility: generate a demo folder of pictures, find images that look like a given query file, hunt down near-duplicate twins, or check how many vision tokens a photo's dimensions will cost before uploading it.
 
-Real folders on disk are messy, and one corrupt image file should never crash a search over five hundred healthy ones. At the same time, silently swallowing the error is just as dangerous—if an invoice scan failed to load, the user must see its filename printed in a `Could not read:` warning rather than assuming it was not a match.
+Real folders on disk are messy, and one corrupt image file should never crash a search over five hundred healthy ones. At the same time, silently swallowing the error is just as dangerous: if an invoice scan failed to load, the user must see its filename printed in a `Could not read:` warning rather than assuming it was not a match.
 
 ```build
 === task

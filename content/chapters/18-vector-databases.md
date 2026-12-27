@@ -8,7 +8,7 @@ terms: vector search nearest neighbor index HNSW IVF vector database
 ---
 ## Exact search first
 
-When teams start building semantic search, they often rush to stand up a dedicated vector database or tune an approximate index before they even have ten thousand documents. Slow down: brute-force **exact search**—comparing the query vector against every single stored vector—is dead simple, requires zero tuning, and guarantees 100% recall. On modern hardware, scanning tens of thousands of vectors takes just a few milliseconds.
+When teams start building semantic search, they often rush to stand up a dedicated vector database or tune an approximate index before they even have ten thousand documents. Slow down: brute-force **exact search** (comparing the query vector against every single stored vector) is dead simple, requires zero tuning, and guarantees 100% recall. On modern hardware, scanning tens of thousands of vectors takes just a few milliseconds.
 
 ```note contexttrace Start without an ANN index until the numbers ask for one
 In **ContextTrace**, an **Image search** catalogue, or a **Recommender** prototype, starting with a plain exact scan (ordering by `cosine_distance` in Postgres or dot-product scoring in a small **Vector database**) is usually the right first move. Up to tens of thousands of vectors, exact search gives 100% recall, zero index RAM overhead, and millisecond latency. Benchmark an HNSW or IVF index once your table climbs toward 100,000 vectors, or when `EXPLAIN ANALYZE` shows sequential scans eating into your latency budget.
@@ -24,7 +24,7 @@ Once your collection climbs into the hundreds of thousands or millions of vector
 | IVF | Group vectors into clusters, search the nearest few | Smaller and quicker to build, needs data first, drifts |
 | Quantized | Compress vectors, rescore the best with full ones | Much less memory, a little accuracy |
 
-The catch is right there in the word *approximate*: because the index skips most of the dataset, it will occasionally miss the true nearest neighbour. You measure how well it holds up using **Recall@k against exact search**—the percentage of true exact top-k results that the index still finds. Run the small IVF simulation below to watch that exact speed-versus-recall trade-off in action: searching more clusters finds the true match far more often, at the price of inspecting more vectors.
+The catch is right there in the word *approximate*: because the index skips most of the dataset, it will occasionally miss the true nearest neighbour. You measure how well it holds up using **Recall@k against exact search**, the percentage of true exact top-k results that the index still finds. Run the small IVF simulation below to watch that exact speed-versus-recall trade-off in action: searching more clusters finds the true match far more often, at the price of inspecting more vectors.
 
 ```python run Clusters, and the match they miss
 import math, random
@@ -64,13 +64,13 @@ ORDER BY embedding <=> $1          -- must match the index operator
 LIMIT 10;
 ```
 
-Watch out for one silent trap: if your index was built with `vector_cosine_ops` (`<=>`) and your query orders by `<->` or `<#>`, Postgres does not complain—it simply ignores your HNSW index and falls back to a slow full-table scan. Always inspect `EXPLAIN ANALYZE` after creating an index to confirm the planner is actually using it.
+Watch out for one silent trap: if your index was built with `vector_cosine_ops` (`<=>`) and your query orders by `<->` or `<#>`, Postgres does not complain. It simply ignores your HNSW index and falls back to a slow full-table scan. Always inspect `EXPLAIN ANALYZE` after creating an index to confirm the planner is actually using it.
 
 ## Filters are the hard part
 
 Pure vector search ("find the 10 nearest chunks in the whole table") is the easy benchmark case. Real products almost always need **filtered search**: *"find the 10 nearest chunks that belong to tenant 42, are not archived, and that this specific user has permission to read."*
 
-That innocent `WHERE` clause breaks naive indexes badly. If an index first fetches the global top 40 nearest neighbours and your filter then throws away 39 of them because they belong to other tenants, the user gets a single lonely result—or none at all—even when hundreds of relevant documents exist in their own workspace. You avoid this by filtering inside the index, using iterative scans, partitioning by tenant, or over-fetching smartly. Above all, always test retrieval quality and latency as your *most restricted* user, never only as an admin who can see every row.
+That innocent `WHERE` clause breaks naive indexes badly. If an index first fetches the global top 40 nearest neighbours and your filter then throws away 39 of them because they belong to other tenants, the user gets a single lonely result, or none at all, even when hundreds of relevant documents exist in their own workspace. You avoid this by filtering inside the index, using iterative scans, partitioning by tenant, or over-fetching smartly. Above all, always test retrieval quality and latency as your *most restricted* user, never only as an admin who can see every row.
 
 ```note pitfall Post-filtering returns zero chunks for restricted tenants
 When an HNSW index grabs the global top 40 nearest neighbours and applies `WHERE tenant_id = $1` afterwards, a small tenant holding 0.5% of a million-row table regularly gets zero results even when they uploaded the exact answer yesterday. Because the query succeeds with HTTP `200`, dashboards look green while users see "not found" on every search. Always test with a tiny tenant inside a full-size table and enable `hnsw.iterative_scan`, tenant partitioning, or in-index pre-filtering before launch.
@@ -80,10 +80,10 @@ When an HNSW index grabs the global top 40 nearest neighbours and applies `WHERE
 
 Dedicated vector databases are impressive pieces of engineering, yet adding a second database to your stack carries a real ongoing cost: two systems that have to stay in sync, two backup and disaster-recovery procedures, no cross-store ACID transactions, and an eventual sync bug that wakes somebody up at 3 a.m.
 
-Stay with Postgres as long as your working index fits comfortably in memory on one machine and you value clean joins, row-level security, transactional updates, and a single operational surface. That covers far more companies than marketing blogs admit—easily millions of chunks with `halfvec` or quantized indexes. Reach for a specialised vector store when you genuinely outgrow a single node, face very high filtered query throughput across tens of millions of vectors, or need managed sharding and built-in hybrid pipelines out of the box.
+Stay with Postgres as long as your working index fits comfortably in memory on one machine and you value clean joins, row-level security, transactional updates, and a single operational surface. That covers far more companies than marketing blogs admit: easily millions of chunks with `halfvec` or quantized indexes. Reach for a specialised vector store when you genuinely outgrow a single node, face very high filtered query throughput across tens of millions of vectors, or need managed sharding and built-in hybrid pipelines out of the box.
 
 ```note production pgvector vs dedicated vector databases
-If you already run Postgres, `pgvector` (with `halfvec` HNSW) or `pgvectorscale` (DiskANN) cleanly handles 1 to 10 million chunks while giving you ACID transactions, relational joins, and Row-Level Security in one database. Adopt a dedicated store — Qdrant, Turbopuffer, Pinecone, or Weaviate — only when you exceed tens of millions of vectors, require high-QPS sharded filtering, want object-storage-backed serverless namespaces per tenant, or do not run Postgres in the first place.
+If you already run Postgres, `pgvector` (with `halfvec` HNSW) or `pgvectorscale` (DiskANN) cleanly handles 1 to 10 million chunks while giving you ACID transactions, relational joins, and Row-Level Security in one database. Adopt a dedicated store (Qdrant, Turbopuffer, Pinecone, or Weaviate) only when you exceed tens of millions of vectors, require high-QPS sharded filtering, want object-storage-backed serverless namespaces per tenant, or do not run Postgres in the first place.
 ```
 
 ## HNSW, with your hands
@@ -133,11 +133,11 @@ for n in (100_000, 1_000_000, 20_000_000):
     print(f"{n:>11,} x 1536 float32: {index_gb(n, 1536):7.1f} GB   float16: {index_gb(n, 1536, 2):7.1f} GB")
 ```
 
-Because every graph hop is essentially a random memory access, HNSW is blazingly fast while the index fits inside RAM (Postgres shared buffers plus OS page cache) and catastrophically slow the day it spills onto disk—latency does not degrade smoothly, it falls off a cliff. Track your index size against available RAM, and reach for `float16` (`halfvec`) or shorter Matryoshka dimensions well before you approach that edge.
+Because every graph hop is essentially a random memory access, HNSW is blazingly fast while the index fits inside RAM (Postgres shared buffers plus OS page cache) and catastrophically slow the day it spills onto disk: latency does not degrade smoothly, it falls off a cliff. Track your index size against available RAM, and reach for `float16` (`halfvec`) or shorter Matryoshka dimensions well before you approach that edge.
 
 ## Filters: four strategies
 
-How you should combine a `WHERE` clause with vector search depends mostly on **selectivity**—what fraction of the table survives the filter. Four distinct execution strategies cover nearly every real workload:
+How you should combine a `WHERE` clause with vector search depends mostly on **selectivity**: what fraction of the table survives the filter. Four distinct execution strategies cover nearly every real workload:
 
 | Strategy | How | Fits |
 |---|---|---|

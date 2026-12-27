@@ -30,7 +30,7 @@ Persistent memory is what turns a one-off Q&A box into an assistant that actuall
 
 - **Consumer assistants.** ChatGPT, Claude, and Gemini all remember your role, preferences, and ongoing projects across sessions using this exact pattern: extracting candidate facts from conversation, reconciling updates, and injecting the most relevant notes into future prompts.
 - **Long-horizon agents.** Autonomous agents that run across days cannot keep every past message inside a single context window, so they maintain structured notes in files or tables and refresh their working memory as tasks evolve.
-- **Dedicated memory layers.** Tools such as Mem0, Zep, and Letta package these mechanics into drop-in services—yet under the hood, every one of them comes down to a structured store, an extraction model, and a ranking function that balances relevance against recency.
+- **Dedicated memory layers.** Tools such as Mem0, Zep, and Letta package these mechanics into drop-in services, yet under the hood, every one of them comes down to a structured store, an extraction model, and a ranking function that balances relevance against recency.
 
 ## What to look for on an engineering team
 

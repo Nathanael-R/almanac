@@ -9,9 +9,9 @@ deep: deployment#Infrastructure | privacy-and-governance#Follow the data
 repo: storage.py
 probe: raise ImportError :: `storage.py` raises `ImportError` for a missing bucket name. The reader will go looking for a missing package.
 ---
-Right now, your repo checks configuration in pieces. `database.py` refuses to boot without `DATABASE_URL`—a good example of [[fail-fast]]—while `storage.py` waits until after creating an S3 client and then raises `ImportError`, sending an on-call engineer hunting for a missing Python package instead of a missing bucket name.
+Right now, your repo checks configuration in pieces. `database.py` refuses to boot without `DATABASE_URL` (a good example of [[fail-fast]]), while `storage.py` waits until after creating an S3 client and then raises `ImportError`, sending an on-call engineer hunting for a missing Python package instead of a missing bucket name.
 
-Centralizing startup settings fixes both problems at once. When you validate every required variable in one place before the app accepts traffic, a deploy with a half-filled `.env` file fails immediately with a single `RuntimeError` listing *all* missing or blank keys—so you fix them in one go rather than one restart at a time, while keeping API keys and database passwords masked out of startup logs.
+Centralizing startup settings fixes both problems at once. When you validate every required variable in one place before the app accepts traffic, a deploy with a half-filled `.env` file fails immediately with a single `RuntimeError` listing *all* missing or blank keys, so you fix them in one go rather than one restart at a time, while keeping API keys and database passwords masked out of startup logs.
 
 ```predict
 Q: `AWS_REGION` is missing on the server and nothing checks it. When do you find out?

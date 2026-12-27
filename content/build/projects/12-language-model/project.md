@@ -22,7 +22,7 @@ view.say(write(model, start.split() or ["the"], 14, temperature, 1.0, random.Ran
 
 ## Where you see this in real products
 
-Even though frontier models use deep neural networks instead of count tables, the decoding loop at the very end—turning scores into the next chosen token—works the same way everywhere:
+Even though frontier models use deep neural networks instead of count tables, the decoding loop at the very end (turning scores into the next chosen token) works the same way everywhere:
 
 - **API parameters.** Settings like `temperature`, `top_p`, and `max_tokens` are the exact knobs you build here. (Some newer reasoning models replace the first two with an "effort" dial, though sampling still runs underneath.)
 - **Predictive typing and code completion.** Phone keyboards and editor autocomplete both rank candidate next tokens from your recent context.
@@ -31,7 +31,7 @@ Even though frontier models use deep neural networks instead of count tables, th
 
 ## What to look for on an engineering team
 
-Search a codebase for `temperature`. If it appears in a dozen files set to seven different numbers, nobody chose those values deliberately. Match the setting to the job: extraction and classification want low temperature for reliability, while drafting benefits from variety. Also check whether tests assert on exact output strings—even at `temperature=0`, floating-point quirks across hardware can make strict string comparisons flake.
+Search a codebase for `temperature`. If it appears in a dozen files set to seven different numbers, nobody chose those values deliberately. Match the setting to the job: extraction and classification want low temperature for reliability, while drafting benefits from variety. Also check whether tests assert on exact output strings. Even at `temperature=0`, floating-point quirks across hardware can make strict string comparisons flake.
 
 ## Production stack, trade-offs, and what blows up
 

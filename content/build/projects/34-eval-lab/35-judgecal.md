@@ -3,17 +3,17 @@ title: Grade the model judge before trusting it
 stage: The parts that do the work
 file: judgecal.py
 gives: A calibration check that catches lenient or biased LLM judges before they run in CI
-prod: Using an uncalibrated LLM-as-a-judge in CI is one of the fastest ways to ship silent regressions—a rubber-stamping judge approves broken outputs while inflating your dashboard pass rate. Production eval teams in Braintrust, Langfuse, or custom pipelines score their judge against 50–100 human-labelled examples first, tracking true-positive rate (TPR), true-negative rate (TNR), and false-pass rate before turning on automated gating.
+prod: Using an uncalibrated LLM-as-a-judge in CI is one of the fastest ways to ship silent regressions: a rubber-stamping judge approves broken outputs while inflating your dashboard pass rate. Production eval teams in Braintrust, Langfuse, or custom pipelines score their judge against 50–100 human-labelled examples first, tracking true-positive rate (TPR), true-negative rate (TNR), and false-pass rate before turning on automated gating.
 deep: llm-judges#Validate against people | llm-judges#Correct the score of an imperfect judge | llm-judges#Known biases
 ---
 Deterministic graders (`contains_answer`, `number_close`) are rock-solid for structured fields, yet open-ended summaries, tone checks, and faithfulness require a model judge. The catch is that an [[llm-judge|LLM judge]] is itself a fallible classifier: it can rubber-stamp fluent hallucinations (high false-pass rate) or penalise concise correct answers.
 
-Before you let a judge gate pull requests, you grade the judge against human labels. Computing raw agreement alone is misleading—if 90% of your examples already pass, a lazy judge that always outputs `True` scores 90% agreement while catching **zero** real bugs! Measuring true-positive rate (TPR), true-negative rate (TNR — how many real failures it actually catches), and false-pass count exposes a rubber-stamping judge immediately.
+Before you let a judge gate pull requests, you grade the judge against human labels. Computing raw agreement alone is misleading: if 90% of your examples already pass, a lazy judge that always outputs `True` scores 90% agreement while catching **zero** real bugs! Measuring true-positive rate (TPR), true-negative rate (TNR: how many real failures it actually catches), and false-pass count exposes a rubber-stamping judge immediately.
 
 ```predict
 Q: On 100 human-labelled answers, 90 are good and 10 are bad. Your LLM judge always outputs `True`. What is its agreement, and should you ship it?
-- 90% agreement—strong enough for CI >> A judge that says `True` to everything catches 0 out of 10 real bugs; its true-negative rate (TNR) is 0%.
-+ 90% agreement but 0% true-negative rate—never ship it >> Class imbalance hides rubber-stamping behind high raw accuracy; always check TNR (failure catch rate) separately.
+- 90% agreement, strong enough for CI >> A judge that says `True` to everything catches 0 out of 10 real bugs; its true-negative rate (TNR) is 0%.
++ 90% agreement but 0% true-negative rate: never ship it >> Class imbalance hides rubber-stamping behind high raw accuracy; always check TNR (failure catch rate) separately.
 - 50% agreement >> Raw agreement is 90/100, which is exactly why raw agreement alone is a dangerous metric.
 ```
 
@@ -58,7 +58,7 @@ def calibrate_judge(pairs: list[tuple[bool, bool]], min_tnr: float = 0.85, min_t
 
 ```work Maya, tech lead
 "Our new LLM judge has 92% agreement with human reviewers, so let's wire it into GitHub Actions today."
-- "92% is great—let's turn on blocking CI checks." >> Check the failure catch rate (TNR) first—if 90% of your suite already passes, 92% agreement can still mean the judge misses most real bugs.
-+ "Let's inspect TPR and TNR separately first—we need to know what share of real failures it catches before letting it block or approve releases." >> Validating both sides of the confusion matrix prevents rubber-stamp judges from giving false confidence.
+- "92% is great. Let's turn on blocking CI checks." >> Check the failure catch rate (TNR) first. If 90% of your suite already passes, 92% agreement can still mean the judge misses most real bugs.
++ "Let's inspect TPR and TNR separately first. We need to know what share of real failures it catches before letting it block or approve releases." >> Validating both sides of the confusion matrix prevents rubber-stamp judges from giving false confidence.
 - "Use two LLM judges and average their scores." >> Averaging two uncalibrated judges can amplify shared biases (like preferring longer answers) without fixing failure recall.
 ```

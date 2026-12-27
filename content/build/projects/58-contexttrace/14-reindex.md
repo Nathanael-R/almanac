@@ -9,9 +9,9 @@ deep: deployment#Changing an index without anyone noticing | chunking#Keep it cu
 repo: chunking.py
 probe: def reindex_document_with_headings :: You already embed before you delete, so a failed embedding loses nothing. That was a good instinct.
 ---
-Suppose HR uploads an updated employee handbook. The tempting shortcut is to delete the old chunks, re-embed the new PDF, and insert the fresh rows—but while those embedding calls are in flight, the handbook vanishes from search, and anyone asking about annual leave gets a flat "I could not find that."
+Suppose HR uploads an updated employee handbook. The tempting shortcut is to delete the old chunks, re-embed the new PDF, and insert the fresh rows, but while those embedding calls are in flight, the handbook vanishes from search, and anyone asking about annual leave gets a flat "I could not find that."
 
-Instead, build the new version beside the live one and flip a single pointer once every chunk is ready. Assigning version numbers at the *start* of each job also protects against a sneaky race: if two edits kick off back to back and the older job finishes late, checking the version stops it from overwriting newer text—while keeping one previous version gives you an instant rollback.
+Instead, build the new version beside the live one and flip a single pointer once every chunk is ready. Assigning version numbers at the *start* of each job also protects against a sneaky race: if two edits kick off back to back and the older job finishes late, checking the version stops it from overwriting newer text, while keeping one previous version gives you an instant rollback.
 
 ```play Someone asks during the update
 look :: In which case does somebody hear “no such document”?

@@ -73,7 +73,7 @@ Microsoft's framework [reached version 1.0 in April 2026](https://devblogs.micro
 Start without. A loop with three tools is forty lines, and you can read them. Reach for a framework when you need something that is hard to build well: saved state across restarts, many connectors, a visual trace. Then keep your prompts, tools and tests in plain functions of your own, so that the framework can be replaced.
 
 ```note production Plain SDKs vs heavyweight orchestration frameworks
-All-in-one agent frameworks speed up week-one prototypes with pre-built loaders, yet teams routinely strip them out months later when upgrades silently alter prompt wrappers, swallow streaming errors, or block custom prompt caching. In production, official provider SDKs (`anthropic`, `openai`, `@google/genai`) or thin typed wrappers (`Pydantic AI`, `Vercel AI SDK`) plus OpenTelemetry tracing cover most apps cleanly — add `LangGraph` or `Temporal` only when you genuinely need durable multi-step state machines.
+All-in-one agent frameworks speed up week-one prototypes with pre-built loaders, yet teams routinely strip them out months later when upgrades silently alter prompt wrappers, swallow streaming errors, or block custom prompt caching. In production, official provider SDKs (`anthropic`, `openai`, `@google/genai`) or thin typed wrappers (`Pydantic AI`, `Vercel AI SDK`) plus OpenTelemetry tracing cover most apps cleanly. Add `LangGraph` or `Temporal` only when you genuinely need durable multi-step state machines.
 ```
 
 ```note pitfall The demo that nobody can debug

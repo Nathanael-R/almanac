@@ -25,9 +25,9 @@ if steps: view.table(["Tool", "The model asked for", "Your code answered"], step
 
 ## Where you see this in real products
 
-Customer support is where autonomous AI agents moved from hype into everyday production—precisely because the risks are concrete and measurable:
+Customer support is where autonomous AI agents moved from hype into everyday production, precisely because the risks are concrete and measurable:
 
-- **Production support desks.** Platforms like Intercom Fin, Zendesk AI, Sierra, and Decagon—alongside custom bots built inside banks, airlines, and e-commerce shops—use this architecture to resolve routine requests end to end while handing sensitive disputes cleanly to human specialists.
+- **Production support desks.** Platforms like Intercom Fin, Zendesk AI, Sierra, and Decagon (alongside custom bots built inside banks, airlines, and e-commerce shops) use this architecture to resolve routine requests end to end while handing sensitive disputes cleanly to human specialists.
 - **Any action-taking agent.** Booking flights, canceling subscriptions, updating shipping addresses, or paying invoices all share this exact skeleton: deterministic authorization and policy checks in code, idempotent write calls, and verification that the model's reply matches what actually happened in the database.
 
 ## What to look for on an engineering team
@@ -44,4 +44,4 @@ The pure-Python desk you build here runs turns synchronously on a local ledger; 
 
 ## What this version leaves out
 
-Multilingual support, email attachments, an agent inbox UI, and help-center RAG (which you build in ContextTrace)—each fits naturally into `desk.py` or as an additional tool in `toolbelt.py`.
+Multilingual support, email attachments, an agent inbox UI, and help-center RAG (which you build in ContextTrace), each fits naturally into `desk.py` or as an additional tool in `toolbelt.py`.

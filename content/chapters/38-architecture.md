@@ -129,7 +129,7 @@ Every filter sounds harmless alone. Prefer making bad outcomes *impossible* (rig
 Buy what is the same for everyone, build what makes you different. For anything you buy, write down how you would leave.
 
 ```note production Boring Postgres stacks vs specialised orchestration
-Early and mid-scale AI products run cleanly on Postgres (`pgvector` plus `FOR UPDATE SKIP LOCKED` or `pgmq`), Redis/Valkey for rate limits, and a thin internal model wrapper — one operational surface to monitor and back up. Add specialised vector databases (`Qdrant`, `Turbopuffer`, `Elasticsearch`), durable workflow engines (`Temporal`, `Inngest`, `Trigger.dev`), or standalone gateways only when measured limits — like 10M+ chunks or multi-hour resumable agents — justify the extra moving parts.
+Early and mid-scale AI products run cleanly on Postgres (`pgvector` plus `FOR UPDATE SKIP LOCKED` or `pgmq`), Redis/Valkey for rate limits, and a thin internal model wrapper: one operational surface to monitor and back up. Add specialised vector databases (`Qdrant`, `Turbopuffer`, `Elasticsearch`), durable workflow engines (`Temporal`, `Inngest`, `Trigger.dev`), or standalone gateways only when measured limits (like 10M+ chunks or multi-hour resumable agents) justify the extra moving parts.
 ```
 
 ## Decision records

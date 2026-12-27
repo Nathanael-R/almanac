@@ -19,7 +19,7 @@ Understanding that split immediately explains the five performance metrics you w
 - **Time to first token (TTFT)**: time spent waiting in the queue plus the entire prefill pass. It grows with prompt length and is what users experience as that awkward pause before text begins to appear.
 - **Time per output token (TPOT)**: the steady pace of decode once generation starts, governing whether streaming text feels brisk or sluggish.
 - **Total latency**: TTFT plus TPOT multiplied by the number of generated tokens. For non-streaming background jobs, this is the only clock that matters.
-- **Throughput**: combined tokens per second across *every* concurrent user on the server. This determines how many GPUs you need — and therefore your bill.
+- **Throughput**: combined tokens per second across *every* concurrent user on the server. This determines how many GPUs you need, and therefore your bill.
 - **Goodput**: requests per second that *also* meet your TTFT and TPOT targets. Raw throughput sets your cost; goodput sets whether users actually enjoy the product.
 
 Explore how prompt length, output length, and concurrency push those numbers around in the lab below:
@@ -31,7 +31,7 @@ Explore how prompt length, output length, and concurrency push those numbers aro
 
 During decode, generating token 501 requires attending to the key and value vectors of all 500 tokens that came before it. Recomputing those vectors from scratch on every single step would make long replies unbearably slow. Instead, the inference engine caches every layer's keys and values in GPU memory as each token is processed and reuses them on every subsequent step.
 
-That trade rescues speed, and shifts the bottleneck straight to GPU RAM. Unlike the model's weights — which take a fixed slice of memory regardless of traffic — the KV cache grows linearly with context length *and* with the number of active requests. On a busy server, you almost always run out of KV cache memory long before you run out of raw GPU compute. Calculate how quickly it adds up:
+That trade rescues speed, and shifts the bottleneck straight to GPU RAM. Unlike the model's weights (which take a fixed slice of memory regardless of traffic), the KV cache grows linearly with context length *and* with the number of active requests. On a busy server, you almost always run out of KV cache memory long before you run out of raw GPU compute. Calculate how quickly it adds up:
 
 ```exercise Size of the KV cache
 Return bytes needed: 2 (key and value) × layers × heads × head_dim × bytes per value × tokens × requests.
@@ -57,7 +57,7 @@ print(kv_bytes(32, 8, 128, 8192, 1) / 1e9, "GB")
 
 Serving a single user on a server-grade GPU is wildly wasteful: the chip spends almost all of its time hauling model weights out of memory to produce just one token, leaving its math units nearly idle. Batching lets the GPU load those weights once and compute the next token for dozens of users in the same pass.
 
-Older **static batching** grouped requests together and forced the entire batch to wait until the longest reply finished — so a 20-token answer sat burning a slot beside a 200-token essay. Modern servers use **continuous batching**: the moment any request emits its stop token, it leaves the batch and a waiting request steps straight into its slot on the very next decode step:
+Older **static batching** grouped requests together and forced the entire batch to wait until the longest reply finished, so a 20-token answer sat burning a slot beside a 200-token essay. Modern servers use **continuous batching**: the moment any request emits its stop token, it leaves the batch and a waiting request steps straight into its slot on the very next decode step:
 
 ```python run Static and continuous batching
 import heapq
@@ -73,7 +73,7 @@ print("static batches:     ", static, "steps")
 print("continuous batching:", max(ends), "steps")
 ```
 
-Raising batch size increases total throughput dramatically while nudging each individual user's token speed down only slightly — right up until memory or compute saturates. Balancing that trade-off is the central tuning knob on every inference engine.
+Raising batch size increases total throughput dramatically while nudging each individual user's token speed down only slightly, right up until memory or compute saturates. Balancing that trade-off is the central tuning knob on every inference engine.
 
 ```note pitfall Static batching and KV preemption storms
 Serving with static batching forces fast 30-token answers to sit idle beside 2,000-token generations, leaving expensive GPUs 60–70% underutilised. Even with continuous batching, under-sizing KV cache headroom under bursty long-context traffic triggers silent preemption storms: the engine evicts active requests mid-decode and recomputes their prefill from scratch, multiplying TTFT 5x and causing cascading client timeouts long before an OOM ever hits your logs.
@@ -95,7 +95,7 @@ Continuous batching and KV caching are only the foundation. Modern serving stack
 Speculative decoding is worth calling out because it looks like magic at first glance: a tiny draft model guesses the next several tokens, and the large target model verifies all of them in a single parallel forward pass. Because every guess is mathematically checked against the big model's probabilities, the final output distribution is **completely unchanged**. It shines on predictable text such as code, JSON, and structured edits, where the draft model guesses right most of the time.
 
 ```note production Hosted APIs vs self-hosted serving engines
-Managed APIs (Anthropic, OpenAI, Google, Fireworks, Together) give you prefix caching, speculative decoding, and disaggregated prefill transparently with zero GPU on-call — almost always cheaper for bursty or moderate traffic. Self-hosting `vLLM`, `SGLang` (strong on shared-prefix RadixAttention), or `TensorRT-LLM` pays off once steady 24/7 utilisation exceeds ~50%, or when strict data residency and custom fine-tuned weights rule out shared APIs.
+Managed APIs (Anthropic, OpenAI, Google, Fireworks, Together) give you prefix caching, speculative decoding, and disaggregated prefill transparently with zero GPU on-call, almost always cheaper for bursty or moderate traffic. Self-hosting `vLLM`, `SGLang` (strong on shared-prefix RadixAttention), or `TensorRT-LLM` pays off once steady 24/7 utilisation exceeds ~50%, or when strict data residency and custom fine-tuned weights rule out shared APIs.
 ```
 
 ## What this means if you only use an API
@@ -116,7 +116,7 @@ for name, bw in machines.items():
     print(f"{name:24s}", "   ".join(f"{p}B at {b} bit: {decode_ceiling(p, b, bw):6.1f} t/s" for p, b in ((8, 16), (8, 4), (70, 4))))
 ```
 
-Real-world throughput lands below that ideal ceiling once KV-cache reads and kernel overhead enter the picture, yet that two-number napkin estimate gets the order of magnitude right every time. It immediately explains three facts that otherwise seem unrelated: why quantizing weights from 16-bit to 4-bit makes decoding *faster* rather than merely smaller, why a laptop stalls on a 70B model even when it fits in unified RAM, and why **batching is nearly free** at small batch sizes — once the GPU has hauled those weights across memory bandwidth, applying them to thirty users takes almost no extra time.
+Real-world throughput lands below that ideal ceiling once KV-cache reads and kernel overhead enter the picture, yet that two-number napkin estimate gets the order of magnitude right every time. It immediately explains three facts that otherwise seem unrelated: why quantizing weights from 16-bit to 4-bit makes decoding *faster* rather than merely smaller, why a laptop stalls on a 70B model even when it fits in unified RAM, and why **batching is nearly free** at small batch sizes: once the GPU has hauled those weights across memory bandwidth, applying them to thirty users takes almost no extra time.
 
 Prefill lives in a different regime altogether. Because thousands of prompt tokens are processed simultaneously as dense matrix multiplications, prefill saturates the GPU's **compute** units rather than its memory bus. One user request hits two completely different hardware walls back to back, which is why an optimisation that speeds up one phase rarely rescues the other.
 
@@ -134,11 +134,11 @@ for g in (1, 3, 5, 10):
     print(f"{g:4d}      " + "        ".join(f"{speedup(a, g):.2f}x" for a in (0.5, 0.8, 0.95)))
 ```
 
-Look closely at the 50% column: guessing further ahead can actually make generation *slower*. Acceptance rate depends heavily on what you are generating — high on boilerplate code, SQL, and constrained JSON, much lower on open-ended brainstorming or creative prose. On a heavily loaded server, the speedup shrinks as well, because speculative decoding relies on spare compute capacity that large active batches are already consuming.
+Look closely at the 50% column: guessing further ahead can actually make generation *slower*. Acceptance rate depends heavily on what you are generating: high on boilerplate code, SQL, and constrained JSON, much lower on open-ended brainstorming or creative prose. On a heavily loaded server, the speedup shrinks as well, because speculative decoding relies on spare compute capacity that large active batches are already consuming.
 
 ## Latency against throughput
 
-If you plot server throughput against per-user decode speed as concurrency climbs, you always see the same bend. At low concurrency, adding more simultaneous users raises total tokens per second steeply while each individual user barely notices any slowdown. Eventually you hit the knee of the curve: queues form, KV cache fills up, throughput flattens out, and individual user speed collapses. The sweet spot sits right before that bend — and **goodput** (requests per second meeting your latency target) finds it automatically, because it drops the moment either queuing or sluggish streaming breaks your promise to users.
+If you plot server throughput against per-user decode speed as concurrency climbs, you always see the same bend. At low concurrency, adding more simultaneous users raises total tokens per second steeply while each individual user barely notices any slowdown. Eventually you hit the knee of the curve: queues form, KV cache fills up, throughput flattens out, and individual user speed collapses. The sweet spot sits right before that bend, and **goodput** (requests per second meeting your latency target) finds it automatically, because it drops the moment either queuing or sluggish streaming breaks your promise to users.
 
 This is why two engineers can quote completely different numbers for the exact same cluster and both be telling the truth: `"It pushes 4,000 tokens a second!"` (aggregate throughput across everyone) versus `"It writes at 15 tokens a second"` (what one person actually sees on screen). Whenever someone quotes a tokens-per-second figure, always ask which one they mean.
 

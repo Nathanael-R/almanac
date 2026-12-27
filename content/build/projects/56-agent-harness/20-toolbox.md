@@ -8,7 +8,7 @@ deep: tool-use#Many tools | harness#Tools on demand
 ---
 Every tool you hand an agent comes with a name, description, and parameter schema that get resent on every single turn. Once you wire up fifty office tools, two problems hit at once: your prompt balloons in cost before the conversation even begins, and the model starts confusing look-alike actions such as `close_ticket` and `close_task`. That is [[tool-overload]].
 
-The fix is to keep the desk uncluttered. Start the agent with only a handful of core tools—like `save_file` and `send_mail`—plus one discovery tool, `search_tools`. When a task needs weekly sales data, the agent searches the cupboard, pulls only the matching tools onto the end of its menu, and leaves the rest out of sight.
+The fix is to keep the desk uncluttered. Start the agent with only a handful of core tools (like `save_file` and `send_mail`) plus one discovery tool, `search_tools`. When a task needs weekly sales data, the agent searches the cupboard, pulls only the matching tools onto the end of its menu, and leaves the rest out of sight.
 
 ```build
 === task

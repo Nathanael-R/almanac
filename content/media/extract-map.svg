@@ -31,7 +31,7 @@
   <rect width="1120" height="630" rx="18" fill="#fafafa"/>
   <rect x="20" y="96" width="1080" height="514" rx="14" fill="url(#dots)" opacity="0.65"/>
   <text x="44" y="50" class="t-h">Structured Output: Schema Enforcement &amp; Repair</text>
-  <text x="44" y="75" class="t-sub">Never trust raw text parsing — constrain generation, validate every field, and bound retries</text>
+  <text x="44" y="75" class="t-sub">Never trust raw text parsing. Constrain generation, validate every field, and bound retries</text>
   <g filter="url(#sh)">
     <rect x="44" y="165" width="200" height="145" rx="14" fill="#ffffff" stroke="#e2e4e9" stroke-width="1.5"/>
     
@@ -61,11 +61,11 @@
     <rect x="375" y="395" width="365" height="105" rx="14" fill="#f3f4f6" stroke="#d8dbe2" stroke-width="1.5"/>
     
     <text x="393" y="425" class="b-t" fill="#141416">Bounded Repair Loop (max 2 retries)</text>
-    <text x="393" y="449" class="b-s" fill="#5b5f69">Feed exact validation error back to the</text><text x="393" y="468" class="b-s" fill="#5b5f69">model:</text><text x="393" y="487" class="b-s" fill="#5b5f69">"line_items sum (420) != total (450) —</text><text x="393" y="506" class="b-s" fill="#5b5f69">re-check invoice"</text>
+    <text x="393" y="449" class="b-s" fill="#5b5f69">Feed exact validation error back to the</text><text x="393" y="468" class="b-s" fill="#5b5f69">model:</text><text x="393" y="487" class="b-s" fill="#5b5f69">"line_items sum (420) != total (450):</text><text x="393" y="506" class="b-s" fill="#5b5f69">re-check invoice"</text>
   </g><path d="M 244 237 L 286 237" fill="none" stroke="#2046f0" stroke-width="2.2" marker-end="url(#arr-b)"/><path d="M 510 237 L 552 237" fill="none" stroke="#2046f0" stroke-width="2.2" marker-end="url(#arr-b)"/><path d="M 771 210 L 824 176" fill="none" stroke="#18794e" stroke-width="2.2" marker-end="url(#arr-g)"/><path d="M 771 268 L 824 298" fill="none" stroke="#c23b22" stroke-width="2.2" stroke-dasharray="6 5" marker-end="url(#arr-r)"/><path d="M 663 310 L 663 391" fill="none" stroke="#c23b22" stroke-width="2.2" stroke-dasharray="6 5" marker-end="url(#arr-r)"/><rect x="593.8" y="341" width="138.4" height="22" rx="11" fill="#ffffff" stroke="#c23b22" stroke-opacity="0.35"/><text x="663" y="356" text-anchor="middle" class="b-tag" fill="#c23b22">Validation error</text><path d="M 375 447 L 340 447 L 340 314" fill="none" stroke="#2046f0" stroke-width="2.2" stroke-dasharray="6 5" marker-end="url(#arr-b)"/><rect x="311.5" y="341" width="57" height="22" rx="11" fill="#ffffff" stroke="#2046f0" stroke-opacity="0.35"/><text x="340" y="356" text-anchor="middle" class="b-tag" fill="#2046f0">Retry</text><g filter="url(#sh)">
     <rect x="44" y="514" width="1032" height="82" rx="14" fill="#ffffff" stroke="#e2e4e9" stroke-width="1.5"/>
     
     <text x="62" y="544" class="b-t" fill="#141416">Production blowout</text>
-    <text x="62" y="568" class="b-s" fill="#5b5f69">Valid JSON syntax does not guarantee semantic truth — models can still fill a required field with a guessed value unless you allow null.</text>
+    <text x="62" y="568" class="b-s" fill="#5b5f69">Valid JSON syntax does not guarantee semantic truth. Models can still fill a required field with a guessed value unless you allow null.</text>
   </g>
 </svg>

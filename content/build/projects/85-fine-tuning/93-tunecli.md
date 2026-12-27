@@ -3,10 +3,10 @@ title: From rows to a live model
 stage: The working program
 file: cli.py
 gives: The whole life of a fine-tuned model in four commands
-prod: When you move to a hosted fine-tuning provider, the only thing that changes is the middle `train` step—uploading your JSONL file and polling a job for an hour. Every safeguard around it—pre-flight data checks, registry scoring, gated promotion, and instant rollback—stays identical.
+prod: When you move to a hosted fine-tuning provider, the only thing that changes is the middle `train` step: uploading your JSONL file and polling a job for an hour. Every safeguard around it (pre-flight data checks, registry scoring, gated promotion, and instant rollback) stays identical.
 deep: fine-tuning | deployment
 ---
-Fine-tuning is not a one-off notebook experiment—it is a repeatable release cycle. This CLI puts the whole lifecycle behind four clear commands: `prepare` inspects your split and writes the JSONL training file, `train` fits a LoRA adapter at a chosen rank and step count and logs its score in the model registry, `promote` switches live traffic only if the verdict approves it, and `rollback` flips straight back to the previous model.
+Fine-tuning is not a one-off notebook experiment: it is a repeatable release cycle. This CLI puts the whole lifecycle behind four clear commands: `prepare` inspects your split and writes the JSONL training file, `train` fits a LoRA adapter at a chosen rank and step count and logs its score in the model registry, `promote` switches live traffic only if the verdict approves it, and `rollback` flips straight back to the previous model.
 
 For automation to trust this tool, the exit codes have to mean what they say: `prepare` must refuse to write the file and exit `1` whenever any leak or private record is spotted, and `promote` must exit `1` whenever the registry rejects a weak candidate.
 

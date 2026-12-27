@@ -38,6 +38,6 @@ Open the database migrations or index config and look for parameters like `hnsw`
 
 The pure-Python clustered index and write-ahead log you build here show how approximate search works; in production, teams pick `pgvector`/`pgvectorscale` inside `Postgres`, hybrid engines (`Elasticsearch`, `Vespa`), or dedicated stores (`Qdrant`, `Turbopuffer`, `Pinecone`). The trade-off is operational unity versus scale: `Postgres` gives you ACID transactions, joins, and row-level ACLs in one place, while dedicated stores handle huge corpora with lower tail latency at the cost of dual-write sync bugs.
 
-- **Applying metadata or permission filters after top-K ANN retrieval:** when a user can see only 2% of documents, post-filtering returns empty results—or leaks unauthorized snippets if ACLs lag source edits.
+- **Applying metadata or permission filters after top-K ANN retrieval:** when a user can see only 2% of documents, post-filtering returns empty results, or leaks unauthorized snippets if ACLs lag source edits.
 - **Letting deleted-document tombstones pile up without compaction:** recall silently degrades and memory swells until latency spikes or an uncompacted node OOMs under load.
 - **Dual-writing primary records and vectors without an outbox:** deleted or edited documents linger in the index, making the app cite stale prices or revoked policies.

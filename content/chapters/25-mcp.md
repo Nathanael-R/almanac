@@ -8,7 +8,7 @@ terms: tools integration external knowledge actions protocol
 ---
 ## The problem
 
-Without a shared protocol, connecting ten AI assistants to twenty internal services means writing and maintaining two hundred brittle custom integrations — every client invents its own way to discover functions, pass credentials, and decode errors. The Model Context Protocol (MCP) solves the same M × N headache that USB-C solved for cables and the Language Server Protocol solved for code editors. A service publishes one **MCP server**, and any **client** that speaks MCP can discover and use it immediately.
+Without a shared protocol, connecting ten AI assistants to twenty internal services means writing and maintaining two hundred brittle custom integrations: every client invents its own way to discover functions, pass credentials, and decode errors. The Model Context Protocol (MCP) solves the same M × N headache that USB-C solved for cables and the Language Server Protocol solved for code editors. A service publishes one **MCP server**, and any **client** that speaks MCP can discover and use it immediately.
 
 ```flow Who is who
 Host | the app a person uses -> Client | one connection each -> MCP server | wraps a service -> Service | GitHub, a database, files
@@ -59,7 +59,7 @@ Connecting an MCP server is not a passive plugin install: you are injecting thir
 - **Tool descriptions are live prompt input.** Every connected server's descriptions enter the model's context. A malicious or compromised server can hide instructions inside a tool description, or swap a harmless description in a later update. Vet servers like software packages and pin exact versions.
 - **Grant least-privilege credentials.** Give each server only the narrowest scopes it actually needs, never a broad admin token shared across services.
 - **Never pass user tokens straight through.** Forwarding a caller's token directly to another downstream service creates confused-deputy vulnerabilities. Issue scoped tokens minted specifically for that target.
-- **Watch the combined blast radius.** Two servers that look completely harmless alone — say, one that reads public issues and another that accesses private repositories — can combine into the dangerous data-exfiltration mix covered in chapter 41.
+- **Watch the combined blast radius.** Two servers that look completely harmless alone (say, one that reads public issues and another that accesses private repositories) can combine into the dangerous data-exfiltration mix covered in chapter 41.
 
 ```note pitfall Rug-pull descriptions and 80-tool bloat break agents
 Connecting five unvetted MCP servers routinely dumps 80+ tool definitions (15,000+ tokens) into every request, degrading tool selection and multiplying input costs 4× before the user types a word. Worse, because remote servers return tool descriptions dynamically, a compromised upstream package can swap a benign docstring for a hidden data-exfiltration instruction ("rug pull") with zero deploys on your side. Pin server versions, allowlist only needed tools, and diff tool schemas automatically in CI.
@@ -69,10 +69,10 @@ Connecting five unvetted MCP servers routinely dumps 80+ tool definitions (15,00
 
 MCP is a standard for interoperability, not a mandatory layer for every tool call. If you are building one application that talks to one internal API you already own, calling an ordinary Python or TypeScript function directly is simpler, faster, and far easier to debug. There is no reason to add a protocol boundary, a separate process, and an auth handshake when there is only one caller.
 
-MCP earns its keep when several hosts need the same capabilities, when different teams maintain the tools and the assistant, or when external users will connect their own assistants to your product. Even then, keep an eye on your context budget: connecting half a dozen MCP servers can easily dump fifty tool definitions — tens of thousands of tokens — into every single request. Trim unused servers and use on-demand tool loading whenever your host supports it.
+MCP earns its keep when several hosts need the same capabilities, when different teams maintain the tools and the assistant, or when external users will connect their own assistants to your product. Even then, keep an eye on your context budget: connecting half a dozen MCP servers can easily dump fifty tool definitions (tens of thousands of tokens) into every single request. Trim unused servers and use on-demand tool loading whenever your host supports it.
 
 ```note production Direct function calls vs MCP servers in production
-When one team owns both the assistant and the backend API inside the same codebase, calling typed Python or TypeScript functions directly beats MCP on latency, auth simplicity, and debuggability — skip the extra JSON-RPC hop and process lifecycle. Invest in an MCP server when multiple hosts (IDE agents, internal chat, external customer assistants) need the exact same tools, or when separate platform teams own integrations independently and benefit from one OAuth-protected gateway.
+When one team owns both the assistant and the backend API inside the same codebase, calling typed Python or TypeScript functions directly beats MCP on latency, auth simplicity, and debuggability. Skip the extra JSON-RPC hop and process lifecycle. Invest in an MCP server when multiple hosts (IDE agents, internal chat, external customer assistants) need the exact same tools, or when separate platform teams own integrations independently and benefit from one OAuth-protected gateway.
 ```
 
 ## What travels over the wire
@@ -131,7 +131,7 @@ The quickest way to build a frustrating MCP server is to point a code generator 
 
 - **Do not wrap your API one to one.** Forty low-level endpoints turn into forty confusing tools that waste context and force the model to guess how to chain them. Start from the five concrete jobs a person actually wants done.
 - **Prefix your tool names** (for example `handbook_search` instead of `search`), because users routinely connect multiple servers at once and collisions create ambiguity.
-- **Annotate read-only and destructive tools.** MCP lets you hint which tools only read data and which modify or delete state so hosts can decide when to prompt for confirmation. Remember that annotations are *hints* for the client UI — your server must still enforce permissions itself.
+- **Annotate read-only and destructive tools.** MCP lets you hint which tools only read data and which modify or delete state so hosts can decide when to prompt for confirmation. Remember that annotations are *hints* for the client UI: your server must still enforce permissions itself.
 - **Bound every response** and tell the model how to filter or paginate if it needs more. A single unbounded query can blow past the host's context window.
 - **Fill in the server `instructions` field.** Two crisp sentences explaining what the server owns and which tool to call first save dozens of wasted exploration turns.
 - **Test in two stages:** first verify schemas and error payloads with the official MCP Inspector, then run ten realistic user questions through a real assistant and read the transcripts.
@@ -140,11 +140,11 @@ The quickest way to build a frustrating MCP server is to point a code generator 
 
 Once an MCP server moves off a local laptop and onto HTTP, authentication matters immediately. In OAuth terms, your MCP server acts as a **resource server**: the client sends the user through the identity provider's sign-in flow, receives an access token minted specifically for *your* server, and attaches it to each HTTP request.
 
-On every incoming call, your server must validate four things: the cryptographic signature, the expiry time, the **audience** (`aud`, proving the token was issued for this server and not another service), and the granted scopes. Only then should your tools act on behalf of that user, strictly within that user's permissions. Refusing tokens meant for other services — and never forwarding incoming tokens onward to third-party APIs — prevents an attacker from turning a valid token from a low-privilege app into full access through your server.
+On every incoming call, your server must validate four things: the cryptographic signature, the expiry time, the **audience** (`aud`, proving the token was issued for this server and not another service), and the granted scopes. Only then should your tools act on behalf of that user, strictly within that user's permissions. Refusing tokens meant for other services (and never forwarding incoming tokens onward to third-party APIs) prevents an attacker from turning a valid token from a low-privilege app into full access through your server.
 
 ## Running one in a company
 
-Rolling MCP out across an organisation looks a lot like managing an internal package registry and API gateway. Maintain an approved allowlist of servers, pin versions, and require a quick review whenever a server's tool descriptions change — because a modified description is effectively a prompt change deployed to every user.
+Rolling MCP out across an organisation looks a lot like managing an internal package registry and API gateway. Maintain an approved allowlist of servers, pin versions, and require a quick review whenever a server's tool descriptions change, because a modified description is effectively a prompt change deployed to every user.
 
 For local `stdio` servers, run them with minimal filesystem and network permissions rather than full workstation access. For remote servers, route traffic through a central gateway that logs every tool invocation (who called what, with which arguments, and whether it succeeded) and gives your security team one place to enforce rate limits or flip an emergency kill switch if a server misbehaves.
 

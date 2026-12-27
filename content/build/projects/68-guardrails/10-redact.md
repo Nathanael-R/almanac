@@ -3,12 +3,12 @@ title: Names out, answer back in
 stage: The parts that do the work
 file: redaction.py
 gives: A model that helps without ever seeing who it is about
-prod: Regex rules reliably catch structured secrets like emails, phone numbers, and credit cards, while tools like Microsoft Presidio pair them with a small NER model to catch people's names too. Always keep the lookup table strictly on your server—never log it or send it to the model.
+prod: Regex rules reliably catch structured secrets like emails, phone numbers, and credit cards, while tools like Microsoft Presidio pair them with a small NER model to catch people's names too. Always keep the lookup table strictly on your server. Never log it or send it to the model.
 deep: privacy-and-governance#Reversible masking | privacy-and-governance#Collect less
 ---
-Customer support emails are packed with [[pii]]—email addresses, phone numbers, and credit card numbers that identify a real person. The language model does not need to know Ada's actual card number or inbox address to draft a helpful refund reply, and sending raw personal data to a third-party model API creates privacy risk you do not need.
+Customer support emails are packed with [[pii]]: email addresses, phone numbers, and credit card numbers that identify a real person. The language model does not need to know Ada's actual card number or inbox address to draft a helpful refund reply, and sending raw personal data to a third-party model API creates privacy risk you do not need.
 
-Reversible masking gives you the best of both worlds. Before the prompt leaves your server, replace each sensitive match with a numbered placeholder such as `[EMAIL_1]` or `[CARD_1]`—giving identical values the same tag so the model can still follow who is who—and keep the mapping locally so `unmask` cleanly restores the real values in the final reply.
+Reversible masking gives you the best of both worlds. Before the prompt leaves your server, replace each sensitive match with a numbered placeholder such as `[EMAIL_1]` or `[CARD_1]` (giving identical values the same tag so the model can still follow who is who) and keep the mapping locally so `unmask` cleanly restores the real values in the final reply.
 
 ```build
 === task

@@ -26,7 +26,7 @@ view.bars([(t, s["rate"], f"{s['rate']:.0%} of {s['n']}", "good" if s["rate"] > 
 
 Automated evaluation is the sharpest dividing line between a clever weekend prototype and an AI feature a company can iterate on safely:
 
-- **Every prompt, model, or retrieval change.** Serious teams run an eval suite before switching models, tweaking a system prompt, or changing how documents are chunked—catching silent quality drops before users ever see them.
+- **Every prompt, model, or retrieval change.** Serious teams run an eval suite before switching models, tweaking a system prompt, or changing how documents are chunked, catching silent quality drops before users ever see them.
 - **Dedicated evaluation platforms.** Tools like Braintrust, Langfuse, LangSmith, promptfoo, and provider eval consoles all give you nicer dashboards over the exact mechanics you build here: datasets, deterministic and model-based graders, slice breakdowns, and pass/fail release gates.
 
 ## What to look for on an engineering team

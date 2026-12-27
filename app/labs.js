@@ -498,7 +498,7 @@ export const labs = {
 
       out.replaceChildren(
         h('div', { class: `verdict ${severed ? 'bad' : 'fine'}` },
-          h('b', {}, severed ? 'Probe failed — contractor exception severed from top chunk! ' : 'Probe passed — rule and exception retrieved together. '),
+          h('b', {}, severed ? 'Probe failed: contractor exception severed from top chunk! ' : 'Probe passed: rule and exception retrieved together. '),
           severed
             ? `Query “Do contractors get paid annual leave?” pulled Chunk #${(hits[0]?.doc.i ?? 0) + 1}, which mentions “25 days of paid annual leave” but cuts off the contractor exception. The model would confidently give a contractor the wrong policy.`
             : `Top-1 chunk (#${(hits[0]?.doc.i ?? 0) + 1}) keeps both the policy context and “contractors receive 0 paid leave days” intact${hasMainAndExc ? ' in one passage' : ''}.`),
@@ -669,7 +669,7 @@ export const labs = {
     return h('div', {}, ctlBox, out);
   } },
 
-  context: lab('Budget a shared context window', 'Every token — system instructions, tool schemas, retrieved documents, chat history, and the reply — shares one finite window, and you pay for the input tokens on every turn.',
+  context: lab('Budget a shared context window', 'Every token (system instructions, tool schemas, retrieved documents, chat history and the reply) shares one finite window, and you pay for the input tokens on every turn.',
     () => ({ w: pick('Window', [['32000', '32K'], ['128000', '128K'], ['200000', '200K'], ['1000000', '1M']], '128000'), s: slider('System prompt and tools', 0, 40000, 500, 6000), r: slider('Retrieved text', 0, 100000, 1000, 12000), t: slider('Conversation turns', 0, 100, 1, 20), o: slider('Room for the answer', 500, 64000, 500, 4000) }),
     (c) => {
       const W = +c.w.v, hist = c.t.v * 900, used = c.s.v + c.r.v + hist + c.o.v;
@@ -719,7 +719,7 @@ export const labs = {
       return [bars([['Precision', P, pct(P)], ['Recall', R, pct(R)], ['F1', (2 * P * R) / (P + R || 1), pct((2 * P * R) / (P + R || 1))]]), figures([['Urgent, caught', tp], ['Urgent, missed', fn, fn ? 'bad' : ''], ['False alarms', fp], ['Correctly ignored', 12 - fp]]), say('No setting is right in general. Decide what a missed urgent message costs compared with a false alarm.')];
     }),
 
-  samples: lab('How trustworthy is that eval score?', 'Every eval score is a sample, not the ground truth. Slide the test-set size to see the 95% Wilson confidence interval — and why small test sets hide real regressions.',
+  samples: lab('How trustworthy is that eval score?', 'Every eval score is a sample, not the ground truth. Slide the test-set size to see the 95% Wilson confidence interval, and why small test sets hide real regressions.',
     () => ({ n: slider('Test cases', 5, 1000, 5, 20), p: slider('Pass rate observed', 0, 1, 0.01, 0.9, (v) => pct(v)) }),
     (c) => {
       const w = (p, n) => { const z = 1.96, d = 1 + z * z / n, m = (p + z * z / (2 * n)) / d, s = (z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))) / d; return [Math.max(0, m - s), Math.min(1, m + s)]; };

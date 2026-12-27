@@ -61,6 +61,6 @@
     <rect x="720" y="355" width="356" height="220" rx="14" fill="#fdf0ed" stroke="#f2bdb2" stroke-width="1.5"/>
     
     <text x="738" y="385" class="b-t" fill="#a62e18">What breaks in production</text>
-    <text x="738" y="409" class="b-s" fill="#5b5f69">• Post-filtering after top-k returns</text><text x="738" y="428" class="b-s" fill="#5b5f69">  fewer than k results for small tenants.</text><text x="738" y="447" class="b-s" fill="#5b5f69">• Mixing vectors from two embedding</text><text x="738" y="466" class="b-s" fill="#5b5f69">  models silently ruins ranking — dual-</text><text x="738" y="485" class="b-s" fill="#5b5f69">  write &amp; backfill on model upgrades.</text><text x="738" y="504" class="b-s" fill="#5b5f69">• Splitting tables mid-row breaks facts.</text>
+    <text x="738" y="409" class="b-s" fill="#5b5f69">• Post-filtering after top-k returns</text><text x="738" y="428" class="b-s" fill="#5b5f69">  fewer than k results for small tenants.</text><text x="738" y="447" class="b-s" fill="#5b5f69">• Mixing vectors from two embedding</text><text x="738" y="466" class="b-s" fill="#5b5f69">  models silently ruins ranking: dual-</text><text x="738" y="485" class="b-s" fill="#5b5f69">  write &amp; backfill on model upgrades.</text><text x="738" y="504" class="b-s" fill="#5b5f69">• Splitting tables mid-row breaks facts.</text>
   </g>
 </svg>

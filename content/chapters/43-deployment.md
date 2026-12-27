@@ -8,7 +8,7 @@ terms: deployment versioning CI monitoring pipeline orchestration prompts versio
 ---
 ## Four things change, not one
 
-In ordinary web software, a Git commit hash usually tells you everything running in production. In an AI application, four independent artefacts can change — and any one of them can silently break live behaviour even when your Python or TypeScript code has not changed a line: your **code**, your **prompts**, your **models**, and your **retrieval data or index**.
+In ordinary web software, a Git commit hash usually tells you everything running in production. In an AI application, four independent artefacts can change, and any one of them can silently break live behaviour even when your Python or TypeScript code has not changed a line: your **code**, your **prompts**, your **models**, and your **retrieval data or index**.
 
 Treat all four as first-class versioned inputs, and bind each tested combination together as one immutable **release** manifest so you can always see what ran yesterday and return to it cleanly:
 
@@ -64,7 +64,7 @@ print(gate(results, baseline=0.93))
 
 ## Releasing
 
-Passing offline evaluation means a change deserves to meet live users — cautiously. Three mechanisms turn risky big-bang launches into calm, reversible steps:
+Passing offline evaluation means a change deserves to meet live users, cautiously. Three mechanisms turn risky big-bang launches into calm, reversible steps:
 
 - **Canary rollout**: expose the new release to 1% of traffic, then 10%, then everyone, watching error rates, latency, cost per run, and quality proxies at each step before promoting.
 - **Feature flags**: keep model choices, prompt versions, and risky tools behind runtime switches so you can flip them in seconds without waiting for a full redeploy. Make sure you test the `"off"` path too, or it will break on the night you actually need it.
@@ -85,7 +85,7 @@ Use the **expand and contract** pattern instead: add the new column or table fir
 Define your cloud resources in version-controlled code (Terraform, OpenTofu, or similar) so staging genuinely mirrors production rather than drifting into a one-off snowflake. Store API keys and database credentials in a dedicated secrets manager and rotate them on a schedule. Run application containers as a non-root user, and write `/health` endpoints carefully: verify that your process is alive and can reach its database, but **never call the language model inside a health check**. If an upstream model provider has a two-minute hiccup, a health check that calls it will convince your orchestrator that every healthy app container is dead and trigger a needless restart storm.
 
 ```note contexttrace From local Compose to production shipping
-Local development files like `compose.yaml` often hardcode a throwaway database password for convenience—a shortcut that must never travel to production. In **Shipping**, taking an **LLM gateway** or RAG service live cleanly means a pinned production Dockerfile, a managed Postgres instance, API keys and database credentials injected from a secrets manager, migrations wired as a release step, separate worker processes for background jobs, a lightweight `/health` endpoint that checks the process and database without calling upstream models, and structured **Monitoring** from the first request.
+Local development files like `compose.yaml` often hardcode a throwaway database password for convenience, a shortcut that must never travel to production. In **Shipping**, taking an **LLM gateway** or RAG service live cleanly means a pinned production Dockerfile, a managed Postgres instance, API keys and database credentials injected from a secrets manager, migrations wired as a release step, separate worker processes for background jobs, a lightweight `/health` endpoint that checks the process and database without calling upstream models, and structured **Monitoring** from the first request.
 ```
 
 ## A build that tests AI
@@ -106,11 +106,11 @@ jobs:
     steps: [build image once, tag with commit]      # the same image goes to every environment
 ```
 
-A few hard-won habits keep AI pipelines from becoming expensive or brittle. Always pass a strict **spending ceiling** to CI evaluations, because an accidental retry loop on a feature branch will happily drain your billing card overnight. Cache evaluation outcomes by a *content hash* of the prompt, model, settings, and test case so unchanged cases cost zero tokens on re-runs. Never put production API keys or customer data into pull-request runners. Finally, keep prompts in ordinary versioned files inside the repository — editing a prompt in a web dashboard outside Git hides the fact that you just changed the behaviour of your program.
+A few hard-won habits keep AI pipelines from becoming expensive or brittle. Always pass a strict **spending ceiling** to CI evaluations, because an accidental retry loop on a feature branch will happily drain your billing card overnight. Cache evaluation outcomes by a *content hash* of the prompt, model, settings, and test case so unchanged cases cost zero tokens on re-runs. Never put production API keys or customer data into pull-request runners. Finally, keep prompts in ordinary versioned files inside the repository. Editing a prompt in a web dashboard outside Git hides the fact that you just changed the behaviour of your program.
 
 ## Canary, with numbers
 
-Teams love saying `"we watched the 1% canary for ten minutes and everything looked green"` without checking how many requests actually flowed through it. On a typical B2B product, 1% for ten minutes might be forty or fifty requests — far too small a sample to distinguish a broken release from normal luck:
+Teams love saying `"we watched the 1% canary for ten minutes and everything looked green"` without checking how many requests actually flowed through it. On a typical B2B product, 1% for ten minutes might be forty or fifty requests, far too small a sample to distinguish a broken release from normal luck:
 
 ```python run How long must a canary run?
 from math import comb
@@ -165,7 +165,7 @@ releases:  migrate -> deploy worker -> deploy web -> smoke test (one real questi
 switches:  model, prompt version, each risky feature, "answers off, search only"
 ```
 
-That final switch — `"answers off, search only"` — has saved more evenings and weekends than almost any other engineering investment. When a model provider goes down or a prompt regression starts hallucinating policy details, flipping one switch degrades the product cleanly into a fast, honest search page instead of a broken screen full of stack traces.
+That final switch (`"answers off, search only"`) has saved more evenings and weekends than almost any other engineering investment. When a model provider goes down or a prompt regression starts hallucinating policy details, flipping one switch degrades the product cleanly into a fast, honest search page instead of a broken screen full of stack traces.
 
 ```quiz
 Q: Why not demand that every evaluation score at least match the last one?

@@ -8,7 +8,7 @@ deep: orchestration | ai-ux
 ---
 All the background research in the world is wasted if the final report smooths over uncertainty and reads like a confident sales brochure. When one industry report estimates a market at 4 billion and another says 6 billion, picking one silently misleads the reader; an honest report surfaces both side by side under `## Sources disagree`.
 
-This final command ties the whole crew together and formats a Markdown report you could hand straight to your boss—findings with citations, explicit disagreements, a `## Not found` section whenever a worker came back with gaps (instead of hiding silence), and a numbered source list. And if zero findings come back, returning exit code `1` ensures an empty report never slips past automation as a success.
+This final command ties the whole crew together and formats a Markdown report you could hand straight to your boss: findings with citations, explicit disagreements, a `## Not found` section whenever a worker came back with gaps (instead of hiding silence), and a numbered source list. And if zero findings come back, returning exit code `1` ensures an empty report never slips past automation as a success.
 
 ```build
 === task

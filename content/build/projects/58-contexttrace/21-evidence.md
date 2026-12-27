@@ -9,7 +9,7 @@ deep: evaluation#A case is a small contract | evaluation#Slices | retrieval-eval
 repo: retrieval_eval.py
 probe: expected_facts :: This function reads `expected_facts`, but your cases are written with `expected_answer`. That is the `KeyError` you would hit.
 ---
-Real users rarely ask neat, single-fact questions. Someone asks, "How much leave do I get, and how early must I ask?"—a question that requires both `25 days` and `14 days`, often sitting in two different chunks. If your evaluator scores a hit whenever *any* relevant chunk turns up, that half-baked result looks like a win while the employee walks away missing half the answer.
+Real users rarely ask neat, single-fact questions. Someone asks, "How much leave do I get, and how early must I ask?", a question that requires both `25 days` and `14 days`, often sitting in two different chunks. If your evaluator scores a hit whenever *any* relevant chunk turns up, that half-baked result looks like a win while the employee walks away missing half the answer.
 
 To finish the `multi_fact_cases` check you started, we need two things: a loader that validates every test case up front (catching typos like `expected_answer` instead of `expected_facts` before they silently skew scores), and a `coverage` helper that checks every required fact across all retrieved chunks and tells you exactly which ones went missing.
 

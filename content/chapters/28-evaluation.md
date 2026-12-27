@@ -30,7 +30,7 @@ Take 50 to 100 real interactions. For each, write one plain sentence about what 
 Include easy, typical, hard, unanswerable and hostile cases. Start with 30. Aim for a few hundred. Every production bug becomes a new case.
 
 ```note contexttrace When an eval set stops teaching you anything
-A five-case smoke test hits 100% fast—whether you are extracting clean PDFs in an **Invoice extractor**, comparing variants in **Prompt lab**, or running **ContextTrace** with `top_k=5` over five short policies where retrieval returns almost the entire corpus. Once a suite saturates at 100%, it can no longer tell a real improvement from a regression. Grow the set in **Eval lab** with harder slices—hundreds of near-duplicate handbook pages, skewed multi-page invoices, ambiguous edge cases, and unanswerable prompts—so failures stay visible and measurable.
+A five-case smoke test hits 100% fast, whether you are extracting clean PDFs in an **Invoice extractor**, comparing variants in **Prompt lab**, or running **ContextTrace** with `top_k=5` over five short policies where retrieval returns almost the entire corpus. Once a suite saturates at 100%, it can no longer tell a real improvement from a regression. Grow the set in **Eval lab** with harder slices (hundreds of near-duplicate handbook pages, skewed multi-page invoices, ambiguous edge cases, and unanswerable prompts) so failures stay visible and measurable.
 ```
 
 ## Three kinds of grader

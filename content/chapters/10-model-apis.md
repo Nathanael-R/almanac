@@ -68,7 +68,7 @@ Most official SDKs automatically retry `429` and `5xx` errors twice. Wrap that c
 ```
 
 ```note contexttrace Stateless history, SSE parsing, and status-aware retries
-In **Chat client**, three modules show the boundary between your app and a stateless API. `conversation.py` (`Chat.send`) resends the entire `messages` list on every turn and appends the assistant reply only after a call succeeds. `sse.py` (`read_stream`) parses `data: ` lines, yields `delta` text, and raises on truncated streams or `max_tokens` cut-offs. `calling.py` (`call`) retries only `429` and `5xx` errors, respecting `wait` headers—a pattern **LLM gateway** hardens with `errors.py` (`can_retry`) and deadline-bounded jitter in `retry.py` (`with_retries`).
+In **Chat client**, three modules show the boundary between your app and a stateless API. `conversation.py` (`Chat.send`) resends the entire `messages` list on every turn and appends the assistant reply only after a call succeeds. `sse.py` (`read_stream`) parses `data: ` lines, yields `delta` text, and raises on truncated streams or `max_tokens` cut-offs. `calling.py` (`call`) retries only `429` and `5xx` errors, respecting `wait` headers, a pattern **LLM gateway** hardens with `errors.py` (`can_retry`) and deadline-bounded jitter in `retry.py` (`with_retries`).
 ```
 
 ```exercise A conversation that does not grow forever

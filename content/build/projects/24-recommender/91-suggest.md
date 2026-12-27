@@ -3,12 +3,12 @@ title: One list from three ideas
 stage: The working program
 file: suggest.py
 gives: Suggestions for anybody, new or old
-prod: Production recommenders apply final business rules—hiding out-of-stock items, regional blocks, or repeating the same author too often—in one clean post-ranking pass so product and legal teams can inspect them in one place.
+prod: Production recommenders apply final business rules (hiding out-of-stock items, regional blocks, or repeating the same author too often) in one clean post-ranking pass so product and legal teams can inspect them in one place.
 deep: hybrid-and-reranking#Combine by rank, not by score | embeddings#Other uses
 ---
 You now have three separate signals for what a reader might enjoy next: starter picks for brand-new visitors, articles close to their overall taste vector, and items other readers opened right after their latest article. Bringing those signals together into one list is trickier than adding their raw scores, because a cosine similarity of `0.82` and a co-reading count of `14` live on completely different scales.
 
-The clean fix—the same trick behind hybrid search—is [[rrf]] (Reciprocal Rank Fusion): ignore the raw numbers and combine each item's **rank position** in both lists using `1 / (10 + place)`. Items that rank near the top of both lists rise straight to the front, newcomers fall back smoothly to starter favourites, and a final diversity pass keeps the top five from feeling repetitive.
+The clean fix (the same trick behind hybrid search) is [[rrf]] (Reciprocal Rank Fusion): ignore the raw numbers and combine each item's **rank position** in both lists using `1 / (10 + place)`. Items that rank near the top of both lists rise straight to the front, newcomers fall back smoothly to starter favourites, and a final diversity pass keeps the top five from feeling repetitive.
 
 ```build
 === task

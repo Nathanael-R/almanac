@@ -8,7 +8,7 @@ terms: monitoring observability traces logs metrics drift
 ---
 ## Trace the whole request
 
-Traditional web logs show a single HTTP endpoint returning `200 OK` in 6.8 seconds — which tells you almost nothing when one user question sets off query rewriting, vector search, reranking, prompt assembly, tool calls, and model generation. To understand what actually happened, capture a **trace** for every user request, broken down into nested **spans** for each step inside it:
+Traditional web logs show a single HTTP endpoint returning `200 OK` in 6.8 seconds, which tells you almost nothing when one user question sets off query rewriting, vector search, reranking, prompt assembly, tool calls, and model generation. To understand what actually happened, capture a **trace** for every user request, broken down into nested **spans** for each step inside it:
 
 ```text One slow answer, explained
 answer_question                     6.8 s   $0.021
@@ -57,7 +57,7 @@ for s in spans:
 Conventional web services get away with watching latency, error rates, and CPU. AI products need three distinct views side by side:
 
 1. **Health**: errors broken down by type, latency at the 50th, 95th, and 99th percentiles (split into TTFT and total time), and rate-limit headroom.
-2. **Money**: spend broken down by feature, tenant, and model — and, most revealingly, cost per *successful* user task rather than just cost per API call.
+2. **Money**: spend broken down by feature, tenant, and model, and, most revealingly, cost per *successful* user task rather than just cost per API call.
 3. **Quality**: sampled judge pass rates, refusal rate, empty-retrieval rate, user edits or thumbs-down feedback, and tool error rates.
 
 The third dashboard is the one teams forget until it bites them. In AI systems, quality can collapse completely while every infrastructure monitor stays bright green: a broken retrieval filter still returns HTTP 200 in half a second, paired with a polite, confident, entirely wrong answer.
@@ -73,14 +73,14 @@ Resist paging engineers over gradual quality drift. Slow week-over-week declines
 Even if you freeze your codebase for three months, an AI system does not stand still. Users discover new ways to phrase questions, your knowledge base ages out of sync with company policy, and model providers update behaviour behind unpinned aliases. To catch drift before customers notice and churn, run your fixed offline evaluation set nightly against your live production stack, and compare this week's incoming question topics against last month's baseline.
 
 ```note pitfall Traces hold private data
-Every raw prompt contains whatever your users happened to paste into the box — customer names, contracts, passwords, or private notes. Mask sensitive data before storing traces, lock down who on the team can read raw payloads, enforce strict retention windows, and make sure your trace store is wired into user data-deletion workflows.
+Every raw prompt contains whatever your users happened to paste into the box: customer names, contracts, passwords, or private notes. Mask sensitive data before storing traces, lock down who on the team can read raw payloads, enforce strict retention windows, and make sure your trace store is wired into user data-deletion workflows.
 ```
 
 ## From complaint to cause in five minutes
 
 When a support manager messages you saying `"The assistant told a customer the wrong notice period yesterday"`, finding the exact root cause should feel routine rather than like archaeology. Practise this six-step path until anyone on call can run it in five minutes:
 
-1. **Locate the exact run.** Search by customer ID and timestamp — or even better, print a short reference code under every answer (`"ref 7F3K"`). Adding that tiny code takes an hour to build and saves hundreds of hours of support back-and-forth.
+1. **Locate the exact run.** Search by customer ID and timestamp, or even better, print a short reference code under every answer (`"ref 7F3K"`). Adding that tiny code takes an hour to build and saves hundreds of hours of support back-and-forth.
 2. **Inspect the final answer and its citations.** You see it cited `"HR handbook, section 4"`.
 3. **Open the `retrieve` span.** Section 4 came from an archived 2024 handbook; the updated 2026 version ranked eighth.
 4. **Open the `generate` span.** Only the top five chunks were passed to the model, so the correct 2026 text was never even in the prompt.
@@ -111,7 +111,7 @@ ask("average time", "SELECT release, tenant, CAST(AVG(ms) AS INT) || ' ms' FROM 
 ask("answers cut off", "SELECT feature, SUM(stop = 'max_tokens') FROM runs GROUP BY 1")
 ```
 
-The culprit jumps right out: one tenant (`globex`) on one release (`r14`) is hitting empty retrievals 30% of the time and dragging latency up with it. Inside a single blended average, that regression would barely register. Tag every span with every cheap dimension you can — release, tenant, feature, model, language, and input-size bucket — so you can slice any anomaly in seconds.
+The culprit jumps right out: one tenant (`globex`) on one release (`r14`) is hitting empty retrievals 30% of the time and dragging latency up with it. Inside a single blended average, that regression would barely register. Tag every span with every cheap dimension you can (release, tenant, feature, model, language, and input-size bucket) so you can slice any anomaly in seconds.
 
 ## Sampling
 
@@ -120,12 +120,12 @@ At real production volume, storing the full text of every prompt and retrieved d
 Do not skip that random 5%. If you only ever save broken or complained-about traces, you lose your baseline and can no longer tell whether an odd pattern in a failed trace is truly the cause or happens on every healthy run too. Make the retention decision at the *end* of the request (**tail sampling**), because you cannot know a run was slow or threw an error until it finishes.
 
 ```note production OpenTelemetry with tail sampling vs logging everything
-Shipping 100% of raw prompts and retrieved chunks to a hosted observability vendor (`Datadog`, `LangSmith`, `Braintrust`) can quickly push your telemetry bill close to your model spend while multiplying your PII footprint. Production teams typically instrument once with OpenTelemetry GenAI conventions and route through an OTel Collector using tail sampling — keeping 100% of numeric metrics, errors, and slow runs plus a 5% random payload sample in a self-hosted viewer (`Langfuse`, `Arize Phoenix`) or ClickHouse inside their own VPC.
+Shipping 100% of raw prompts and retrieved chunks to a hosted observability vendor (`Datadog`, `LangSmith`, `Braintrust`) can quickly push your telemetry bill close to your model spend while multiplying your PII footprint. Production teams typically instrument once with OpenTelemetry GenAI conventions and route through an OTel Collector using tail sampling, keeping 100% of numeric metrics, errors, and slow runs plus a 5% random payload sample in a self-hosted viewer (`Langfuse`, `Arize Phoenix`) or ClickHouse inside their own VPC.
 ```
 
 ## Quality as a time series
 
-Each day, run your calibrated LLM judge over a random sample of around 200 production answers and plot the pass rate over time with its confidence band. At 200 samples, a single day's wobble of three or four percentage points is ordinary statistical noise — do not scramble the team over one dip. Three consecutive low days, or a sharp step change on the exact afternoon of a deployment, is a real signal worth investigating immediately.
+Each day, run your calibrated LLM judge over a random sample of around 200 production answers and plot the pass rate over time with its confidence band. At 200 samples, a single day's wobble of three or four percentage points is ordinary statistical noise. Do not scramble the team over one dip. Three consecutive low days, or a sharp step change on the exact afternoon of a deployment, is a real signal worth investigating immediately.
 
 Right beside that judge chart, plot cheap deterministic metrics that require zero model calls: answer length, refusal share, empty-search rate, tool failure rate, and rapid follow-up rephrasing. They cost nothing to compute across 100% of traffic and almost always twitch hours before a sampled judge metric notices.
 
@@ -133,7 +133,7 @@ Right beside that judge chart, plot cheap deterministic metrics that require zer
 
 Not every drop in quality comes from your code; sometimes the questions themselves change. Embed each day's incoming user queries and compare them against the clusters from last month. Two lightweight metrics tell you a lot: the average distance to the nearest *known* topic cluster, and the share of queries landing far outside every established cluster.
 
-Whenever that outlier share ticks upward, sit down and read 30 of the strangest queries. Almost every time, you will uncover something concrete — a newly launched product your knowledge base does not cover yet, a fresh customer segment using the assistant in an unexpected way, or someone probing your prompts for weaknesses.
+Whenever that outlier share ticks upward, sit down and read 30 of the strangest queries. Almost every time, you will uncover something concrete: a newly launched product your knowledge base does not cover yet, a fresh customer segment using the assistant in an unexpected way, or someone probing your prompts for weaknesses.
 
 ```note contexttrace Tail percentiles, drift scores, and change bisection
 In **LLM gateway**, `logs.py` (`with_logs`) emits one structured JSON line per request while `metrics.py` (`Metrics.quantile`) tracks p95 and p99 latency cheaply in memory. **Invoice extractor**'s `fieldscore.py` (`by_field` and `all_right`) breaks accuracy down per field so one broken total parser never hides behind a healthy average. When production degrades, **Monitoring**'s `tail.py` (`percentile`) flags tail spikes, `drift.py` (`psi` and `biggest_shift`) spots topic shifts, and `bisect_change.py` (`find_culprit`) pinpoints the offending prompt or config change in logarithmic runs.

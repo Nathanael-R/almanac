@@ -6,9 +6,9 @@ gives: Train, encode, decode and count from the command line
 prod: Tools like OpenAI's `tiktoken` and Hugging Face's `tokenizers` expose this exact quartet of commands. Many teams run a tiny token-counting CLI in CI so a silently bloating prompt fails the build before it hits production.
 deep: tokens | cost-and-latency
 ---
-A library of clean Python functions is great for you, but useless to a teammate—or a shell script—who just wants to count the tokens in a prompt file without opening your source code. Wrapping your tokenizer in a small command-line tool turns it into something anyone can run in a terminal or wire into a build pipeline.
+A library of clean Python functions is great for you, but useless to a teammate (or a shell script) who just wants to count the tokens in a prompt file without opening your source code. Wrapping your tokenizer in a small command-line tool turns it into something anyone can run in a terminal or wire into a build pipeline.
 
-Good command-line tools follow a simple contract. When someone passes unknown arguments, show a short usage message and return exit code `2`. When a file is missing or unreadable, print a single plain `Error:` line instead of a twenty-line traceback and return `1`. Other scripts rarely parse your output text—they check that exit code to know whether to keep going or stop.
+Good command-line tools follow a simple contract. When someone passes unknown arguments, show a short usage message and return exit code `2`. When a file is missing or unreadable, print a single plain `Error:` line instead of a twenty-line traceback and return `1`. Other scripts rarely parse your output text. They check that exit code to know whether to keep going or stop.
 
 ```build
 === task

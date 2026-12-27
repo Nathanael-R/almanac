@@ -28,7 +28,7 @@ Deep learning frameworks hide thousands of lines of GPU optimization, yet the fu
 
 - **Fine-tuning foundation models.** Adapting an open-weight LLM to your domain runs this exact forward-loss-backward-update cycle, just starting from pretrained weights instead of random ones. Every training config you will ever open still centers on `learning_rate`, `epochs`, and `batch_size`.
 - **Search and ranking models.** The embedding models, cross-encoder rerankers, and lightweight classifiers that sit around LLMs in production are all trained with gradient descent on labeled examples.
-- **Classical business ML.** High-volume systems for payment fraud, spam filtering, and churn prediction rarely need an LLM at all—small neural networks and decision trees handle millions of events cheaply and reliably every day.
+- **Classical business ML.** High-volume systems for payment fraud, spam filtering, and churn prediction rarely need an LLM at all. Small neural networks and decision trees handle millions of events cheaply and reliably every day.
 
 ## What to look for on an engineering team
 

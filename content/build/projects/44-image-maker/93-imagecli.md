@@ -6,9 +6,9 @@ gives: A command that makes, repeats and explains pictures
 prod: In a real web product, this CLI turns into an asynchronous queue job so the user gets a job ID right away and the finished image seconds later. Everything else you build here carries straight over: filter blocked prompts, embed the full generation recipe, and tag every file as AI-generated.
 deep: image-generation#In a product | architecture
 ---
-The final step is the least glamorous part of an image generator, and the first one a real product team will thank you for. Before spending GPU time on a prompt, your entry point needs a clear safety boundary—refusing requests like `"passport"` or `"banknote"` regardless of capitalization, and turning away shapes the model cannot draw.
+The final step is the least glamorous part of an image generator, and the first one a real product team will thank you for. Before spending GPU time on a prompt, your entry point needs a clear safety boundary, refusing requests like `"passport"` or `"banknote"` regardless of capitalization, and turning away shapes the model cannot draw.
 
-Once a picture is generated, it should carry its own paper trail. By writing the prompt, seed, step count, and guidance scale right into the PNG metadata, anyone can run `recipe` weeks later to see how an image was made, or run `again` to recreate it pixel for pixel—even if the program's defaults have changed since then.
+Once a picture is generated, it should carry its own paper trail. By writing the prompt, seed, step count, and guidance scale right into the PNG metadata, anyone can run `recipe` weeks later to see how an image was made, or run `again` to recreate it pixel for pixel, even if the program's defaults have changed since then.
 
 ```build
 === task

@@ -6,7 +6,7 @@ gives: Templates that fail loudly, each with a name for its exact text
 prod: Log the prompt's version hash on every single model call. When quality suddenly dips on a Tuesday afternoon, the first question during incident review is always which exact prompt text was running at that hour.
 deep: prompting#Templates are code | deployment
 ---
-Real prompts are rarely static strings—they are templates with placeholders like `Answer in {{language}}` filled in at request time. Left unchecked, string replacement bites almost every team twice. First, a typo or missing argument leaves an unfilled `{{name}}` placeholder in place, and customers end up reading *"Dear {{name}}"* in production.
+Real prompts are rarely static strings: they are templates with placeholders like `Answer in {{language}}` filled in at request time. Left unchecked, string replacement bites almost every team twice. First, a typo or missing argument leaves an unfilled `{{name}}` placeholder in place, and customers end up reading *"Dear {{name}}"* in production.
 
 The second bug is sneakier: if you fill placeholders one by one in a loop, a customer who types `{{rules}}` inside their message can trick the next loop iteration into pasting your internal rules straight into their text. Rendering in a single pass with strict validation prevents both bugs, and hashing the template text gives every revision an automatic, tamper-proof version ID.
 

@@ -8,7 +8,7 @@ terms: transformer architecture attention query key value layers
 ---
 ## The problem attention solves
 
-Read this sentence: "The trophy did not fit in the suitcase because it was too big." You know immediately that "it" means the trophy, and if the last word changed to "small", "it" would flip to the suitcase. An isolated token vector for `"it"` cannot know which one it means—its meaning only exists in relation to the words around it.
+Read this sentence: "The trophy did not fit in the suitcase because it was too big." You know immediately that "it" means the trophy, and if the last word changed to "small", "it" would flip to the suitcase. An isolated token vector for `"it"` cannot know which one it means: its meaning only exists in relation to the words around it.
 
 **Attention** is the mechanism that lets every token look across the sequence, decide which other tokens are relevant to it right now, and pull information from them. To pull that off, each token produces three vectors:
 
@@ -48,7 +48,7 @@ for t, row in zip(tokens, w):
     print(f"{t:9s}", [round(x, 2) for x in row])
 ```
 
-Try flipping `causal` to `False` and re-running it. Now `"trophy"` can peek ahead at `"it"`. That bidirectional view is how encoder models such as embedders and rerankers read a whole passage at once. Text generators have to stay **causal** (masking out future positions with a huge negative score before softmax), because when generating token by token the future does not exist yet—if training let them peek ahead, they would just copy the answer instead of learning to predict it.
+Try flipping `causal` to `False` and re-running it. Now `"trophy"` can peek ahead at `"it"`. That bidirectional view is how encoder models such as embedders and rerankers read a whole passage at once. Text generators have to stay **causal** (masking out future positions with a huge negative score before softmax), because when generating token by token the future does not exist yet: if training let them peek ahead, they would just copy the answer instead of learning to predict it.
 
 ## The whole block
 
@@ -85,7 +85,7 @@ Treat context like working memory, not a dumping ground. Retrieve only what actu
 
 Let us trace what just happened in the snippet above so the maths feels completely concrete. The token `"it"` had the query `[3, 0.5]`. Its raw dot product with `"trophy"` (`[3, 0]`) is `9`, with `"suitcase"` (`[0, 3]`) is `1.5`, and with itself (`[1, 1]`) is `3.5`. Divide each score by `√2` and pass them through softmax: `"trophy"` takes almost all of the weight, so the output vector for `"it"` becomes nearly a copy of trophy's *value*. Pronoun resolution, reduced to a few multiplications.
 
-Why bother dividing by `√d`? As vectors grow longer, dot products naturally grow larger in magnitude. Feed very large numbers into softmax and it turns sharp and all-or-nothing—one weight becomes `0.99999` and the rest become `0`. In that flat region, the gradient shrinks to almost zero and training stalls. Dividing by `√d` keeps scores in the well-behaved zone where softmax stays responsive and learning continues smoothly.
+Why bother dividing by `√d`? As vectors grow longer, dot products naturally grow larger in magnitude. Feed very large numbers into softmax and it turns sharp and all-or-nothing: one weight becomes `0.99999` and the rest become `0`. In that flat region, the gradient shrinks to almost zero and training stalls. Dividing by `√d` keeps scores in the well-behaved zone where softmax stays responsive and learning continues smoothly.
 
 Of course, in a real model nobody hand-crafts `[3, 0.5]` by hand. Every attention head owns three learned weight matrices (`W_Q`, `W_K`, `W_V`) that project each token's current hidden vector into its query, key, and value automatically, tuned across trillions of tokens of training.
 
@@ -106,7 +106,7 @@ Notice the `32 × n × n` row: that is the quadratic bottleneck staring right ba
 
 ## Order must be added
 
-If you stare closely at our attention function above, you will spot something surprising: nowhere does it use the index `i` of a token except in the causal mask. Without position information, attention treats a sentence as an unordered set of vectors—`"dog bites man"` and `"man bites dog"` produce the exact same attention scores for `"bites"`.
+If you stare closely at our attention function above, you will spot something surprising: nowhere does it use the index `i` of a token except in the causal mask. Without position information, attention treats a sentence as an unordered set of vectors: `"dog bites man"` and `"man bites dog"` produce the exact same attention scores for `"bites"`.
 
 Modern models fix this with **Rotary Position Embeddings (RoPE)**: before computing dot products, each token's query and key vectors are rotated by an angle proportional to its position in the sequence. Run the comparison below to see how adding rotation immediately separates who bit whom.
 
@@ -134,7 +134,7 @@ print("dog bites man:", attend_rope(1, [dog, bites, man]))
 print("man bites dog:", attend_rope(1, [man, bites, dog]))
 ```
 
-Rotation has an elegant geometric payoff: the dot product between two rotated vectors depends only on the *difference* in their angles—that is, how far apart the two tokens sit, not their absolute page numbers. That relative property is a big reason modern models generalise cleanly and can even be extended to longer context windows than they originally trained on.
+Rotation has an elegant geometric payoff: the dot product between two rotated vectors depends only on the *difference* in their angles, that is, how far apart the two tokens sit, not their absolute page numbers. That relative property is a big reason modern models generalise cleanly and can even be extended to longer context windows than they originally trained on.
 
 ## Making attention cheaper
 
@@ -163,7 +163,7 @@ The exact same transformer building block produces three distinct families of mo
 - **Encoder–decoder** (reads the full input bidirectionally, then generates output causally): still common in speech recognition (such as Whisper) and specialised translation models.
 
 ```note production Match the transformer family to the job
-Using a large decoder LLM for every step is the easiest way to overpay and miss latency targets. In production, reach for compact bidirectional encoders (BGE, E5, DeBERTa, or hosted embedding and reranker APIs) for retrieval, routing, moderation, and classification — they run in 10–50 ms for pennies per million tokens. Reserve decoder LLMs for synthesis, reasoning, and open-ended generation, and use specialised encoder–decoder models like Whisper for audio transcription rather than pushing raw media through a flagship model unless you need cross-modal reasoning.
+Using a large decoder LLM for every step is the easiest way to overpay and miss latency targets. In production, reach for compact bidirectional encoders (BGE, E5, DeBERTa, or hosted embedding and reranker APIs) for retrieval, routing, moderation, and classification. They run in 10–50 ms for pennies per million tokens. Reserve decoder LLMs for synthesis, reasoning, and open-ended generation, and use specialised encoder–decoder models like Whisper for audio transcription rather than pushing raw media through a flagship model unless you need cross-modal reasoning.
 ```
 
 ## What this explains in daily work

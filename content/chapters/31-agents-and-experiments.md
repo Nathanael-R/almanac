@@ -12,7 +12,7 @@ Evaluating a single prompt is straightforward: one input goes in, one answer com
 
 To make those end-state checks trustworthy, build your evaluation harness around five habits:
 
-- **Give every run a clean, isolated environment.** Reset databases, files, and mock services between tasks, or leftovers from one run will silently help — or sabotage — the next.
+- **Give every run a clean, isolated environment.** Reset databases, files, and mock services between tasks, or leftovers from one run will silently help (or sabotage) the next.
 - **Run each task multiple times.** Agents are stochastic, so a single pass or fail tells you very little. Report the pass rate across trials rather than cherry-picking one lucky run.
 - **Track cost, steps, and wall-clock time beside accuracy.** A solution that burns twenty steps and three dollars to answer a simple billing question is not ready for production.
 - **Read the raw transcripts.** When scores dip, resist blaming the model first. Reading ten failed runs routinely reveals a broken mock tool, a flaky environment, or an ambiguous task prompt.
@@ -36,15 +36,15 @@ Strong offline evaluation tells you whether a change is safe enough to ship. Onl
 Offline set passes -> Shadow | run beside the old version, show nobody -> Small share of users -> A/B test -> Everyone, with a way back
 ```
 
-When a change reaches an A/B test, lock down the rules before you turn traffic on. Pick **one** primary metric that defines a win, alongside guard metrics that must not regress — typically latency, cost per session, and user complaints or escalations. Assign by user (not by individual message) so the same person does not flip between versions mid-conversation. Most importantly, wait until the planned sample size or end date before calling it: checking the dashboard every morning and stopping the moment the chart looks green is one of the fastest ways to ship a false win.
+When a change reaches an A/B test, lock down the rules before you turn traffic on. Pick **one** primary metric that defines a win, alongside guard metrics that must not regress: typically latency, cost per session, and user complaints or escalations. Assign by user (not by individual message) so the same person does not flip between versions mid-conversation. Most importantly, wait until the planned sample size or end date before calling it: checking the dashboard every morning and stopping the moment the chart looks green is one of the fastest ways to ship a false win.
 
 ```note production Agent harnesses and experimentation stacks
-For offline agent suites, deterministic sandboxes (ephemeral Docker databases, WireMock, or recorded HTTP fixtures via `VCR.py`) beat hitting shared staging APIs, which flake and mutate state mid-run. For online rollouts, wire prompt and model configs into a feature-flag and experimentation platform (Statsig, LaunchDarkly, PostHog, GrowthBook) instead of custom `user_id % 10` branches — you get sticky user bucketing, sample-ratio mismatch alerts, and instant rollback without redeploying.
+For offline agent suites, deterministic sandboxes (ephemeral Docker databases, WireMock, or recorded HTTP fixtures via `VCR.py`) beat hitting shared staging APIs, which flake and mutate state mid-run. For online rollouts, wire prompt and model configs into a feature-flag and experimentation platform (Statsig, LaunchDarkly, PostHog, GrowthBook) instead of custom `user_id % 10` branches: you get sticky user bucketing, sample-ratio mismatch alerts, and instant rollback without redeploying.
 ```
 
 ## Feedback
 
-Live traffic generates feedback continuously, even when users never fill out a survey. The trick is understanding what each signal actually tells you — and where it can mislead you:
+Live traffic generates feedback continuously, even when users never fill out a survey. The trick is understanding what each signal actually tells you, and where it can mislead you:
 
 | Signal | Strength | Beware |
 |---|---|---|
@@ -54,7 +54,7 @@ Live traffic generates feedback continuously, even when users never fill out a s
 | Copied, accepted, sent | Probably good | May be fixed later |
 | Gave up, or asked for a person | Failure | They may simply have finished |
 
-Build feedback capture into your very first version rather than bolting it on months later. Attach the exact response or trace ID to every UI action — copy, edit, regenerate, escalate — so you can join behaviour straight back to the prompt and model that produced it. Wherever your interface lets users fix an answer directly, capture the diff: an "edit" button gives you clean ground-truth training and eval data that a star rating never could.
+Build feedback capture into your very first version rather than bolting it on months later. Attach the exact response or trace ID to every UI action (copy, edit, regenerate, escalate) so you can join behaviour straight back to the prompt and model that produced it. Wherever your interface lets users fix an answer directly, capture the diff: an "edit" button gives you clean ground-truth training and eval data that a star rating never could.
 
 ```note pitfall Feedback can mislead you
 Users naturally reward warm, confident, agreeable answers. If you optimise purely for thumbs up, you can accidentally train a system to flatter people and stop admitting uncertainty. Always pair satisfaction metrics with independent accuracy checks.
@@ -62,12 +62,12 @@ Users naturally reward warm, confident, agreeable answers. If you optimise purel
 
 ## Close the loop
 
-The real engine of an AI product is not a clever prompt tweak or a shiny evaluation vendor — it is a boring weekly habit. Set aside an hour every week to pull a sample of low-rated runs alongside a random sample of ordinary conversations. Read them end to end, group the failures by root cause, and turn the sharpest real-world examples into permanent cases in your offline evaluation set.
+The real engine of an AI product is not a clever prompt tweak or a shiny evaluation vendor: it is a boring weekly habit. Set aside an hour every week to pull a sample of low-rated runs alongside a random sample of ordinary conversations. Read them end to end, group the failures by root cause, and turn the sharpest real-world examples into permanent cases in your offline evaluation set.
 
 Then fix the single biggest failure cluster first, confirm the offline suite improves without breaking anything else, and ship. Teams that run this loop reliably every week end up with a product that compounds in quality; teams that skip it end up guessing in the dark whenever a new model drops.
 
 ```note contexttrace Offline replay and release gates in practice
-You can build both sides of this loop directly in Python. In **Eval lab**, `runner.py` (`run_cases`) executes every case across repeats even when individual runs crash, `report.py` (`by_tag` and `changed`) exposes regressions hiding inside one slice, and `gatekeeper.py` (`judge`) enforces an automated ship/no-ship threshold against the baseline before release. In **Recommender**, `replay.py` (`replay`) hides each reader's latest article and checks whether your suggestions recover it—proving offline whether a change improves historical decisions before touching live traffic.
+You can build both sides of this loop directly in Python. In **Eval lab**, `runner.py` (`run_cases`) executes every case across repeats even when individual runs crash, `report.py` (`by_tag` and `changed`) exposes regressions hiding inside one slice, and `gatekeeper.py` (`judge`) enforces an automated ship/no-ship threshold against the baseline before release. In **Recommender**, `replay.py` (`replay`) hides each reader's latest article and checks whether your suggestions recover it, proving offline whether a change improves historical decisions before touching live traffic.
 ```
 
 ## Anatomy of an agent task
@@ -86,7 +86,7 @@ Task(
 )
 ```
 
-Three pieces of that specification get skipped constantly — and each omission causes real pain later. First, **`never`**: an impressive average pass rate can easily hide one catastrophic failure, so list forbidden outcomes separately and tolerate zero of them. Second, **a reference solution**: solve every new task yourself (or with a script) at least once to prove the environment actually allows a clean solution before blaming the model for failing it. Third, **`limits`**: an agent that gets the right answer after burning $9 and four minutes has still failed in production.
+Three pieces of that specification get skipped constantly, and each omission causes real pain later. First, **`never`**: an impressive average pass rate can easily hide one catastrophic failure, so list forbidden outcomes separately and tolerate zero of them. Second, **a reference solution**: solve every new task yourself (or with a script) at least once to prove the environment actually allows a clean solution before blaming the model for failing it. Third, **`limits`**: an agent that gets the right answer after burning $9 and four minutes has still failed in production.
 
 ## A simulated customer
 
@@ -125,7 +125,7 @@ When you do have enough live traffic to experiment, five straightforward discipl
 1. **Write down one crisp hypothesis:** for example, "Showing inline sources raises the share of questions resolved without human escalation from 41% to 44%."
 2. **Estimate the required sample size first.** For a conversion or resolution rate, a handy rule of thumb is `16 × p(1 − p) / d²` users per group, where `d` is the minimum shift you care to detect.
 3. **Commit to the end date, primary metric, and guardrails in writing** before launching, so nobody moves the goalposts mid-week.
-4. **Verify the traffic split.** If a 50/50 split lands at 53/47 across thousands of users, something in routing or logging is broken — pause and fix the instrumentation before trusting any numbers.
+4. **Verify the traffic split.** If a 50/50 split lands at 53/47 across thousands of users, something in routing or logging is broken. Pause and fix the instrumentation before trusting any numbers.
 5. **Analyse at the same unit you randomised.** If you split by user, count users, not individual messages; one chatty power user sending 200 messages is not 200 independent data points.
 
 Plug your own daily active users into the formula to see how realistic an online test actually is:

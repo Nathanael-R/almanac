@@ -25,12 +25,12 @@ view.figures([("All finished after", f"{max(b for *_, b in r)} steps"), ("Averag
 
 Whether you self-host open-weight models or simply pay per token through a hosted API, inference-server mechanics govern your speed, capacity, and bill:
 
-- **Production serving engines.** Systems like vLLM, SGLang, TensorRT-LLM, TGI, and `llama.cpp` all revolve around the scheduling and memory algorithms you build here—packing incoming requests into continuous batches, shrinking weights through quantization, and using small draft models to speed up decoding.
+- **Production serving engines.** Systems like vLLM, SGLang, TensorRT-LLM, TGI, and `llama.cpp` all revolve around the scheduling and memory algorithms you build here, packing incoming requests into continuous batches, shrinking weights through quantization, and using small draft models to speed up decoding.
 - **Why APIs behave the way they do.** Discounted overnight batch tiers, sudden "529 Overloaded" responses at peak hours, and slow time-to-first-token on long prompts are all direct consequences of GPU memory pressure and scheduler queueing.
 
 ## What to look for on an engineering team
 
-When you open the telemetry dashboard for a self-hosted model, put two charts side by side: **KV-cache utilization** and **request queue depth**. If the queue grows while KV-cache memory sits pinned near 100%, you are genuinely memory-bound and need shorter contexts, tighter quantization, or more GPUs. If the queue grows while the KV cache is mostly empty, look at batching and concurrency limits in the server config before buying hardware. Finally, calculate the **real cost per million tokens including idle nighttime hours**—self-hosting only beats API pricing when GPU utilization stays high.
+When you open the telemetry dashboard for a self-hosted model, put two charts side by side: **KV-cache utilization** and **request queue depth**. If the queue grows while KV-cache memory sits pinned near 100%, you are genuinely memory-bound and need shorter contexts, tighter quantization, or more GPUs. If the queue grows while the KV cache is mostly empty, look at batching and concurrency limits in the server config before buying hardware. Finally, calculate the **real cost per million tokens including idle nighttime hours**: self-hosting only beats API pricing when GPU utilization stays high.
 
 ## Production stack, trade-offs, and what blows up
 
