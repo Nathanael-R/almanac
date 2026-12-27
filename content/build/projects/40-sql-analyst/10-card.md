@@ -3,7 +3,7 @@ title: Explain the tables
 stage: The parts that do the work
 file: schemacard.py
 gives: Everything the model needs to know about the data, in little space
-prod: The description of the tables is called the [[database-schema|schema]], and sending it is the heart of [[text-to-sql]]. With 500 tables you cannot send them all. Teams search for the relevant tables first, as with documents. Wrong table choice is the main reason for wrong answers.
+prod: A description of the tables is called the [[database-schema|schema]], and [[text-to-sql]] depends on it. If you have 500 tables you can't send them all, so you search for the relevant ones first. When the answer is wrong, the model was often looking at the wrong table.
 deep: advanced-retrieval | context-engineering#Just in time beats just in case
 ---
 The model has never seen your database. It knows that shops tend to have orders. It does not know that your `cents` are cents, or that `status` can be *refunded*. So describe the tables, with **notes** and **example values**.

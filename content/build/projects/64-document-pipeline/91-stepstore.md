@@ -3,7 +3,7 @@ title: Checkpoints that survive the night
 stage: The working program
 file: stepstore.py
 gives: After a crash the job continues at the very step it had reached
-prod: Temporal, Airflow and AWS Step Functions are large versions of this table. Once you have written it, their documentation reads like a list of features you already wanted.
+prod: Temporal, Airflow and AWS Step Functions do this on a much larger scale. Now that you've built a small one, their documentation will make a lot more sense.
 deep: orchestration | reliability
 ---
 Your `run_steps` writes down each finished step in `done`, a dict. A dict dies with the process. But `run_steps` only ever asks three things of it: is the key **in** it, **get** it, **set** it.

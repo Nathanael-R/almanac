@@ -4,7 +4,7 @@ stage: Index it by itself
 file: retries.py
 node: worker
 gives: Short outages heal themselves, hopeless jobs stop
-prod: Every SDK has `max_retries`. Check whether the gateway, the SDK and your own code all retry: three times three times three is 27 calls.
+prod: Most SDKs have a `max_retries` setting. Find out whether the gateway, the SDK and your own code are all retrying, because three times three times three is 27 calls.
 deep: reliability#Retries | model-apis#Errors | reliability#Timeouts
 repo: chunking.py
 probe: status = "failed" :: Any error marks the document `failed` for good, even a two-second network hiccup.

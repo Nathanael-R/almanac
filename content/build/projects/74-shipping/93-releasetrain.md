@@ -3,7 +3,7 @@ title: A release that takes itself back
 stage: Out to the users
 file: releasetrain.py
 gives: 5%, 25%, 50%, 100%, or back to zero, without a meeting
-prod: Teams that release many small changes a day have fewer outages than teams with a big release each month. This loop is the reason they dare to.
+prod: Teams that release small changes many times a day tend to have fewer outages than teams that do one big release a month. When something breaks, there's less to look through.
 deep: deployment#Rolling back, really | incidents
 ---
 Put it together. First a [[smoke-test]]: does the new version answer at all? If not, no user ever sees it. Then in stages, and after each stage the judge speaks.

@@ -3,7 +3,7 @@ title: Compare with everything
 stage: The parts that do the work
 file: flat.py
 gives: Search that is always right, and good enough more often than people think
-prod: FAISS calls this `IndexFlat` and Postgres calls it a [[full-scan]]. Even once you add a faster approximate index, keep exact flat search around as your ground-truth yardstick: without it you have no way to measure how many real matches your fast index is missing.
+prod: FAISS calls this `IndexFlat`, and in Postgres it's a [[full-scan]]. Keep it even after you add a faster index. It always finds the true nearest matches, so you can use it to check how many the fast one misses.
 deep: vector-databases#Exact search first
 ---
 **What is a [[vector-database]]?** At heart, it is a store that keeps [[embedding|embeddings]] alongside their metadata and answers one question fast: *"which stored items are closest to this query vector?"* Before building any clever index, you start with the simplest possible approach: compare the query against every single vector in the collection.

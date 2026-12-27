@@ -3,7 +3,7 @@ title: Wake someone once, for the right reason
 stage: The working program
 file: watchman.py
 gives: Alarms people trust, because each one means something and comes only once
-prod: The enemy is called alert fatigue. A team that gets forty alarms a day ignores the forty-first, which is the real one. Every alarm needs something a person can do.
+prod: If a team gets forty alarms a day, nobody looks at the forty-first, and that might be the real one. It's called alert fatigue. Only send an alarm if there's something a person can do about it.
 deep: observability | incidents
 ---
 Now the watchman makes his round every few minutes. He compares the last hour and the last six hours with the promise, today's topics with last week's, and the slow answers with the limit. And he notices **silence**: no events at all is never good news.

@@ -3,7 +3,7 @@ title: Learn by counting
 stage: The parts that do the work
 file: counts.py
 gives: A model that knows what usually comes next
-prod: Counting models ran speech recognition and spelling correction for decades, and are still used where a model must fit in a few megabytes.
+prod: Speech recognition and spell checkers ran on counting models like this for decades. They're still handy when a model has to fit in a few megabytes.
 deep: sampling#One token at a time | transformers#The problem attention solves
 ---
 **What is a [[language-model]]?** Something that, given some text, says how likely each next token is. That is all. Write one token down, add it to the text, ask again, and you have a chatbot's core.

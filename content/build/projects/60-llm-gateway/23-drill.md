@@ -3,7 +3,7 @@ title: Break it on purpose
 stage: Run it for real
 file: drill.py
 gives: You know how it behaves on a bad day, because you have already had one
-prod: Companies call this a **game day**. The simulation comes first, then a test system, and one day, in office hours and with everybody watching, production. What you find is usually not the failure itself but a missing alarm, or a runbook nobody can find.
+prod: Companies call this a **game day**. You start with a simulation, move on to a test system, and one day try it in production, during office hours with everyone watching. Often you learn that an alarm is missing, or that nobody can find the runbook.
 deep: reliability#Rehearse | reliability#Promise something, then spend it
 ---
 You promise the other teams: "99% of valid requests get an answer". That is an [[slo]]. Before you write it down, find out whether it is true when something breaks.

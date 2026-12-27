@@ -3,7 +3,7 @@ title: Talk through a pipe, and keep it clean
 stage: The working program
 file: transport.py
 gives: A server that a desktop app can start and talk to
-prod: The most common bug report for home-made MCP servers is "it connects and then dies". The cause is nearly always a `print` somewhere, whose text lands in the middle of the protocol.
+prod: "It connects and then dies" is a common complaint about home-made MCP servers. Look for a `print` first. Its text goes out in the middle of the protocol messages and breaks them.
 deep: mcp
 ---
 A desktop app starts your server as a program of its own. It writes one JSON message per line to the server's **standard input** and reads answers from its **standard output**. Nothing else may ever appear there.

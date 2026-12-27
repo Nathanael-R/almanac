@@ -3,7 +3,7 @@ title: One researcher, with a budget
 stage: The working program
 file: fieldwork.py
 gives: A worker that reads real pages and brings back claims with their source
-prod: In published reports about multi-agent research, token use explains most of the quality, and most of the bill. Every worker needs a hard limit, or one curious agent spends the budget of ten.
+prod: Reports on multi-agent research say that using more tokens explains most of the better results, and most of the bill. Give each worker a hard limit, or one of them can spend the budget of ten.
 deep: orchestration | agent-loop
 ---
 A researcher gets a brief and a budget of **page openings**. It searches, opens pages, and writes down claims, each with the page it was read on. Search results alone do not count: an address in a list is not something you have read.

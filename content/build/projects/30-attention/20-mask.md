@@ -3,7 +3,7 @@ title: No looking ahead
 stage: The parts that do the work
 file: selfattend.py
 gives: Every word looks at the others, but never at the future
-prod: GPT, Claude and Llama use a [[causal-mask]]. Embedding models such as BERT do not: they may read the whole text at once, which is why one kind writes and the other kind is better for search.
+prod: GPT, Claude and Llama use a [[causal-mask]], so each word only sees the words before it. Models like BERT can read in both directions. That makes them good for search, but they can't write text one word at a time.
 deep: transformers#The whole block | transformers#Three families
 ---
 In **self-attention**, the words of one text look at each other. During training, a model sees the finished sentence and must guess each next word. If it could peek, it would learn nothing. So the scores for later words are set to minus infinity, and after the softmax they are exactly 0.

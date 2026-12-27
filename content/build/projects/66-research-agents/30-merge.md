@@ -3,7 +3,7 @@ title: Trust no source you did not open
 stage: The parts that do the work
 file: sources.py
 gives: A report where every number has a real origin
-prod: Invented links look perfect: right domain, right style, page not found. Checking them against the pages **actually fetched** costs nothing. A list of links written by the model proves nothing.
+prod: A made-up link can look perfect until you click it. Compare every link with the pages you **actually fetched**, which costs nothing. The model's own list of sources doesn't prove it read them.
 deep: rag#Checking that a citation supports the claim | rag#Check the citations
 ---
 Workers bring back claims with links. Two say the same thing. One cites a page that nobody opened. The merger removes duplicates, throws out invented sources and numbers the rest.

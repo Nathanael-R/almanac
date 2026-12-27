@@ -3,7 +3,7 @@ title: Let people see and correct their memory
 stage: The working program
 file: cli.py
 gives: A chat that remembers across days, with the memory open to its owner
-prod: Under privacy laws like GDPR, letting users inspect, correct, and delete stored personal data is a legal requirement, not a nice-to-have. Exposing these controls directly in your UI also surfaces extraction bugs far faster than internal testing alone.
+prod: Under laws like GDPR, people have the right to see, correct and delete what you've stored about them. If you put that in the app, they'll also tell you when it remembered something wrong.
 deep: memory | privacy-and-governance | ai-ux
 ---
 An assistant that silently remembers things behind a closed curtain quickly loses user trust, especially the first time it repeats an outdated city or misheard preference. Every product with persistent memory needs three transparent escape hatches built in from day one: **show** what is stored, **explain** where a fact came from, and **forget** one item or wipe the slate clean.

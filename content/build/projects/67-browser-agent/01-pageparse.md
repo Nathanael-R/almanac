@@ -3,7 +3,7 @@ title: Read a page like a browser
 stage: Eyes and hands
 file: pageparse.py
 gives: Everything on a page that a person can read, click or fill in
-prod: Real agents ask the browser for its accessibility tree instead of parsing HTML themselves. It contains the same things you collect here: roles and names.
+prod: A real agent wouldn't parse the HTML itself. It would ask the browser for the accessibility tree, which gives you what you're collecting here: roles and names.
 deep: tool-use#Shape the result
 ---
 A web page arrives as [HTML](https://developer.mozilla.org/docs/Web/HTML): text with marks. `<a href="/">Home</a>` is a link, `<button>Search</button>` a button. Real pages have thousands of lines, and most are not for the reader: scripts, styles, hidden menus.

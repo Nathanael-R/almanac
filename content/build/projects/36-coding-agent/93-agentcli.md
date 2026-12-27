@@ -3,7 +3,7 @@ title: Let it loose on a folder
 stage: The working program
 file: cli.py
 gives: A small Claude Code: task in, tested change out, and you decide
-prod: Compare this file with the flow you see in Claude Code or Cursor: read, edit, test, show, ask. The difference is the quality of the model and the number of tools, not the shape.
+prod: Watch Claude Code or Cursor work and you'll see the same steps: read, edit, test, show the change, ask. They have a better model and more tools, but the loop is the one you wrote.
 deep: coding-agents | agent-loop
 ---
 All pieces in the order that protects you: load a copy, run the loop with guarded tools, run the tests **yourself**, show the diff, ask, write.

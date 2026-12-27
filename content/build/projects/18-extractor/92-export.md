@@ -3,7 +3,7 @@ title: Hand it to the accountants, safely
 stage: The working program
 file: export.py
 gives: A table that opens in Excel, and a short list for a person
-prod: [[csv-injection|CSV injection]] is a real finding in security reviews. The text comes from strangers, passes through your model, and runs on the accountant's computer.
+prod: Security reviewers do look for [[csv-injection|CSV injection]]. A stranger writes the text, your model copies it into the file, and it runs when the accountant opens the spreadsheet.
 deep: security | structured-output
 ---
 Good records go into a CSV file. The doubtful ones go on a list for a person: this is the [[human-in-the-loop]] part.

@@ -3,7 +3,7 @@ title: Lead the conversation, moment by moment
 stage: The working program
 file: callflow.py
 gives: A call in which nobody waits and nobody is talked over
-prod: LiveKit, Pipecat and Vapi are built around this machine of three states. When a caller says "it keeps interrupting me", the cause is one of the numbers in this file.
+prod: LiveKit, Pipecat and Vapi are built around these same three states. When a caller complains that "it keeps interrupting me", you'd go and change one of the numbers in this file.
 deep: ai-ux | orchestration
 ---
 A call is always in one of three states: **listening**, **thinking** or **speaking**. Every 100 ms a new loudness arrives, and you decide whether the state changes.

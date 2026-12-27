@@ -3,7 +3,7 @@ title: Will it fit?
 stage: The parts that do the work
 file: gpumemory.py
 gives: The size of card you need, before you rent it
-prod: These numbers map straight to `gpu_memory_utilization=0.9` and `max_model_len` in vLLM. Cutting `max_model_len` in half doubles concurrent users on the exact same GPU, and most production apps never truly need a 128k window.
+prod: In vLLM these are `gpu_memory_utilization=0.9` and `max_model_len`. Halve `max_model_len` and about twice as many people fit on the same GPU. Most apps don't need a 128k window anyway.
 deep: self-hosting#Will it fit? | self-hosting#Plan the memory, line by line | inference#The KV cache
 ---
 Before you rent a single GPU, you can work out on the back of an envelope whether your model will fit, and how many users it can actually serve at once. Every card's VRAM splits three ways: the model weights sitting permanently in memory (an 8B model in 16-bit precision needs 16 GB, or just 4 GB at 4-bit), a 10% safety reserve so PyTorch does not crash, and everything left over for live conversations.

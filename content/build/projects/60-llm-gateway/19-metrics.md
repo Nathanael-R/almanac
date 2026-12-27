@@ -3,7 +3,7 @@ title: See the slow ones, not the average
 stage: Run it for real
 file: metrics.py
 gives: The four numbers a dashboard needs, in a format Prometheus can read
-prod: Percentiles **cannot be averaged**. The p95 of ten servers is not the average of ten p95s. That is why servers export counts per bucket: counts can be added up, and the percentile is worked out afterwards.
+prod: You **can't average percentiles**. If ten servers each report a p95, the average of those isn't the p95 for all of them. So servers send counts per bucket. You can add those up, and work out the percentile at the end.
 deep: observability#Three dashboards | observability#Alerts worth waking up for
 ---
 Logs explain one request. Metrics show all of them, cheaply enough to keep for a year.

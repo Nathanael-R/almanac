@@ -3,7 +3,7 @@ title: A folder in, records out, each file once
 stage: The working program
 file: inbox.py
 gives: Run it every night, and no invoice is read twice or lost
-prod: The hash of the content, not the file name, decides what is new. People rename files, and send the same invoice twice under two names.
+prod: Compare the content, using its hash, and ignore the file name. People rename files, and they send the same invoice twice under different names.
 deep: reliability | structured-output
 ---
 Until now you handled one document at a time. A folder brings new questions. What if the program stops at file 700 of 1,000? What if one file is broken?

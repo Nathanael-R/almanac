@@ -3,7 +3,7 @@ title: What is near, and not yet read
 stage: The parts that do the work
 file: nearest.py
 gives: A ranked list for one reader
-prod: At millions of items, this candidate-retrieval step runs on an approximate vector index to gather a few hundred possibilities, which a slower second-stage model then orders, the same "retrieve, then rank" pattern used in search with a [[reranker]].
+prod: With millions of items you can't compare against each one. An approximate index finds a few hundred likely ones, and a slower model puts them in order. Search does the same thing with a [[reranker]].
 deep: vector-databases | embeddings#Cosine, dot product or distance?
 ---
 You have turned a reader's history into a single taste vector pointing towards the topics they enjoy. Now you put that profile to work: compare it against every article's vector using the dot product, sort from highest match to lowest, and return the top `k` suggestions.

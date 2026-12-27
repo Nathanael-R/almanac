@@ -3,7 +3,7 @@ title: Guess ahead, then check
 stage: The parts that do the work
 file: speculative.py
 gives: The same text, two to three times faster
-prod: [[speculative-decoding]] is switched on with one setting in vLLM (`speculative_config`). It helps most with predictable text such as code, and least when the server is already full.
+prod: In vLLM you turn on [[speculative-decoding]] with `speculative_config`. It helps most with text that's easy to predict, like code. It helps least when the server is already busy.
 deep: inference#Speculative decoding, in numbers | inference#The other tricks
 ---
 Writing is slow because each token needs one pass through the large model. But the large model can **check** five tokens in the time it takes to write one. So let a small, fast model guess the next few. The large one checks them all at once, keeps the correct beginning, and adds one of its own.

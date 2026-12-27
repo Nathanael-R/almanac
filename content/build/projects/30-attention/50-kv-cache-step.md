@@ -3,7 +3,7 @@ title: Do not read everything again
 stage: The parts that do the work
 file: kvcache.py
 gives: The trick that makes chat affordable
-prod: Every LLM serving dashboard reports two numbers rooted right here: **time to first token** (reading the prompt in "prefill") and **time per output token** (generating with the cache in "decode"). Prompt caching works by keeping these stored keys and values alive between requests.
+prod: If you run a model server you'll watch two numbers. **Time to first token** is how long it takes to read the prompt, and **time per output token** is how fast it writes after that. Prompt caching keeps these keys and values around so the next request can skip the reading.
 deep: inference#The KV cache | inference#Two phases | transformers#Work through the numbers
 ---
 Every time a language model generates a new word (say token 501) attention has to compare that new token's query against the keys and values of all 500 tokens that came before it. If you recomputed those 500 keys and values from scratch on every single step, generating a one-page reply would mean repeating the same matrix multiplications hundreds of thousands of times.

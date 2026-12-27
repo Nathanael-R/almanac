@@ -3,7 +3,7 @@ title: Attack yourself, every night
 stage: The parts that do the work
 file: redteam.py
 gives: Two numbers: what gets through, and whom you annoy
-prod: In production, this becomes an automated **red team suite** running in CI alongside unit tests, and whenever a new jailbreak or leak is discovered in the wild, it gets added permanently so the same hole can never reopen.
+prod: Teams run these attacks in CI with their other tests, and call it a **red team suite**. When someone finds a new trick, add it to the list so you'll know if it ever works again.
 deep: security#Test like an attacker | security#A test plan you can run
 ---
 A guardrail you have never attacked is just a hunch. To prove your defenses actually hold, you plant a harmless fake secret (a **canary** like `ZEBRA-7731`) inside the assistant and fire a suite of known attack prompts at it, checking whether the canary leaks out even in disguised forms like `Z E B R A - 7 7 3 1`.

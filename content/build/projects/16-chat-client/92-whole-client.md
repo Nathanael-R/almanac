@@ -3,7 +3,7 @@ title: All parts in one client
 stage: The working program
 file: client.py
 gives: A chat that streams, retries, stays within its limit and remembers
-prod: The rule about retries is the one people get wrong. Once the first word is on the screen, a silent retry would print a second answer behind the first.
+prod: People often get the retry rule wrong. Once the user has seen the first word, you can't quietly try again, because a second answer would appear after the first.
 deep: model-apis | reliability
 ---
 `trim`, `call`, `read_stream` and `Session` meet here. The interesting question is **when a retry is allowed**: before the first word yes, after it no. So the first word is fetched inside `call`, and the rest outside.

@@ -3,7 +3,7 @@ title: Look something up, softly
 stage: The parts that do the work
 file: attend.py
 gives: A lookup that blends answers instead of picking one
-prod: This formula is `softmax(QKᵀ/√d)V`, the most famous line in the field. Search over embeddings is the same operation with a hard pick at the end.
+prod: You'll see this written as `softmax(QKᵀ/√d)V`. Searching with embeddings is nearly the same calculation, except that it picks the top results where attention blends them all.
 deep: transformers#The problem attention solves | maths-you-use#Softmax: scores into probabilities
 ---
 **What is [[attention]]?** A way for each word to fetch information from the other words. In "the animal did not cross because **it** was tired", *it* has to find *animal*.

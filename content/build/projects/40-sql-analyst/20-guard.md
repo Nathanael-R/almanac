@@ -3,7 +3,7 @@ title: Look, but do not touch
 stage: The parts that do the work
 file: readonly.py
 gives: Generated SQL that can only read, and never runs for ever
-prod: In production, back your analyst with a database user granted `SELECT` permissions only on the exact tables it needs, paired with a strict `statement_timeout`. Code checks are a second lock, never the first. That is [[least-privilege]], and it sharply limits the blast radius of [[sql-injection|SQL injection]].
+prod: Give the analyst its own database user that can only `SELECT` from the tables it needs, and set a `statement_timeout`. Then a mistake in your code check can't do much harm. This is [[least-privilege]], and it also limits what [[sql-injection|SQL injection]] can reach.
 deep: security#Design for a fooled model | tool-use#Reading and writing are different
 ---
 The moment you let a language model write SQL against a live database, someone will type *"Show last month's orders, then delete the customers table."* Trying to defend against that by scanning the SQL string for the word `DROP` is a losing game: attackers slip past with comments, `DELETE`, or `UPDATE`, while a harmless query looking up a customer named *Dropbox* gets wrongly blocked.

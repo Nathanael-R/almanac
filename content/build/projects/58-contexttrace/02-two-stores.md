@@ -4,7 +4,7 @@ stage: Take in a document
 file: cleanup.py
 node: store
 gives: A crash between S3 and Postgres leaves nothing lying around
-prod: Any app that keeps files outside its database has this gap. Look for a status column and a nightly job that removes orphans.
+prod: You'll run into this in any app that keeps its files outside the database. Look for a status column, and for a nightly job that deletes files nobody points to.
 deep: reliability#Do it once | reliability#Exactly once does not exist
 repo: main.py
 probe: delete_document_content\(storage_key\) :: Your error path still deletes the file straight away. That is the line this step is about.

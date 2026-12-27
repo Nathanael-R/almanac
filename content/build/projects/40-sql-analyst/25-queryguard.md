@@ -3,7 +3,7 @@ title: Stop one bad query from locking the database
 stage: The parts that do the work
 file: queryguard.py
 gives: A SQL safety gate that blocks runaway scans and caps row counts
-prod: Blocking `DROP` and `DELETE` is only step one in production text-to-SQL. Teams pair a read-only database role and `statement_timeout` with an AST parser like `sqlglot` that rejects `SELECT *`, blocks accidental `CROSS JOIN`s, and enforces a strict `LIMIT` so one curious question never scans 50 million rows and stalls the read replica.
+prod: A query doesn't have to delete anything to cause trouble. An accidental `CROSS JOIN` can read 50 million rows and slow the database down for everyone. Teams use a parser such as `sqlglot` to refuse those and to add a `LIMIT`, on top of a read-only user and a `statement_timeout`.
 deep: tool-use#Validate, then dispatch | security#Design for a fooled model
 ---
 Making your SQL connection read-only stops the model from deleting tables, yet a completely legal `SELECT` can still take down production. Ask an analyst agent *"show me every order matched with every customer event"* and it can happily generate `SELECT * FROM orders CROSS JOIN events` with no `LIMIT`, scanning tens of millions of rows, saturating replica CPU, and dumping megabytes of raw rows straight into your model's [[context-window]].

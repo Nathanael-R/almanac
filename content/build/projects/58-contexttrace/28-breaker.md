@@ -4,7 +4,7 @@ stage: Run it for real
 file: breaker.py
 node: protect
 gives: A provider outage costs seconds, not the whole service
-prod: Envoy, Resilience4j, and Polly ship circuit breakers ready-made, and closed/open/half-open is standard incident vocabulary. Without a breaker, a slow LLM provider ties up every worker thread in your API until the rest of your app (even pages that do not use AI) goes down with it.
+prod: Envoy, Resilience4j and Polly have circuit breakers you can use as they are. Without one, a slow model provider can tie up all your workers, and then even the pages that don't use AI stop loading.
 deep: reliability#Circuit breakers and fallbacks | reliability#Timeouts that cooperate | incidents#First ten minutes
 ---
 The model provider hangs. Each request waits 30 seconds, then fails. Your server can handle 100 at once, so after a few seconds all 100 are waiting, and even the page that lists documents stops. One slow helper has taken everything down: a [[cascading-failure]].

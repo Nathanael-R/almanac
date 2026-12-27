@@ -3,7 +3,7 @@ title: Take a sentence apart
 stage: The words of the language
 file: cleaning.py
 gives: Any question as a tidy list of words
-prod: Cleaning text is still the first step in search engines. Whether "E-4012" survives it decides if people can find an error code.
+prod: Search engines still clean text before they do anything else. If the cleaning step mangles "E-4012", nobody will be able to search for that error code.
 deep: tokens#Text goes in as numbers
 ---
 For a computer, `"Vacation?"` and `"vacation"` are as different as "cat" and "dog". Before we can compare sentences, they have to look alike.

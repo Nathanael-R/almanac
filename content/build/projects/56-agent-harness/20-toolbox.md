@@ -3,7 +3,7 @@ title: Fifty tools, five on the table
 stage: The parts that do the work
 file: toolbox.py
 gives: An agent that finds tools instead of carrying them all
-prod: Major model providers now offer dynamic tool search as a built-in feature for the exact same reason: once dozens of tool schemas fill up the prompt, every turn gets slower and pricier, and the model starts mixing up similar names.
+prod: The big model providers now have tool search built in. With dozens of tools in the prompt, each turn costs more, and the model starts to mix up the ones with similar names.
 deep: tool-use#Many tools | harness#Tools on demand
 ---
 Every tool you hand an agent comes with a name, description, and parameter schema that get resent on every single turn. Once you wire up fifty office tools, two problems hit at once: your prompt balloons in cost before the conversation even begins, and the model starts confusing look-alike actions such as `close_ticket` and `close_task`. That is [[tool-overload]].

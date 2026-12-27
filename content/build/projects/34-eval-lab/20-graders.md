@@ -3,7 +3,7 @@ title: Decide what counts as right
 stage: The parts that do the work
 file: graders.py
 gives: Graders that agree with a sensible person
-prod: Always start with the simplest [[grader]] that works: deterministic code first, and an LLM-as-judge only for nuances code truly cannot check. Before trusting any new grader, manually inspect at least twenty of its pass/fail calls.
+prod: Start with the simplest [[grader]] that does the job. Use plain code where you can, and ask a model only for things code can't judge. Then go through about twenty of its decisions yourself before you trust it.
 deep: evaluation#Three kinds of grader | evaluation#Common ways to fool yourself
 ---
 Grading a language model's reply is trickier than comparing two numbers in a unit test. Suppose the right answer is `"42"`, and the model politely writes `"The answer is 42."` Exact string equality (`==`) marks it wrong, making a solid system look broken. Switch to a careless substring check (`"4" in output`), though, and `"42"` suddenly passes when you expected `"4"`, and `"climate"` passes when you looked for `"Lima"`.

@@ -3,7 +3,7 @@ title: How sure may you be?
 stage: The parts that do the work
 file: interval.py
 gives: An honest range instead of a proud number
-prod: Reporting *"83% (95% CI: 55%–95%, n=12)"* instead of a bare *"83%"* instantly ends most debates about whether a three-point bump is a real improvement or pure sampling noise.
+prod: "83% of 12 questions" sounds good until you see that the real figure could be anywhere from 55% to 95%. Show the range next to the score, and people stop arguing over a three-point difference.
 deep: maths-you-use#Statistics: is that better, or luck? | maths-you-use#Interval by hand
 ---
 Suppose your new prompt passes 10 out of 12 test cases, 83%. That sounds impressive until you stop and ask: if you swapped in twelve different real user questions tomorrow, could the same prompt easily score 7 or 12? A tiny test set leaves a huge blur around the true pass rate, and acting on a two-point swing from twelve cases is just chasing luck.

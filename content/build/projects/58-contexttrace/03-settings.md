@@ -4,7 +4,7 @@ stage: Take in a document
 file: config.py
 node: store
 gives: A missing key stops the start, not the customer
-prod: Following the twelve-factor rule, pull configuration from environment variables and secrets from a vault, and validate all of them at boot. If a missing key only blows up on the first customer request, you debug it at 3 a.m. instead of catching it cleanly at deploy.
+prod: Read your settings from environment variables, keep secrets in a vault, and check all of them when the app starts. It's much nicer to have a deploy fail than to find out about a missing key at 3 a.m. from a customer.
 deep: deployment#Infrastructure | privacy-and-governance#Follow the data
 repo: storage.py
 probe: raise ImportError :: `storage.py` raises `ImportError` for a missing bucket name. The reader will go looking for a missing package.

@@ -3,7 +3,7 @@ title: Ask a person, but only when needed
 stage: The parts that do the work
 file: review.py
 gives: People who check the doubtful tenth, not everything
-prod: The share that passes without a person is the **straight-through rate**. Send a random 2% of the confident ones to people too. Otherwise you never learn about confident mistakes.
+prod: The share of documents that needs nobody is the **straight-through rate**. Have someone check a random 2% of the confident ones as well, or you'll never find out when the model is sure and wrong.
 deep: ai-ux#Calculate whether checking pays | privacy-and-governance#Oversight that is real
 ---
 A model gives a value and, if you ask, how sure it is. That number is often too high. So use rules as well: a missing field, a very large amount, an unknown kind. Handing over to a person at the right moment is called [[human-in-the-loop]].

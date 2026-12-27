@@ -3,7 +3,7 @@ title: Hand over without "please repeat everything"
 stage: Hands that cannot slip
 file: handover.py
 gives: The moment to stop, and a summary a colleague can act on
-prod: Customers forgive a bot that passes them on quickly. They do not forgive telling the story twice. Many teams measure how long a colleague needs after a handover.
+prod: People don't mind being passed to a colleague if it happens quickly. They do mind explaining everything again. Many teams measure how long the colleague needs to get going after a handover.
 deep: ai-ux
 ---
 Some messages should never be answered by an agent: somebody asks for a person, mentions a lawyer, or is in danger. Do not leave that to the model. A short list of words costs nothing and is never in the mood to try once more.

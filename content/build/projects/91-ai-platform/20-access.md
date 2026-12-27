@@ -3,7 +3,7 @@ title: Who may do what, to whose data?
 stage: The parts that do the work
 file: access.py
 gives: One door that every request goes through
-prod: Role-based access control ([[rbac]]) answers "can a member delete?", while ownership checks answer "does this record belong to their tenant?" Forgetting the second half creates **IDOR** bugs, where changing an ID in the URL exposes another customer's data.
+prod: There are two questions here. Is this person allowed to delete things? That's [[rbac]]. And does this record belong to them? If you forget the second, someone can change an ID in the URL and see another customer's data. That bug is called **IDOR**.
 deep: security | rag#Permissions belong in the query
 ---
 Every platform request has to clear three distinct gates in order before it touches a single row of data. First comes **ownership**: even an Acme `admin` must never see a Globex document, and returning `"Not found."` instead of `"Forbidden"` avoids confirming that the other company's record even exists. Second comes **role**: is `action` explicitly listed for this user's role in `ROLES`?

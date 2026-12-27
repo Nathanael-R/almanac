@@ -3,7 +3,7 @@ title: Is it a good model?
 stage: The parts that do the work
 file: perplexity.py
 gives: One number for how surprised a model is by real text
-prod: Training dashboards track **cross-entropy loss**, which is simply the logarithm of perplexity. When validation loss trends down on held-out text the model has never seen, training is genuinely improving.
+prod: Training dashboards usually show **cross-entropy loss**, which is the logarithm of perplexity. Look at the validation loss. If it keeps going down on text the model hasn't seen, training is working.
 deep: maths-you-use#Logs: surprise | machine-learning#Leakage: the silent cheat
 ---
 Reading a few generated sentences gives you a gut feel for a language model, yet gut feel cannot tell you whether yesterday's tweak actually made the model better or just got lucky on three prompts. You need a single repeatable number. The idea is simple: hand the model real text it has never seen, and measure how surprised it is by each word that actually appears.

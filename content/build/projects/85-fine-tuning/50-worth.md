@@ -3,7 +3,7 @@ title: Was it worth it?
 stage: The parts that do the work
 file: verdict.py
 gives: A decision with numbers instead of pride
-prod: Never evaluate a fine-tuned model on your target task alone. Always measure [[regression|regressions]] on general tasks too. A model tuned heavily on terse support tickets can lose its ability to follow nuanced instructions elsewhere, a failure mode known as [[catastrophic-forgetting]].
+prod: Test the tuned model on general tasks too, and look for [[regression|regressions]]. If you train it hard on short support replies, it can get worse at following ordinary instructions. That's called [[catastrophic-forgetting]].
 deep: fine-tuning#What gets worse | fine-tuning#Should you?
 ---
 After weeks of curating datasets, running training jobs, and tweaking hyperparameters, every team feels the pull to declare victory and ship their shiny fine-tuned model, even if it only beat a well-written prompt by a single noisy percentage point. Writing the ship criteria into code *before* training begins takes pride out of the decision.

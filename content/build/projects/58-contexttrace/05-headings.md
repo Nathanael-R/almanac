@@ -4,7 +4,7 @@ stage: Cut it into chunks
 file: sections.py
 node: chunk
 gives: Every chunk knows its heading and where it came from
-prod: Known as contextual chunking. It is one of the cheapest improvements to a RAG system, and needs a full reindex to take effect.
+prod: This is known as contextual chunking. It's a cheap way to improve a RAG system, but you do have to re-index everything before you see the difference.
 deep: chunking#Give each chunk its context | chunking#Keep metadata from the start | chunking#Search small, read large
 repo: text_chunking.py
 probe: def chunk_text_with_headings :: You already attach headings here. Your saved results show it worked: Hit@1 rose to 1.0.

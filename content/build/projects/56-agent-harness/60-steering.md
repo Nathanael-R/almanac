@@ -3,7 +3,7 @@ title: Say something while it works
 stage: The parts that do the work
 file: steering.py
 gives: Corrections and a stop button that leave no mess
-prod: If a stopped run keeps a tool call without a result, the next request to most model APIs is refused with an error. Users see "something went wrong" after pressing Stop, and nobody can explain it.
+prod: If you press Stop while a tool is running, the conversation has a tool call with no result. Most model APIs will refuse the next request because of it. The user just sees "something went wrong", and it's hard to work out why.
 deep: harness#Steering and stopping | ai-ux
 ---
 You watch the agent and see it going the wrong way. Two things must work: adding a sentence without starting again ([[steering]]), and stopping at once.

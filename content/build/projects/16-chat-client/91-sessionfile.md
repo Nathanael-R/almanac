@@ -3,7 +3,7 @@ title: Conversations that survive closing the window
 stage: The working program
 file: sessionfile.py
 gives: Close the program, open it tomorrow, and go on where you stopped
-prod: One JSON object per line, only ever added to. Claude Code, Codex and many logging systems store sessions this way, because a crash can damage at most the last line.
+prod: Claude Code, Codex and many logging tools save sessions like this, with one JSON object per line and new lines added at the end. If the program crashes, you lose the last line at most.
 deep: memory | model-apis
 ---
 The model remembers nothing. You have the history, so you must keep it. A file with **one message per line** is enough, and adding a line never touches the lines before it.

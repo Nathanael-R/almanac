@@ -3,7 +3,7 @@ title: Twenty lines instead of four thousand
 stage: Eyes and hands
 file: snapshot.py
 gives: The page as a short text with numbers the model can point at
-prod: Page size decides the bill. A shop page can have 200,000 tokens of HTML. As a snapshot it has 2,000, and the agent looks at a new one after every click.
+prod: A shop page can be 200,000 tokens of HTML, but only 2,000 as a snapshot. The agent looks at a new page after every click, so you'd notice the difference on your bill.
 deep: context-engineering#Tool results are context too
 ---
 How does a model say *which* button? Coordinates on a screenshot work, but are easy to miss. A number is simple and exact:

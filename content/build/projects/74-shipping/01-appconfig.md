@@ -3,7 +3,7 @@ title: Settings that fail early
 stage: Fit for a server
 file: appconfig.py
 gives: One place for all settings, checked before the first request
-prod: A missing key that shows up at 3 a.m. with the first real request is a classic. So is a key in a log file, and then it has to be replaced everywhere.
+prod: If you don't check your settings at startup, you find out about a missing key when the first real request comes in, probably at 3 a.m. Keep keys out of the logs too. Once one has been logged, you have to replace it everywhere.
 deep: python-and-services | security#Secrets and system prompts
 ---
 The same program runs on your laptop, on a test server and in production. The code is the same, the **settings** differ. They come from outside, as **environment variables**: texts that the system hands to a program at the start.

@@ -3,7 +3,7 @@ title: Share the card's memory in small blocks
 stage: The working program
 file: cacheblocks.py
 gives: Many more people fit on one card, because nobody reserves what they do not use
-prod: This is the idea behind vLLM, called paged attention, and it is borrowed from operating systems. Before it, servers reserved the longest possible answer for everyone, and most of the memory stood empty.
+prod: vLLM is built on this idea, called paged attention, and it comes from operating systems. Before that, servers set aside room for the longest possible answer for everyone, and most of it was never used.
 deep: inference | self-hosting
 ---
 Every running answer needs a [[kv-cache]] that grows with each token. How long will the answer be? Nobody knows. Reserving the maximum wastes most of the card.

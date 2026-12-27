@@ -3,7 +3,7 @@ title: Train a small correction
 stage: The parts that do the work
 file: lora.py
 gives: Fine-tuning that fits on one graphics card
-prod: `LoraConfig(r=16, lora_alpha=32, target_modules=...)`. The result is a file of some 100 MB instead of 16 GB. One server can hold the model once and a hundred such adapters, one per customer.
+prod: You'd write `LoraConfig(r=16, lora_alpha=32, target_modules=...)`. You get a file of about 100 MB instead of 16 GB, so one server can load the model once and keep a hundred of these, one per customer.
 deep: fine-tuning#LoRA | fine-tuning#LoRA's settings | self-hosting#Several adapters, one model
 ---
 A model of 8 billion numbers needs over 100 GB of memory to train fully. [[lora]] leaves all of them **frozen** and learns a small correction next to each large matrix: two thin matrices, `up` and `down`, whose product is added. A thin matrix has few numbers.

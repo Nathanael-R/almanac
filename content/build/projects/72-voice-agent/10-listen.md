@@ -3,7 +3,7 @@ title: Is somebody speaking?
 stage: The parts that do the work
 file: listening.py
 gives: The moments when a person speaks, without the noise
-prod: Production voice pipelines use a lightweight [[vad|voice activity detection]] model like Silero to detect speech, paired with smart [[endpointing]] to decide when a caller's turn is truly done, even looking at the transcript so a pause mid-phone-number ("my number is 0-8-0...") does not cut them off.
+prod: Voice apps use a small [[vad|voice activity detection]] model such as Silero to hear when someone is speaking. Deciding when they've finished is called [[endpointing]], and it's harder. If someone says "my number is 0-8-0..." and pauses, you don't want to cut in.
 deep: multimodal
 ---
 A live phone call does not arrive as tidy sentences: it streams in as tiny 100-millisecond slices of audio loudness. Somewhere inside that stream are real words, natural thinking pauses ("I'd like to book... uh... Thursday"), background hum, and brief sharp clicks like a door shutting or a cough.

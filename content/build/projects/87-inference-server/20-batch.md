@@ -3,7 +3,7 @@ title: Nobody waits for the slowest
 stage: The parts that do the work
 file: batching.py
 gives: Several times more people on the same card
-prod: [[continuous-batching]] was the biggest single step in serving, up to ten times more throughput. Its price: a very long prompt can make everybody else stutter for a moment. Servers cut such prompts in pieces, "chunked prefill".
+prod: [[continuous-batching]] made servers up to ten times faster. The downside is that one very long prompt can make everyone else's answers stutter. Servers get around it by reading long prompts in pieces, called "chunked prefill".
 deep: inference#Batching | inference#Latency against throughput
 ---
 A card computes one step for eight people almost as fast as for one. So serve in groups. But answers have different lengths. If the group waits for its slowest member, places stand empty. Better: whenever somebody finishes, the next one takes the place **at once**.

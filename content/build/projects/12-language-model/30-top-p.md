@@ -3,7 +3,7 @@ title: Cut off the long tail
 stage: The parts that do the work
 file: nucleus.py
 gives: Variety without nonsense
-prod: Model APIs expose this dial as `top_p`. Providers generally recommend tuning either `temperature` or `top_p` (not both at once) because combining them bends the same distribution twice and makes behaviour hard to predict.
+prod: Model APIs call this `top_p`. Most providers suggest changing either `top_p` or `temperature`, and leaving the other alone. If you change both, it's hard to tell which one caused what you're seeing.
 deep: sampling#The controls | sampling#Small chances, many rounds
 ---
 Even when a model is confident, softmax never gives any token a probability of exactly zero. A vocabulary of 100,000 tokens leaves tens of thousands of completely irrelevant words sitting in the long tail with tiny slivers of chance. Over a single word, a 0.05% chance of nonsense feels harmless; over a 500-token reply, you roll that die 500 times and eventually land on a bizarre word that derails the whole sentence.

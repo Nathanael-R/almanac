@@ -3,7 +3,7 @@ title: Compare answers, not text
 stage: The parts that do the work
 file: sqleval.py
 gives: A fair score for generated SQL
-prod: Public text-to-SQL benchmarks call this [[execution-accuracy|execution accuracy]], though twenty real questions from your own business will teach you far more than any public leaderboard. Watch especially for a sneaky [[sql-join|join]] that duplicates rows and inflates sums.
+prod: Public benchmarks call this [[execution-accuracy|execution accuracy]]. Twenty real questions from your own company will tell you more than their leaderboards. Look out for a [[sql-join|join]] that repeats rows, because it makes the totals too high.
 deep: evaluation#Three kinds of grader | retrieval-evaluation
 ---
 There are dozens of valid ways to write the exact same SQL query. One model writes `SELECT count(*) FROM orders`; another writes `SELECT COUNT(id) FROM orders AS o`. If your grader compares the raw query strings, it marks perfectly accurate SQL wrong, and hides real gains whenever you improve your prompt or schema notes.

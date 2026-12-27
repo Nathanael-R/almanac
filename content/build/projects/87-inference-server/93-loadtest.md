@@ -3,7 +3,7 @@ title: Test it before the customers do
 stage: The working program
 file: cli.py
 gives: You know how many people one card can serve before the promise breaks
-prod: The classic load-testing trap is a closed loop that waits for one request to finish before sending the next. Real users never coordinate like that: they keep arriving on their own clock, which is how queues suddenly explode.
+prod: A common mistake is to wait for one reply before you send the next request. Real people don't take turns. They all keep arriving, and that's when the queue gets long.
 deep: self-hosting | inference | cost-and-latency
 ---
 "How much traffic can one GPU handle?" has no answer until you pair it with a latency promise: for example, "95 out of 100 users see their first token within 10 turns." As traffic climbs, a server looks calm right up until requests arrive slightly faster than the card finishes them; past that tipping point, a queue forms and wait times skyrocket.

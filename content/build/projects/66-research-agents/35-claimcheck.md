@@ -3,7 +3,7 @@ title: Verify every cited claim before shipping the report
 stage: The parts that do the work
 file: claimcheck.py
 gives: A deterministic citation verifier that catches invented URLs and unsupported numbers
-prod: Multi-agent research pipelines are notorious for "citation laundering": a sub-agent summarises a page, drops a caveat, and the lead writer attaches a real-looking citation `[2]` to a number that never appeared in source 2. Production research tools verify in code that every cited source exists in the fetched set and that key numbers in each claim appear verbatim in the cited passage.
+prod: A helper agent summarises a page and leaves out a caveat. Then the writer puts `[2]` after a number that source 2 never mentions. Have your code check that each source was really fetched, and that the key numbers appear in the passage it cites.
 deep: rag#Check the citations | rag#Checking that a citation supports the claim
 ---
 In a multi-agent research workflow, sub-agents gather notes from several sources and hand them up to a synthesiser that writes the final report. That handoff is where **citation laundering** sneaks in: the writer cites `[3]` when only two sources were opened, or cites a real source `[1]` next to a percentage (`"revenue grew 42%"`) that it misread or invented from pre-training memory.

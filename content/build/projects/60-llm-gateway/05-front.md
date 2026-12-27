@@ -3,7 +3,7 @@ title: Open the front door
 stage: One door
 file: front.py
 gives: The first request goes all the way in and comes back with an answer
-prod: The request id is the most used line of this file. It goes into the reply, every log line and every [[trace]]. When a team writes "it failed at ten past two", you ask for the id and find it in seconds.
+prod: You'll use the request id more than anything else in this file. It's in the reply, in every log line and in every [[trace]]. When someone says "it failed at ten past two", ask for the id and you'll find it in seconds.
 deep: architecture#Following a request with failures in mind | observability#Trace the whole request
 ---
 Now the four files meet. The front door is the only place that knows about headers and statuses. Everything behind it is one function: `app(request) -> reply`.

@@ -3,7 +3,7 @@ title: Prompts with a version number
 stage: The working program
 file: shelf.py
 gives: Templates that fail loudly, each with a name for its exact text
-prod: Log the prompt's version hash on every single model call. When quality suddenly dips on a Tuesday afternoon, the first question during incident review is always which exact prompt text was running at that hour.
+prod: Save the prompt's version hash with every model call. When answers get worse on a Tuesday afternoon, someone will ask which prompt was running, and you'll be able to tell them.
 deep: prompting#Templates are code | deployment
 ---
 Real prompts are rarely static strings: they are templates with placeholders like `Answer in {{language}}` filled in at request time. Left unchecked, string replacement bites almost every team twice. First, a typo or missing argument leaves an unfilled `{{name}}` placeholder in place, and customers end up reading *"Dear {{name}}"* in production.

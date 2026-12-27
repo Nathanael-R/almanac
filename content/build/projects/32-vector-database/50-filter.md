@@ -3,7 +3,7 @@ title: Only my documents, please
 stage: The parts that do the work
 file: filtering.py
 gives: Filtered search that does not come back empty
-prod: That classic bug ("search works great for big customers and comes back empty for small ones") is post-filtering without enough candidates. Modern engines tackle it with iterative index scans (like pgvector's `hnsw.iterative_scan`) or filter-aware indexes.
+prod: If search works for your big customers but comes back empty for small ones, this is usually the reason. The filter ran after the search and removed everything. Newer versions of pgvector have `hnsw.iterative_scan`, which keeps looking until it has enough.
 deep: vector-databases#Filters are the hard part | vector-databases#Filters: four strategies
 ---
 In real applications, almost nobody searches the entire database unfiltered. Users ask for *their own company's* contracts, written *this year*, in *English*. Mixing metadata filters with vector similarity is surprisingly awkward because the two simple approaches fail at opposite ends of the scale.

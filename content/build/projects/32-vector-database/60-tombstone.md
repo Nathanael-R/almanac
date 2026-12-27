@@ -3,7 +3,7 @@ title: Change and delete
 stage: The parts that do the work
 file: collection.py
 gives: A collection that people can use while it changes
-prod: Databases call these deletion markers [[tombstone|tombstones]], and the background cleanup is **vacuum** or **compaction**. Heavy deletes slow search and bloat memory until compaction runs, and for GDPR or privacy deletion requests, always check when the underlying bytes are truly purged.
+prod: The markers are called [[tombstone|tombstones]], and the clean-up is **vacuum** or **compaction**. Until it runs, deleted vectors still take up memory and slow down search. If someone asks you to delete their data under GDPR, find out when it's really gone from the disk.
 deep: vector-databases#Living with an index | privacy-and-governance#Delete means everywhere
 ---
 Real documents do not sit still: prices get edited, policies get replaced, and customers ask to delete old files. Ripping a vector straight out of the middle of an index or shifting an array of millions of entries on every single delete is slow and breaks pointers everywhere.

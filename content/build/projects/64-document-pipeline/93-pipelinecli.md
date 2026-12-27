@@ -3,7 +3,7 @@ title: The person's side of it
 stage: The working program
 file: cli.py
 gives: One command for the night, and a short list for the morning
-prod: In production, measure how many seconds a human reviewer spends per flagged document: if reviewing and fixing an automated extraction takes just as long as typing the invoice from scratch, the pipeline is not saving time no matter how high its accuracy chart looks.
+prod: Time how long a person spends on each flagged document. If checking and fixing it takes as long as typing it in from scratch, you haven't saved anything, however good the accuracy looks.
 deep: ai-ux | orchestration
 ---
 An automated document pipeline earns its keep at night, and proves its worth in the morning. The `night` command processes an entire batch of scanned pages while everyone is asleep, automatically clearing clean invoices and routing tricky ones to a human queue with plain-English reasons (such as `"unsure about from"`).

@@ -3,7 +3,7 @@ title: Open for a hundred companies
 stage: The working program
 file: webapi.py
 gives: A running product with keys, rights and proof, ready for the first customer
-prod: Compare this with the API of any AI product you use. Keys, organisations, usage, export, delete: the pages of their documentation are the lines of this file.
+prod: Compare this with the API docs of any AI product you use. You'll find the same pages: keys, organisations, usage, export, delete.
 deep: python-and-services | security | deployment
 ---
 The last file of the last project. Keys tell who is calling. They are stored only as [[hash]]es, so a stolen database opens no doors.

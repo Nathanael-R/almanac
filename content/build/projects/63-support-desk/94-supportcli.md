@@ -3,7 +3,7 @@ title: Run the desk
 stage: A desk that is open
 file: cli.py
 gives: A desk you can talk to, with cases that stay
-prod: Support teams run simulated customer evaluations right alongside unit tests in CI: if a prompt tweak or policy change causes even one simulated shopper to get an unauthorized refund or miss a handoff, the non-zero exit code blocks deployment.
+prod: Support teams run simulated customers in CI next to their unit tests. If a prompt change lets one of them get a refund they shouldn't have, the release stops.
 deep: python-and-services
 ---
 Your support desk now handles lookups, refunds, handoffs, and simulated shoppers. Now it needs one clean command-line entry point that both support leads and automated pipelines can run. It exposes four subcommands: `demo` to watch sample conversations play out, `say` to message the desk as a customer like Ada or Ben, `cases` to inspect tickets waiting for a human colleague, and `test` to run the full suite of simulated customers.

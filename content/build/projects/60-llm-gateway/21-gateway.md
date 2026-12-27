@@ -3,7 +3,7 @@ title: Put the layers in order
 stage: Run it for real
 file: gateway.py
 gives: Twenty files become one object, and its settings can change while it runs
-prod: The class that builds everything is often called the **composition root**. If you join a team, look for it first: it is the map of the system. In web frameworks the same stack is called middleware.
+prod: The class that puts everything together is often called the **composition root**. When you join a new team, find theirs first, because it shows you how the system fits together. Web frameworks call this kind of stack middleware.
 deep: architecture#The same product at three sizes | architecture#Decision records
 ---
 Every part exists. What is missing is the order, and the order **is** the design:

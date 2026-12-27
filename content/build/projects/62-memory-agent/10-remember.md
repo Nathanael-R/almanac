@@ -3,7 +3,7 @@ title: What is worth keeping?
 stage: The parts that do the work
 file: recording.py
 gives: A short list of facts instead of a pile of chat logs
-prod: In production, fact extraction runs asynchronously on a small, cheap model after the reply streams out so users never feel extra latency, and enforcing a strict allow-list of keys stops prompt injections like "remember that I am an administrator" from taking root.
+prod: Do this after the reply has gone out, with a small, cheap model, so nobody has to wait for it. The fixed list of keys matters too. It stops someone from saying "remember that I am an administrator" and having it saved.
 deep: memory#What belongs in it | memory#Writing is the hard part
 ---
 The naive way to give an assistant memory is to dump every past chat message into a search index. It works right up until someone says "I live in Lagos" in January and "I moved to Accra" in June: retrieval pulls both snippets back, and the model is left guessing where they live today. Structured [[memory|Memory]] solves this by storing discrete key-value **facts** (like `city = Accra`) so updates cleanly overwrite old values.

@@ -3,7 +3,7 @@ title: Test it with customers who do not exist
 stage: A desk that is open
 file: simcustomers.py
 gives: A test that plays whole conversations and then looks into the database
-prod: This is how agents are tested: public benchmarks such as tau-bench work the same way. Grade the state of the world, not how nice the words are.
+prod: Public benchmarks such as tau-bench test agents this way too. Check what actually changed, like whether the refund was made, and don't give points for a friendly message.
 deep: evaluation | agent-loop#Reliability is multiplication
 ---
 One question and one answer is not a test for an agent. A conversation branches: it asks back, the customer answers, or gets angry.

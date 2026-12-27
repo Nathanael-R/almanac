@@ -3,7 +3,7 @@ title: No team can crowd out the others
 stage: Nobody spends it all
 file: buckets.py
 gives: One team's burst slows down that team only
-prod: Providers limit you in tokens **and** requests per minute, for your whole company. So the sum of the teams' limits is usually set above the provider's limit, because they are rarely busy together. With several servers the buckets live in Redis, changed by a small script so that it happens in one step.
+prod: Providers limit both tokens **and** requests per minute, for your whole company. You can usually give teams more in total than the provider allows, because they're rarely all busy at once. With several servers, keep the buckets in Redis and update them with a small script, so it happens in one step.
 deep: reliability#Limits protect you as well | architecture#The gateway
 ---
 A budget protects the month. It does not protect the next minute. The data team starts a job with 5,000 documents, the provider's limit is reached in seconds, and now the *support chat* gets errors. That is the [[noisy-neighbour]] problem.

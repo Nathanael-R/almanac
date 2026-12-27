@@ -3,7 +3,7 @@ title: From a sound file to loudness
 stage: The working program
 file: wavin.py
 gives: Your listener works on real recordings
-prod: This number is the [[sample-rate|sample rate]]. Phone lines send 8,000 numbers per second, in pieces of 20 ms. [[speech-to-text|Speech-to-text]] models want 16,000. A mix-up of the two makes everyone sound like a giant, and the transcript turns into nonsense.
+prod: This is the [[sample-rate|sample rate]]. Phone lines send 8,000 numbers a second, in pieces of 20 ms, while [[speech-to-text|speech-to-text]] models want 16,000. If you mix them up, the voices play at the wrong speed and the transcript is nonsense.
 deep: multimodal
 ---
 Sound in a computer is a long row of numbers, thousands per second, each saying where the air pressure is. A WAV file is that row with a short label in front.

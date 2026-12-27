@@ -3,7 +3,7 @@ title: From a pile of log lines to one look at the last hour
 stage: The working program
 file: eventwindows.py
 gives: Any stretch of time becomes a handful of numbers you can compare
-prod: Prometheus, Datadog and Honeycomb all answer this question: these events, that stretch of time, which numbers? Late and broken lines are the normal case, not the exception.
+prod: Prometheus, Datadog and Honeycomb do this for a living: take some events and a stretch of time, and work out the numbers. Expect some lines to be late or broken, because in real logs there always are.
 deep: observability
 ---
 Every answer leaves one line: when, which topic, how long it took, and whether it was good. A person marked it, or a judge model did, and mostly for a sample only. So many lines have **no verdict**, and they must not count as good.

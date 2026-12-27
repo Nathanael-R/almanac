@@ -4,7 +4,7 @@ stage: Prove it works
 file: retrieval_metrics.py
 node: evaluate
 gives: You can say whether a change made search better
-prod: `recall@k` runs in CI on a labelled set. When answers get worse, it tells you in a minute whether search is to blame.
+prod: Run `recall@k` in CI on a set of labelled questions. When answers get worse, it tells you within a minute whether search is to blame.
 deep: retrieval-evaluation#Retrieval metrics | retrieval-evaluation#Label by document, not by substring | evaluation#Why this decides everything
 repo: retrieval_eval.py
 probe: eval_cases :: `evaluate_retrieval` always runs `eval_cases`, whatever set you name. That is why your saved multi-fact run holds the easy questions.

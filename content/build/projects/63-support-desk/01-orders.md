@@ -3,7 +3,7 @@ title: Look up only what is theirs
 stage: Hands that cannot slip
 file: orders.py
 gives: An order search that can never show somebody else's orders
-prod: The most frequent serious hole in support agents. The customer's identity must come from the login. If the model may fill it in, a customer can talk it into another one.
+prod: This is a common and serious hole in support agents. Take the customer's identity from the login. If the model can fill it in, someone can talk it into opening another customer's account.
 deep: tool-use | security
 ---
 Our agent needs tools. The first one looks up orders, and already has a trap.

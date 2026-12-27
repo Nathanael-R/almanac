@@ -3,7 +3,7 @@ title: See which mistakes it makes
 stage: The parts that do the work
 file: confusion.py
 gives: A table that shows who gets the wrong mail
-prod: "What's the [[recall]] on billing?" is a normal question in a review. Being able to answer from this table, for each class, is a basic skill in any ML team.
+prod: Someone in a review will ask, "What's the [[recall]] on billing?" You can read the answer for any category straight from this table.
 deep: machine-learning#Choosing among metrics | maths-you-use#Conditional probability: why alarms disappoint
 ---
 "80% correct" hides whether the bugs go to billing or the other way round. A [[confusion-matrix]] counts every combination of truth and guess.

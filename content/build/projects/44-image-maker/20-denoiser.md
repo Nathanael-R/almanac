@@ -3,7 +3,7 @@ title: Guess what was there
 stage: The parts that do the work
 file: denoiser.py
 gives: The step a real model spends weeks learning
-prod: In a real model, a large network makes this guess after training on many millions of pictures. It cannot store them all, so it learns shapes, light and faces instead. That is why it can draw what it has never seen.
+prod: In a real model, a large network makes this guess after training on many millions of pictures. It can't remember them all, so it learns what shapes, light and faces tend to look like. That's how it can draw something it has never seen.
 deep: image-generation#The network only cleans | neural-networks
 ---
 You get a noisy picture and must say what was underneath. Your album is small, so you can do it perfectly: compare with every picture in it. The closer one is, the more it counts. The average, with these weights, is the best possible guess.

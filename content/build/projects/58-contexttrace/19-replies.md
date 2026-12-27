@@ -4,7 +4,7 @@ stage: Answer, or say no
 file: replies.py
 node: model
 gives: A cut-off or refused reply is never shown as an answer
-prod: Every LLM API returns a stop reason alongside the generated text, yet teams routinely ignore it. Half-finished answers saved to a database or rendered to customers as complete are one of the most common bugs in production AI apps.
+prod: Every LLM API tells you why the model stopped, and a lot of teams never look. That's how half an answer ends up saved in the database or shown to a customer as if it were finished.
 deep: model-apis#Every way a reply can end | structured-output#Valid is not correct | sampling#The controls | how-models-are-made#What each stage explains
 ---
 Seeing `200 OK` from a model API only tells you the HTTP request reached the server, not that you got a usable answer back. The reply might be sliced off mid-word because it hit your token limit (`{"answer": "You get 25 days of le`), politely declined by a safety filter, or wrapped in chatty prose and markdown code fences instead of clean JSON.

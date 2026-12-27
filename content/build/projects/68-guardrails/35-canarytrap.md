@@ -3,7 +3,7 @@ title: Plant a canary to catch prompt leaks
 stage: The parts that do the work
 file: canarytrap.py
 gives: A deterministic tripwire that catches system-prompt extraction immediately
-prod: Security teams plant unique per-session canary tokens inside hidden system prompts and scan every model reply and tool call for them. Unlike LLM-based leak detectors that miss cleverly obfuscated replies or drown you in false alarms, a canary tripwire is deterministic, costs zero tokens, and alerts you the instant an injection succeeds.
+prod: Security teams put a random marker in the hidden prompt, a new one for each session, and look for it in every reply and tool call. If it turns up, the prompt has leaked. It costs no tokens, and you don't have to rely on another model to notice.
 deep: security#Secrets and system prompts | security#Every way out
 ---
 You should never store real API keys or passwords inside a system prompt. Assume anything the model reads can eventually be coaxed out. Still, you want to know the exact moment an attacker or a [[prompt-injection]] tricks your model into dumping its hidden instructions.

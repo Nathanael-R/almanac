@@ -3,7 +3,7 @@ title: Delete means everywhere
 stage: The parts that do the work
 file: erasure.py
 gives: A deletion you can prove, even when one part is down
-prod: The law calls it the [[right-to-erasure|right to erasure]], usually within a month. Every new store somebody adds must be put on this list. The best teams have a test that fails when it is not.
+prod: This is the [[right-to-erasure|right to erasure]], and you usually have a month to do it. Whenever someone adds a new place to store data, it has to go on this list. Some teams have a test that fails if it doesn't.
 deep: privacy-and-governance#Delete means everywhere | privacy-and-governance#Deleting, as an engineering task
 ---
 A customer leaves and wants everything gone. Everything lies in five places: files, database, vectors, cache, evaluation sets. One of them is down right now. You must delete in the others, come back for the last, and be able to **show** that nothing is left.

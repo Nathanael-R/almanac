@@ -3,7 +3,7 @@ title: One database from all your parts
 stage: The working program
 file: database.py
 gives: Fast search over old vectors, exact search over new ones, filters that hold
-prod: Real systems work the same way. New data sits in a small part without an index and is searched exactly, until a background job folds it in. That is why a fresh import makes search slow for a while.
+prod: Real databases do this too. New vectors go into a small unindexed part that's searched one by one, and a background job adds them to the index later. That's why search can be slow for a while after a big import.
 deep: vector-databases | embeddings
 ---
 Three facts pull in different directions. An index makes search fast, but building it takes long. New vectors arrive all the time. And they must be found **at once**.

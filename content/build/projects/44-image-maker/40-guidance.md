@@ -3,7 +3,7 @@ title: Pull harder towards the words
 stage: The parts that do the work
 file: guidance.py
 gives: The two settings everybody asks about: guidance and the negative prompt
-prod: Called **classifier-free guidance**, or CFG, in every tool. It doubles the work, because the network runs twice per step. Too high, and colours burn out and all pictures look alike.
+prod: Image tools call this **classifier-free guidance**, or CFG. It runs the network twice per step, so it takes twice the work. If you turn it up too far, the colours look burnt and the pictures all start to look the same.
 deep: image-generation#Following your words | sampling#The controls
 ---
 Models tend to follow the prompt only half-heartedly. The trick is to ask twice, once with your words and once without. The difference is what your words changed. Then go further in that direction.

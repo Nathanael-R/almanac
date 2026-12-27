@@ -3,7 +3,7 @@ title: Read a stream
 stage: The parts that do the work
 file: sse.py
 gives: Words on screen after half a second instead of ten
-prod: The format is called [[sse]], and the header is `text/event-stream`. If streaming works on your laptop and arrives in one lump in production, a proxy in between is buffering it.
+prod: This format is called [[sse]], and the header is `text/event-stream`. If streaming works on your laptop but arrives all at once in production, a proxy in between is probably holding the text back.
 deep: model-apis#Stream anything a person waits for | cost-and-latency#Making it feel faster
 ---
 A long answer takes ten seconds to write. [[streaming]] shows it while it is being written. The total time is the same. The [[ttft|time to first token]] is what people feel.

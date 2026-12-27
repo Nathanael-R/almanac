@@ -3,7 +3,7 @@ title: When the conversation gets too long
 stage: The parts that do the work
 file: trimming.py
 gives: Long chats that keep the important parts
-prod: In production this shows up as **truncation**, **compaction**, or a **sliding window**. It is what coding assistants are doing when they say they are compacting the conversation, and any detail dropped here is why the model suddenly "forgets" an earlier constraint.
+prod: You'll hear this called **truncation**, **compaction** or a **sliding window**. It's what a coding assistant is doing when it says it's compacting the conversation. If it then forgets something you told it earlier, that detail was probably cut here.
 deep: context-engineering#Long conversations and agents | context-engineering#What a summary must keep
 ---
 Because you resend the entire chat on every turn, a lively conversation grows steadily until it runs straight into the [[context-window]] ceiling. At that point something has to give, and ignoring the limit simply chooses an API crash for your user right when they are deepest into a task.

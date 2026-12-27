@@ -3,7 +3,7 @@ title: The lab on your command line
 stage: The working program
 file: cli.py
 gives: One command that says which prompt to ship
-prod: Returning exit code `1` when a candidate underperforms stops your CI pipeline automatically. That tiny convention is the entire mechanism behind a production [[eval-gate]].
+prod: If the new prompt does worse, the program exits with code `1` and CI stops the release. That's all an [[eval-gate]] needs.
 deep: prompting#Improve with evidence | evaluation
 ---
 You now have versioned prompt templates and an experiment runner that measures accuracy alongside token cost. Packaging them into a single command-line tool lets anyone on the team test a prompt idea in seconds: run one question interactively with `ask`, benchmark every candidate side by side with `compare`, or check whether a new draft is safe to deploy with `ship`.

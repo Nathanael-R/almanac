@@ -3,7 +3,7 @@ title: Sort, correct, measure
 stage: The working program
 file: cli.py
 gives: A finished tool that sorts messages and says how good it is
-prod: The rate of messages sent to a person is the number to watch. When it climbs, customers are writing about something new, and you need new examples or a new team.
+prod: Watch how many messages get passed to a person. If the number climbs, customers are writing about something new, and you need more examples or a new team to handle it.
 deep: machine-learning | evaluation
 ---
 The last decision is where to draw the line between "sort it" and "ask a person". Below the line the tool must admit it does not know. A message sent to the wrong team waits a day. A message sent to a person waits minutes.

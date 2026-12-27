@@ -3,7 +3,7 @@ title: A list that keeps it on course
 stage: The parts that do the work
 file: tasklist.py
 gives: An agent that does not stop at step three of five
-prod: Most production coding agents maintain a visible checklist for the same two audiences: it keeps the model anchored over dozens of steps, and it lets the human watching see at a glance what is finished, active, and still ahead.
+prod: Most coding agents show you a checklist like this. It reminds the model what it's meant to be doing after dozens of steps, and you can see how far it has got.
 deep: agent-loop#Planning | harness#A list, and a check at the end
 ---
 Forty steps into a multi-part task, the user's original prompt is buried under tool calls and search results. Left to its own memory, an agent often finishes step three of five, loses track of the remaining two, and cheerfully declares victory. Keeping a live checklist pulls the remaining work right back to the bottom of the context window, where the model pays closest attention.

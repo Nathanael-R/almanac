@@ -3,7 +3,7 @@ title: Check the request at the door
 stage: One door
 file: messages.py
 gives: Bad requests stop here, with a sentence that says what to fix
-prod: In Python this is usually a **Pydantic** model, and FastAPI answers 422 for you. The idea is older: *parse, don't validate*. After this line the rest of the code gets a `Request`, never a loose dictionary that may or may not have the field.
+prod: In Python you'd normally use a **Pydantic** model here, and FastAPI would send back the 422 for you. After this line, the rest of the code has a proper `Request` and doesn't need to keep checking whether a field exists.
 deep: python-and-services#Validate at the edges | tokens
 ---
 Everything inside the gateway will trust the request. So it has to be checked **once, at the edge**, and turned into an object that cannot be half right.

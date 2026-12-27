@@ -3,7 +3,7 @@ title: Change your mind before the first word
 stage: Fast and cheap
 file: streaming.py
 gives: Streams get the same protection as normal requests
-prod: The number to watch is **time to first token** ([[ttft]]), measured separately from the total. A stream also keeps a connection open for a minute or more, so check the timeouts of everything in front of you: load balancers like to cut "idle" connections after 60 seconds.
+prod: Measure **time to first token** ([[ttft]]) separately from the total time, because that's the wait people notice. Streams stay open for a minute or more, so check the timeouts on whatever sits in front of you. Load balancers often close "idle" connections after 60 seconds.
 deep: cost-and-latency#Where the seconds go | reliability#Circuit breakers and fallbacks
 ---
 With a normal reply you can try another provider at any moment, because the caller has seen nothing. With a stream there is a **point of no return**: the first word. Half an answer from Alpha followed by half an answer from Beta is no answer.

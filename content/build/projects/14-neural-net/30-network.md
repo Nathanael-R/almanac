@@ -3,7 +3,7 @@ title: Neurons into a network
 stage: The parts that do the work
 file: network.py
 gives: A small network you can call like a function
-prod: Layer shapes like `[2, 4, 1]` follow the same convention across every framework: inputs, hidden neurons, then outputs. When people talk about a "7B model", they mean this flat list of weights and biases has 7 billion numbers.
+prod: Frameworks write layer sizes the same way: inputs, hidden neurons, outputs, as in `[2, 4, 1]`. A "7B model" is one where the weights and biases add up to 7 billion numbers.
 deep: neural-networks#Words you will hear | neural-networks#Keeping deep networks trainable
 ---
 Now that your `Value` numbers can track their own gradients, you can wire them together into a real neural network. A single **neuron** does something surprisingly simple: it takes a list of inputs, multiplies each one by a learned weight, adds them all up along with a **bias** (a fixed offset that lets the neuron shift its threshold away from zero), and passes the total through `tanh` to bend it into a smooth curve between -1 and 1.

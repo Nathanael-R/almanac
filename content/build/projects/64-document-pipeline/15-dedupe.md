@@ -3,7 +3,7 @@ title: Process every document once, even when batches repeat
 stage: The parts that do the work
 file: dedupe.py
 gives: Content-hash deduplication so retried or re-uploaded files never double-bill OCR and embeddings
-prod: Real document pipelines ingest from messy S3 buckets, email attachments, and retried webhook deliveries where the exact same 80-page PDF arrives three times under different filenames. Hashing normalized file bytes (`SHA-256`) before OCR, vision parsing, or embedding turns duplicate uploads into instant cache hits instead of wasted GPU bills and duplicate search results.
+prod: The same 80-page PDF can easily arrive three times under three names, because someone emailed it twice or a webhook retried. Hash the file (`SHA-256`) before you do anything expensive, and you won't pay to read it again or see it three times in search.
 deep: reliability#Do it once | architecture#Data model
 ---
 A nightly document factory rarely receives a tidy list of brand-new files. Users re-upload the same PDF twice, an email attachment arrives with a renamed filename (`invoice_final_v2.pdf`), or a crashed job retries the whole folder from scratch. If your pipeline keys off the filename alone, you pay for OCR, vision calls, and [[embedding|embeddings]] all over again, and pollute your downstream index with duplicate copies of the same document.

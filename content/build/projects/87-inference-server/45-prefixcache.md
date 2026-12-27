@@ -3,7 +3,7 @@ title: Reuse the shared prompt prefix across users
 stage: The parts that do the work
 file: prefixcache.py
 gives: Block-level prefix KV caching that shows how one dynamic token busts cache hit rate
-prod: Automatic Prefix Caching in vLLM, RadixAttention in SGLang, and provider prompt caching (Anthropic/OpenAI) all hash fixed-size token blocks chained from token 0. Keeping stable system prompts and tool definitions at the front yields 70%–90% prefill savings; inserting a per-request timestamp or user ID on line 1 silently drops cache hits to 0%.
+prod: vLLM, SGLang, Anthropic and OpenAI all cache prompts from the very first token. Keep the parts that never change, like instructions and tools, at the top, and you can skip 70% to 90% of the reading. Put a timestamp on line 1 and you lose all of it.
 deep: inference#The other tricks | cost-and-latency#Caching answers | inference#Two phases
 ---
 In almost every real AI product, requests share a massive common beginning: a 2,000-token system prompt, twenty tool schemas, or a shared company handbook. Recomputing the [[kv-cache]] prefill for those identical tokens on every single request wastes GPU compute and drags down time to first token.

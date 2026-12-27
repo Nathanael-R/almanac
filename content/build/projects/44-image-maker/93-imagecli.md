@@ -3,7 +3,7 @@ title: Words in, picture file out
 stage: The working program
 file: cli.py
 gives: A command that makes, repeats and explains pictures
-prod: In a real web product, this CLI turns into an asynchronous queue job so the user gets a job ID right away and the finished image seconds later. Everything else you build here carries straight over: filter blocked prompts, embed the full generation recipe, and tag every file as AI-generated.
+prod: On a website you wouldn't make people wait for the picture to finish. You'd give them a job ID and show the result a few seconds later. The rest stays the same: check the prompt, save the settings in the file, and mark it as AI-made.
 deep: image-generation#In a product | architecture
 ---
 The final step is the least glamorous part of an image generator, and the first one a real product team will thank you for. Before spending GPU time on a prompt, your entry point needs a clear safety boundary, refusing requests like `"passport"` or `"banknote"` regardless of capitalization, and turning away shapes the model cannot draw.

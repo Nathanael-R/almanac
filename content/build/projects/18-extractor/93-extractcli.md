@@ -3,7 +3,7 @@ title: The nightly job
 stage: The working program
 file: cli.py
 gives: One command that reads the inbox and leaves a table and a to-do list
-prod: A scheduler such as cron runs this at two in the morning. It looks at the exit code, and wakes someone only when that is not 0.
+prod: A scheduler like cron might run this at two in the morning. It checks the exit code, and nobody gets woken up unless it's something other than 0.
 deep: structured-output | observability
 ---
 A job without a person watching must report well: what it did, what it cost and what needs attention. The number of model calls is in there on purpose. When it rises, something about the documents or the model has changed, long before anybody complains.

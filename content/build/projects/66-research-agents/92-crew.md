@@ -3,7 +3,7 @@ title: The whole team at work
 stage: The working program
 file: crew.py
 gives: Many workers at once, in the right order, and a report even when one fails
-prod: Keep the writing in one place. Several agents that write parts of one text produce a text that contradicts itself. Let many read and one write.
+prod: Let one agent do all the writing. If several write different sections, the report starts to contradict itself. They can still share the reading.
 deep: orchestration | architecture
 ---
 `waves` says who can start when. Within a wave everybody works at the same time. Tasks that depend on others do not search at all. They work with what the others found.

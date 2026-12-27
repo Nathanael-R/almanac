@@ -3,7 +3,7 @@ title: Teach the computer a sentence
 stage: The words of the language
 file: hello.py
 gives: A function that greets a person by name
-prod: Almost all code at work is functions like this one: a name, something in, something out. An AI feature is often just one more function in somebody's program.
+prod: Most code at work looks like this: a function with a name that takes something in and gives something back. An AI feature is often just one more of these inside a bigger program.
 deep: python-and-services
 ---
 A program is a text with instructions. Python reads it from top to bottom.

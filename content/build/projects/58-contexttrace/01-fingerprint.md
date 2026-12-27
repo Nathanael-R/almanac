@@ -4,7 +4,7 @@ stage: Take in a document
 file: uploads.py
 node: upload
 gives: Uploading the same file twice is harmless
-prod: Payment APIs, webhooks and message queues all rely on this. Look for an `Idempotency-Key` header or a unique constraint on a hash column.
+prod: Payment APIs, webhooks and message queues all do this. In an existing codebase, look for an `Idempotency-Key` header or a unique constraint on a hash column.
 deep: python-and-services#Validate at the edges | python-and-services#One failure among many
 repo: main.py
 probe: status_code=409 :: Your endpoint answers a repeat with `409`. That works, but every client now needs a special case for it.

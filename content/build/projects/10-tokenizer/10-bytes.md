@@ -3,7 +3,7 @@ title: Turn text into numbers
 stage: The parts that do the work
 file: textbytes.py
 gives: Any text in any language, as numbers from 0 to 255
-prod: Tokenizers of GPT, Llama and most open models start from bytes, so that no text is ever "unknown". Older ones, such as BERT's, had an `[UNK]` token: a word it had never seen simply disappeared.
+prod: GPT, Llama and most open models start from bytes, so they can read any text you give them. Older models like BERT had a fixed word list. Anything too unusual was replaced with `[UNK]`, and the model never found out what you had typed.
 deep: tokens#Text goes in as numbers
 ---
 **What is a [[tokenizer]]?** The program that stands in front of a language model. The model can only do arithmetic, so something has to turn your text into numbers, and turn the model's numbers back into text.

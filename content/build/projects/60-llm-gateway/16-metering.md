@@ -3,7 +3,7 @@ title: Meter a stream that may never end
 stage: Fast and cheap
 file: metering.py
 gives: Every streamed answer is paid for once, also when the reader leaves
-prod: Whether a provider goes on writing, and charging, after you hang up depends on the provider and on how you close the connection. Close it explicitly, and compare your numbers with their invoice every month.
+prod: If a user leaves halfway through, the provider may keep writing and keep charging you. It depends on the provider and on how you close the connection. Close it yourself, and compare your numbers with their invoice each month.
 deep: cost-and-latency#Making it feel faster | python-and-services#Streaming to a browser
 ---
 People wait ten seconds for a full answer, or half a second for the first word of a streamed one. So chat products stream, as [[sse|server-sent events]]: lines that start with `data:`, with an empty line after each.

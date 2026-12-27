@@ -4,7 +4,7 @@ stage: One running service
 file: store.py
 node: store
 gives: Documents, jobs and answers are still there after a crash
-prod: The same tables work in Postgres with pgvector. There the lock below is `SELECT ... FOR UPDATE SKIP LOCKED`, and changes to the tables go through migrations.
+prod: You could move these tables to Postgres with pgvector as they are. The lock below would become `SELECT ... FOR UPDATE SKIP LOCKED`, and you'd use migrations to change the tables.
 deep: architecture | reliability | python-and-services
 ---
 So far every part kept its things in a list or a dict. Stop the process and all of it is gone. A real service keeps its **state** in a database, and nothing else in the process matters: you can kill it at any moment and start another.

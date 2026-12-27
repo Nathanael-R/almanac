@@ -3,7 +3,7 @@ title: Valid is not correct
 stage: The parts that do the work
 file: checking.py
 gives: Wrong amounts stopped before anybody pays them
-prod: Shape checks live in a **schema** (Pydantic, Zod, or JSON Schema), whereas grounding checks against source documents are **business rules**, and no model provider can verify your business rules for you.
+prod: A **schema** (Pydantic, Zod or JSON Schema) checks that the data has the right shape. It can't tell you whether the total matches the invoice. That's a **business rule**, and you have to write it yourself.
 deep: structured-output#Valid is not correct | structured-output#Designing a schema that helps
 ---
 Getting clean JSON back from a model feels like crossing the finish line, yet valid JSON can still be dangerously wrong. Suppose an invoice says *"Total: see attached schedule"*, and your schema insists that `total` must be a number. Eager to please, the model calmly outputs `{"total": 100.0}`, a completely invented figure that passes every type check in the book.

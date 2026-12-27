@@ -3,7 +3,7 @@ title: People move house
 stage: The parts that do the work
 file: memorystore.py
 gives: What is true now, and what used to be
-prod: Keeping old rows with an end date is called **bitemporal** or "slowly changing" data. It answers "why did the assistant say Lagos on the 12th?", which support will ask.
+prod: Keeping the old row and giving it an end date is called **bitemporal** or "slowly changing" data. One day support will ask, "Why did the assistant say Lagos on the 12th?", and you'll be able to check.
 deep: memory#A table you can defend | memory#State that survives a crash
 ---
 On day 1 she lives in Lagos, on day 20 in Accra. Overwriting is simple and loses the past. Adding makes two truths. The good way: the new fact **replaces** the old one, and the old one stays in the history. And every fact knows its **source**.

@@ -3,7 +3,7 @@ title: Pick a threshold from real costs
 stage: The parts that do the work
 file: calibration.py
 gives: A cascade cutoff chosen from real mistake costs, not a guess
-prod: Production ticket routers and fraud filters never hard-code `confidence >= 0.7`. Teams sweep thresholds on a held-out calibration set against actual business costs (a misrouted billing dispute can cost $25 in customer churn while calling a larger fallback model costs $0.02), and re-calibrate whenever the model or traffic mix shifts.
+prod: Don't just pick 0.7 because it sounds right. Try different thresholds on labelled examples and work out what each one costs you. Sending a billing dispute to the wrong team might cost $25 in lost business, while asking a bigger model costs $0.02. Do it again when the model or the kind of messages changes.
 deep: machine-learning#Calibration: can you believe the score? | machine-learning#Metrics match costs | evaluation#Slices
 ---
 In the last step you wired up a [[cascade]] that accepts a fast model's guess above a confidence cutoff and escalates everything below it to a slower, pricier model. That raises the question every team argues over in code review: should the cutoff be `0.60`, `0.75`, or `0.90`?

@@ -3,7 +3,7 @@ title: Hand it to someone who knows no SQL
 stage: The working program
 file: cli.py
 gives: A tool for the whole office that shows how sure it is
-prod: Labelling every answer *"Checked by Ada"* or *"Written by the model, not checked"* is one of the highest-leverage UX details in any data assistant: colleagues calibrate their trust immediately when provenance is right next to the numbers.
+prod: Tell people whether an answer was *"Checked by Ada"* or *"Written by the model, not checked"*. Put it right beside the number, so they know how much to rely on it.
 deep: ai-ux | tool-use
 ---
 Now you hand your SQL analyst to teammates in finance or operations who never want to write a `JOIN`, and should not have to read raw Python tuples like `('Oslo', None)` either. Presenting the answer as a neatly aligned text table with `(empty)` in place of `None`, followed by the exact SQL query that produced it, turns a mysterious AI reply into something anyone can verify or copy into a report.

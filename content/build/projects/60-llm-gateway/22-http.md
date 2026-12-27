@@ -3,7 +3,7 @@ title: Speak HTTP
 stage: Run it for real
 file: server.py
 gives: Any program in any language can call it, and Kubernetes can look after it
-prod: In a real project FastAPI or Go does the routing. The decisions stay yours: the size limit, what each health check means, and how to stop without cutting anyone off.
+prod: You'd use FastAPI or a Go server for the routing. You'd still have to choose the size limit, decide what each health check means, and make sure you can shut down without cutting anyone off.
 deep: deployment | python-and-services#The shape of an AI service
 ---
 The last layer turns bytes into requests. Two of its paths are not for users at all. They are for the system that runs your container:

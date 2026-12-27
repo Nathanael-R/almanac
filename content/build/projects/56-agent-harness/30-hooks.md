@@ -3,7 +3,7 @@ title: Rules that do not depend on the model
 stage: The parts that do the work
 file: hooks.py
 gives: Your own code before and after every action
-prod: Production coding agents let you wire hooks straight into a config file to auto-format after edits, block writes to production databases, or audit every shell command. A line in a prompt is only a request; a hook is a rule enforced in code.
+prod: Coding agents let you set up hooks in a config file. You could format code after each edit, block writes to the production database, or log every shell command. The model can ignore an instruction in the prompt, but it can't skip a hook.
 deep: harness#Hooks: rules in code | security#Design for a fooled model
 ---
 Writing "Never send email outside the company" in your system prompt works almost every time, and *almost* is where security incidents live. A long conversation, an ambiguous user ask, or a clever prompt injection tucked inside a document can still talk the model into firing off `send_mail` to a stranger.

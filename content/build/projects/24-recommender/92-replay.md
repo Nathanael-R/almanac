@@ -3,7 +3,7 @@ title: Would they have read it?
 stage: The working program
 file: replay.py
 gives: A score for a recommender, before anybody sees it
-prod: Offline scores can only reward what people found without you. The real answer comes from an [[ab-test]]. Use the replay to throw out bad ideas cheaply, and the test to choose between good ones.
+prod: This replay only knows about things people found without your help, so it can't tell you how a new suggestion would do. Use it to drop the bad ideas cheaply, then run an [[ab-test]] on the good ones.
 deep: retrieval-evaluation | agents-and-experiments#A/B tests, in practice
 ---
 Go back in time. Take away the last article somebody read, ask for five suggestions, and look whether it is among them. Do that for all readers: the [[hit-rate]].

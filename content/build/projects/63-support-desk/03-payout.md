@@ -3,7 +3,7 @@ title: Pay exactly once
 stage: Hands that cannot slip
 file: payout.py
 gives: A refund that survives lost replies and crashes
-prod: Payment services such as Stripe ask for an idempotency key for this reason. "Did it go through?" is the most expensive question in software.
+prod: This is why payment services like Stripe ask for an idempotency key. When a request times out, you don't know if the money moved. With a key, you can safely ask again.
 deep: reliability
 ---
 You tell the bank to pay 39 €. No reply. Did the money move?

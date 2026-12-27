@@ -3,7 +3,7 @@ title: Remember more than one word
 stage: The working program
 file: backoff.py
 gives: Text that follows the last few words, and never gets stuck
-prod: Models like this ran speech recognition and phone keyboards for thirty years. The idea of falling back to something simpler when evidence is thin is everywhere in production systems.
+prod: Phone keyboards and speech recognition used models like this for about thirty years. You'll meet the same idea in plenty of other systems: when there isn't enough data for the detailed answer, fall back to a simpler one.
 deep: machine-learning | sampling
 ---
 One word of context gives "the cat sat on the cat sat on". With three words the text gets better, but most three-word groups never appeared in training. Then the model knows nothing at all.

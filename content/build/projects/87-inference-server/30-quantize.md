@@ -3,7 +3,7 @@ title: Smaller numbers
 stage: The parts that do the work
 file: quantize.py
 gives: A model in a quarter of the memory, slightly less exact
-prod: File names tell you: `Q4_K_M`, `AWQ`, `GPTQ`, `FP8`, `INT4`. 8 bits are usually unnoticeable. At 4 bits, test **your** task: maths, code and rare languages suffer first.
+prod: You can tell from the file name: `Q4_K_M`, `AWQ`, `GPTQ`, `FP8`, `INT4`. At 8 bits you usually won't notice a difference. At 4 bits, test it on **your** task, because maths, code and rare languages get worse first.
 deep: self-hosting#Quantization | self-hosting#Choosing the format
 ---
 Weights are stored with 16 bits each. [[quantization]] stores them with 8 or 4: instead of 65,000 possible values only 16. How? Take a small group of numbers, note its smallest and its step size, and save for each number only *which step it is*.

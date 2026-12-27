@@ -3,7 +3,7 @@ title: A diary nobody can rewrite
 stage: The parts that do the work
 file: auditlog.py
 gives: Proof of who did what, even against your own administrators
-prod: An [[audit-log]] is demanded by SOC 2, ISO 27001 and nearly every bank. Git and blockchains chain hashes in the same way. Store it where the application may add but not change.
+prod: SOC 2, ISO 27001 and nearly every bank will ask you for an [[audit-log]]. Git links its entries with hashes in the same way. Keep the log somewhere your app can add to but can't edit.
 deep: privacy-and-governance#Paperwork worth having | observability#What not to log
 ---
 "Who exported our data on the 3rd?" An ordinary table answers that, until somebody with database access removes a line. So each entry contains the [[hash]] of the one before. Change one line, and every later hash is wrong.

@@ -3,7 +3,7 @@ title: Hand over the tools, not the keys
 stage: Hands that cannot slip
 file: toolbelt.py
 gives: Three tools for the model, with every argument checked
-prod: Large agents have a gateway between the model and the tools that does this for all of them. Giving each part only what it needs is called least privilege.
+prod: Large agents often have a gateway between the model and its tools that does this for all of them. Giving each part only the access it needs is called least privilege.
 deep: tool-use
 ---
 Now we put the three parts behind [[tool-calling]]. The model sees names and arguments. It does not see the customer, the date or the bank. Those are fixed when your code creates the `Toolbelt`. This is [[least-privilege]].

@@ -3,7 +3,7 @@ title: The same product, set differently
 stage: The parts that do the work
 file: tenantconfig.py
 gives: A new customer without a new line of code
-prod: What a plan allows is called its [[entitlements]]. Look for a `plans` and an `overrides` table. The warning sign is `if tenant == "acme"` in the code. After ten of these nobody dares to change anything.
+prod: What a customer's plan includes is called its [[entitlements]]. In a real codebase, look for a `plans` table and an `overrides` table. If you find `if tenant == "acme"` in the code instead, be careful. After ten of those, nobody dares to change anything.
 deep: architecture#Data model | architecture#The same product at three sizes
 ---
 Acme pays for the large model and wants data kept in Europe. Tiny is on the free plan. Put this in **data**, in layers: defaults, then the plan, then the customer's own wishes. The later layer wins. But some limits may not be raised by the customer.

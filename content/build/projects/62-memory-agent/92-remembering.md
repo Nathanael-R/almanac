@@ -3,7 +3,7 @@ title: Remember in every conversation
 stage: The working program
 file: remembering.py
 gives: An assistant that knows you, and can show what it used
-prod: ChatGPT's and Claude's memory work along these lines. The visible list "what I used for this answer" is what turns an eerie feature into a useful one.
+prod: Memory in ChatGPT and Claude works along these lines. Show people which memories you used for an answer. It's unsettling when an app knows something about you and doesn't say how.
 deep: memory | context-engineering | security
 ---
 One turn of the conversation, in the right order: **recall** what fits the question, put it in front, ask the model, and only then **save** what is new.

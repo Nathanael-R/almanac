@@ -3,7 +3,7 @@ title: The model forgets everything
 stage: The parts that do the work
 file: conversation.py
 gives: A conversation that the model can follow
-prod: Resending the full history on every turn is why long chats grow slower and pricier as they go. Even when a provider offers a server-side thread or conversation ID, those earlier messages are still read and billed as input tokens.
+prod: Every turn sends the whole conversation again, which is why long chats get slower and more expensive. Some providers let you send a conversation ID instead, but they still read the earlier messages and charge you for them.
 deep: model-apis#The shape of a request | model-apis#What the server actually keeps
 ---
 When you chat with an assistant and say "make that shorter", it feels like the model is sitting there remembering what you talked about two minutes ago. In reality, a model API is completely [[stateless]]: the moment a reply finishes, the server forgets you ever called. Every single request starts from a blank slate.

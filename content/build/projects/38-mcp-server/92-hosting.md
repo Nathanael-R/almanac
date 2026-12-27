@@ -3,7 +3,7 @@ title: The other side: an app that uses servers
 stage: The working program
 file: hosting.py
 gives: You can connect to any MCP server, and it cannot fool you later
-prod: Claude Desktop, Cursor and VS Code do exactly this at start. A server that changes a tool's description after you approved it is a known attack, called a [[rug-pull|rug pull]].
+prod: Claude Desktop, Cursor and VS Code do this when they start. A server could also change a tool's description after you've approved it. That attack is called a [[rug-pull|rug pull]].
 deep: mcp | security
 ---
 To understand a protocol, write both ends. The app is called the **host**. It says hello, asks for the tools, checks them against what the user approved, and only then lets the model call them.

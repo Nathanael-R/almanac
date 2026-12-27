@@ -3,7 +3,7 @@ title: Learn from the people who correct it
 stage: The working program
 file: feedback.py
 gives: Every correction makes tomorrow's sorting better, without any training
-prod: This is a [[data-flywheel]]: use brings corrections, corrections bring quality, quality brings use. It works only if correcting is one click and you know who did it.
+prod: People call this a [[data-flywheel]]. Users correct mistakes, the corrections improve the sorter, and more people use it. For that to work, correcting has to take one click, and you need to know who made each correction.
 deep: datasets | embeddings
 ---
 Your classifier compares a message with examples. So a correction needs no training run. It is simply **one more example**, and it counts from the next message on.

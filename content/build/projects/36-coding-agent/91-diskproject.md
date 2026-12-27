@@ -3,7 +3,7 @@ title: Work on real files without losing any
 stage: The working program
 file: diskproject.py
 gives: The agent works on a copy, and your folder changes only in one careful step
-prod: Agents run for minutes while people go on typing in the same folder. The check "has this file changed since I read it?" is what keeps your half-written work alive.
+prod: An agent can work for several minutes while you keep typing in the same folder. Checking whether a file has changed since it was last read stops the agent from writing over your work.
 deep: coding-agents | security
 ---
 Your tools work on a dict of files. Now real folders. The agent gets a **copy** in memory. Only at the end, after you have said yes, the changes go to disk.

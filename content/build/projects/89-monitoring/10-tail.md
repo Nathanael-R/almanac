@@ -3,7 +3,7 @@ title: The average lies
 stage: The parts that do the work
 file: tail.py
 gives: Numbers that show how it feels for the unlucky ones
-prod: Every operations dashboard tracks `p50`, `p95`, and `p99`, yet two subtle traps catch teams off guard: you can never average percentiles across servers (you must aggregate raw histograms), and a power user making twenty turns in one session hits your p95 slow path almost two-thirds of the time.
+prod: Dashboards show `p50`, `p95` and `p99`. Don't average them across servers, because the result means nothing. And remember that someone who sends twenty messages has almost a two in three chance of hitting one of your slowest 5%.
 deep: observability#Three dashboards | reliability
 ---
 Imagine nine requests finish in 1 second and the tenth stalls for 30 seconds. The average reports 3.9 seconds, a tidy number that **nobody** actually waited. Averages hide spikes behind happy traffic, which is why engineers measure tail latency with a [[p95|percentile]] instead: sorting the real durations and reading the boundary that 95% of requests stay under.

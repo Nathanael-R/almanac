@@ -3,7 +3,7 @@ title: Knowledge that waits until it is needed
 stage: The parts that do the work
 file: skills.py
 gives: Folders of know-how that cost almost nothing until used
-prod: This is the open **Agent Skills** format, read by many coding agents: a folder with a `SKILL.md`, plus scripts and references if needed. Your company's know-how fits in there, and the same folder works in several products.
+prod: This is the open **Agent Skills** format: a folder with a `SKILL.md`, plus scripts and notes if you need them. Many coding agents can read it, so you can write down how your company does something once and use it in several tools.
 deep: harness#Skills: know-how in a folder | context-engineering#Just in time beats just in case
 ---
 Your company has forty procedures. All of them in the system prompt would cost tokens on every call and blur what matters. So the agent sees only a list: name, and when to use it. It opens the full text when a task fits. This is [[progressive-disclosure]].

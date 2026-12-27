@@ -3,7 +3,7 @@ title: Give it a task yourself
 stage: Out on the web
 file: cli.py
 gives: An agent on your command line that asks you before it books
-prod: `serve` shows the same site in your own browser. Do the task by hand once. You will notice how much you see that the agent does not.
+prod: `serve` opens the same site in your own browser. Do the task by hand once, and notice how much you can see that the agent can't.
 deep: python-and-services
 ---
 `do "Book a room for 6 people on thursday"` runs the agent and asks you before anything binding. `test` runs the tasks. `serve` opens the site on your own computer, so that you can compare what you see with what the agent sees.

@@ -3,7 +3,7 @@ title: A real file that says where it comes from
 stage: The working program
 file: pngfile.py
 gives: A PNG any program can open, with its recipe inside
-prod: The European AI Act asks for artificial pictures to be marked in a form machines can read. The industry standard for signed origin data is **C2PA**. A text field like yours is only the simple beginning: anybody can remove it.
+prod: The EU AI Act wants AI-made pictures to carry a mark that machines can read. A text field like this one is a start, but anybody can delete it. **C2PA** is the industry standard for signing where a picture came from.
 deep: image-generation#Say that it is artificial | privacy-and-governance#The EU AI Act
 ---
 A PNG file is less mysterious than it looks: eight fixed bytes, then pieces. Each piece has a length, a four-letter name, its data, and a checksum. One kind of piece, `tEXt`, holds a keyword and a text. That is where the recipe goes: words, seed, steps, and that a machine made it.

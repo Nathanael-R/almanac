@@ -3,7 +3,7 @@ title: The parts of a prompt
 stage: The parts that do the work
 file: anatomy.py
 gives: A prompt with every part in its place
-prod: Building prompts from explicit parts lets teams A/B test one section at a time instead of guessing what changed. Wrapping untrusted input in tags is also a helpful first layer against [[prompt-injection]]: it clarifies boundaries for the model, though it will not stop a determined attacker on its own.
+prod: If a prompt is built from separate parts, you can change one and see what difference it made. Putting untrusted text inside tags also helps a little against [[prompt-injection]]. It won't stop someone who is really trying.
 deep: prompting#A prompt is a specification | prompting#System prompt or user message?
 ---
 When people start working with language models, they usually dump everything into one sprawling paragraph: background, rules, pasted customer text, and formatting instructions all tangled together. When the reply goes sideways, nobody can tell which sentence helped and which one got ignored. Breaking a prompt into clean, named sections (role, rules, material, task, and output format) turns guesswork into something you can inspect and tune.

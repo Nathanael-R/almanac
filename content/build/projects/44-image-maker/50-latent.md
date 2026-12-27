@@ -3,7 +3,7 @@ title: Work on a small version
 stage: The parts that do the work
 file: latent.py
 gives: Four times less work, and an idea of what it costs
-prod: This is the *latent* in latent diffusion. Real models learn the shrinking and unfolding too, and shrink much further. Fine print and small faces are the first things to suffer, and now you know why.
+prod: This is what "latent" means in latent diffusion. Real models learn how to shrink and unfold the picture, and they shrink it much more than you did. Small print and distant faces suffer first.
 deep: image-generation#Why it happens in a small space | neural-networks
 ---
 A photo with 1024 × 1024 dots has three million numbers, and every step touches all of them. So shrink the picture first, do the whole noise business in the small version, and unfold it at the end. The small version is called the **latent**.

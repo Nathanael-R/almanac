@@ -3,7 +3,7 @@ title: The same request twice is one request
 stage: Nobody spends it all
 file: replays.py
 gives: A caller can repeat a request safely, without paying twice
-prod: Stripe made this header famous. The keys are kept for about a day, in a store that all servers share. A unique index on (team, key) does the work: whoever inserts the row first runs the request.
+prod: You may know this header from Stripe. The keys are kept for about a day in a store that all servers share. A unique index on (team, key) settles who goes first: the request that adds the row is the one that runs.
 deep: reliability#Do it once | reliability#Exactly once does not exist
 ---
 The phone sends a request, the answer is written and paid for, and then the train enters a tunnel. The phone never sees the reply, so it tries again. Without help you now pay twice, and if the request *did* something, it does it twice.

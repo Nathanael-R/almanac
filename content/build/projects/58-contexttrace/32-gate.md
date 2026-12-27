@@ -4,7 +4,7 @@ stage: Ship it and keep it healthy
 file: gate.py
 node: release
 gives: A change that makes answers worse cannot be merged
-prod: A required check on the pull request, just like unit tests. A prompt change without an eval run does not get merged.
+prod: Teams make this a required check on the pull request, like unit tests. You can't merge a prompt change until the eval has run.
 deep: deployment#Evaluation in CI | deployment#A build that tests AI | evaluation#Record enough to repeat it | coding-agents#Reading a diff in the right order
 ---
 You change a single word in the prompt. All unit tests are green, because the code is fine. The answers are worse. For AI systems a prompt, a model name or a chunk size is as much a release as code is. So your evaluation has to run on every change, in [[ci-cd|CI]].

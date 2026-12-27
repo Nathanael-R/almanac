@@ -3,7 +3,7 @@ title: Sure? Then decide. Unsure? Ask the expensive one.
 stage: The parts that do the work
 file: cascade.py
 gives: The quality of a large model for a fraction of its price
-prod: This pattern is a [[cascade]], also called confidence routing, small-model-first, or human escalation. Monitor the cheap model's calibration over time so you notice right away if its confidence scores drift out of step with reality.
+prod: This is a [[cascade]]. You'll also hear confidence routing, or small-model-first. It relies on the cheap model knowing when it's unsure, so check now and then that its confidence scores still match how often it's right.
 deep: cost-and-latency#Routing | distillation-and-preferences#A cascade in production | machine-learning#Calibration: can you believe the score?
 ---
 In almost any real support queue, 80% of incoming messages are completely routine (*"reset my password"*, *"where is my invoice?"*), and only the tricky remainder genuinely needs a big, expensive model to untangle. Sending every single ticket to your frontier model works, yet it burns budget and latency on easy decisions that a tiny embedding classifier could nail in milliseconds.

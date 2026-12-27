@@ -4,7 +4,7 @@ stage: Answer, or say no
 file: abstention.py
 node: decide
 gives: No confident answers to questions the documents cannot answer
-prod: The threshold is set on a labelled set, and watched as a rate. A jump in refusals is often the first sign that search has broken.
+prod: Choose the threshold using labelled questions, then keep an eye on how often the system refuses. If refusals suddenly go up, search is often what broke.
 deep: rag#Should it answer at all? | sampling#Why models make things up | machine-learning#Calibration: can you believe the score? | ai-ux#Doubt
 ---
 You met this one while building ContextTrace: [[abstention]]. Search always returns something, and a model given something will use it. So a piece of code must be allowed to say: *this is not good enough, I will not answer.*

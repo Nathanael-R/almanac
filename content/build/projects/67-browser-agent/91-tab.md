@@ -3,7 +3,7 @@ title: A browser tab
 stage: Out on the web
 file: tab.py
 gives: Open, look, type, click, and arrive at the next page
-prod: This is what Playwright or a real Chrome does for you. After building it once, words such as form, redirect and session stop being magic.
+prod: Playwright or Chrome would do this for you. Having built it once, you know what a form, a redirect and a session really are.
 deep: python-and-services
 ---
 A tab remembers three things: its address, the page, and what was typed but not yet sent.

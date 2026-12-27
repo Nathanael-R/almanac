@@ -3,7 +3,7 @@ title: Walk through friends of friends
 stage: The parts that do the work
 file: graph.py
 gives: The idea behind HNSW, the index most systems use
-prod: In [[hnsw]], `m` is the number of friends per vector, and `ef_search` is the size of the candidate list below. The H stands for hierarchy: a few long-distance layers on top, to get near quickly.
+prod: In [[hnsw]], `m` is how many neighbours each vector is linked to, and `ef_search` is how many candidates it keeps while searching. The H stands for hierarchical: there are a few sparse layers on top for getting close quickly.
 deep: vector-databases#HNSW, with your hands
 ---
 Another way: connect every vector to its nearest neighbours. To search, start anywhere, always step to the friend closest to the target, and stop when no friend is closer. Like asking for directions in each village.

@@ -3,7 +3,7 @@ title: Describe a tool to a model
 stage: The parts that do the work
 file: schema.py
 gives: Any Python function, turned into something a model can call
-prod: `@tool` decorators in SDKs do this. The description is a prompt: a vague one is the most common reason why a model picks the wrong tool.
+prod: SDKs do this for you with a `@tool` decorator. Take care over the description, because the model reads it to decide which tool to use. When a model picks the wrong one, a vague description is often why.
 deep: tool-use#The model asks, your code acts | tool-use#Write tools for a reader, not a compiler
 ---
 A model cannot run anything. It can only write: *I would like to call `read_file` with this path*. That is [[tool-calling]]. To do so it needs a description of each tool: a name, what it is for, and which arguments it takes, as JSON Schema.

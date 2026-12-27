@@ -3,7 +3,7 @@ title: One map for pictures and words
 stage: The parts that do the work
 file: contrast.py
 gives: Search across two worlds that have nothing in common
-prod: This is how CLIP was trained, on 400 million pairs from the web. The same idea trains text embedding models: a question and its answer are pulled together, everything else is pushed apart.
+prod: CLIP was trained this way on 400 million pictures and captions from the web. Text embedding models are too. A question and its answer are pulled closer together, and everything else is pushed away.
 deep: multimodal#Searching pictures and mixed documents | embeddings#How it learned what "similar" means
 ---
 A picture and its caption share no pixels and no letters. How can they get similar vectors? Take pairs that belong together. Pull each pair together, and push it away from all the other pairs in the batch. This is [[contrastive-learning]].

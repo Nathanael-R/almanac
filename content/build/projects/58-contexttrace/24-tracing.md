@@ -4,7 +4,7 @@ stage: Run it for real
 file: tracing.py
 node: trace
 gives: "It was slow" becomes "the reranker was slow"
-prod: In production, these nested spans become OpenTelemetry traces viewed in Langfuse, LangSmith, Datadog, or Jaeger, and attaching the trace ID to every user-facing error or support ticket lets an engineer jump straight to the slow or broken step in seconds.
+prod: In a real system these would be OpenTelemetry traces, and you'd look at them in Langfuse, LangSmith, Datadog or Jaeger. Put the trace ID in error messages and support tickets, so whoever picks one up can go straight to the step that failed.
 deep: observability#Trace the whole request | observability#From complaint to cause in five minutes | observability#What not to log | maths-you-use#Averages lie about speed
 ---
 When a user reports, "ContextTrace took six seconds and gave me a weird answer at 14:02," guesswork will not fix it. Was the embedding API stalling, did the reranker time out, or did the language model get fed the wrong chunks? A [[trace]] turns that mystery into a clear timeline of one request from start to finish. This is literally where ContextTrace gets its name.

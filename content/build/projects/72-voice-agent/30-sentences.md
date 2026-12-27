@@ -3,7 +3,7 @@ title: Start speaking after the first sentence
 stage: The parts that do the work
 file: sentences.py
 gives: Speech that starts early and still sounds natural
-prod: A [[text-to-speech|TTS]] engine needs whole clauses or sentences to get pitch and rhythm right, so streaming word by word sounds robotic while waiting for the full reply feels painfully slow. Production voice apps often flush a short first clause quickly to cut dead air, then stream full sentences after.
+prod: A [[text-to-speech|TTS]] engine needs a whole phrase to sound natural. One word at a time sounds robotic, but waiting for the full reply leaves a long silence. Many apps speak a short first phrase quickly, then carry on sentence by sentence.
 deep: model-apis#Stream anything a person waits for | ai-ux#Streaming, properly
 ---
 When a language model streams a reply, tokens trickle out in ragged fragments like `"Your"`, `" appoint"`, `"ment is"`. Handing tiny fragments straight to a voice synthesizer produces choppy, unnatural speech, yet waiting until the entire paragraph finishes before speaking leaves the caller staring at dead silence for seconds.

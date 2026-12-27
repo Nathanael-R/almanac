@@ -3,7 +3,7 @@ title: Somebody else answers
 stage: Stays up
 file: failover.py
 gives: A provider goes down, and your users do not notice
-prod: Test the [[fallback]] every week with real traffic, for example by sending 1% to the second provider all the time. A plan B that never runs is broken on the day you need it: the key has expired, or the prompt never worked on that model.
+prod: Send a little real traffic, say 1%, to your second provider all the time. If you never use your [[fallback]], you'll find out on the worst possible day that the key has expired or the prompt doesn't work on that model.
 deep: reliability#Circuit breakers and fallbacks | reliability#Rehearse
 ---
 Now put the last three files together: go down the list of candidates, skip the ones whose breaker is open, retry each a little, and move on when it stays broken.

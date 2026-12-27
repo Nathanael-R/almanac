@@ -3,7 +3,7 @@ title: Catch false promises
 stage: Hands that cannot slip
 file: promises.py
 gives: A check that compares what the agent says with what it did
-prod: Agents report success that never happened, in support as in coding. Compare every claim that matters with the system of record, never with the model's own words.
+prod: Agents sometimes say they've done something when they haven't. If a claim matters, look it up in the order system. Don't take the model's word for it.
 deep: security
 ---
 Sooner or later the model writes *"I have refunded you!"* without having called the tool. The sentence is fluent, friendly and false. The customer waits ten days, then calls in anger.

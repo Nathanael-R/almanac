@@ -3,7 +3,7 @@ title: The newer version: no hello
 stage: The working program
 file: stateless.py
 gives: One server that both old and new apps can use
-prod: This is why the change was made. With a handshake, the second request had to reach the same copy of your server as the first. Now any copy behind a load balancer can answer any request.
+prod: The old handshake tied you to one copy of the server, so your second request had to go back to the same place. Without it, a load balancer can send each request to any copy.
 deep: mcp#Two ways to connect | architecture
 ---
 In July 2026 the protocol changed. The opening `initialize` is gone. Instead, **every request** says in a field called `_meta` which version it speaks and what the client can do. A new method, `server/discover`, tells what the server offers. Requests stand on their own: the protocol is now [[stateless]].

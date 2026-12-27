@@ -3,7 +3,7 @@ title: Sit down and talk to it
 stage: The working program
 file: cli.py
 gives: A chat program for the terminal, in sixty lines you know by heart
-prod: Swapping the fake stream here for a real model takes replacing just one function (`open_stream`) with an HTTPS request to your provider. Keeping that single seam clean is what lets you test an entire chat client locally without spending a cent.
+prod: To use a real model here, you replace one function, `open_stream`, with a request to your provider. Because everything else stays the same, you can test the whole chat client on your laptop for free.
 deep: model-apis | ai-ux
 ---
 You have built the conversation history, the retry logic, trimming, and session saving. Now you wrap them in a terminal loop you can actually sit down and talk to. The pattern is the oldest interactive loop in computing: read a line from the user, decide what it means, act on it, and wait for the next line.

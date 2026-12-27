@@ -3,7 +3,7 @@ title: A typing error must not take it down
 stage: Run it for real
 file: settings.py
 gives: Settings are checked as a whole before anything uses them
-prod: Many large outages were not caused by code, but by a change of settings that skipped every check code goes through. So keep settings in Git, review them, check them in CI with **this same function**, and roll them out to one server first.
+prod: A lot of big outages started with a settings change that nobody checked the way they'd check code. Keep settings in Git, review them, test them in CI with **this same function**, and try them on one server first.
 deep: deployment | incidents#Eight you will meet
 ---
 Routes, budgets and limits change weekly, so they live in a file and not in the code. That makes them easy to change, and easy to break: one wrong letter in a model name, and `smart` fails for the whole company.

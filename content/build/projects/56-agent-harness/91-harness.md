@@ -3,7 +3,7 @@ title: The harness
 stage: The working program
 file: harness.py
 gives: All controls around one loop
-prod: Read any open-source agent with this file in mind. You will find the same places: build the menu, ask the model, check the rules, run, shorten, repeat.
+prod: Open the code of any open-source agent and look for these steps: list the tools, ask the model, check the rules, run the tool, shorten the history, go again.
 deep: harness#What a harness does | agent-loop#The loop, ready for production
 ---
 The loop is the one from the coding agent. Now every control gets its place in it. Order matters: rules **before** the action, shortening **after** it, messages from the user **between** two steps.

@@ -3,7 +3,7 @@ title: Count before you send
 stage: The parts that do the work
 file: budget.py
 gives: No surprise bills, and no "context length exceeded" at 5 p.m.
-prod: Model providers expose a token-counting endpoint because only they see the exact total once tool schemas and images are folded in. Use a local counter for quick warnings and trimming, and the provider's counter when you need a hard limit.
+prod: Your own count won't quite match the provider's, because they add tool schemas and images on top. Use your count for quick warnings and trimming. When the limit really matters, ask their token-counting endpoint.
 deep: tokens#A token budget for one request | tokens#Price arithmetic you should do in your head
 ---
 Up to now you have been building the tokenizer itself; here you put it to work on the two questions every team asks in production: *will this request fit, and how much will it cost?* Sending a huge document blindly and hoping for the best is how you get failed requests at peak traffic and a painful invoice at the end of the month.

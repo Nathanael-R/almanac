@@ -3,7 +3,7 @@ title: A reader as a point on the map
 stage: The parts that do the work
 file: taste.py
 gives: One vector for what somebody likes now
-prod: Large systems keep several vectors for one person, because a parent, a cook and an engineer can be the same reader. The average of three interests is a place where none of them lives.
+prod: One person can have several tastes. Someone might read about parenting, cooking and engineering, and the average of the three matches none of them. That's why big systems keep more than one vector per person.
 deep: embeddings#What an embedding model does | embeddings#Other uses
 ---
 Every article already has an [[embedding]], a point on a map of meaning. Put a reader on the same map: take the average of what they have read. Then "what might they like?" becomes "what is near them?"

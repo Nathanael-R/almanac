@@ -4,7 +4,7 @@ stage: One running service
 file: examboard.py
 node: evaluate
 gives: One command that says whether a change may go out
-prod: Wire this exam straight into CI so every pull request that touches a prompt, model version, chunking rule, or search parameter has to pass it, treating a quality drop or tenant leak with the same red merge-block as a broken unit test.
+prod: Run this in CI on any pull request that changes a prompt, model, chunk size or search setting. If the score drops or one tenant sees another's data, the pull request is blocked, the same as for a failing unit test.
 deep: evaluation | retrieval-evaluation | deployment
 ---
 Unit tests prove that each helper function behaves in isolation, yet a pipeline full of green unit tests can still ship awful answers: a prompt tweak might make the model hallucinate on unanswerable questions, or a filter bug might leak Globex's handbook into an Acme reply.

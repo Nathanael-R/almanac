@@ -3,7 +3,7 @@ title: Stop without cutting anybody off
 stage: Fit for a server
 file: drain.py
 gives: A server that finishes its answers before it goes
-prod: AI answers take 5 to 60 seconds. A normal web server stops after a few. So each release cuts off dozens of answers, until somebody builds this.
+prod: An AI answer takes 5 to 60 seconds, but a normal web server only waits a few before it shuts down. Until somebody builds this, each release cuts off dozens of answers.
 deep: deployment#Releasing | reliability#Timeouts that cooperate
 ---
 You release. The platform sends each old copy a signal, `SIGTERM`: "please stop". After a grace period, often 30 seconds, it pulls the plug.

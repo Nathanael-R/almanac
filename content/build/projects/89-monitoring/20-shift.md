@@ -3,7 +3,7 @@ title: They ask about something new
 stage: The parts that do the work
 file: drift.py
 gives: A warning when the world has changed, not your code
-prod: Borrowed from credit-risk modeling in banking, the Population Stability Index (**PSI**) gives a quick rule of thumb: under `0.1` is steady, `0.1` to `0.2` merits watching, and above `0.2` calls for investigation. On free-text AI products, compute PSI over topic labels or clusters of [[embedding|embeddings]].
+prod: Banks came up with the Population Stability Index (**PSI**) for credit scoring. Under `0.1` nothing much has changed, up to `0.2` keep an eye on it, and above that go and look. For free text, group it by topic or by [[embedding|embedding]] cluster first.
 deep: observability#Drift | observability#Detecting drift in questions
 ---
 Sometimes your AI service degrades on a Tuesday morning even though nobody shipped a line of code, changed a prompt, or swapped a model. Instead, the outside world moved: a buggy mobile update ships, thousands of users flood support asking about `"app crash"`, and your knowledge base has zero articles on it. That shift in incoming questions is [[drift]].

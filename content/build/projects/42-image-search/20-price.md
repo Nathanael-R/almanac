@@ -3,7 +3,7 @@ title: What does a picture cost?
 stage: The parts that do the work
 file: imagecost.py
 gives: The right size before you send, and no surprise on the bill
-prod: Providers bill images as [[vision-tokens|image tokens]]. Each vendor and model version uses its own exact tile size and ceiling, so always look up the current docs and verify against real usage, though the same resize-then-count arithmetic applies everywhere.
+prod: You pay for images in [[vision-tokens|image tokens]]. Each model has its own tile size and maximum, so look those up and compare your estimate with what you were charged. The calculation is the same: resize, then count.
 deep: multimodal#What an image costs
 ---
 Because a vision model slices every picture into patch tokens, uploading an image is not free: its token bill scales directly with its pixel **area**. Send a raw 4,000×3,000 phone photo straight to an API and you waste both bandwidth and tokens; most providers shrink oversized images to a maximum longest side anyway, only after you have already paid to upload them.

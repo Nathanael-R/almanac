@@ -3,7 +3,7 @@ title: Order, and the whole block
 stage: The parts that do the work
 file: block.py
 gives: One complete transformer layer
-prod: A model is this block repeated 30 to 100 times. "Layers" in a model card counts these. Most of the parameters sit in the feed-forward part, not in attention.
+prod: A model stacks this block 30 to 100 times, and that's the number of "layers" in a model card. Most of the parameters are in the feed-forward part, which surprises people who expect them to be in attention.
 deep: transformers#The whole block | transformers#Order must be added
 ---
 Attention has a hole: shuffle the words and every word gets the same mix. *Dog bites man* equals *man bites dog*. So each position adds its own pattern to the vector, a **positional encoding**.

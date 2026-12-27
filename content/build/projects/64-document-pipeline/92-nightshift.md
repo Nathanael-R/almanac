@@ -3,7 +3,7 @@ title: The whole night, without anybody watching
 stage: The working program
 file: nightshift.py
 gives: Ten thousand documents in, each handled once, the odd ones set aside
-prod: The three outcomes, automatic, person and failed, are what the operations team sees in the morning. Watch the share of "person". It is your real cost, more than the model.
+prod: In the morning, the operations team sees three piles: done, needs a person, and failed. Keep an eye on the middle one. People's time usually costs more than the model does.
 deep: orchestration | reliability | observability
 ---
 Split, read, decide, file. Every document gets a name made from its **content**, so the same scan sent twice is one document.

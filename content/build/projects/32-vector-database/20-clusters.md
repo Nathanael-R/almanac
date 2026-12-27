@@ -3,7 +3,7 @@ title: Sort the shelves
 stage: The parts that do the work
 file: clusters.py
 gives: An index: groups of similar vectors, each with a centre
-prod: Production systems call this **IVF** (`ivfflat` in pgvector, where `lists` sets the number of clusters). Because cluster centres are learned from whatever data exists at build time, creating the index on an almost empty table locks in poor shelves until you rebuild it.
+prod: This is **IVF**, or `ivfflat` in pgvector, where `lists` sets the number of clusters. The clusters are based on whatever data is there when you build the index. If the table is almost empty at that point, they'll be poor until you rebuild.
 deep: vector-databases#Approximate search
 ---
 Comparing a query against every vector works brilliantly for thousands of items, yet at a few million vectors it becomes painfully slow. A library solves the exact same scaling problem by shelving similar books together: when you want a cookbook, you walk straight to the cooking aisle instead of opening every book in the building.

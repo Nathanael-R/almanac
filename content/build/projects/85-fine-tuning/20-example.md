@@ -3,7 +3,7 @@ title: What the model really sees
 stage: The parts that do the work
 file: chatformat.py
 gives: Training examples in the right form, learning only the answer
-prod: In `trl` it is "train on assistant messages only". A wrong [[chat-template]] is the classic silent failure: training looks fine, and in use the model never stops talking.
+prod: In `trl` you'd turn on "train on assistant messages only". Check the [[chat-template]] as well. If it's wrong, training looks fine, and then the model won't stop talking when you use it.
 deep: fine-tuning#What one training example really is | how-models-are-made
 ---
 A chat is, in the end, one long text with special marks between the speakers. The model is trained to predict every next token. But it should learn to write **answers**, not customers' questions. So the question's tokens are masked: they are read, but do not count in the [[loss]].

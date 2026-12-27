@@ -3,7 +3,7 @@ title: Memory that outlives the program
 stage: The working program
 file: memorydb.py
 gives: Facts survive a restart, and the database itself forbids two truths
-prod: The index at the end of the schema does the work of a hundred careful programmers. Put rules that must never break into the database, because every program that writes there has to obey them.
+prod: The index at the end of the schema makes sure the rule holds, whichever program is writing. If something must never happen, let the database refuse it, so you don't depend on every programmer remembering.
 deep: memory | architecture
 ---
 Your `Memory` lives in a list. Now the same four actions with a database behind them. One problem is new: two servers may save a fact for the same user in the same second. Then the user lives in Lagos **and** in Accra.

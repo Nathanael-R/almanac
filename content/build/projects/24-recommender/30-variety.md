@@ -3,7 +3,7 @@ title: Not five times the same
 stage: The parts that do the work
 file: variety.py
 gives: A list with something for a second mood
-prod: The same function cleans up search results for RAG. Five chunks that say the same thing waste the context, and the sixth, different one had the answer.
+prod: You can use this function on RAG search results too. If five chunks say the same thing, they push out the sixth one, which might have had the answer.
 deep: advanced-retrieval | embeddings#Other uses
 ---
 Read one article on bread, and the five closest are all about bread. Each is a good guess, and together they are a dull page. If the first guess is wrong, all five are wrong.

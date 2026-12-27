@@ -3,7 +3,7 @@ title: Read the answers from a file
 stage: A program that works
 file: faqfile.py
 gives: Knowledge that anyone can edit without touching your code
-prod: Keeping data separate from code is non-negotiable in production: documents and policies change daily while code deploys weekly. Teams store knowledge in Postgres, S3, or a CMS with versioned re-indexing; hard-coding prompts or facts into source code forces a full release every time a policy changes.
+prod: Policies can change every day, while code might ship once a week. If the policy text sits in your code, every small wording change needs a release. That's why teams keep it in Postgres, S3 or a CMS and re-index when it changes.
 deep: python-and-services | rag#Things that go wrong in the details
 ---
 So far the answers were written in the code. A colleague from HR will not open your Python file. But they can edit a text:

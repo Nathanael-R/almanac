@@ -3,7 +3,7 @@ title: Ask the neighbours
 stage: The parts that do the work
 file: neighbours.py
 gives: A working classifier from twelve examples and no training
-prod: This algorithm is [[knn]] (k-nearest neighbours). Because adding a brand-new category only takes dropping in a handful of labelled examples (with zero model retraining), many teams start here before investing in a custom classifier.
+prod: This is [[knn]], short for k-nearest neighbours. To add a category you add a few labelled examples, and there's nothing to retrain. That makes it a good place to start before you train a classifier of your own.
 deep: machine-learning#A classifier on embeddings | embeddings#What an embedding model does | machine-learning#When classic ML beats an LLM
 ---
 An [[embedding]] turns a piece of text into a point in space where messages with similar meaning land close together: billing complaints cluster in one neighbourhood, password resets in another. That geometry gives you a surprisingly strong classifier without training a single weight: just embed a new ticket, find the closest labelled examples you already have, and let them vote on its category.
