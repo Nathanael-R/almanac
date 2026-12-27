@@ -840,17 +840,26 @@ export async function stepPage(main, x, text) {
   const codebasePane = h('div', { class: 'wb-pane', hidden: true }, explorer.el);
   const demoPane = hasDemo ? h('div', { class: 'wb-pane', hidden: true }, ...stepPlays, projDemo?.el) : null;
 
-  let demoStarted = false;
+  let demoStarted = false, activeTab = 'lesson', sheetOpen = false;
+  const startDemo = () => {
+    if (demoStarted || !hasDemo) return;
+    demoStarted = true;
+    state.plays.forEach((f) => f());
+    projDemo?.ask?.();
+  };
   const panes = { lesson: lessonPane, codebase: codebasePane, ...(demoPane ? { demo: demoPane } : {}) };
   const tabBtns = new Map();
+  let wbLeft = null;
   const setTab = (key) => {
+    activeTab = key;
+    if (demoPane && wbLeft && demoPane.parentElement !== wbLeft) wbLeft.append(demoPane);
     for (const [k, p] of Object.entries(panes)) p.hidden = k !== key;
     for (const [k, btn] of tabBtns) { btn.classList.toggle('on', k === key); btn.setAttribute('aria-selected', String(k === key)); }
-    if (key === 'demo' && !demoStarted) { demoStarted = true; state.plays.forEach((f) => f()); projDemo?.ask?.(); }
+    if (key === 'demo') startDemo();
   };
   const tabDefs = [['lesson', 'Lesson'], ['codebase', `Codebase (${totalFiles})`], ...(hasDemo ? [['demo', 'Live demo']] : [])];
   const tabBar = h('div', { class: 'wb-tabs', role: 'tablist' }, tabDefs.map(([k, lbl]) => {
-    const btn = h('button', { type: 'button', role: 'tab', class: `wb-tab${k === 'lesson' ? ' on' : ''}`, 'aria-selected': String(k === 'lesson'), onclick: () => setTab(k) }, lbl);
+    const btn = h('button', { type: 'button', role: 'tab', class: `wb-tab${k === 'lesson' ? ' on' : ''}${k === 'demo' ? ' wb-tab-demo' : ''}`, 'aria-selected': String(k === 'lesson'), onclick: () => setTab(k) }, lbl);
     tabBtns.set(k, btn);
     return btn;
   }));
@@ -863,9 +872,92 @@ export async function stepPage(main, x, text) {
     onStatusBadge: (txt, tone) => { mobCodeBadge.textContent = txt; mobCodeBadge.dataset.tone = tone || 'idle'; },
   });
 
-  mobBtns.lesson = h('button', { type: 'button', class: 'wb-mob-btn on', 'aria-pressed': 'true', onclick: () => setMobView('lesson') }, 'Lesson');
+  let demoSheet = null, demoSheetBg = null, demoBtn = null;
+  const closeDemoSheet = () => {
+    if (!demoSheet || !sheetOpen) return;
+    sheetOpen = false;
+    demoSheet.style.transform = '';
+    demoSheet.classList.remove('open');
+    demoSheetBg.classList.remove('open');
+    demoSheet.setAttribute('aria-hidden', 'true');
+    demoSheet.inert = true;
+    demoBtn?.classList.remove('sheet-on');
+    demoBtn?.setAttribute('aria-expanded', 'false');
+    document.body.classList.remove('sheet-open');
+    if (demoPane && wbLeft && demoPane.parentElement !== wbLeft) {
+      wbLeft.append(demoPane);
+      demoPane.hidden = activeTab !== 'demo';
+    }
+  };
+  const openDemoSheet = () => {
+    if (!demoSheet || !demoPane) return;
+    if (sheetOpen) { closeDemoSheet(); return; }
+    sheetOpen = true;
+    demoSheetBody.append(demoPane);
+    demoPane.hidden = false;
+    startDemo();
+    demoSheet.inert = false;
+    demoSheet.setAttribute('aria-hidden', 'false');
+    demoSheet.classList.add('open');
+    demoSheetBg.classList.add('open');
+    demoBtn?.classList.add('sheet-on');
+    demoBtn?.setAttribute('aria-expanded', 'true');
+    document.body.classList.add('sheet-open');
+  };
+  let demoSheetBody = null;
+  if (hasDemo) {
+    demoSheetBg = h('div', { class: 'wb-sheet-bg', 'aria-hidden': 'true', onclick: closeDemoSheet });
+    const sheetHead = h('div', { class: 'wb-sheet-head' },
+      h('span', { class: 'wb-sheet-handle', 'aria-hidden': 'true' }),
+      h('div', { class: 'wb-sheet-row' },
+        h('div', { class: 'wb-sheet-title' }, h('b', {}, 'Live demo'), h('small', {}, pr.title)),
+        h('button', { type: 'button', class: 'quiet', onclick: closeDemoSheet }, 'Close')));
+    demoSheetBody = h('div', { class: 'wb-sheet-body' });
+    demoSheet = h('section', { class: 'wb-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': `${pr.title} live demo`, 'aria-hidden': 'true' }, sheetHead, demoSheetBody);
+    demoSheet.inert = true;
+
+    let dragY = 0, dragging = false;
+    sheetHead.addEventListener('touchstart', (e) => {
+      if (e.target.closest('button')) return;
+      dragY = e.touches[0].clientY;
+      dragging = true;
+      demoSheet.style.transition = 'none';
+    }, { passive: true });
+    sheetHead.addEventListener('touchmove', (e) => {
+      if (!dragging) return;
+      const dy = Math.max(0, e.touches[0].clientY - dragY);
+      demoSheet.style.transform = `translateY(${dy}px)`;
+    }, { passive: true });
+    sheetHead.addEventListener('touchend', (e) => {
+      if (!dragging) return;
+      dragging = false;
+      demoSheet.style.transition = '';
+      const dy = Math.max(0, (e.changedTouches[0]?.clientY ?? dragY) - dragY);
+      if (dy > 72) closeDemoSheet();
+      else demoSheet.style.transform = '';
+    });
+
+    const onKey = (e) => { if (e.key === 'Escape' && sheetOpen) closeDemoSheet(); };
+    const deskMql = matchMedia('(min-width: 1024px)');
+    const onResize = (e) => {
+      if (e.matches && sheetOpen) closeDemoSheet();
+      else if (!e.matches && activeTab === 'demo') setTab('lesson');
+    };
+    addEventListener('keydown', onKey);
+    deskMql.addEventListener?.('change', onResize);
+    addEventListener('hashchange', () => {
+      closeDemoSheet();
+      removeEventListener('keydown', onKey);
+      deskMql.removeEventListener?.('change', onResize);
+    }, { once: true });
+
+    demoBtn = h('button', { type: 'button', class: 'wb-mob-btn wb-mob-demo', 'aria-expanded': 'false', onclick: openDemoSheet },
+      h('span', { class: 'wb-demo-dot', 'aria-hidden': 'true' }), 'Demo');
+  }
+
+  mobBtns.lesson = h('button', { type: 'button', class: 'wb-mob-btn on', 'aria-pressed': 'true', onclick: () => { if (activeTab === 'demo') setTab('lesson'); setMobView('lesson'); } }, 'Lesson');
   mobBtns.code = h('button', { type: 'button', class: 'wb-mob-btn', 'aria-pressed': 'false', onclick: () => setMobView('code', true) }, 'Code & Tests ', mobCodeBadge);
-  const mobBar = h('div', { class: 'wb-mob-bar', role: 'group', 'aria-label': 'Switch between Lesson and Code' }, mobBtns.lesson, mobBtns.code);
+  const mobBar = h('div', { class: `wb-mob-bar${hasDemo ? ' has-demo' : ''}`, role: 'group', 'aria-label': 'Switch between Lesson, Code, and Live demo' }, mobBtns.lesson, mobBtns.code, demoBtn);
 
   const wbBar = h('div', { class: 'wb-bar' },
     h('div', { class: 'wb-bar-l' },
@@ -879,14 +971,15 @@ export async function stepPage(main, x, text) {
       prev && h('a', { class: 'quiet', href: link(prev), title: prev.title }, '← Prev'),
       next ? h('a', { class: 'quiet', href: link(next), title: next.title }, 'Next →') : h('a', { class: 'quiet', href: `${home}/scratch` }, 'Rebuild →')));
 
-  wbGrid.replaceChildren(
-    h('section', { class: 'wb-left' }, tabBar, lessonPane, codebasePane, demoPane),
-    ide.el);
+  wbLeft = h('section', { class: 'wb-left' }, tabBar, lessonPane, codebasePane, demoPane);
+  wbGrid.replaceChildren(wbLeft, ide.el);
 
   main.replaceChildren(h('div', { class: 'workbench' },
     wbBar,
     mobBar,
-    wbGrid));
+    wbGrid,
+    demoSheetBg,
+    demoSheet));
   dock.project(s);
   return { get code() { return state.code(); }, get last() { return state.last; }, checks: b.checks, watch: () => state.watch() };
 }

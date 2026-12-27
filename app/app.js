@@ -36,7 +36,15 @@ const setTitle = (t) => { document.title = t ? `${t} · Almanac` : 'Almanac'; };
 // ---------- the build list ----------
 function drawNav(slug) { buildNav(nav, slug); }
 const due = () => Object.entries(store.get().cards).filter(([, c]) => c.due <= Date.now()).map(([id]) => id);
-function drawDue() { const n = due().length; $('#due').hidden = !n; $('#due').textContent = n; }
+function drawDue() {
+  const n = due().length;
+  for (const id of ['#due', '#mob-due']) {
+    const el = $(id);
+    if (!el) continue;
+    el.hidden = !n;
+    el.textContent = n;
+  }
+}
 
 // ---------- pages ----------
 // ---------- the on-demand reference panel (term definitions) ----------
@@ -742,6 +750,7 @@ async function route() {
   if (kind !== 's') dock.clear();
   document.body.classList.remove('menu');
   $('#menu').setAttribute('aria-expanded', 'false');
+  setMobNav(false);
   try {
     if (x?.kind === 's') { setTitle(x.title); const text = await body(x); page = { x, text }; page.live = await stepPage(main, x, text); }
     else if (x?.kind === 'b' && extra === 'quiz') { setTitle(`Quiz: ${x.title}`); await quizPage(main, x); }
@@ -759,9 +768,9 @@ async function route() {
   document.body.classList.toggle('at-home', x?.kind !== 's');
   document.body.classList.toggle('at-step', x?.kind === 's');
   drawNav(slug);
-  document.querySelectorAll('.tools a').forEach((a) => (
+  document.querySelectorAll('.tools a, #mob-nav a').forEach((a) => (
     (a.hash === '#/' && !kind) ||
-    (a.hash === '#/projects' && ['projects', 'playground', 'b', 's', 'p'].includes(kind)) ||
+    (a.hash === '#/projects' && ['projects', 'b', 's', 'p'].includes(kind)) ||
     (a.hash === '#/theory' && ['theory', 'c', 'terms', 'review'].includes(kind)) ||
     (a.hash === `#/${kind}` && Boolean(kind))
       ? a.setAttribute('aria-current', 'page')
@@ -809,12 +818,35 @@ $('#theme-toggle')?.addEventListener('click', () => applyTheme(effectiveTheme() 
 sysDark.addEventListener?.('change', syncThemeUI);
 syncThemeUI();
 
-$('#menu').addEventListener('click', () => { const on = document.body.classList.toggle('menu'); $('#menu').setAttribute('aria-expanded', on); });
+function setMobNav(open) {
+  const drawer = $('#mob-nav'), btn = $('#mob-menu');
+  if (!drawer || !btn) return;
+  document.body.classList.toggle('mob-nav-open', open);
+  btn.setAttribute('aria-expanded', String(open));
+  drawer.setAttribute('aria-hidden', String(!open));
+  drawer.inert = !open;
+  if (open) {
+    document.body.classList.remove('menu');
+    $('#menu')?.setAttribute('aria-expanded', 'false');
+  }
+}
+$('#mob-menu')?.addEventListener('click', () => setMobNav(!document.body.classList.contains('mob-nav-open')));
+$('#mob-nav-close')?.addEventListener('click', () => setMobNav(false));
+$('#mob-nav-bg')?.addEventListener('click', () => setMobNav(false));
+$('#mob-nav')?.addEventListener('click', (e) => { if (e.target.closest('a')) setMobNav(false); });
+matchMedia('(min-width: 761px)').addEventListener?.('change', (e) => { if (e.matches) setMobNav(false); });
+
+$('#menu').addEventListener('click', () => {
+  setMobNav(false);
+  const on = document.body.classList.toggle('menu');
+  $('#menu').setAttribute('aria-expanded', on);
+});
 $('#search').addEventListener('click', openFinder);
 $('#ask').addEventListener('click', toggleTutor);
 addEventListener('keydown', (e) => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!$('#finder').open) openFinder(); }
-  if (e.key === 'Escape' && document.body.classList.contains('menu')) $('#menu').click();
+  if (e.key === 'Escape' && document.body.classList.contains('mob-nav-open')) setMobNav(false);
+  else if (e.key === 'Escape' && document.body.classList.contains('menu')) $('#menu').click();
   else if (e.key === 'Escape' && dock.term && !$('#finder').open) dock.back();
 });
 drawDue();
