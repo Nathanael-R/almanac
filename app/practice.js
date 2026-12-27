@@ -1,5 +1,5 @@
 // Flashcards, puzzles, quick quizzes, outside links and the roadmap page.
-import { h, store, bumpActivity } from '/util.js';
+import { h, icon, store, bumpActivity, glide } from '/util.js';
 import { grade } from '/render.js';
 import { parseStep, parseTeasers, parseLinks, parseRoadmap } from '/steps.js';
 import { P, terms, choices, richInline, isBuilt, bookTopic, findTerms } from '/build.js';
@@ -48,7 +48,7 @@ export function deck(slugs, { title = 'Flashcards', say, collapsible = false } =
       const t = terms.get(slug), b = boxOf(slug), m = masteryOf(b);
       const isDone = doneSet.has(slug), isCur = open && slug === active;
       if (!open) {
-        return h('button', { type: 'button', class: `fc-pill ${m.cls}`, 'data-term': slug, title: `${t.name} (${m.text}) — click to inspect` }, h('i', { class: 'fc-dot', 'aria-hidden': 'true' }), t.name);
+        return h('button', { type: 'button', class: `fc-pill ${m.cls}`, 'data-term': slug, title: `${t.name} (${m.text}). Click to open` }, h('i', { class: 'fc-dot', 'aria-hidden': 'true' }), t.name);
       }
       return h('button', { type: 'button', class: `fc-pill ${m.cls}${isCur ? ' cur' : ''}${isDone ? ' done' : ''}`, 'aria-current': isCur ? 'true' : null, onclick: () => {
         if (isDone) { doneSet.delete(slug); queue.unshift(slug); }
@@ -103,7 +103,7 @@ export function deck(slugs, { title = 'Flashcards', say, collapsible = false } =
           h('span', { class: 'fc-prompt' }, useHeard ? 'What does your teammate mean? Explain it, then click or press Space to flip.' : 'Explain it in your own words, then click or press Space to flip.')),
         h('div', { class: 'fc-foot' },
           h('span', { class: 'muted' }, `${queue.length} left in this batch`),
-          h('span', { class: 'fc-flip-cta' }, 'Flip card ↵')));
+          h('span', { class: 'fc-flip-cta' }, 'Flip card')));
       curFlip = front;
       stage.replaceChildren(front);
       if (focus) front.focus({ preventScroll: true });
@@ -184,7 +184,7 @@ export async function quizPage(main, b, size = 8) {
     const show = (i) => {
       if (i === picked.length) {
         const again = h('button', { class: 'primary', onclick: start }, 'Try another round');
-        box.replaceChildren(h('p', { class: 'score' }, h('b', {}, `${right} of ${picked.length}`), right === picked.length ? ' Clean sweep — you nailed every one.' : right * 2 >= picked.length ? ' Solid run. Review the missed ones below to lock them in.' : ' Good warm-up — revisit the linked lessons below and try another round.'),
+        box.replaceChildren(h('p', { class: 'score' }, h('b', {}, `${right} of ${picked.length}`), right === picked.length ? ' All correct.' : right * 2 >= picked.length ? ' The ones you missed are below.' : ' Read the linked lessons below, then try again.'),
           missed.length > 0 && h('ul', { class: 'missed' }, missed.map((m) => h('li', {}, h('a', { href: `#/s/${m.s.slug}` }, m.s.title), h('p', { class: 'muted', html: richInline(m.q) }), h('p', { html: `<b>${richInline(m.options.find((o) => o.right).text)}</b> ${richInline(m.options.find((o) => o.right).reply)}` })))),
           h('div', { class: 'row' }, again, h('a', { class: 'second', href: `#/b/${b.slug}` }, 'Back to the project'), h('a', { class: 'quiet', href: '#/review' }, 'More in Review')));
         again.focus({ preventScroll: true });
@@ -207,12 +207,12 @@ export function practiseAhead() {
   const last = steps.find((s) => s.slug === store.get().lastStep); if (last) which.value = last.project;
   const mountDeck = () => {
     const b = builds.find((x) => x.slug === which.value), ts = termsOf(b.slug);
-    spot.replaceChildren(ts.length ? deck(ts, { title: `${b.title} flashcards`, say: 'Drill the vocabulary from this project on demand — answers still update your spaced-repetition schedule.' }) : h('p', { class: 'muted' }, 'This project introduces Python basics without AI glossary terms yet.'));
+    spot.replaceChildren(ts.length ? deck(ts, { title: `${b.title} flashcards`, say: 'Drill the vocabulary from this project. Your answers still update the review schedule.' }) : h('p', { class: 'muted' }, 'This project introduces Python basics without AI glossary terms yet.'));
   };
   return h('section', { class: 'ahead' },
     h('div', { class: 'ahead-head' },
       h('h2', {}, 'Practice studio'),
-      h('p', { class: 'muted' }, 'Drill any project’s vocabulary or take a scenario quiz whenever you want extra reps — even when no cards are due.')),
+      h('p', { class: 'muted' }, 'Drill any project’s vocabulary or take a scenario quiz any time, even when no cards are due.')),
     h('div', { class: 'row ahead-bar' },
       h('label', { for: 'deckof', class: 'sr' }, 'Project'),
       which,
@@ -266,7 +266,7 @@ export function roadmapPage(main, jump) {
     const railItem = h('button', {
       type: 'button',
       class: 'rm-rail-btn',
-      onclick: () => { const el = document.getElementById(`road${i}`); el?.scrollIntoView({ behavior: 'smooth', block: 'start' }); el?.querySelector('h2')?.focus({ preventScroll: true }); },
+      onclick: () => { const el = document.getElementById(`road${i}`); el?.scrollIntoView({ behavior: glide(), block: 'start' }); el?.querySelector('h2')?.focus({ preventScroll: true }); },
     },
       h('span', { class: 'rm-rail-num' }, num),
       h('span', { class: 'rm-rail-name' }, g.name),
@@ -282,7 +282,7 @@ export function roadmapPage(main, jump) {
             class: `rm-ref${knows(r) ? ' met' : ''}`,
             href: r.kind === 't' ? `#/terms/${r.slug}` : `#/${r.kind}/${r.slug}`,
             onclick: () => { if (r.head) jump(r.head); },
-          }, h('small', {}, KIND[r.kind]), label(r)))));
+          }, icon({ b: 'folder', s: 'code', c: 'book', t: 'tag' }[r.kind]), h('span', { class: 'sr' }, `${KIND[r.kind]}: `), label(r)))));
       rows.push({ t, el });
       return el;
     }));

@@ -1,5 +1,5 @@
 // The builds: many projects, each growing step by step, and a page that reacts to them.
-import { h, esc, store, copy, download, zip, bumpActivity, activityMap, activityStats } from '/util.js';
+import { h, icon, esc, store, copy, download, zip, bumpActivity, activityMap, activityStats, glide, stack, copyLabel } from '/util.js';
 import { editor, highlight, md, mdInline, renderPage, grade, safe, setTermLinker, errorLineFrom } from '/render.js';
 import { run, stop, isBusy } from '/run.js';
 import { parseStep, refs, signatures, parseBookMap } from '/steps.js';
@@ -51,7 +51,7 @@ const CHAPTER_MEDIA = {
   // Agents
   'tool-use': { slug: 'agent-map', title: 'Tool calling inside a bounded agent loop', caption: 'Models emit structured tool arguments; your runtime validates schemas, enforces permissions, executes safely, and returns observations.' },
   'agent-loop': { slug: 'agent-map', title: 'The ReAct agent loop (Reason → Act → Observe)', caption: 'A bounded loop alternates model reasoning and verified tool execution while compacting context and capping spend.' },
-  memory: { slug: 'memory-map', title: 'Agent memory architecture and poisoning defense', caption: 'Separate short-term working context from semantic, episodic, and procedural stores — and sanitize every write.' },
+  memory: { slug: 'memory-map', title: 'Agent memory architecture and poisoning defense', caption: 'Separate short-term working context from semantic, episodic, and procedural stores, and sanitize every write.' },
   mcp: { slug: 'mcp-map', title: 'Model Context Protocol (MCP) architecture', caption: 'Hosts and clients talk JSON-RPC to local stdio and remote OAuth MCP servers while pinning tool schemas against rug-pull edits.' },
   orchestration: { slug: 'research-map', title: 'Multi-agent orchestration and durable execution', caption: 'An orchestrator fans out isolated parallel workers, checkpoints state for safe crash replay, and verifies claims before synthesis.' },
   'coding-agents': { slug: 'agent-map', title: 'How coding agents plan, edit, test, and recover', caption: 'Coding agents run tight edit-test-observe loops with sandboxed shell permissions and automatic context compaction.' },
@@ -82,7 +82,7 @@ const CHAPTER_MEDIA = {
   'privacy-and-governance': { slug: 'guard-map', title: 'PII redaction, data governance, and audit trails', caption: 'Redact sensitive fields before external API calls, enforce tenant boundaries, and maintain complete deletion maps.' },
   deployment: { slug: 'ship-map', title: 'LLMOps deployment: eval gates, canary waves, and instant rollback', caption: 'Ship model and prompt changes through automated eval gates and progressive canary rollouts.' },
   'ai-ux': { slug: 'voice-map', title: 'Designing low-latency streaming and voice UX', caption: 'Stream early tokens, keep end-to-end latency tight, and let users interrupt or steer mid-response.' },
-  incidents: { slug: 'monitor-map', title: 'Detecting silent AI incidents and isolating the culprit', caption: 'Use traces, drift alerts, and binary-search bisecting across prompts, models, and indexes — then add every bug to the Golden Set.' },
+  incidents: { slug: 'monitor-map', title: 'Detecting silent AI incidents and isolating the culprit', caption: 'Use traces, drift alerts, and binary-search bisecting across prompts, models, and indexes, then add every bug to the Golden Set.' },
   responsible: { slug: 'guard-map', title: 'Safety guardrails, moderation, and accountability', caption: 'Layer input/output checks, red-teaming, and immutable audit logs around high-impact AI actions.' },
   'with-customers': { slug: 'ship-map', title: 'Shipping multi-tenant AI safely to real customers', caption: 'Isolate tenants, enforce entitlements and quotas, and roll out changes gradually with clear SLOs.' },
   career: { slug: 'ship-map', title: 'The full AI engineering landscape you are building toward', caption: 'From foundations and RAG to agents, evals, serving, and production operations.' },
@@ -266,8 +266,8 @@ export function termsPage(main, slug, hubTabs = null) {
       h('div', { class: 'tcard-head' },
         h('b', {}, t.name),
         h('span', { class: 'tcard-badges' },
-          hasPic && h('span', { class: 'tcard-tag diag' }, 'Diagram'),
-          met[t.slug] && h('span', { class: 'tcard-tag ok' }, 'Met ✓'))),
+          hasPic && h('span', { class: 'tcard-tag diag' }, icon('diagram'), 'Diagram'),
+          met[t.slug] && h('span', { class: 'tcard-tag ok' }, icon('check'), 'Met'))),
       h('p', { class: 'tcard-def' }, plainTerms(t.what)));
   };
 
@@ -318,7 +318,7 @@ export function termsPage(main, slug, hubTabs = null) {
       tabs),
     list,
     h('details', { class: 'bn-arch decoder-wrap' },
-      h('summary', {}, 'Jargon decoder — paste a Slack message, job post, or doc snippet'),
+      h('summary', {}, 'Jargon decoder: paste a Slack message, job post, or doc snippet'),
       h('div', { class: 'decoder' }, box, out))));
   const t = terms.get(slug);
   if (t) dock.show(termCard(t), t.name); else dock.clear();
@@ -401,7 +401,7 @@ function openStepCheckpoint(s, next, home) {
     active = which;
     for (const [k, btn] of tabBtns) { btn.classList.toggle('on', k === active); btn.setAttribute('aria-selected', String(k === active)); }
     if (active === 'teaser') bodyEl.replaceChildren(t);
-    else { deckEl ??= deck(stepCards, { title: 'Key terms from this step', say: 'Flip through the vocabulary you just used — cards you miss return in Review tomorrow.' }); bodyEl.replaceChildren(deckEl); }
+    else { deckEl ??= deck(stepCards, { title: 'Key terms from this step', say: 'The terms you just used. Cards you miss return in Review tomorrow.' }); bodyEl.replaceChildren(deckEl); }
   };
   const tabBar = tabs.length > 1 && h('div', { class: 'cp-tabs', role: 'tablist' }, tabs.map(([k, lbl]) => {
     const b = h('button', { type: 'button', role: 'tab', class: 'cp-tab', onclick: () => renderTab(k) }, lbl);
@@ -415,8 +415,8 @@ function openStepCheckpoint(s, next, home) {
     h('div', { class: 'cp-foot' },
       h('span', { class: 'muted' }, 'Everything you rate updates your spaced-repetition schedule.'),
       next
-        ? h('button', { class: 'primary', type: 'button', onclick: () => { dlg.close(); location.hash = link(next); } }, `Next: ${next.title} →`)
-        : h('button', { class: 'primary', type: 'button', onclick: () => { dlg.close(); location.hash = `${home}/scratch`; } }, 'Rebuild from scratch →'))].filter(Boolean));
+        ? h('button', { class: 'primary', type: 'button', onclick: () => { dlg.close(); location.hash = link(next); } }, `Next: ${next.title}`, icon('right', 'end'))
+        : h('button', { class: 'primary', type: 'button', onclick: () => { dlg.close(); location.hash = `${home}/scratch`; } }, 'Rebuild from scratch', icon('right', 'end')))].filter(Boolean));
   dlg.addEventListener('close', () => dlg.remove());
   document.body.append(dlg);
   renderTab(active);
@@ -471,7 +471,7 @@ function codebaseExplorer(b, hereFile = null, { compact = false } = {}) {
     const deps = (label, fs) => fs?.length > 0 && h('span', { class: 'cb-dep' },
       h('small', {}, label),
       ...fs.map((x) => h('button', { type: 'button', class: 'fname', onclick: () => select(x) }, x)));
-    const copyBtn = h('button', { type: 'button', class: 'quiet cb-copy', onclick: () => copy(text, copyBtn) }, 'Copy');
+    const copyBtn = h('button', { type: 'button', class: 'quiet cb-copy', onclick: () => copy(text, copyBtn) }, copyLabel('Copy'));
     const gutter = h('div', { class: 'cb-gutter', 'aria-hidden': 'true' }, lines.map((_, i) => h('span', {}, `${i + 1}`)));
     const codeBlock = h('div', { class: 'cb-codewrap' },
       gutter,
@@ -490,7 +490,7 @@ function codebaseExplorer(b, hereFile = null, { compact = false } = {}) {
       s && h('p', { class: 'muted cb-gives' }, s.gives),
       (g.uses[f]?.length || g.usedBy[f]?.length) && h('div', { class: 'cb-deps' }, ...[deps('Uses', g.uses[f]), deps('Used by', g.usedBy[f])].filter(Boolean)),
       isSpoiler
-        ? h('details', { class: 'cb-peek' }, h('summary', {}, 'This is your active step — expand to view reference solution'), codeBlock)
+        ? h('details', { class: 'cb-peek' }, h('summary', {}, 'This is your active step. Expand to see the reference solution'), codeBlock)
         : codeBlock,
     ].filter(Boolean));
   };
@@ -538,8 +538,9 @@ function workbenchIDE(b, s, state, { onPass, onInspectFile, onCheckpoint, hasChe
   const status = h('span', { class: 'muted wb-status', role: 'status' });
   const extra = h('div', { class: 'wb-drawer', hidden: true });
   const stage = h('div', { class: 'wb-watch', hidden: true });
-  const runBtn = h('button', { class: 'primary run-btn', type: 'button', 'data-run': true });
-  const nextBtn = h('button', { class: 'quiet wb-next', type: 'button', onclick: () => onPass.next() }, `${onPass.nextLabel || 'Next step'} →`);
+  const runLabel = stack({ idle: [icon('play'), 'Run tests'], busy: [icon('stop'), 'Stop'], passed: [icon('play'), 'Run again'] });
+  const runBtn = h('button', { class: 'primary run-btn', type: 'button', 'data-run': true }, runLabel);
+  const nextBtn = h('button', { class: 'quiet wb-next', type: 'button', onclick: () => onPass.next() }, onPass.nextLabel || 'Next step', icon('right', 'end'));
   const consoleBox = h('div', { class: 'wb-console' }, stage, out);
   let mode, fails = 0;
 
@@ -550,12 +551,12 @@ function workbenchIDE(b, s, state, { onPass, onInspectFile, onCheckpoint, hasChe
       h('div', { class: `out-banner ${built ? 'pass' : 'idle'}` },
         h('b', {}, built ? `All ${b.checks.length} checks passed` : `Checks (${b.checks.length})`),
         h('small', {}, built ? 'Saved' : 'Click Run tests to verify')),
-      h('ul', { class: 'checks' }, b.checks.map((c) => h('li', { class: built ? 'pass' : 'pending' }, h('b', {}, built ? '✓ Pass' : '○ Pending'), ' ', c.label))));
+      h('ul', { class: 'checks' }, b.checks.map((c) => h('li', { class: built ? 'pass' : 'pending' }, h('b', {}, icon(built ? 'check' : 'circle'), built ? 'Pass' : 'Pending'), ' ', c.label))));
   };
 
   const tell = (m) => {
     mode = m;
-    runBtn.textContent = m === 'busy' ? 'Stop' : m === 'passed' ? 'Run tests again' : 'Run tests';
+    runLabel.show(m === 'busy' || m === 'passed' ? m : 'idle');
     runBtn.classList.toggle('busy', m === 'busy');
     runBtn.dataset.mode = m;
     nextBtn.classList.toggle('primary', m === 'passed');
@@ -573,7 +574,7 @@ function workbenchIDE(b, s, state, { onPass, onInspectFile, onCheckpoint, hasChe
     out.replaceChildren(banner, stream);
     status.textContent = 'Running…';
     onStatusBadge?.('Running…', 'busy');
-    consoleBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    consoleBox.scrollIntoView({ block: 'nearest' });
 
     const code = ed.value;
     const r = await runProject(code, {
@@ -608,7 +609,7 @@ function workbenchIDE(b, s, state, { onPass, onInspectFile, onCheckpoint, hasChe
       status.textContent = `${passedCount}/${r.results.length}`;
       onStatusBadge?.(ok ? `✓ ${passedCount}/${r.results.length}` : `${passedCount}/${r.results.length}`, ok ? 'pass' : 'fail');
       out.append(
-        h('ul', { class: 'checks' }, r.results.map((c, i) => h('li', { class: c.ok ? 'pass' : 'fail' }, h('b', {}, c.ok ? '✓ Pass' : '✕ Not yet'), ' ', c.label, c.why && h('code', {}, c.why), !c.ok && b.checks[i].tip && h('span', { class: 'tip', html: mdInline(b.checks[i].tip) })))));
+        h('ul', { class: 'checks' }, r.results.map((c, i) => h('li', { class: c.ok ? 'pass' : 'fail' }, h('b', {}, icon(c.ok ? 'check' : 'x'), c.ok ? 'Pass' : 'Not yet'), ' ', c.label, c.why && h('code', {}, c.why), !c.ok && b.checks[i].tip && h('span', { class: 'tip', html: mdInline(b.checks[i].tip) })))));
       if (ok) {
         clearTimeout(helpTimer);
         const firstPass = !isBuilt(s);
@@ -617,22 +618,22 @@ function workbenchIDE(b, s, state, { onPass, onInspectFile, onCheckpoint, hasChe
           h('div', {}, h('b', {}, firstPass ? 'Built! ' : 'All checks pass. '), s.gives, '.'),
           h('div', { class: 'row' },
             hasCheckpoint && h('button', { class: 'quiet', type: 'button', onclick: onCheckpoint }, 'Quick check & flashcards'),
-            h('button', { class: 'primary', type: 'button', onclick: () => onPass.next() }, `${onPass.nextLabel || 'Next step'} →`))));
+            h('button', { class: 'primary', type: 'button', onclick: () => onPass.next() }, onPass.nextLabel || 'Next step', icon('right', 'end')))));
         tell('passed'); onPass.passed(firstPass);
       } else { fails++; tell('failed'); }
     }
     help.hidden = mode === 'passed' || fails < 2;
-    consoleBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    consoleBox.scrollIntoView({ block: 'nearest' });
     state.plays.forEach((f) => f());
   };
   runBtn.addEventListener('click', go);
 
-  const copyBtn = h('button', { class: 'quiet', type: 'button', onclick: () => copy(ed.value, copyBtn) }, 'Copy');
+  const copyBtn = h('button', { class: 'quiet', type: 'button', onclick: () => copy(ed.value, copyBtn) }, copyLabel('Copy', true));
   const hintBtn = h('button', { class: 'quiet', type: 'button', onclick: () => {
     if (!extra.hidden && extra.dataset.kind === 'hint') { extra.hidden = true; return; }
     extra.dataset.kind = 'hint'; extra.hidden = false;
     extra.replaceChildren(h('div', { class: 'wb-drawer-head' }, h('b', {}, 'Hint'), h('button', { class: 'quiet', type: 'button', onclick: () => { extra.hidden = true; } }, 'Hide')), h('div', { class: 'pad', html: md(b.hint) }));
-  } }, 'Hint');
+  } }, icon('hint'), 'Hint');
   const answerBtn = h('button', { class: 'quiet', type: 'button', onclick: () => {
     if (!extra.hidden && extra.dataset.kind === 'sol') { extra.hidden = true; return; }
     extra.dataset.kind = 'sol'; extra.hidden = false;
@@ -648,9 +649,9 @@ function workbenchIDE(b, s, state, { onPass, onInspectFile, onCheckpoint, hasChe
     film = watcher({ file: s.file, checks: b.checks, helpers: b.helpers, code: () => ed.value, onClose: () => closeFilm(true), ask: (code, onLine) => runProject(code, { project: s.project, over: { [s.file]: ed.value }, onLine: (k, t) => onLine(t) }) });
     stage.replaceChildren(film.el);
   };
-  const watchBtn = h('button', { class: 'quiet', type: 'button', onclick: () => { if (film) closeFilm(true); else openFilm(); } }, 'Watch');
+  const watchBtn = h('button', { class: 'quiet', type: 'button', onclick: () => { if (film) closeFilm(true); else openFilm(); } }, icon('eye'), 'Watch');
   state.watch = () => { openFilm(); stage.scrollIntoView({ block: 'nearest' }); };
-  const resetBtn = h('button', { class: 'quiet', type: 'button', onclick: () => { ed.value = b.starter; ed.area.dispatchEvent(new Event('input')); first(); showPendingSpecs(); } }, 'Reset');
+  const resetBtn = h('button', { class: 'quiet', type: 'button', onclick: () => { ed.value = b.starter; ed.area.dispatchEvent(new Event('input')); first(); showPendingSpecs(); } }, icon('reset'), 'Reset');
 
   const depPill = (f) => h('button', { type: 'button', class: 'fname', onclick: () => onInspectFile(f) }, f);
   const depInfo = (uses.length || by.length) && h('div', { class: 'wb-deps' },
@@ -683,7 +684,7 @@ function workbenchIDE(b, s, state, { onPass, onInspectFile, onCheckpoint, hasChe
 async function repoBox(s, state) {
   if (!['localhost', '127.0.0.1'].includes(location.hostname)) return '';
   const wrap = h('section', { class: 'repo' }, h('h2', {}, 'Take it to your repo'));
-  const mineBtn = h('button', { class: 'quiet', onclick: () => copy(state.code(), mineBtn) }, `Copy my ${s.file}`);
+  const mineBtn = h('button', { class: 'quiet', onclick: () => copy(state.code(), mineBtn) }, copyLabel(`Copy my ${s.file}`));
   const file = s.repo || s.file;
   let r = null;
   try { r = await (await fetch(`/api/repo/${file}`)).json(); } catch { /* offline */ }
@@ -721,7 +722,7 @@ function deeper(s) {
       d.append(
         h('div', { class: 'wb-deep-body' },
           part ? renderPage(part.slice(part.indexOf('\n')), `${slug}@${head}`).el : h('p', {}, h('a', { href: `#/c/${slug}` }, `Open “${c.title}”`)),
-          part && h('p', { class: 'wb-deep-link' }, h('a', { href: `#/c/${slug}` }, `Read full chapter: ${c.title} →`))));
+          part && h('p', { class: 'wb-deep-link' }, h('a', { href: `#/c/${slug}` }, `Read full chapter: ${c.title}`, icon('right', 'end')))));
     });
     return d;
   }).filter(Boolean);
@@ -740,11 +741,11 @@ function prevStepRecall(prev) {
   const finish = (right) => {
     grade(`term:${t.slug}`, right);
     store.save((s) => { (s.met ??= {})[t.slug] ??= Date.now(); });
-    wrap.replaceWith(h('p', { class: 'warmup-pill' }, h('span', { class: right ? 'ok' : 'muted' }, right ? '✓' : '↺'), right ? ` Recalled ${t.name} — next review in ${nextD}d.` : ` ${t.name} queued for tomorrow’s Review.`));
+    wrap.replaceWith(h('p', { class: 'warmup-pill' }, h('span', { class: right ? 'ok' : 'muted' }, icon(right ? 'check' : 'repeat')), right ? ` Recalled ${t.name}. Next review in ${nextD}d.` : ` ${t.name} queued for tomorrow’s Review.`));
   };
   const flipBtn = h('button', { class: 'quiet', type: 'button', onclick: () => {
     bodyBox.hidden = false;
-    flipBtn.hidden = true;
+    flipBtn.style.visibility = 'hidden'; // keeps Skip from sliding under the pointer
     const yes = h('button', { class: 'primary', type: 'button', onclick: () => finish(true) }, `Got it · ${nextD}d`);
     bodyBox.replaceChildren(
       h('p', { class: 'fc-def', html: richInline(t.what) }),
@@ -816,8 +817,8 @@ export async function stepPage(main, x, text) {
   const taskCard = h('section', { class: 'wb-task' },
     h('span', { class: 'fc-kind' }, `Your task · ${s.file}`),
     h('div', { html: rich(asList(b.task)) }),
-    h('button', { type: 'button', class: 'primary wb-mob-go', onclick: () => { setMobView('code', true); scrollTo({ top: 0, behavior: 'smooth' }); } }, 'Open code editor →'));
-  const prodExtra = s.prod && h('details', { class: 'wb-extra prod-extra', open: true }, h('summary', {}, 'In production · trade-offs & pitfalls'), h('div', { html: rich(s.prod) }));
+    h('button', { type: 'button', class: 'primary wb-mob-go', onclick: () => { setMobView('code', true); scrollTo({ top: 0, behavior: glide() }); } }, icon('code'), 'Open code editor'));
+  const prodExtra = s.prod && h('details', { class: 'wb-extra prod-extra', open: true }, h('summary', {}, icon('server'), 'In production'), h('div', { html: rich(s.prod) }));
   const deepItems = deeper(s);
   const furtherEl = further((l) => l.kind === 'project' && l.steps.includes(s.slug));
   const furtherExtra = furtherEl && h('details', { class: 'wb-extra' }, h('summary', {}, 'Go further'), furtherEl);
@@ -884,10 +885,12 @@ export async function stepPage(main, x, text) {
     demoBtn?.classList.remove('sheet-on');
     demoBtn?.setAttribute('aria-expanded', 'false');
     document.body.classList.remove('sheet-open');
-    if (demoPane && wbLeft && demoPane.parentElement !== wbLeft) {
+    // Hand the demo back once the sheet has slid away, so it does not empty on the way out.
+    setTimeout(() => {
+      if (sheetOpen || !demoPane || !wbLeft || demoPane.parentElement === wbLeft) return;
       wbLeft.append(demoPane);
       demoPane.hidden = activeTab !== 'demo';
-    }
+    }, 200);
   };
   const openDemoSheet = () => {
     if (!demoSheet || !demoPane) return;
@@ -916,16 +919,17 @@ export async function stepPage(main, x, text) {
     demoSheet = h('section', { class: 'wb-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': `${pr.title} live demo`, 'aria-hidden': 'true' }, sheetHead, demoSheetBody);
     demoSheet.inert = true;
 
-    let dragY = 0, dragging = false;
+    let dragY = 0, dragging = false, lastY = 0, lastT = 0, speed = 0;
     sheetHead.addEventListener('touchstart', (e) => {
       if (e.target.closest('button')) return;
-      dragY = e.touches[0].clientY;
+      dragY = lastY = e.touches[0].clientY; lastT = e.timeStamp; speed = 0;
       dragging = true;
       demoSheet.style.transition = 'none';
     }, { passive: true });
     sheetHead.addEventListener('touchmove', (e) => {
       if (!dragging) return;
-      const dy = Math.max(0, e.touches[0].clientY - dragY);
+      const y = e.touches[0].clientY, dy = Math.max(0, y - dragY);
+      speed = (y - lastY) / Math.max(1, e.timeStamp - lastT); lastY = y; lastT = e.timeStamp;
       demoSheet.style.transform = `translateY(${dy}px)`;
     }, { passive: true });
     sheetHead.addEventListener('touchend', (e) => {
@@ -933,9 +937,11 @@ export async function stepPage(main, x, text) {
       dragging = false;
       demoSheet.style.transition = '';
       const dy = Math.max(0, (e.changedTouches[0]?.clientY ?? dragY) - dragY);
-      if (dy > 72) closeDemoSheet();
+      if (e.timeStamp - lastT > 50) speed = 0; // the finger stopped before lifting
+      if ((dy > 72 && speed > -.11) || (dy > 10 && speed > .11)) closeDemoSheet(); // far enough, or a flick
       else demoSheet.style.transform = '';
     });
+    sheetHead.addEventListener('touchcancel', () => { dragging = false; demoSheet.style.transition = ''; demoSheet.style.transform = ''; });
 
     const onKey = (e) => { if (e.key === 'Escape' && sheetOpen) closeDemoSheet(); };
     const deskMql = matchMedia('(min-width: 1024px)');
@@ -961,15 +967,15 @@ export async function stepPage(main, x, text) {
 
   const wbBar = h('div', { class: 'wb-bar' },
     h('div', { class: 'wb-bar-l' },
-      h('a', { class: 'wb-proj', href: home }, `← ${pr.title}`),
+      h('a', { class: 'wb-proj', href: home }, icon('left'), pr.title),
       h('span', { class: 'wb-sep', 'aria-hidden': 'true' }, '/'),
       h('span', { class: 'muted' }, `${stage.name ? `${stage.name} · ` : ''}Step ${i + 1} of ${pr.steps.length}`),
       h('div', { class: 'wb-prog', 'aria-hidden': 'true' }, progFill),
       progCount),
     h('div', { class: 'wb-bar-r' },
-      h('button', { class: 'quiet', type: 'button', onclick: () => document.querySelector('#menu')?.click() }, '☰ Steps'),
-      prev && h('a', { class: 'quiet', href: link(prev), title: prev.title }, '← Prev'),
-      next ? h('a', { class: 'quiet', href: link(next), title: next.title }, 'Next →') : h('a', { class: 'quiet', href: `${home}/scratch` }, 'Rebuild →')));
+      h('button', { class: 'quiet', type: 'button', onclick: () => document.querySelector('#menu')?.click() }, icon('list'), 'Steps'),
+      prev && h('a', { class: 'quiet', href: link(prev), title: prev.title }, icon('left'), 'Prev'),
+      next ? h('a', { class: 'quiet', href: link(next), title: next.title }, 'Next', icon('right', 'end')) : h('a', { class: 'quiet', href: `${home}/scratch` }, 'Rebuild', icon('right', 'end'))));
 
   wbLeft = h('section', { class: 'wb-left' }, tabBar, lessonPane, codebasePane, demoPane);
   wbGrid.replaceChildren(wbLeft, ide.el);
@@ -1056,7 +1062,7 @@ function fileCard(b, file) {
   const list = (label, fs) => fs.length > 0 && h('p', { class: 'wires' }, label, ' ', fs.map((f) => fileButton(b, f)));
   const show = h('pre', { class: 'code', tabindex: '0' }, h('code', { html: highlight(text, 'python') }));
   const closed = s && !yours;
-  return h('div', { class: 'filecard' }, h('h2', {}, file), h('p', { class: 'muted' }, !s ? 'Support file provided for you (simulates external data or APIs).' : yours ? 'Built by you and passing all checks.' : 'Not built yet — using the reference version until you complete this step.'),
+  return h('div', { class: 'filecard' }, h('h2', {}, file), h('p', { class: 'muted' }, !s ? 'Support file provided for you (simulates external data or APIs).' : yours ? 'Built by you and passing all checks.' : 'Not built yet. Using the reference version until you complete this step.'),
     s && h('p', {}, `${s.gives}. `, h('a', { href: link(s) }, yours ? 'Revisit this lesson' : 'Open this lesson')), list('Uses', g.uses[file]), list('Used by', g.usedBy[file]),
     closed ? h('details', {}, h('summary', {}, 'Peek at the reference file'), show) : show);
 }
@@ -1166,7 +1172,7 @@ export function projectPage(main, x, text) {
   const briefs = (b.brief || '').split(',').map((s) => M.projects.find((p) => p.slug === s.trim())).filter(Boolean);
   const won = store.get().scratch[b.slug]?.done;
   const totalFiles = b.steps.length + Object.keys(P.projects[b.slug].lib).length;
-  const cta = open ? h('a', { class: 'primary go', href: link(open) }, n ? `Continue: ${open.title}` : `Start: ${open.title}`) : h('a', { class: 'primary go', href: `#/b/${b.slug}/scratch` }, won ? 'Rebuild again from scratch' : 'Rebuild from scratch');
+  const cta = open ? h('a', { class: 'primary go', href: link(open) }, n ? `Continue: ${open.title}` : `Start: ${open.title}`, icon('right', 'end')) : h('a', { class: 'primary go', href: `#/b/${b.slug}/scratch` }, won ? 'Rebuild again from scratch' : 'Rebuild from scratch');
   const mdText = parseStep(text).filter((k) => k.kind === 'md').map((k) => k.text).join('\n\n');
   const sections = mdText.trim() ? mdText.trim().split(/(?=^## )/m) : [];
   const howTo = sections.filter((s) => /^## How to work here\b/.test(s));
@@ -1185,23 +1191,23 @@ export function projectPage(main, x, text) {
   };
   const fcBtn = h('button', { class: 'quiet', type: 'button', 'aria-expanded': 'false', onclick: toggleProjDeck }, 'Open flashcards');
   const practiceHub = h('section', { class: 'practice-hub' },
-    h('h2', {}, 'Practice & lock it in'),
+    h('h2', {}, 'Practice'),
     h('div', { class: 'hub-grid' },
       projTerms.length > 0 && h('div', { class: 'hub-card' },
-        h('div', { class: 'hub-meta' }, h('b', {}, 'Vocabulary flashcards'), h('span', { class: 'muted' }, `${familiarTerms} of ${projTerms.length} familiar`)),
+        h('div', { class: 'hub-meta' }, h('b', {}, icon('cards'), 'Flashcards'), h('span', { class: 'muted' }, `${familiarTerms} of ${projTerms.length} familiar`)),
         h('p', {}, 'Drill the terms and real-world jargon from this project on a spaced schedule.'),
         h('div', { class: 'prog', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.round((familiarTerms / Math.max(1, projTerms.length)) * 100)}%` })),
         fcBtn),
       h('div', { class: 'hub-card' },
-        h('div', { class: 'hub-meta' }, h('b', {}, 'Quick quiz'), h('span', { class: 'muted' }, 'Scenario mix')),
+        h('div', { class: 'hub-meta' }, h('b', {}, icon('target'), 'Quick quiz'), h('span', { class: 'muted' }, 'Scenario mix')),
         h('p', {}, 'A fast mix of real-world decision questions pulled from across every lesson in this project.'),
-        h('a', { class: 'quiet', href: `#/b/${b.slug}/quiz` }, 'Take the quick quiz →')),
+        h('a', { class: 'quiet', href: `#/b/${b.slug}/quiz` }, 'Take the quiz', icon('right', 'end'))),
       h('div', { class: 'hub-card' },
-        h('div', { class: 'hub-meta' }, h('b', {}, 'Rebuild from scratch'), won && h('span', { class: 'ok' }, 'Completed')),
-        h('p', {}, won ? 'You have already passed this once — revisit it in a week to test long-term recall.' : 'Just the function signatures and the full test suite. Write the whole project by hand.'),
-        h('a', { class: 'quiet', href: `#/b/${b.slug}/scratch` }, won ? 'Rebuild again →' : 'Start empty file →'))),
+        h('div', { class: 'hub-meta' }, h('b', {}, icon('reset'), 'Rebuild from scratch'), won && h('span', { class: 'ok' }, 'Completed')),
+        h('p', {}, won ? 'You have already passed this once. Try it again in a week to see what stuck.' : 'Just the function signatures and the full test suite. Write the whole project by hand.'),
+        h('a', { class: 'quiet', href: `#/b/${b.slug}/scratch` }, won ? 'Rebuild again' : 'Start with an empty file', icon('right', 'end')))),
     deckHost,
-    briefs.length > 0 && h('div', { class: 'hub-briefs' }, h('h3', {}, 'Related real-world briefs'), h('ul', {}, briefs.map((p) => h('li', {}, h('a', { href: `#/p/${p.slug}` }, p.title), ` — ${p.summary}`)))));
+    briefs.length > 0 && h('div', { class: 'hub-briefs' }, h('h3', {}, 'Related real-world briefs'), h('ul', {}, briefs.map((p) => h('li', {}, h('a', { href: `#/p/${p.slug}` }, p.title), `: ${p.summary}`)))));
 
   const explorer = codebaseExplorer(b);
   const currPane = h('div', { class: 'proj-pane' }, talk(howTo), breakdown(b));
@@ -1241,10 +1247,10 @@ const overPane = h('div', { class: 'proj-pane', hidden: true },
   const tabBar = h('div', { class: 'proj-tabs', role: 'tablist' }, [
     ['curr', `Curriculum (${gs.length > 2 ? `${gs.length} stages · ` : ''}${b.steps.length} parts)`],
     ['code', `Codebase (${totalFiles} files)`],
-    ['over', 'Architecture & Demo'],
-    ['prod', 'Production & Practice'],
+    ['over', 'Architecture and demo'],
+    ['prod', 'Production and practice'],
   ].map(([k, lbl]) => {
-    const btn = h('button', { type: 'button', role: 'tab', class: `wb-tab${k === 'curr' ? ' on' : ''}`, 'aria-selected': String(k === 'curr'), onclick: () => setTab(k) }, lbl);
+    const btn = h('button', { type: 'button', role: 'tab', class: `wb-tab${k === 'curr' ? ' on' : ''}`, 'aria-selected': String(k === 'curr'), onclick: () => setTab(k) }, icon({ curr: 'list', code: 'code', over: 'diagram', prod: 'server' }[k]), lbl);
     tabBtns.set(k, btn);
     return btn;
   }));
@@ -1256,8 +1262,8 @@ const overPane = h('div', { class: 'proj-pane', hidden: true },
       h('p', { class: 'lede' }, b.summary),
       h('div', { class: 'row proj-hero-cta' },
         cta,
-        h('button', { class: 'quiet', type: 'button', onclick: () => { setTab('code'); tabBar.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 'Explore codebase'),
-        h('button', { class: 'quiet', type: 'button', onclick: () => download(`${b.slug}.zip`, zip(projectFiles(b, false)), 'application/zip') }, 'Download .zip')),
+        h('button', { class: 'quiet', type: 'button', onclick: () => { setTab('code'); tabBar.scrollIntoView({ behavior: glide(), block: 'start' }); } }, icon('code'), 'Explore codebase'),
+        h('button', { class: 'quiet', type: 'button', onclick: () => download(`${b.slug}.zip`, zip(projectFiles(b, false)), 'application/zip') }, icon('download'), 'Download .zip')),
       n > 0 && h('div', { class: 'prog', 'aria-hidden': 'true' }, h('i', { style: `width:${(n / b.steps.length) * 100}%` }))),
     tabBar,
     currPane, codePane, overPane, prodPane,
@@ -1295,7 +1301,7 @@ export async function scratchPage(main, x) {
       live.last = broken ? { ok: false, text: broken } : { ok: true, results, text: `${good} of ${g.steps.length} parts pass` };
       if (broken) { out.replaceChildren(h('div', { class: 'err' }, broken)); return; }
       out.replaceChildren(h('ul', { class: 'checks' }, list));
-      if (good === g.steps.length) { store.save((s) => { s.scratch[key(g)] = { code, done: Date.now() }; bumpActivity(s, 'lessons'); if (groups.every((y) => s.scratch[key(y)]?.done)) s.scratch[b.slug] = { ...s.scratch[b.slug], done: Date.now() }; }); out.append(h('p', { class: 'gain' }, h('b', {}, 'Nicely done — you really know this. '), 'Every check passes, written from scratch by you.')); }
+      if (good === g.steps.length) { store.save((s) => { s.scratch[key(g)] = { code, done: Date.now() }; bumpActivity(s, 'lessons'); if (groups.every((y) => s.scratch[key(y)]?.done)) s.scratch[b.slug] = { ...s.scratch[b.slug], done: Date.now() }; }); out.append(h('p', { class: 'gain' }, h('b', {}, 'You rebuilt this one from memory. '), 'Every check passes, written from scratch by you.')); }
     } }, 'Check my file');
     host.replaceChildren(groups.length > 1 ? h('fieldset', { class: 'ctl seg' }, h('legend', {}, 'Choose a stage'), h('div', {}, groups.map((y) => h('label', {}, h('input', { type: 'radio', name: 'stage', checked: y === g, onchange: () => { g = y; draw(); } }), h('span', {}, y.name))))) : '',
       h('h2', {}, 'Functions & classes to implement'), h('ul', { class: 'parts-need' }, [...rows.values()]),
@@ -1317,18 +1323,18 @@ export function buildNav(nav, cur) {
   nav.scrollTop = top;
 }
 const LEVELS = [
-  ['Start here', 'Brand new to coding? Start with this project — no AI jargon yet, just clear Python fundamentals. Already comfortable with Python? Jump straight to Small.'],
+  ['Start here', 'Brand new to coding? Start with this project. It is only Python, with no AI terms yet. Already comfortable with Python? Jump straight to Small.'],
   ['Small', 'The core building blocks inside almost every AI product: tokenizers, language models, neural nets, chat clients, extractors, and prompt labs.'],
-  ['Medium', 'Complete, practical tools you can use at work — vector search, evaluation harnesses, coding agents, MCP servers, SQL analysts, and multimodal pipelines.'],
+  ['Medium', 'Complete, practical tools you can use at work: vector search, evaluation harnesses, coding agents, MCP servers, SQL analysts, and multimodal pipelines.'],
   ['Large', 'Production-shaped systems with real users, budgets, guardrails, voice latency, and browser automation. ContextTrace (40 parts) and LLM gateway (23 parts) are full multi-stage capstones; the others focus tightly on one subsystem.'],
-  ['Expert', 'Focused systems-engineering modules (7–8 dense parts each): fine-tuning, GPU serving, silent-drift monitoring, and multi-tenant isolation — going deep on infrastructure without repeating earlier app boilerplate.'],
+  ['Expert', 'Focused systems-engineering modules (7–8 dense parts each): fine-tuning, GPU serving, silent-drift monitoring, and multi-tenant isolation. They cover infrastructure and skip the app code you have already written.'],
 ];
 function thrown() {
   const out = h('div', { 'aria-live': 'polite' });
-  const show = (i) => { const y = P.systems[i]; store.save((s) => { s.system = i; }); out.replaceChildren(h('p', { class: 'sys-what' }, y.what), h('ol', { class: 'partsline' }, y.parts.map((p) => { const b = builds.find((k) => k.slug === p.project); return h('li', { class: b && !openIn(b) ? 'done' : '' }, h('p', {}, h('b', {}, p.part), ` — ${p.does}`), h('p', { class: 'names' }, `Terms you will hear: ${p.names}. `, b && h('a', { href: `#/b/${b.slug}` }, `Build it in ${b.title}`))); }))); };
+  const show = (i) => { const y = P.systems[i]; store.save((s) => { s.system = i; }); out.replaceChildren(h('p', { class: 'sys-what' }, y.what), h('ol', { class: 'partsline' }, y.parts.map((p) => { const b = builds.find((k) => k.slug === p.project); return h('li', { class: b && !openIn(b) ? 'done' : '' }, h('p', {}, h('b', {}, p.part), `: ${p.does}`), h('p', { class: 'names' }, `Terms you will hear: ${p.names}. `, b && h('a', { href: `#/b/${b.slug}` }, `Build it in ${b.title}`))); }))); };
   const at = P.systems[store.get().system] ? store.get().system : 0;
   show(at);
-  return h('section', { class: 'thrown' }, h('h2', {}, 'How real AI systems fit together'), h('p', { class: 'muted' }, 'Pick a real product below to see what lives under the hood — and which Almanac project teaches you to build each piece.'), h('fieldset', { class: 'seg' }, h('legend', { class: 'sr' }, 'System'), h('div', {}, P.systems.map((y, i) => h('label', {}, h('input', { type: 'radio', name: 'system', checked: i === at, onchange: () => show(i) }), h('span', {}, y.name))))), out);
+  return h('section', { class: 'thrown' }, h('h2', {}, 'How real AI systems fit together'), h('p', { class: 'muted' }, 'Pick a real product below to see what lives it is made of, and which project teaches you to build each part.'), h('fieldset', { class: 'seg' }, h('legend', { class: 'sr' }, 'System'), h('div', {}, P.systems.map((y, i) => h('label', {}, h('input', { type: 'radio', name: 'system', checked: i === at, onchange: () => show(i) }), h('span', {}, y.name))))), out);
 }
 function askBox() {
   const q = h('input', { type: 'text', id: 'askhome', placeholder: 'e.g. RAG vs fine-tuning' });
@@ -1381,10 +1387,9 @@ export function projectsCatalog(main) {
       const num = String(x.n).padStart(2, '0');
       const card = h('a', { href: `#/b/${x.slug}`, class: `proj-card${isDone ? ' done' : isActive ? ' active' : ''}` },
         h('div', { class: 'pc-thumb' },
-          h('img', { src: thumbUrl(x.slug), alt: '', width: '640', height: '360', loading: 'lazy', decoding: 'async' }),
-          h('span', { class: 'pc-num-pill' }, num),
-          h('span', { class: `pc-badge${isDone ? ' ok' : isActive ? ' on' : ''}` }, badge)),
+          h('img', { src: thumbUrl(x.slug), alt: '', width: '640', height: '360', loading: 'lazy', decoding: 'async' })),
         h('div', { class: 'pc-body' },
+          h('div', { class: 'pc-top' }, h('span', { class: 'pc-num' }, num), h('span', { class: `pc-badge${isDone ? ' ok' : isActive ? ' on' : ''}` }, isDone && icon('check'), badge)),
           h('b', { class: 'pc-title' }, x.title),
           h('p', { class: 'pc-teaches' }, x.teaches),
           d > 0 && !isDone && h('div', { class: 'bn-bar-track pc-prog', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.round((d / all) * 100)}%` }))));
@@ -1409,8 +1414,8 @@ export function projectsCatalog(main) {
         h('h1', {}, 'Projects'),
         h('p', { class: 'muted' }, `${builds.length} runnable Python projects (${steps.length} interactive steps) with full codebases.${completedCount ? ` ${completedCount} completed.` : ''}`)),
       h('nav', { class: 'hub-tabs', 'aria-label': 'Projects sections' },
-        h('a', { href: '#/projects', class: 'hub-tab on', 'aria-current': 'page' }, `Catalog (${builds.length})`),
-        h('a', { href: '#/playground', class: 'hub-tab' }, 'Playground'))),
+        h('a', { href: '#/projects', class: 'hub-tab on', 'aria-current': 'page' }, icon('folder'), `Catalog (${builds.length})`),
+        h('a', { href: '#/playground', class: 'hub-tab' }, icon('terminal'), 'Playground'))),
     h('div', { class: 'cat-controls' },
       h('label', { for: 'proj-find', class: 'sr' }, 'Filter projects'),
       search,
@@ -1422,7 +1427,7 @@ export function projectsCatalog(main) {
       h('div', { class: 'bn-arch-body' }, thrown()))));
 }
 
-const RADAR_AXES = [
+const TOPICS = [
   { label: 'Foundations', parts: ['Foundations'], projs: ['first-program', 'tokenizer', 'language-model', 'neural-net', 'attention'] },
   { label: 'Prompting', parts: ['Working with models'], projs: ['chat-client', 'extractor', 'sorter', 'prompt-lab', 'image-search', 'image-maker', 'voice-agent'] },
   { label: 'Retrieval', parts: ['Retrieval'], projs: ['vector-database', 'recommender', 'contexttrace', 'document-pipeline', 'sql-analyst'] },
@@ -1431,30 +1436,8 @@ const RADAR_AXES = [
   { label: 'Production', parts: ['Serving models', 'Production'], projs: ['llm-gateway', 'guardrails', 'shipping', 'inference-server', 'monitoring', 'ai-platform'] },
 ];
 
-function skillRadar(scores) {
-  const cx = 155, cy = 118, R = 74, n = scores.length;
-  const pt = (i, r) => {
-    const a = (-Math.PI / 2) + (i * 2 * Math.PI) / n;
-    return [cx + Math.cos(a) * r, cy + Math.sin(a) * r];
-  };
-  const ring = (frac) => scores.map((_, i) => pt(i, R * frac).map((v) => v.toFixed(1)).join(',')).join(' ');
-  const anyProgress = scores.some((s) => s.pct > 0);
-  // Subtle geometric seed at 0% so the radar chart always reads cleanly, scaling smoothly to real mastery as you progress.
-  const vals = scores.map((s) => (anyProgress ? Math.max(0.14, s.pct) : 0.24));
-  const poly = vals.map((v, i) => pt(i, R * v).map((x) => x.toFixed(1)).join(',')).join(' ');
-  const spokes = scores.map((_, i) => {
-    const [x, y] = pt(i, R + 6);
-    return `<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="rad-axis"/>`;
-  }).join('');
-  const tips = scores.map((s, i) => {
-    const [x, y] = pt(i, R + 6);
-    const [lx, ly] = pt(i, R + 22);
-    const anchor = Math.abs(lx - cx) < 10 ? 'middle' : lx > cx ? 'start' : 'end';
-    const dy = ly < cy - R + 5 ? '-2' : ly > cy + R - 5 ? '11' : '4';
-    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.2" class="rad-tip"/><text x="${lx.toFixed(1)}" y="${(ly + Number(dy)).toFixed(1)}" text-anchor="${anchor}" class="rad-lbl">${esc(s.label)}</text>`;
-  }).join('');
-  return h('div', { class: 'rad-wrap', html: `<svg viewBox="0 0 310 236" class="rad-svg" role="img" aria-label="Skill balance across six AI engineering domains"><defs><radialGradient id="radFill" cx="50%" cy="50%" r="55%"><stop offset="0%" stop-color="var(--blue)" stop-opacity="0.72"/><stop offset="75%" stop-color="var(--blue)" stop-opacity="0.22"/><stop offset="100%" stop-color="var(--blue)" stop-opacity="0.06"/></radialGradient></defs><polygon points="${ring(0.38)}" class="rad-ring"/><polygon points="${ring(0.7)}" class="rad-ring"/><polygon points="${ring(1)}" class="rad-ring outer"/>${spokes}<polygon points="${poly}" fill="url(#radFill)" class="rad-shape${anyProgress ? '' : ' seed'}"/>${tips}</svg>` });
-}
+const topicList = (rows) => h('dl', { class: 'bn-kv bn-topics' },
+  rows.map((r) => h('div', {}, h('dt', {}, r.label), h('dd', {}, `${r.hit} / ${r.tot}`))));
 
 export function home(main) {
   const st = store.get();
@@ -1477,15 +1460,15 @@ export function home(main) {
   const doneUnits = builtCount + readChapters.length;
   const overallPct = Math.round((doneUnits / Math.max(1, totalUnits)) * 100);
 
-  const radarScores = RADAR_AXES.map((ax) => {
+  const topicRows = TOPICS.map((ax) => {
     const axSteps = steps.filter((s) => ax.projs.includes(s.project));
     const axChs = M.chapters.filter((c) => ax.parts.includes(c.part));
     const tot = axSteps.length + axChs.length;
     const hit = axSteps.filter(isBuilt).length + axChs.filter((c) => st.read?.[c.slug]).length;
-    return { label: ax.label, pct: tot ? hit / tot : 0 };
+    return { label: ax.label, hit, tot };
   });
 
-  // ---------- Card 1 (Top Left): Learning Progress Overview + Skill Radar ----------
+  // ---------- Card 1 (Top Left): Progress and topic counts ----------
   const nextGoalHref = isReturning && next ? link(next) : '#/b/tokenizer';
   const nextGoalText = isReturning && next && curProj
     ? `Up next: ${next.title}`
@@ -1493,7 +1476,7 @@ export function home(main) {
 
   const overviewCard = h('section', { class: 'bn-card bn-overview' },
     h('div', { class: 'bn-head' },
-      h('h2', {}, 'Learning Progress Overview'),
+      h('h2', {}, 'Your progress'),
       h('span', { class: 'bn-meta' }, `${builds.length} projects · ${M.chapters.length} chapters`)),
     h('div', { class: 'bn-ov-body' },
       h('div', { class: 'bn-ov-left' },
@@ -1501,15 +1484,15 @@ export function home(main) {
           h('div', {},
             h('span', { class: 'bn-sub' }, 'Overall progress'),
             h('div', { class: 'bn-big' }, h('strong', {}, `${overallPct}%`), h('span', {}, 'Completed'))),
-          h('span', { class: `bn-pill${doneUnits > 0 ? ' live' : ''}` }, doneUnits > 0 ? `${doneUnits} done` : 'Ready')),
+          doneUnits > 0 && h('span', { class: 'bn-pill live' }, `${doneUnits} done`)),
         h('dl', { class: 'bn-kv' },
           h('div', {}, h('dt', {}, 'Projects completed'), h('dd', {}, `${completed.length} / ${builds.length}`)),
           h('div', {}, h('dt', {}, 'Theory chapters read'), h('dd', {}, `${readChapters.length} / ${M.chapters.length}`)),
           h('div', {}, h('dt', {}, 'Terms explored'), h('dd', {}, `${metCount} / ${P.terms.length}`))),
         h('a', { class: 'bn-goal', href: nextGoalHref },
-          h('span', { class: 'bn-goal-ico', 'aria-hidden': 'true' }, '✓'),
-          h('span', { class: 'bn-goal-txt' }, nextGoalText))),
-      skillRadar(radarScores)));
+          h('span', { class: 'bn-goal-txt' }, nextGoalText),
+          icon('right', 'end'))),
+      h('div', {}, h('span', { class: 'bn-sub' }, 'Lessons and chapters by topic'), topicList(topicRows))));
 
   // ---------- Card 2 (Top Right): 2x2 Quick Start / Workspace Tiles ----------
   const tok = builds.find((x) => x.slug === 'tokenizer');
@@ -1528,7 +1511,7 @@ export function home(main) {
 
   const tilesCard = h('section', { class: 'bn-card bn-tiles-card' },
     h('div', { class: 'bn-head' },
-      h('h2', {}, isReturning ? 'Workspace' : 'Start Learning'),
+      h('h2', {}, isReturning ? 'Workspace' : 'Start here'),
       h('a', { class: 'bn-more', href: '#/projects' }, 'See all')),
     h('div', { class: 'bn-tiles' },
       ...tiles.map((t) => h('a', { class: 'bn-tile has-img', href: t.href },
@@ -1601,7 +1584,7 @@ export function home(main) {
 
   const activityCard = h('section', { class: 'bn-card bn-table-card' },
     h('div', { class: 'bn-head' },
-      h('h2', {}, isReturning ? 'Recent Activity' : 'First Steps'),
+      h('h2', {}, isReturning ? 'Recent activity' : 'First steps'),
       h('a', { class: 'bn-more', href: '#/projects' }, 'See all')),
     h('div', { class: 'bn-rows' }, activityRows.slice(0, 5).map((r) =>
       h('a', { class: 'bn-row', href: r.href },
@@ -1613,25 +1596,21 @@ export function home(main) {
   // ---------- Card 4 (Bottom Right): Track Progress Bars ----------
   const pctOf = (a, b) => Math.round((a / Math.max(1, b)) * 100);
   const trackBars = [
-    { label: 'Hands-on code', pct: pctOf(builtCount, steps.length), href: '#/projects' },
-    { label: 'Theory chapters', pct: pctOf(readChapters.length, M.chapters.length), href: '#/theory' },
-    { label: 'Glossary terms', pct: pctOf(metCount, P.terms.length), href: '#/terms' },
-    { label: 'Skill roadmap', pct: pctOf(knowCount, 147), href: '#/roadmap' },
+    { icon: 'code', label: 'Hands-on code', pct: pctOf(builtCount, steps.length), href: '#/projects' },
+    { icon: 'book', label: 'Theory chapters', pct: pctOf(readChapters.length, M.chapters.length), href: '#/theory' },
+    { icon: 'tag', label: 'Glossary terms', pct: pctOf(metCount, P.terms.length), href: '#/terms' },
+    { icon: 'map', label: 'Skill roadmap', pct: pctOf(knowCount, 147), href: '#/roadmap' },
   ];
 
   const progressCard = h('section', { class: 'bn-card bn-bars-card' },
     h('div', { class: 'bn-head' },
-      h('h2', {}, 'Track Progress'),
+      h('h2', {}, 'By area'),
       h('a', { class: 'bn-more', href: '#/roadmap' }, 'Roadmap')),
     h('div', { class: 'bn-bars' }, trackBars.map((tb) =>
       h('a', { class: 'bn-bar-row', href: tb.href },
-        h('span', { class: 'bn-bar-lbl' }, tb.label),
+        h('span', { class: 'bn-bar-lbl' }, icon(tb.icon), tb.label),
         h('span', { class: 'bn-bar-track', 'aria-hidden': 'true' }, h('i', { style: `width:${tb.pct}%` })),
         h('span', { class: 'bn-bar-pct' }, `${tb.pct}%`)))),
-    h('div', { class: 'bn-bars-foot' },
-      h('span', {}, h('b', {}, `${builtCount}`), ' parts built'),
-      h('span', { class: 'bn-sep', 'aria-hidden': 'true' }),
-      h('span', {}, dueCount > 0 ? `${dueCount} cards due` : `${metCount} terms met`)),
     h('a', { class: 'bn-full-btn', href: dueCount > 0 ? '#/review' : '#/roadmap' },
       dueCount > 0 ? `Start review (${dueCount} due)` : 'View skill roadmap'));
 
@@ -1653,14 +1632,14 @@ export function home(main) {
   };
   const dayText = (cell) => {
     const label = fmtDay(cell.date);
-    if (!cell.count) return `${label} — No activity`;
-    return `${label} — ${cell.count} activit${cell.count === 1 ? 'y' : 'ies'}${fmtBreakdown(cell.entry)}`;
+    if (!cell.count) return `${label}: no activity`;
+    return `${label}: ${cell.count} activit${cell.count === 1 ? 'y' : 'ies'}${fmtBreakdown(cell.entry)}`;
   };
   const defaultReadout = act.today > 0
-    ? `Today — ${act.today} activit${act.today === 1 ? 'y' : 'ies'}${fmtBreakdown(actMap.get(act.todayKey))}`
+    ? `Today: ${act.today} activit${act.today === 1 ? 'y' : 'ies'}${fmtBreakdown(actMap.get(act.todayKey))}`
     : act.total > 0
       ? `${act.activeDays} active day${act.activeDays === 1 ? '' : 's'} in the past year · hover or click any square to inspect`
-      : 'Complete a lesson, chapter, quiz, or review card to light up your activity grid';
+      : 'Complete a lesson, chapter, quiz, or review card to fill in the first square';
 
   const readout = h('span', { class: 'hm-readout', 'aria-live': 'polite' }, defaultReadout);
   let pinned = null;

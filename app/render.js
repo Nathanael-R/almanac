@@ -1,5 +1,5 @@
 import { Marked } from '/vendor/marked/marked.esm.js';
-import { h, esc, store, copy, bumpActivity } from '/util.js';
+import { h, icon, esc, store, copy, bumpActivity, stack, copyLabel } from '/util.js';
 import { run, stop, isBusy } from '/run.js';
 import { labs } from '/labs.js';
 
@@ -252,22 +252,22 @@ function typeAlong(target, lang, onExit, onDone) {
 export function runner(getCode, { lang = 'python', getChecks, onResult, onErrorLine } = {}) {
   const out = h('div', { class: 'out', role: 'log', 'aria-label': 'Output', hidden: true });
   const status = h('span', { class: 'muted run-stat', role: 'status' });
-  const btn = h('button', { class: 'primary run-btn', type: 'button', 'data-run': true }, getChecks ? 'Run & check' : 'Run code');
-  const idle = btn.textContent;
+  const runLabel = stack({ idle: [icon('play'), getChecks ? 'Run and check' : 'Run code'], busy: [icon('stop'), 'Stop'] });
+  const btn = h('button', { class: 'primary run-btn', type: 'button', 'data-run': true }, runLabel);
   let mine = false;
   btn.addEventListener('click', async () => {
     if (mine) { stop(); return; }
     if (isBusy()) { status.textContent = 'Another snippet is still running.'; return; }
     mine = true;
     onErrorLine?.(null);
-    btn.textContent = 'Stop';
+    runLabel.show('busy');
     btn.classList.add('busy');
     const t0 = performance.now();
     const banner = h('div', { class: 'out-banner busy' }, h('i', { class: 'out-dot', 'aria-hidden': 'true' }), h('span', {}, lang === 'python' ? 'Starting Python…' : 'Running…'));
     const stream = h('div', { class: 'out-stream' });
     out.hidden = false;
     out.replaceChildren(banner, stream);
-    out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    out.scrollIntoView({ block: 'nearest' });
     let lines = 0;
     const add = (kind, text) => { if (++lines <= 1000) stream.append(h('div', { class: kind }, text || ' ')); else if (lines === 1001) stream.append(h('div', { class: 'err' }, 'Output stopped at 1,000 lines.')); };
     const r = await run(getCode(), {
@@ -281,7 +281,7 @@ export function runner(getCode, { lang = 'python', getChecks, onResult, onErrorL
       },
     });
     mine = false;
-    btn.textContent = idle;
+    runLabel.show('idle');
     btn.classList.remove('busy');
     status.textContent = '';
     const ms = Math.max(1, Math.round(performance.now() - t0));
@@ -296,13 +296,13 @@ export function runner(getCode, { lang = 'python', getChecks, onResult, onErrorL
       const okN = r.results.filter((c) => c.ok).length, allOk = okN === r.results.length;
       banner.className = `out-banner ${allOk ? 'pass' : 'fail'}`;
       banner.replaceChildren(h('b', {}, allOk ? `All ${okN} checks passed` : `${okN} of ${r.results.length} checks passed`), h('small', {}, timing));
-      out.append(h('ul', { class: 'checks' }, r.results.map((c) => h('li', { class: c.ok ? 'pass' : 'fail' }, h('b', {}, c.ok ? '✓ Pass' : '✕ Not yet'), ' ', c.label, c.why && h('code', {}, c.why)))));
+      out.append(h('ul', { class: 'checks' }, r.results.map((c) => h('li', { class: c.ok ? 'pass' : 'fail' }, h('b', {}, icon(c.ok ? 'check' : 'x'), c.ok ? 'Pass' : 'Not yet'), ' ', c.label, c.why && h('code', {}, c.why)))));
     } else {
       banner.className = 'out-banner pass';
       banner.replaceChildren(h('b', {}, 'Ran cleanly'), h('small', {}, timing));
       if (!lines) stream.append(h('div', { class: 'muted' }, 'Finished with no printed output.'));
     }
-    out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    out.scrollIntoView({ block: 'nearest' });
     onResult?.(r);
   });
   return { btn, status, out };
@@ -328,7 +328,7 @@ export function snippet(code, lang, title, runnable, chapter) {
     body.replaceChildren(t.el);
     t.focus();
   });
-  const copyBtn = h('button', { class: 'quiet', type: 'button', onclick: () => copy(ed ? ed.value : code, copyBtn) }, 'Copy');
+  const copyBtn = h('button', { class: 'quiet', type: 'button', onclick: () => copy(ed ? ed.value : code, copyBtn) }, copyLabel('Copy'));
   show();
   foot.hidden = !r;
   return h('figure', { class: `snippet${runnable ? ' is-runnable' : ''}` },
@@ -348,7 +348,7 @@ export function parseExercise(text) {
 function exercise(text, title, id) {
   const x = parseExercise(text);
   const ed = editor(x.starter, 'python', title);
-  const done = h('span', { class: 'done', hidden: !store.get().solved[id] }, '✓ Solved');
+  const done = h('span', { class: 'done', hidden: !store.get().solved[id] }, icon('check'), 'Solved');
   const reveal = h('div', { hidden: true });
   const r = runner(() => ed.value, { getChecks: () => x.checks, onErrorLine: (n) => ed.setErrorLine(n), onResult: (res) => {
     if (res.ok && res.results.every((c) => c.ok)) { store.save((s) => { s.solved[id] = Date.now(); bumpActivity(s, 'lessons'); }); done.hidden = false; }
@@ -404,7 +404,7 @@ function flow(text, title) {
   const items = [];
   let at = -1, timer = null;
   const readout = h('p', { class: 'flow-say muted', 'aria-live': 'polite' });
-  const stopPlay = () => { if (timer) { clearInterval(timer); timer = null; playBtn.textContent = 'Play'; playBtn.setAttribute('aria-pressed', 'false'); } };
+  const stopPlay = () => { if (timer) { clearInterval(timer); timer = null; playLabel.show('play'); playBtn.setAttribute('aria-pressed', 'false'); } };
   const paint = () => {
     fig.classList.toggle('active', at >= 0);
     items.forEach(({ li }, idx) => {
@@ -414,19 +414,21 @@ function flow(text, title) {
     });
     if (at >= 0) {
       const cur = items[at];
-      readout.replaceChildren(h('b', {}, `${at + 1} / ${items.length} · ${cur.name}`), cur.detail ? ` — ${cur.detail}` : '');
+      readout.replaceChildren(h('b', {}, `${at + 1} / ${items.length} · ${cur.name}`), cur.detail ? `: ${cur.detail}` : '');
     } else readout.textContent = '';
-    stepBtn.textContent = at < 0 ? 'Step →' : at >= items.length - 1 ? 'Replay' : 'Next →';
-    resetBtn.hidden = at < 0;
+    stepLabel.show(at >= items.length - 1 ? 'replay' : at < 0 ? 'step' : 'next');
+    resetBtn.style.visibility = at < 0 ? 'hidden' : '';
   };
-  const stepBtn = h('button', { class: 'quiet', type: 'button', onclick: () => { stopPlay(); at = at >= items.length - 1 ? 0 : at + 1; paint(); } }, 'Step →');
+  const stepLabel = stack({ step: ['Step', icon('right', 'end')], next: ['Next', icon('right', 'end')], replay: [icon('repeat'), 'Replay'] });
+  const playLabel = stack({ play: 'Play', pause: 'Pause' });
+  const stepBtn = h('button', { class: 'quiet', type: 'button', onclick: () => { stopPlay(); at = at >= items.length - 1 ? 0 : at + 1; paint(); } }, stepLabel);
   const playBtn = h('button', { class: 'quiet', type: 'button', 'aria-pressed': 'false', onclick: () => {
     if (timer) return stopPlay();
     if (at < 0 || at >= items.length - 1) { at = 0; paint(); }
-    playBtn.textContent = 'Pause'; playBtn.setAttribute('aria-pressed', 'true');
+    playLabel.show('pause'); playBtn.setAttribute('aria-pressed', 'true');
     timer = setInterval(() => { if (!fig.isConnected || at >= items.length - 1) return stopPlay(); at++; paint(); }, 1600);
-  } }, 'Play');
-  const resetBtn = h('button', { class: 'quiet', type: 'button', hidden: true, onclick: () => { stopPlay(); at = -1; paint(); } }, 'Reset');
+  } }, playLabel);
+  const resetBtn = h('button', { class: 'quiet', type: 'button', onclick: () => { stopPlay(); at = -1; paint(); } }, 'Reset');
   const lists = rows.map((row) => h('ol', {}, row.map((st) => {
     const idx = items.length;
     const go = () => { stopPlay(); at = at === idx ? -1 : idx; paint(); };
@@ -500,7 +502,7 @@ function quizSection(text, slug, startIdx) {
         const missed = qs.length - right;
         summary.hidden = false;
         summary.replaceChildren(
-          h('b', {}, missed === 0 ? `Clean sweep — ${right} of ${qs.length}.` : `${right} of ${qs.length} right.`),
+          h('b', {}, missed === 0 ? `All ${qs.length} right.` : `${right} of ${qs.length} right.`),
           h('p', {}, missed === 0
             ? 'Every concept here is now scheduled in Review on a spaced interval.'
             : `${missed === 1 ? 'The question you missed is' : `The ${missed} questions you missed are`} queued for tomorrow’s Review so ${missed === 1 ? 'it sticks' : 'they stick'}.`),
@@ -534,7 +536,7 @@ export function renderPage(body, slug, { extractQuizzes = false } = {}) {
         }
         if (kind === 'exercise') return exercise(text, rest.join(' '), `${slug}#${exercises++}`);
         if (kind === 'flow') return flow(text, rest.join(' '));
-        if (kind === 'note') { const nEl = h('aside', { class: `note ${rest[0]}` }, NOTES[rest[0]] && h('p', { class: 'kind' }, NOTES[rest[0]]), rest.length > 1 && h('h3', {}, rest.slice(1).join(' ')), h('div', { html: md(text) })); hydrateTerms(nEl); return nEl; }
+        if (kind === 'note') { const nEl = h('aside', { class: `note ${rest[0]}` }, NOTES[rest[0]] && h('p', { class: 'kind' }, icon({ production: 'server', pitfall: 'alert', tip: 'hint' }[rest[0]] || 'code'), NOTES[rest[0]]), rest.length > 1 && h('h3', {}, rest.slice(1).join(' ')), h('div', { html: md(text) })); hydrateTerms(nEl); return nEl; }
         if (kind === 'lab') { labCount++; const lab = labs[rest[0]]; return h('section', { class: 'lab', 'aria-label': `Lab: ${lab.title}` }, h('h3', {}, lab.title), h('p', {}, lab.intro), lab.mount()); }
         const runnable = rest[0] === 'run';
         return snippet(text, kind, rest.slice(runnable ? 1 : 0).join(' '), runnable, slug);
