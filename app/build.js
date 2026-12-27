@@ -706,19 +706,25 @@ async function repoBox(s, state) {
 }
 
 function deeper(s) {
-  const items = refs(s.deep).map(({ slug, head }) => {
+  return refs(s.deep).map(({ slug, head }) => {
     const c = M.chapters.find((x) => x.slug === slug);
-    const d = h('details', {}, h('summary', {}, head || c.title, h('small', {}, head ? `From theory: ${c.title}` : 'Full theory chapter')));
+    if (!c) return null;
+    const d = h('details', { class: 'wb-extra wb-deep' },
+      h('summary', {},
+        h('span', {}, `Theory: ${head || c.title}`),
+        h('small', {}, head ? c.title : 'Full chapter')));
     d.addEventListener('toggle', async () => {
       if (!d.open || d.dataset.full) return;
       d.dataset.full = 1;
       const text = await body({ ...c, kind: 'c' });
       const part = head ? text.split(/^## /m).slice(1).find((t) => t.split('\n')[0].trim() === head) : null;
-      d.append(part ? renderPage(part.slice(part.indexOf('\n')), `${slug}@${head}`).el : h('p', { class: 'pad' }, h('a', { href: `#/c/${slug}` }, `Open “${c.title}”`)), part ? h('p', {}, h('a', { href: `#/c/${slug}` }, `More in “${c.title}”`)) : '');
+      d.append(
+        h('div', { class: 'wb-deep-body' },
+          part ? renderPage(part.slice(part.indexOf('\n')), `${slug}@${head}`).el : h('p', {}, h('a', { href: `#/c/${slug}` }, `Open “${c.title}”`)),
+          part && h('p', { class: 'wb-deep-link' }, h('a', { href: `#/c/${slug}` }, `Read full chapter: ${c.title} →`))));
     });
     return d;
-  });
-  return items.length > 0 && h('section', { class: 'deeper' }, h('h2', {}, 'Why it works this way'), items);
+  }).filter(Boolean);
 }
 
 // Quick recall bridge at the start of a new step when the previous step has an unmastered term.
@@ -812,8 +818,7 @@ export async function stepPage(main, x, text) {
     h('div', { html: rich(asList(b.task)) }),
     h('button', { type: 'button', class: 'primary wb-mob-go', onclick: () => { setMobView('code', true); scrollTo({ top: 0, behavior: 'smooth' }); } }, 'Open code editor →'));
   const prodExtra = s.prod && h('details', { class: 'wb-extra prod-extra', open: true }, h('summary', {}, 'In production · trade-offs & pitfalls'), h('div', { html: rich(s.prod) }));
-  const deepEl = deeper(s);
-  const deepExtra = deepEl && h('details', { class: 'wb-extra' }, h('summary', {}, 'Why it works this way (theory)'), deepEl);
+  const deepItems = deeper(s);
   const furtherEl = further((l) => l.kind === 'project' && l.steps.includes(s.slug));
   const furtherExtra = furtherEl && h('details', { class: 'wb-extra' }, h('summary', {}, 'Go further'), furtherEl);
   const repoEl = pr.slug === 'contexttrace' ? await repoBox(s, state) : '';
@@ -828,7 +833,7 @@ export async function stepPage(main, x, text) {
     taskCard,
     prodExtra,
     checkBar,
-    deepExtra,
+    ...deepItems,
     furtherExtra,
     repoEl);
 
