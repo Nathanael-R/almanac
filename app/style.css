@@ -1303,3 +1303,21 @@ html:not(.at-step){scrollbar-gutter:stable}
 .wb-mob-badge{display:inline-block;min-width:3.5rem;text-align:center}
 .off-stat{min-height:3.24em}
 .mob-nav-links .due{margin-left:auto}
+
+/* One box at a time: whatever sits inside a lab, picture or lesson section is set apart by space and a rule, not another box */
+.lab .controls,.lab .result,.lab .steps{background:none;border:0;border-radius:0;padding:0}
+.lab .result,.lab .steps{margin-top:1.1rem;padding-top:1.1rem;border-top:1px solid var(--line)}
+.lab :is(.lab-stepbar,.lab-sub,.attn-stage,.samp-prompt,.acl-bar,.rag-col,.rag-out,.chunk-card){background:none;border:0;border-radius:0;box-shadow:none;padding:0}
+.lab :is(.lab-sub,.attn-stage,.samp-prompt,.rag-col,.rag-out,.chunk-card):not(:first-child),.lab :is(.rag-col,.chunk-card){border-top:1px solid var(--line);padding-top:.9rem}
+.lab .samp-prompt.derail,.lab .rag-out.bad,.lab .chunk-card.warn-card{border-top-color:var(--red)}
+.lab .rag-out.ok{border-top-color:var(--good)}.lab .rag-out.warn{border-top-color:var(--str)}.lab .chunk-card.top-hit{border-top-color:var(--blue)}
+.flow,.pic{background:none;border:0;border-radius:0;box-shadow:none;padding:0}
+.pic-foot{background:none;border:0;border-radius:0;padding:.35rem 0 0}
+.wb-extra,.wb-checkbar{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:1rem 0 .25rem;margin-top:1.25rem}
+.wb-extra>summary{display:flex;align-items:baseline;gap:.5rem;list-style:none}.wb-extra>summary::-webkit-details-marker{display:none}
+.wb-extra>summary .ico{align-self:center;margin:0}
+.wb-extra>summary::after{content:"▾";margin-left:auto;color:var(--soft);font-size:.82rem}.wb-extra[open]>summary::after{content:"▴"}
+.wb-deep>summary{flex-wrap:nowrap}.wb-deep>summary small{margin-left:auto;white-space:nowrap}.wb-deep>summary::after{margin-left:0}
+.wb-deep-body{margin-top:.5rem;padding-top:0;border-top:0}
+.wb-extra>div,.wb-extra>.deeper,.wb-extra>.further{font-size:1rem}
+@media(max-width:640px){.flow ol{padding-right:0}.flow li{max-width:none}}
