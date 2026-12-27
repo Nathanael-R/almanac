@@ -69,7 +69,7 @@ print(kappa(human, lazy))
 Roughly, above 0.6 is usable and above 0.8 is strong. Also look at the two errors separately: a judge that misses real failures is usually worse than one that raises false alarms. If two people cannot agree with each other, the rule is unclear, and no judge will fix that.
 
 ```note contexttrace Deterministic graders, confidence intervals, and judge stability
-In **Eval lab**, you layer automated grading with statistical discipline rather than trusting one headline average. `graders.py` handles deterministic checks first—word-boundary matching in `contains_answer` and tolerance checks in `number_close`—leaving subjective rubrics for model judges. `interval.py` (`wilson`, `cases_needed`) computes 95% confidence bounds and required sample sizes before you declare a win, while `report.py` (`by_tag`, `changed`) and `gatekeeper.py` (`judge`) catch per-slice regressions. When a single judge call is noisy, **Prompt lab**'s `vote.py` (`vote`) aggregates repeated judgements by majority with early stopping.
+In **Eval lab**, you layer automated grading with statistical discipline rather than trusting one headline average. `graders.py` handles deterministic checks first (word-boundary matching in `contains_answer` and tolerance checks in `number_close`), leaving subjective rubrics for model judges. `interval.py` (`wilson`, `cases_needed`) computes 95% confidence bounds and required sample sizes before you declare a win, while `report.py` (`by_tag`, `changed`) and `gatekeeper.py` (`judge`) catch per-slice regressions. When a single judge call is noisy, **Prompt lab**'s `vote.py` (`vote`) aggregates repeated judgements by majority with early stopping.
 ```
 
 ## Pairs or scores

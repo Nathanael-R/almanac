@@ -3,10 +3,10 @@ title: Play a recording through it
 stage: The working program
 file: cli.py
 gives: You can test a voice agent without a phone and without talking to yourself
-prod: Production voice teams build a [[golden-set]] of tricky real-world recordings—road noise, a crying child, a slow speaker reading digits—and replay every release against that folder so latency or endpointing regressions never sneak into live phone calls.
+prod: Production voice teams build a [[golden-set]] of tricky real-world recordings (road noise, a crying child, a slow speaker reading digits) and replay every release against that folder so latency or endpointing regressions never sneak into live phone calls.
 deep: evaluation | multimodal
 ---
-Testing a voice agent by calling it yourself over and over is slow, awkward, and impossible to repeat accurately—you never pause for the exact same number of milliseconds twice. Replaying a recorded WAV file through your pipeline 100 ms at a time gives you deterministic, repeatable tests you can run in a split second.
+Testing a voice agent by calling it yourself over and over is slow, awkward, and impossible to repeat accurately: you never pause for the exact same number of milliseconds twice. Replaying a recorded WAV file through your pipeline 100 ms at a time gives you deterministic, repeatable tests you can run in a split second.
 
 This CLI wraps that workflow into three commands: `demo` writes a sample WAV file, `parts` prints detected speech ranges, and `call` runs the full simulated call and reports how long the caller waited between `heard` and `speaks`. Padding the end with ten seconds of silence ensures the agent still gets to answer after the caller's last word, while catching corrupt or missing files cleanly keeps errors readable.
 

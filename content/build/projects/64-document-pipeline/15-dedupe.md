@@ -6,7 +6,7 @@ gives: Content-hash deduplication so retried or re-uploaded files never double-b
 prod: Real document pipelines ingest from messy S3 buckets, email attachments, and retried webhook deliveries where the exact same 80-page PDF arrives three times under different filenames. Hashing normalized file bytes (`SHA-256`) before OCR, vision parsing, or embedding turns duplicate uploads into instant cache hits instead of wasted GPU bills and duplicate search results.
 deep: reliability#Do it once | architecture#Data model
 ---
-A nightly document factory rarely receives a tidy list of brand-new files. Users re-upload the same PDF twice, an email attachment arrives with a renamed filename (`invoice_final_v2.pdf`), or a crashed job retries the whole folder from scratch. If your pipeline keys off the filename alone, you pay for OCR, vision calls, and [[embedding|embeddings]] all over again—and pollute your downstream index with duplicate copies of the same document.
+A nightly document factory rarely receives a tidy list of brand-new files. Users re-upload the same PDF twice, an email attachment arrives with a renamed filename (`invoice_final_v2.pdf`), or a crashed job retries the whole folder from scratch. If your pipeline keys off the filename alone, you pay for OCR, vision calls, and [[embedding|embeddings]] all over again, and pollute your downstream index with duplicate copies of the same document.
 
 The production fix is [[idempotency]] via **content hashing**: compute a deterministic `SHA-256` fingerprint of the document bytes before expensive work begins. If that fingerprint already exists in your index, skip processing and return the existing document ID; only genuinely new or edited content enters the pipeline.
 

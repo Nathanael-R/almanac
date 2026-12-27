@@ -8,7 +8,7 @@ deep: sampling#Several samples instead of one | llm-judges
 ---
 On a tricky reasoning problem, a single call to a language model can easily take a wrong turn mid-calculation and land on a silly answer. Ask the exact same question five times with fresh randomness, though, and something useful happens: wrong answers tend to scatter across different numbers, while the right answer keeps showing up again and again. Taking the majority winner is called [[self-consistency]].
 
-Paying five times as much on every request adds up fast, so two practical touches make it viable. First, stop early as soon as one answer collects enough votes to clinch the win—if the first three calls all say `7`, there is no reason to pay for calls four and five. Second, divide the winner's votes by **all** calls made, including unreadable `None` replies, so one lucky parse out of five never masquerades as 100% confidence.
+Paying five times as much on every request adds up fast, so two practical touches make it viable. First, stop early as soon as one answer collects enough votes to clinch the win: if the first three calls all say `7`, there is no reason to pay for calls four and five. Second, divide the winner's votes by **all** calls made, including unreadable `None` replies, so one lucky parse out of five never masquerades as 100% confidence.
 
 ```predict
 Q: Five tries give 7, 7, 12, 7, 2. What do you know?

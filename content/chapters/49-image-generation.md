@@ -54,7 +54,7 @@ When words are not enough, give it something to hold on to:
 | An existing picture to change | Editing, or inpainting with a mask |
 
 ```note production Managed image APIs vs self-hosted Flux and SDXL
-Hosted image APIs (`GPT Image`, `Imagen`, `Flux API`, `Ideogram`, `Fal.ai`) remove GPU cold-start headaches, bundle safety moderation and C2PA metadata, and bill strictly per render — ideal for spiky or moderate traffic. Self-hosting open-weights pipelines (`Flux` or `SDXL` via `Diffusers` or headless `ComfyUI` workers on `Modal` or `RunPod`) pays off when you need custom product LoRAs, ControlNet layout locking, or tens of thousands of daily renders where GPU-hour pricing beats per-image fees.
+Hosted image APIs (`GPT Image`, `Imagen`, `Flux API`, `Ideogram`, `Fal.ai`) remove GPU cold-start headaches, bundle safety moderation and C2PA metadata, and bill strictly per render, ideal for spiky or moderate traffic. Self-hosting open-weights pipelines (`Flux` or `SDXL` via `Diffusers` or headless `ComfyUI` workers on `Modal` or `RunPod`) pays off when you need custom product LoRAs, ControlNet layout locking, or tens of thousands of daily renders where GPU-hour pricing beats per-image fees.
 ```
 
 ## Why it happens in a small space
@@ -94,7 +94,7 @@ People should know when a picture was generated. European rules ask that such pi
 - **Set limits per user.** A loop that makes pictures is an expensive loop.
 
 ```note pitfall Synchronous image routes and missing recipes break production
-Calling a 10-second image model directly inside a synchronous web request ties up app workers until load balancers throw `504` timeouts under a modest burst — while client retries silently pay for duplicate renders. Worse, skipping post-generation safety filters or failing to store the prompt, seed, and model snapshot leaves you unable to audit or reproduce a brand-violating image when a customer complains. Always queue renders asynchronously, cap per-user spend, and moderate outputs before publishing URLs.
+Calling a 10-second image model directly inside a synchronous web request ties up app workers until load balancers throw `504` timeouts under a modest burst, while client retries silently pay for duplicate renders. Worse, skipping post-generation safety filters or failing to store the prompt, seed, and model snapshot leaves you unable to audit or reproduce a brand-violating image when a customer complains. Always queue renders asynchronously, cap per-user spend, and moderate outputs before publishing URLs.
 ```
 
 ```quiz

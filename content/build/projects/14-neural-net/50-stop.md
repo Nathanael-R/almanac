@@ -3,10 +3,10 @@ title: Learned, or memorised?
 stage: The parts that do the work
 file: stopping.py
 gives: Training that stops at the right moment
-prod: This technique is called **early stopping**, controlled by a `patience` threshold. Hosted fine-tuning dashboards plot training loss next to validation loss so you can stop—and keep the best checkpoint—the moment those two curves part ways.
+prod: This technique is called **early stopping**, controlled by a `patience` threshold. Hosted fine-tuning dashboards plot training loss next to validation loss so you can stop (and keep the best checkpoint) the moment those two curves part ways.
 deep: machine-learning#Bias, variance, and reading two numbers | fine-tuning#Reading the curves
 ---
-If you keep running the training loop long enough, the loss on your training examples will keep falling—sometimes all the way to nearly zero. That sounds like victory, yet a network with enough weights can simply memorise its training rows, quirks and typos included, instead of learning the underlying pattern. That trap is called [[overfitting]].
+If you keep running the training loop long enough, the loss on your training examples will keep falling, sometimes all the way to nearly zero. That sounds like victory, yet a network with enough weights can simply memorise its training rows, quirks and typos included, instead of learning the underlying pattern. That trap is called [[overfitting]].
 
 The only way to spot it is to hold back a **validation set** of examples the network never trains on, and measure its loss there after every step. Early on, both losses drop together; eventually, validation loss bottoms out and starts climbing even as training loss keeps falling. Because real validation curves wobble a little, you wait for a few unimproved steps in a row before calling time and rolling back to the best step you saw.
 

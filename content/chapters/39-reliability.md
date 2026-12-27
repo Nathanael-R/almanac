@@ -8,7 +8,7 @@ terms: gateway fallback reliability rate limit retry
 ---
 ## Assume failure
 
-In a single API call, 99.5% reliability feels almost invisible. In an AI workflow, failures compound fast: an agent that makes 20 sequential model and tool calls at 99.5% reliability per step will hit an error in roughly one task out of ten. Add rate limits, brief provider brownouts, and stalled token streams, and failure stops being an edge case — recovering cleanly is a core part of the feature. Experiment with how retries behave under load in the lab below:
+In a single API call, 99.5% reliability feels almost invisible. In an AI workflow, failures compound fast: an agent that makes 20 sequential model and tool calls at 99.5% reliability per step will hit an error in roughly one task out of ten. Add rate limits, brief provider brownouts, and stalled token streams, and failure stops being an edge case: recovering cleanly is a core part of the feature. Experiment with how retries behave under load in the lab below:
 
 ```lab backoff
 ```
@@ -54,15 +54,15 @@ def wait_for(status, attempt, retry_after=None, base=1.0, cap=20.0):
 print([wait_for(503, a) for a in range(1, 5)])
 ```
 
-One rule saves countless production meltdowns: retry in **one** layer only. Modern stacks often have automatic retries built into the model SDK, your application HTTP client, and your background job queue. If all three default to three attempts, one struggling upstream endpoint suddenly gets hit with 3 × 3 × 3 = 27 calls for a single user request — turning a small hiccup into a self-inflicted outage.
+One rule saves countless production meltdowns: retry in **one** layer only. Modern stacks often have automatic retries built into the model SDK, your application HTTP client, and your background job queue. If all three default to three attempts, one struggling upstream endpoint suddenly gets hit with 3 × 3 × 3 = 27 calls for a single user request, turning a small hiccup into a self-inflicted outage.
 
 ```note pitfall Stacked retries cause self-inflicted DDoS storms
-Model SDKs often retry twice by default, your HTTP gateway retries three times, and your background job worker retries five times. When an upstream provider slows down for 20 seconds, a single user request explodes into 3 × 3 × 5 = 45 overlapping calls — blowing through your org's rate-limit quota and turning a brief blip into a total outage across every tenant. Disable automatic retries in inner layers and enforce a single retry budget at one boundary.
+Model SDKs often retry twice by default, your HTTP gateway retries three times, and your background job worker retries five times. When an upstream provider slows down for 20 seconds, a single user request explodes into 3 × 3 × 5 = 45 overlapping calls, blowing through your org's rate-limit quota and turning a brief blip into a total outage across every tenant. Disable automatic retries in inner layers and enforce a single retry budget at one boundary.
 ```
 
 ## Circuit breakers and fallbacks
 
-When a provider is genuinely down, retrying every incoming request just makes every user wait through twenty seconds of timeouts before seeing an error — while hammering the provider as it tries to recover. A **circuit breaker** watches recent failure rates and temporarily stops sending traffic to a broken dependency, failing fast so your app can step cleanly down a degradation ladder:
+When a provider is genuinely down, retrying every incoming request just makes every user wait through twenty seconds of timeouts before seeing an error, while hammering the provider as it tries to recover. A **circuit breaker** watches recent failure rates and temporarily stops sending traffic to a broken dependency, failing fast so your app can step cleanly down a degradation ladder:
 
 ```flow Degrade in steps
 Main model -> Same model, other region -> Another model | tested on your evaluation set -> Simpler feature | search results without an answer -> Honest message
@@ -79,7 +79,7 @@ For request/response apps, a single resilience helper (`tenacity` in Python, `p-
 In distributed systems, a timeout means "unknown", not "failed". Your refund request or email-send call may have timed out before reaching the server, or it may have succeeded completely right before the network dropped the response. For any action with external side effects, generate an **idempotency key** before the first attempt and send that exact same key on every retry so the receiving service recognises repeats and returns the original outcome instead of executing twice.
 
 ```note contexttrace Idempotency across tools, gateways, and storage
-This pattern shows up across three different layers as you move toward **Shipping**. In a **Support desk** agent, every refund or email action needs an idempotency key stored before calling the external API so a timeout retry never refunds a customer twice. In an **LLM gateway**, deduplicating retried requests prevents double-billing a tenant on a flaky network hop. And in file ingestion pipelines that write to both object storage (S3) and Postgres—which cannot share a transaction—avoid deleting an S3 object on rollback when content-hashed keys can collide under concurrent uploads; instead, let a nightly sweep remove orphaned objects with no matching database row.
+This pattern shows up across three different layers as you move toward **Shipping**. In a **Support desk** agent, every refund or email action needs an idempotency key stored before calling the external API so a timeout retry never refunds a customer twice. In an **LLM gateway**, deduplicating retried requests prevents double-billing a tenant on a flaky network hop. And in file ingestion pipelines that write to both object storage (S3) and Postgres, which cannot share a transaction, avoid deleting an S3 object on rollback when content-hashed keys can collide under concurrent uploads; instead, let a nightly sweep remove orphaned objects with no matching database row.
 ```
 
 ## Limits protect you as well
@@ -88,7 +88,7 @@ Reliability means surviving both upstream outages and spikes in your own traffic
 
 ## Do the arithmetic of "always works"
 
-Reliability math follows two simple rules that sharpen engineering priorities immediately. Components in **series** multiply their availability downwards: a request that depends on sign-in (99.99%), Postgres (99.95%), search (99.9%), and an LLM (99.5%) succeeds only 99.34% of the time — nearly five hours of failure every month. Independent fallbacks in **parallel** multiply their *failure* rates downwards: two truly independent providers at 99.5% can reach 99.9975%, *if* failover actually works and both do not break from the same shared cause. Run the numbers to see where reliability gains really come from:
+Reliability math follows two simple rules that sharpen engineering priorities immediately. Components in **series** multiply their availability downwards: a request that depends on sign-in (99.99%), Postgres (99.95%), search (99.9%), and an LLM (99.5%) succeeds only 99.34% of the time, nearly five hours of failure every month. Independent fallbacks in **parallel** multiply their *failure* rates downwards: two truly independent providers at 99.5% can reach 99.9975%, *if* failover actually works and both do not break from the same shared cause. Run the numbers to see where reliability gains really come from:
 
 ```python run What retries and fallbacks buy
 month_min = 30 * 24 * 60
@@ -103,7 +103,7 @@ show("retries and a tested fallback", base * (1 - (1 - retry) * 0.05))
 show("fallback that works half the time", base * (1 - (1 - retry) * 0.5))
 ```
 
-Notice what each layer buys: retries soak up brief transient hiccups, and a tested fallback covers full provider outages. Once both are in place, your *own* database and search tier become the weakest link in the chain — spending weeks chasing a third model provider after that point will barely move the needle.
+Notice what each layer buys: retries soak up brief transient hiccups, and a tested fallback covers full provider outages. Once both are in place, your *own* database and search tier become the weakest link in the chain, spending weeks chasing a third model provider after that point will barely move the needle.
 
 ## Promise something, then spend it
 
@@ -137,7 +137,7 @@ When incoming traffic exceeds what your system can finish, unbounded queues crea
 
 - **Bound every queue** and reject excess traffic immediately with a clear `"try again in 20 seconds"` and a `Retry-After` header.
 - **Shed load by priority**, dropping background batch jobs first, then free or low-priority tiers, preserving headroom for paying interactive users.
-- **Expire stale queued work.** If a chat request has already waited 30 seconds in a queue before reaching a worker, the user has almost certainly closed the tab — drop it instead of burning tokens on a ghost.
+- **Expire stale queued work.** If a chat request has already waited 30 seconds in a queue before reaching a worker, the user has almost certainly closed the tab. Drop it instead of burning tokens on a ghost.
 - **Isolate with bulkheads:** keep separate worker pools and connection limits per feature so a slow document-summarisation batch cannot starve interactive chat.
 
 ## Exactly once does not exist
@@ -152,7 +152,7 @@ Networks drop packets, and processes crash right after sending a response. That 
 
 A reliability plan that only exists in a design doc usually fails on its first real outage. Once a month in staging, run a calm thirty-minute chaos drill: blackhole your primary model provider's hostname, inject three seconds of latency into search, force 429 rate-limit errors on one call in three, and kill a worker process halfway through an agent run.
 
-Watch closely what a real user sees in the browser during each fault. Almost every team that runs this drill for the first time uncovers an embarrassing surprise — a retry loop that never actually triggers, a circuit breaker that never closes again, or a fallback model configured with a revoked API key. Finding those at noon in staging is infinitely better than finding them during a peak-hour incident.
+Watch closely what a real user sees in the browser during each fault. Almost every team that runs this drill for the first time uncovers an embarrassing surprise: a retry loop that never actually triggers, a circuit breaker that never closes again, or a fallback model configured with a revoked API key. Finding those at noon in staging is infinitely better than finding them during a peak-hour incident.
 
 ```quiz
 Q: A payment tool times out. What is safe?

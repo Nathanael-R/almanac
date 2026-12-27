@@ -28,7 +28,7 @@ Not every text problem deserves a multi-second, expensive generative call. Fast 
 
 ## What to look for on an engineering team
 
-In real codebases, this pattern shows up as `scikit-learn`, `LogisticRegression`, `SetFit`, or an embedding lookup—or, when a team built quickly, a prompt that ends with "reply with a single category name." When you inherit a classifier, ask to see two things: the [[confusion-matrix]] (so you know *which* classes get mixed up, not just overall accuracy) and the date the labeled dataset was collected. Every time a company ships a new product or policy, brand-new message types arrive that an older sorter has never seen and will silently misfile.
+In real codebases, this pattern shows up as `scikit-learn`, `LogisticRegression`, `SetFit`, or an embedding lookup, or, when a team built quickly, a prompt that ends with "reply with a single category name." When you inherit a classifier, ask to see two things: the [[confusion-matrix]] (so you know *which* classes get mixed up, not just overall accuracy) and the date the labeled dataset was collected. Every time a company ships a new product or policy, brand-new message types arrive that an older sorter has never seen and will silently misfile.
 
 ## Production stack, trade-offs, and what blows up
 

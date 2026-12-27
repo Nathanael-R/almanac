@@ -8,7 +8,7 @@ deep: neural-networks#Words you will hear | neural-networks#Keeping deep network
 ---
 Now that your `Value` numbers can track their own gradients, you can wire them together into a real neural network. A single **neuron** does something surprisingly simple: it takes a list of inputs, multiplies each one by a learned weight, adds them all up along with a **bias** (a fixed offset that lets the neuron shift its threshold away from zero), and passes the total through `tanh` to bend it into a smooth curve between -1 and 1.
 
-One neuron on its own can only draw a simple boundary. Place several neurons side by side reading the same inputs and you have a **layer**—each neuron free to watch for a different pattern. Stack layers so the outputs of one become the inputs to the next, and a `[2, 4, 1]` network can combine four simple clues into one final decision.
+One neuron on its own can only draw a simple boundary. Place several neurons side by side reading the same inputs and you have a **layer**, each neuron free to watch for a different pattern. Stack layers so the outputs of one become the inputs to the next, and a `[2, 4, 1]` network can combine four simple clues into one final decision.
 
 ```build
 === task

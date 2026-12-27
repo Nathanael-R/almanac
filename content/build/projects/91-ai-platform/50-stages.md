@@ -3,10 +3,10 @@ title: New versions, customer by customer
 stage: The parts that do the work
 file: stages.py
 gives: Changes that reach the careful customers last
-prod: Known as deployment **rings** at Microsoft and "progressive delivery" across the industry, staged rollouts protect risk-averse accounts while still letting you ship fast. Enterprise contracts often require it explicitly—sometimes with a two-week notice window or a temporary version pin before a model upgrade lands.
+prod: Known as deployment **rings** at Microsoft and "progressive delivery" across the industry, staged rollouts protect risk-averse accounts while still letting you ship fast. Enterprise contracts often require it explicitly, sometimes with a two-week notice window or a temporary version pin before a model upgrade lands.
 deep: deployment#Releasing | deployment#Rolling back, really | deployment#Canary, with numbers
 ---
-A new model release can score higher on your overall benchmark and still break one big customer's workflow. Shipping to every tenant at once turns a localized quirk into an all-hands fire. Instead, platforms release in concentric **rings**: ring 0 for your own team, ring 1 for volunteers, ring 2 for most accounts, and ring 3 for cautious enterprises—while always respecting a customer's `pinned` version.
+A new model release can score higher on your overall benchmark and still break one big customer's workflow. Shipping to every tenant at once turns a localized quirk into an all-hands fire. Instead, platforms release in concentric **rings**: ring 0 for your own team, ring 1 for volunteers, ring 2 for most accounts, and ring 3 for cautious enterprises, while always respecting a customer's `pinned` version.
 
 Moving from one ring to the next should depend on *evidence*, not the calendar. Stay on the current ring until at least `need` answers have been graded; if quality holds within `0.02` of the old baseline, advance to `ring + 1`, and if it dips further, return `-1` to halt and roll back automatically.
 

@@ -27,10 +27,10 @@ if len(parts) > 1: view.say("Too impatient: a short pause was taken for the end,
 
 ## Where you see this in real products
 
-Voice AI feels magical when conversation flows naturally—and painfully awkward the moment turn-taking or latency slips by a few hundred milliseconds:
+Voice AI feels magical when conversation flows naturally, and painfully awkward the moment turn-taking or latency slips by a few hundred milliseconds:
 
 - **Phone lines and hands-free assistants.** Airlines, clinics, banks, and restaurants deploy voice agents for scheduling and triage, while car dashboards, smart speakers, and live voice modes in chat apps rely on the same real-time audio loop.
-- **Modular pipelines versus speech-to-speech models.** Many production systems chain specialized components together—Deepgram or Whisper for transcription, an LLM for reasoning, ElevenLabs or Cartesia for speech synthesis, all coordinated by LiveKit, Pipecat, or Vapi—while newer native audio models collapse those hops into one streaming model. Either way, turn detection and interruption handling still make or break the experience.
+- **Modular pipelines versus speech-to-speech models.** Many production systems chain specialized components together (Deepgram or Whisper for transcription, an LLM for reasoning, ElevenLabs or Cartesia for speech synthesis, all coordinated by LiveKit, Pipecat, or Vapi), while newer native audio models collapse those hops into one streaming model. Either way, turn detection and interruption handling still make or break the experience.
 
 ## What to look for on an engineering team
 
@@ -38,7 +38,7 @@ Skip the architecture slides on day one and ask to listen to **ten recordings of
 
 ## Production stack, trade-offs, and what blows up
 
-The pure-Python audio loop you build here processes prerecorded chunks offline; production voice stacks stream over **WebRTC** via **LiveKit Agents**, **Pipecat**, **Vapi**, or **Twilio Media Streams**—chaining streaming STT (**Deepgram**, **AssemblyAI**), fast LLMs, and TTS (**Cartesia**, **ElevenLabs**) or native speech-to-speech APIs (**OpenAI Realtime**, **Gemini Live**). Raw WebSockets are simpler on a server, yet WebRTC wins on real mobile and phone networks because UDP jitter buffers, echo cancellation, and packet-loss concealment avoid TCP head-of-line stalls.
+The pure-Python audio loop you build here processes prerecorded chunks offline; production voice stacks stream over **WebRTC** via **LiveKit Agents**, **Pipecat**, **Vapi**, or **Twilio Media Streams**, chaining streaming STT (**Deepgram**, **AssemblyAI**), fast LLMs, and TTS (**Cartesia**, **ElevenLabs**) or native speech-to-speech APIs (**OpenAI Realtime**, **Gemini Live**). Raw WebSockets are simpler on a server, yet WebRTC wins on real mobile and phone networks because UDP jitter buffers, echo cancellation, and packet-loss concealment avoid TCP head-of-line stalls.
 
 - **Voice turn-taking collisions and broken barge-in:** Failing to immediately cancel in-flight LLM and TTS streams when VAD fires makes the agent talk over callers and argue with its own speaker echo.
 - **Buffering full sentences before TTS:** Waiting for the full LLM reply instead of streaming clause-by-clause pushes time-to-first-audio past two seconds, causing callers to hang up.

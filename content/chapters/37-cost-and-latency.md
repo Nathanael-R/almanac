@@ -67,7 +67,7 @@ print(cache_key(base)[:16])
 Send easy requests to a cheap model and hard ones to a strong one. The router can be rules, a small classifier or a cheap model. Alternatively **cascade**: try the cheap one, check the result, and escalate on failure. This needs a check you trust. Prefix caches are not shared between models, so routing within one conversation can cost more than it saves.
 
 ```note production Gateways, routers, and batch APIs in production
-Instead of scattering pricing tables, fallback logic, and token caps across every microservice, route calls through an AI gateway (`LiteLLM`, `Portkey`, `Cloudflare AI Gateway`, or a thin internal proxy) for central spend limits and per-tenant cost attribution. Pair live routing with provider Batch APIs (OpenAI, Anthropic, Gemini) for offline evals, nightly tagging, and backfills — cutting token spend by 50% with zero quality trade-off.
+Instead of scattering pricing tables, fallback logic, and token caps across every microservice, route calls through an AI gateway (`LiteLLM`, `Portkey`, `Cloudflare AI Gateway`, or a thin internal proxy) for central spend limits and per-tenant cost attribution. Pair live routing with provider Batch APIs (OpenAI, Anthropic, Gemini) for offline evals, nightly tagging, and backfills, cutting token spend by 50% with zero quality trade-off.
 ```
 
 ## Making it feel faster
@@ -114,7 +114,7 @@ for uses in (1, 2, 3, 10):
 From the second use on you save. A prefix that is used once an hour is written again each time and costs *more*. Shared beginnings (same tools and rules for everyone) are used most. Put them first, then the customer, then the conversation.
 
 ```note pitfall Busting your own prefix cache triples the bill
-Inserting a live timestamp, random request ID, customer name, or unsorted tool list at the top of your system prompt invalidates the provider's prefix cache on every single call. You still pay the cache-write surcharge (often 1.25x base input) while achieving a 0% hit rate — tripling input spend and doubling TTFT under load. Keep static instructions and sorted tool schemas strictly first, and alert whenever your cached-token ratio suddenly drops.
+Inserting a live timestamp, random request ID, customer name, or unsorted tool list at the top of your system prompt invalidates the provider's prefix cache on every single call. You still pay the cache-write surcharge (often 1.25x base input) while achieving a 0% hit rate, tripling input spend and doubling TTFT under load. Keep static instructions and sorted tool schemas strictly first, and alert whenever your cached-token ratio suddenly drops.
 ```
 
 ## Where the seconds go

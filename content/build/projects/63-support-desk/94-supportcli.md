@@ -6,7 +6,7 @@ gives: A desk you can talk to, with cases that stay
 prod: Support teams run simulated customer evaluations right alongside unit tests in CI: if a prompt tweak or policy change causes even one simulated shopper to get an unauthorized refund or miss a handoff, the non-zero exit code blocks deployment.
 deep: python-and-services
 ---
-Your support desk now handles lookups, refunds, handoffs, and simulated shoppers—now it needs one clean command-line entry point that both support leads and automated pipelines can run. It exposes four subcommands: `demo` to watch sample conversations play out, `say` to message the desk as a customer like Ada or Ben, `cases` to inspect tickets waiting for a human colleague, and `test` to run the full suite of simulated customers.
+Your support desk now handles lookups, refunds, handoffs, and simulated shoppers. Now it needs one clean command-line entry point that both support leads and automated pipelines can run. It exposes four subcommands: `demo` to watch sample conversations play out, `say` to message the desk as a customer like Ada or Ben, `cases` to inspect tickets waiting for a human colleague, and `test` to run the full suite of simulated customers.
 
 Two small details make this behave like real software instead of a toy script. First, open the SQLite database at `path` instead of memory so escalated cases actually persist between commands. Second, make `test` exit with code `1` whenever any simulated customer fails, so your [[ci-cd]] pipeline stops a bad release cold.
 

@@ -3,10 +3,10 @@ title: Where does one document end?
 stage: The parts that do the work
 file: splitting.py
 gives: Separate documents, each with a kind
-prod: In production mailrooms, a fast vision or text classifier labels every scanned page as "starts document type X," "continues previous," or `unknown`. Keeping that `unknown` escape hatch is crucial—without it, a random flyer or stray cover sheet gets forced through your invoice extractor.
+prod: In production mailrooms, a fast vision or text classifier labels every scanned page as "starts document type X," "continues previous," or `unknown`. Keeping that `unknown` escape hatch is crucial: without it, a random flyer or stray cover sheet gets forced through your invoice extractor.
 deep: chunking | structured-output
 ---
-Office scanners rarely hand you neat, one-file-per-document folders. More often, an entire morning's mail arrives as one thick six-page PDF—a two-page invoice, a one-page contract, two more invoices, and a stray note jammed at the back. If you feed page 2 of an invoice into an extractor by itself, it has no invoice number or vendor name and bounces straight to a human reviewer.
+Office scanners rarely hand you neat, one-file-per-document folders. More often, an entire morning's mail arrives as one thick six-page PDF: a two-page invoice, a one-page contract, two more invoices, and a stray note jammed at the back. If you feed page 2 of an invoice into an extractor by itself, it has no invoice number or vendor name and bounces straight to a human reviewer.
 
 That is why every document pipeline starts by **splitting** the stream into whole documents and using [[classification|classify]] rules to label each one (`invoice`, `contract`, or `unknown`). Recognizing continuation pages like `"page 2"` keeps multi-page documents intact, while tagging stray or orphaned pages as `unknown` stops junk from corrupting downstream extraction.
 

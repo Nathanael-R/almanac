@@ -3,12 +3,12 @@ title: Run all cases, whatever happens
 stage: The parts that do the work
 file: runner.py
 gives: A complete table of results, even when some calls fail
-prod: Always save the raw model outputs from every eval run. Graders evolve constantly, and re-grading saved outputs costs nothing—whereas re-running the model costs money and introduces fresh randomness.
+prod: Always save the raw model outputs from every eval run. Graders evolve constantly, and re-grading saved outputs costs nothing, whereas re-running the model costs money and introduces fresh randomness.
 deep: evaluation#One afternoon, from nothing to a first evaluation | evaluation#Record enough to repeat it
 ---
 Every [[eval]] is made of three plain pieces: a list of **cases** (inputs and expected answers), the **task** (your prompt or AI system), and a **grader** that decides whether each output passed. The runner is the harness that loops through every case, calls your system, scores the result, and hands back a structured table you can analyse.
 
-Two real-world headaches show up the moment you run more than five cases. First, if case 87 out of 200 hits a timeout, your runner must catch the exception, record it as a failed case with its error message, and keep going—never throw away the first 86 results. Second, because language models vary from call to call, repeating each case several times exposes flaky questions that pass on Monday and fail on Tuesday.
+Two real-world headaches show up the moment you run more than five cases. First, if case 87 out of 200 hits a timeout, your runner must catch the exception, record it as a failed case with its error message, and keep going. Never throw away the first 86 results. Second, because language models vary from call to call, repeating each case several times exposes flaky questions that pass on Monday and fail on Tuesday.
 
 ```build
 === task

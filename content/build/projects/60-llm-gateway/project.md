@@ -30,12 +30,12 @@ view.message("Reply", body.get("text") or body["error"]["message"], "good" if st
 
 Once a company grows past two or three AI features, letting every microservice hold its own provider API keys turns into an operational headache. That is why an LLM gateway appears right in the middle of the stack:
 
-- **Shared infrastructure across teams.** Products like LiteLLM, Portkey, Kong, and Cloudflare AI Gateway—alongside countless in-house equivalents—give engineering organizations one place to manage model routing, failovers, spend caps, audit logs, and prompt caching.
+- **Shared infrastructure across teams.** Products like LiteLLM, Portkey, Kong, and Cloudflare AI Gateway (alongside countless in-house equivalents) give engineering organizations one place to manage model routing, failovers, spend caps, audit logs, and prompt caching.
 - **Drop-in configuration.** You will often spot a gateway as a single environment variable like `BASE_URL=https://llm.internal/...`. Each product service believes it is calling OpenAI or Anthropic directly, while the gateway enforces quotas, masks keys, and routes around outages.
 
 ## What to look for on an engineering team
 
-Because every AI call in your app passes through the gateway, learn its exact behavior before shipping: *which underlying model does an alias actually map to, what timeout does it enforce, does it retry failed calls automatically* (if so, turn off client-side retries or you will amplify outages), *and does it log raw prompts?* And whenever multiple AI features slow down at the same time, check the gateway first—centralizing traffic gives you control, but it also creates a **single point of failure**.
+Because every AI call in your app passes through the gateway, learn its exact behavior before shipping: *which underlying model does an alias actually map to, what timeout does it enforce, does it retry failed calls automatically* (if so, turn off client-side retries or you will amplify outages), *and does it log raw prompts?* And whenever multiple AI features slow down at the same time, check the gateway first. Centralizing traffic gives you control, but it also creates a **single point of failure**.
 
 ## Production stack, trade-offs, and what blows up
 
@@ -47,4 +47,4 @@ The pure-Python HTTP gateway you build here uses local SQLite for budgets and li
 
 ## What this version leaves out
 
-To keep the codebase approachable, we leave out multimodal/tool-call payload translation, multi-node shared storage, corporate SSO, and a billing dashboard—each of which slots cleanly into `adapters.py`, `ledger.py` and `buckets.py`, `keys.py`, and a lightweight UI over the structured logs.
+To keep the codebase approachable, we leave out multimodal/tool-call payload translation, multi-node shared storage, corporate SSO, and a billing dashboard, each of which slots cleanly into `adapters.py`, `ledger.py` and `buckets.py`, `keys.py`, and a lightweight UI over the structured logs.

@@ -8,7 +8,7 @@ deep: maths-you-use#Logs: surprise | machine-learning#Leakage: the silent cheat
 ---
 Reading a few generated sentences gives you a gut feel for a language model, yet gut feel cannot tell you whether yesterday's tweak actually made the model better or just got lucky on three prompts. You need a single repeatable number. The idea is simple: hand the model real text it has never seen, and measure how surprised it is by each word that actually appears.
 
-[[perplexity]] turns that average surprise into something intuitive—the effective number of equally likely choices the model feels it is guessing between at each step. A perplexity of 1 means it predicted every word with 100% certainty; a perplexity of 2 is like flipping a fair coin; a perplexity of 10 means it was as torn as picking among ten candidates. Lower is always better.
+[[perplexity]] turns that average surprise into something intuitive: the effective number of equally likely choices the model feels it is guessing between at each step. A perplexity of 1 means it predicted every word with 100% certainty; a perplexity of 2 is like flipping a fair coin; a perplexity of 10 means it was as torn as picking among ten candidates. Lower is always better.
 
 ```build
 === task

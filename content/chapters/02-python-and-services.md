@@ -91,7 +91,7 @@ print(results, "peak:", peak)
 This bug is sneaky because it passes every local test you run by yourself. You send one request, it returns cleanly, and everything looks fine. Then ten users hit the service at once, one slow upload stalls the loop for two seconds, and health checks start timing out across completely unrelated endpoints.
 
 ```note contexttrace Blocking calls in upload and gateway routes
-In a **Document pipeline** ingestion API or an **LLM gateway** proxy, it is easy to declare an `async def` FastAPI route and accidentally call a synchronous SQLAlchemy session, synchronous `boto3` S3 upload, or blocking `requests.post` inside it. While a file uploads or an upstream model thinks, that worker's event loop freezes and every other request—including streaming turns in a **Chat client**—sits waiting in line. You have two clean fixes: declare the route with plain `def` so FastAPI dispatches it to its thread pool, or use true async clients (`httpx.AsyncClient`, `asyncpg`, `aioboto3`) end to end.
+In a **Document pipeline** ingestion API or an **LLM gateway** proxy, it is easy to declare an `async def` FastAPI route and accidentally call a synchronous SQLAlchemy session, synchronous `boto3` S3 upload, or blocking `requests.post` inside it. While a file uploads or an upstream model thinks, that worker's event loop freezes and every other request (including streaming turns in a **Chat client**) sits waiting in line. You have two clean fixes: declare the route with plain `def` so FastAPI dispatches it to its thread pool, or use true async clients (`httpx.AsyncClient`, `asyncpg`, `aioboto3`) end to end.
 ```
 
 Keep one rule tattooed on the back of your mind: inside `async def`, never call anything slow that you do not `await`.
@@ -125,7 +125,7 @@ When you separate prompt assembly, chunking, validation, retry logic, and metric
 | Quality of the model's answers | An evaluation set with a pass rate, covered in Part 5 |
 
 ```note contexttrace Separate pure logic from live I/O
-A common early mistake in a **Document pipeline**, **Chat client**, or **LLM gateway** repo is letting test files turn into manual scripts that require a live database, object store, and model API—with no real assertions. Keep pure logic—text splitting, retry backoff, token budgeting, and streaming frame parsers—in standalone modules with zero I/O imports. Those modules can carry dozens of fast, deterministic `pytest` unit tests on every commit, leaving live API calls strictly for thin integration checks and scheduled eval runs.
+A common early mistake in a **Document pipeline**, **Chat client**, or **LLM gateway** repo is letting test files turn into manual scripts that require a live database, object store, and model API, with no real assertions. Keep pure logic (text splitting, retry backoff, token budgeting, and streaming frame parsers) in standalone modules with zero I/O imports. Those modules can carry dozens of fast, deterministic `pytest` unit tests on every commit, leaving live API calls strictly for thin integration checks and scheduled eval runs.
 ```
 
 ## The rest of the toolkit

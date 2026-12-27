@@ -6,13 +6,13 @@ gives: A deterministic tripwire that catches system-prompt extraction immediatel
 prod: Security teams plant unique per-session canary tokens inside hidden system prompts and scan every model reply and tool call for them. Unlike LLM-based leak detectors that miss cleverly obfuscated replies or drown you in false alarms, a canary tripwire is deterministic, costs zero tokens, and alerts you the instant an injection succeeds.
 deep: security#Secrets and system prompts | security#Every way out
 ---
-You should never store real API keys or passwords inside a system prompt—assume anything the model reads can eventually be coaxed out. Still, you want to know the exact moment an attacker or a [[prompt-injection]] tricks your model into dumping its hidden instructions.
+You should never store real API keys or passwords inside a system prompt. Assume anything the model reads can eventually be coaxed out. Still, you want to know the exact moment an attacker or a [[prompt-injection]] tricks your model into dumping its hidden instructions.
 
 A **canary token** is a harmless, random sentinel string tucked into the system prompt with explicit instructions never to repeat it. Because that random token has zero reason to appear in any normal answer, spotting it in an output or tool argument is a near-zero-false-positive alarm. Checking for case changes, reversed text, and inserted spaces or punctuation catches the most common tricks attackers use to smuggle a prompt past simple `in` checks.
 
 ```predict
 Q: Why do security teams put a random canary string in a system prompt instead of relying on an LLM judge to detect prompt leaks?
-- Canaries make the prompt impossible to extract >> A canary does not prevent extraction by itself—it detects extraction reliably so your code can block the reply and alert you.
+- Canaries make the prompt impossible to extract >> A canary does not prevent extraction by itself. It detects extraction reliably so your code can block the reply and alert you.
 + A random canary gives a deterministic, zero-latency tripwire with almost zero false positives >> Normal users never accidentally type `CNRY-8F3K-92Q1`, so any match in an output or tool URL is a high-confidence signal.
 - LLM judges cannot read system prompts >> Judges can read prompts, yet they add latency, cost, and false positives on every single request.
 ```
@@ -61,7 +61,7 @@ def check_leak(text: str, canary: str) -> dict:
 
 ```work Elena, product security
 "We planted a canary in our system prompt, so now it's safe to put our internal Stripe API key in there too, right?"
-- "Yes—if the canary fires, we block the response before the key gets out." >> An attacker can encode the key in Base64 or ask only for the key without repeating the canary.
-+ "No—never put real secrets in a prompt. A canary detects prompt extraction; real secrets stay in server-side tools." >> Detection is a backup alarm, never a substitute for keeping credentials out of the model's context entirely.
+- "Yes. If the canary fires, we block the response before the key gets out." >> An attacker can encode the key in Base64 or ask only for the key without repeating the canary.
++ "No. Never put real secrets in a prompt. A canary detects prompt extraction; real secrets stay in server-side tools." >> Detection is a backup alarm, never a substitute for keeping credentials out of the model's context entirely.
 - "Only if we rotate the canary every hour." >> Rotating the canary helps attribution, not secret isolation.
 ```

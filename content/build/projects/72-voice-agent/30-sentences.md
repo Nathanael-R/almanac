@@ -6,9 +6,9 @@ gives: Speech that starts early and still sounds natural
 prod: A [[text-to-speech|TTS]] engine needs whole clauses or sentences to get pitch and rhythm right, so streaming word by word sounds robotic while waiting for the full reply feels painfully slow. Production voice apps often flush a short first clause quickly to cut dead air, then stream full sentences after.
 deep: model-apis#Stream anything a person waits for | ai-ux#Streaming, properly
 ---
-When a language model streams a reply, tokens trickle out in ragged fragments like `"Your"`, `" appoint"`, `"ment is"`. Handing tiny fragments straight to a voice synthesizer produces choppy, unnatural speech—yet waiting until the entire paragraph finishes before speaking leaves the caller staring at dead silence for seconds.
+When a language model streams a reply, tokens trickle out in ragged fragments like `"Your"`, `" appoint"`, `"ment is"`. Handing tiny fragments straight to a voice synthesizer produces choppy, unnatural speech, yet waiting until the entire paragraph finishes before speaking leaves the caller staring at dead silence for seconds.
 
-The sweet spot is a streaming sentence buffer. As chunks arrive, you accumulate them and yield each complete sentence the moment you see `.`, `!`, or `?` followed by whitespace—never waiting for the stream to end. Waiting for that trailing space also avoids a classic audio glitch: splitting `"It costs 3.50 euros."` right on the decimal point into `"It costs 3"` and `"50 euros."`.
+The sweet spot is a streaming sentence buffer. As chunks arrive, you accumulate them and yield each complete sentence the moment you see `.`, `!`, or `?` followed by whitespace, never waiting for the stream to end. Waiting for that trailing space also avoids a classic audio glitch: splitting `"It costs 3.50 euros."` right on the decimal point into `"It costs 3"` and `"50 euros."`.
 
 ```build
 === task

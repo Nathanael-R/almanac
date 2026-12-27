@@ -145,7 +145,7 @@ Training on a narrow task makes a model forget some general ability. Safety beha
 Hosted: upload a file, get a model name. Easy, few settings, you cannot take the weights with you, and tokens from tuned models may cost more. Your own: full control and the weights are yours, together with drivers, memory errors and serving. Many teams learn on a rented GPU and run on a hosted service.
 
 ```note production Managed tuning APIs vs open-weights LoRA stacks
-Hosted fine-tuning (OpenAI, Together, Fireworks, Bedrock) gets a first checkpoint live in an hour with zero GPU ops, and serverless multi-LoRA endpoints bill strictly per token instead of charging for idle GPUs. Self-managed pipelines (`Unsloth`, `Axolotl`, or `TRL` served via `vLLM` on Modal, RunPod, or SkyPilot) give full weight ownership, custom loss masking, and lower unit costs — worth the engineering overhead once monthly volume reaches tens of millions of tokens.
+Hosted fine-tuning (OpenAI, Together, Fireworks, Bedrock) gets a first checkpoint live in an hour with zero GPU ops, and serverless multi-LoRA endpoints bill strictly per token instead of charging for idle GPUs. Self-managed pipelines (`Unsloth`, `Axolotl`, or `TRL` served via `vLLM` on Modal, RunPod, or SkyPilot) give full weight ownership, custom loss masking, and lower unit costs, worth the engineering overhead once monthly volume reaches tens of millions of tokens.
 ```
 
 Before either, write down **when you will stop**: "If we do not beat the prompted small model by 5 points after three runs, we keep the prompt."

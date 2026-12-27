@@ -9,7 +9,7 @@ deep: llm-judges#A judge is a classifier | llm-judges#Validate against people | 
 ---
 String matching works great for exact facts like `25 days` or `$1,500`, but it falls flat the moment phrasing changes: plain code cannot tell that "Your manager has to agree" means the same thing as "requires manager approval." A human reviewer spots that immediately, yet nobody has hours to grade 2,000 answers after every prompt tweak.
 
-The standard solution is an [[llm-judge|LLM judge]]—a second model asked to grade each answer against a rubric. Because judges make mistakes too, you have to grade the judge first against a human-labeled sample. Plain accuracy can fool you (if 90% of answers pass, a lazy judge that always says "pass" scores 90% while catching zero bugs), so we measure both failure recall (`caught`) and Cohen's `kappa`.
+The standard solution is an [[llm-judge|LLM judge]]: a second model asked to grade each answer against a rubric. Because judges make mistakes too, you have to grade the judge first against a human-labeled sample. Plain accuracy can fool you (if 90% of answers pass, a lazy judge that always says "pass" scores 90% while catching zero bugs), so we measure both failure recall (`caught`) and Cohen's `kappa`.
 
 ```play A judge that says yes to everything
 look :: Plain agreement flatters a lazy judge. Compare it with kappa.

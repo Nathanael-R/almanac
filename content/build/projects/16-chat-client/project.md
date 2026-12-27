@@ -1,7 +1,7 @@
 ---
 title: A chat client that behaves
 level: Small
-summary: Sending one prompt to a model takes a single HTTP call. Building a chat client that remembers context, streams replies smoothly, recovers from transient errors, and trims long histories is real engineering—and you will build it without hiding behind a framework.
+summary: Sending one prompt to a model takes a single HTTP call. Building a chat client that remembers context, streams replies smoothly, recovers from transient errors, and trims long histories is real engineering, and you will build it without hiding behind a framework.
 teaches: Stateless APIs, message history, server-sent events, retries, context trimming
 milestones: The parts that do the work :: It remembers, streams and survives errors | The working program :: You can really chat, and continue tomorrow
 run: python run.py
@@ -22,10 +22,10 @@ view.message("You", second); r = c.send(second); view.message("Model", r, "good"
 
 ## Where you see this in real products
 
-Almost every AI-powered application has a thin wrapper module—usually named `llm.py`, `ai_client.py`, or `chat.ts`—that manages the conversation between your app and a model provider:
+Almost every AI-powered application has a thin wrapper module (usually named `llm.py`, `ai_client.py`, or `chat.ts`) that manages the conversation between your app and a model provider:
 
 - **Customer-facing chat interfaces.** Because model APIs are stateless by default, every "chat" product maintains the message history itself and resends the conversation on each turn, while streaming tokens over Server-Sent Events so users see text appear immediately instead of staring at a spinner.
-- **SDKs and agent frameworks.** Official client libraries and orchestration frameworks wrap retries, timeouts, and stream parsing for you—which feels effortless until a subtle streaming bug or rate-limit storm hits at two in the morning and you need to trace what actually went over the wire.
+- **SDKs and agent frameworks.** Official client libraries and orchestration frameworks wrap retries, timeouts, and stream parsing for you, which feels effortless until a subtle streaming bug or rate-limit storm hits at two in the morning and you need to trace what actually went over the wire.
 
 ## What to look for on an engineering team
 

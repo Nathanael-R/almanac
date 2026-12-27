@@ -31,7 +31,7 @@
   <rect width="1120" height="630" rx="18" fill="#fafafa"/>
   <rect x="20" y="96" width="1080" height="514" rx="14" fill="url(#dots)" opacity="0.65"/>
   <text x="44" y="50" class="t-h">Real-Time Voice Agent Pipeline &amp; Latency Budget</text>
-  <text x="44" y="75" class="t-sub">Natural conversation requires end-to-end replies under ~800 ms — stream every stage and handle barge-in</text>
+  <text x="44" y="75" class="t-sub">Natural conversation requires end-to-end replies under ~800 ms. Stream every stage and handle barge-in</text>
   <g filter="url(#sh)">
     <rect x="44" y="155" width="175" height="145" rx="14" fill="#ffffff" stroke="#e2e4e9" stroke-width="1.5"/>
     
@@ -51,7 +51,7 @@
     <rect x="697" y="155" width="185" height="145" rx="14" fill="#ffffff" stroke="#e2e4e9" stroke-width="1.5"/>
     
     <text x="715" y="185" class="b-t" fill="#141416">4. Sentence TTS</text>
-    <text x="715" y="209" class="b-s" fill="#5b5f69">Synthesizes audio</text><text x="715" y="228" class="b-s" fill="#5b5f69">per</text><text x="715" y="247" class="b-s" fill="#5b5f69">clause — never waits</text><text x="715" y="266" class="b-s" fill="#5b5f69">for full paragraph</text><text x="715" y="285" class="b-s" fill="#5b5f69">(~180 ms)</text>
+    <text x="715" y="209" class="b-s" fill="#5b5f69">Synthesizes audio</text><text x="715" y="228" class="b-s" fill="#5b5f69">per</text><text x="715" y="247" class="b-s" fill="#5b5f69">clause, never waits</text><text x="715" y="266" class="b-s" fill="#5b5f69">for full paragraph</text><text x="715" y="285" class="b-s" fill="#5b5f69">(~180 ms)</text>
   </g><g filter="url(#sh)">
     <rect x="918" y="155" width="158" height="145" rx="14" fill="#eaf7f0" stroke="#a6dfc1" stroke-width="1.5"/>
     

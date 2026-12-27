@@ -83,7 +83,7 @@ The usual cache breakers are timestamps or user names in the system prompt, JSON
 Each of these loses something. Test that the facts you care about survive, for example by asking about turn 3 at turn 60.
 
 ```note production Append-only caching vs eager compaction
-Summarising conversation history every few turns sounds tidy, yet mutating earlier messages breaks prefix caching on every turn and often *increases* your input bill. In production, keep the prefix append-only so cached reads cost 90% less, swap bulky old tool outputs for short placeholders only when needed, and trigger a full structured compaction only once the session crosses a high-water mark (such as 50% of the context budget) — or isolate sub-tasks in a fresh sub-call so they never bloat the main thread.
+Summarising conversation history every few turns sounds tidy, yet mutating earlier messages breaks prefix caching on every turn and often *increases* your input bill. In production, keep the prefix append-only so cached reads cost 90% less, swap bulky old tool outputs for short placeholders only when needed, and trigger a full structured compaction only once the session crosses a high-water mark (such as 50% of the context budget), or isolate sub-tasks in a fresh sub-call so they never bloat the main thread.
 ```
 
 ```note idea Read your own prompts

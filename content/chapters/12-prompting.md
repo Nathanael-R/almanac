@@ -66,7 +66,7 @@ print(r["prompt"]); print("log this with the output:", r["version"])
 Store prompts in the repository or in a prompt registry, review changes, and log the version with every output. When quality drops on a Tuesday, you will want to know what changed on Monday.
 
 ```note production Git templates vs prompt registries and optimisers
-For most teams, plain versioned template files in Git — reviewed in pull requests alongside the schemas and parsers that consume them — beat external prompt CMS dashboards because code and prompt changes stay atomic. Adopt a dedicated prompt registry (Langfuse, Braintrust, PromptLayer) only when domain experts must iterate on wording without waiting for deploys, and keep a pinned fallback in code. Treat automated prompt optimisers (DSPy, GEPA) as offline tools whose winning prompt you still review and commit.
+For most teams, plain versioned template files in Git (reviewed in pull requests alongside the schemas and parsers that consume them) beat external prompt CMS dashboards because code and prompt changes stay atomic. Adopt a dedicated prompt registry (Langfuse, Braintrust, PromptLayer) only when domain experts must iterate on wording without waiting for deploys, and keep a pinned fallback in code. Treat automated prompt optimisers (DSPy, GEPA) as offline tools whose winning prompt you still review and commit.
 ```
 
 ## Improve with evidence

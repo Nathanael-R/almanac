@@ -22,15 +22,15 @@ view.say(("Stopped: " + ", ".join(out["blocked"])) if out["blocked"] else "Nothi
 
 ## Where you see this in real products
 
-AI security is rarely about making a prompt "unbreakable"—it is about defense in depth so that even when a model gets fooled, sensitive data cannot leak and dangerous actions cannot fire:
+AI security is rarely about making a prompt "unbreakable": it is about defense in depth so that even when a model gets fooled, sensitive data cannot leak and dangerous actions cannot fire:
 
-- **Public-facing assistants.** The moment a chatbot goes live on the internet, users probe it for hidden instructions, policy bypasses, and free compute—some out of curiosity, others for financial gain.
+- **Public-facing assistants.** The moment a chatbot goes live on the internet, users probe it for hidden instructions, policy bypasses, and free compute, some out of curiosity, others for financial gain.
 - **Indirect prompt injection in tool-using agents.** Whenever an assistant reads incoming emails, web pages, support tickets, or shared documents, the attacker does not even need to be your user; malicious instructions can hide inside the text the assistant is asked to summarize.
 - **Security tooling in the stack.** Teams combine specialized classifiers like Llama Guard, orchestration rails like NeMo Guardrails, provider moderation APIs, and PII detectors like Microsoft Presidio with deterministic code-level policy gates.
 
 ## What to look for on an engineering team
 
-Whenever you review a new AI feature, run the three-part security check (often called the lethal trifecta): *What private data can this agent access? Can it ingest untrusted external text? And does it have any channel—links, images, emails, webhooks—where data can leave the system?* If all three answers are "yes," an attacker can eventually slip past a prompt filter. Removing or tightly restricting even one of those three legs protects your users far more reliably than adding another paragraph of stern warnings to the system prompt.
+Whenever you review a new AI feature, run the three-part security check (often called the lethal trifecta): *What private data can this agent access? Can it ingest untrusted external text? And does it have any channel (links, images, emails, webhooks) where data can leave the system?* If all three answers are "yes," an attacker can eventually slip past a prompt filter. Removing or tightly restricting even one of those three legs protects your users far more reliably than adding another paragraph of stern warnings to the system prompt.
 
 ## Production stack, trade-offs, and what blows up
 

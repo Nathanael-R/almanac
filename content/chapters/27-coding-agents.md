@@ -33,7 +33,7 @@ Look hardest where agents fail without raising an error:
 6. A duplicate of a helper you already have.
 
 ```note contexttrace Dead code misleads coding agents
-When you build a **Coding agent** or an **Agent harness** that reads repository files into its context window, stale comments and dead code stop being harmless clutter. Leave forty lines of commented-out retry logic or an unused legacy helper sitting in a module, and an agent reading that file will routinely treat it as intended behaviour, copy its pattern, or re-enable it during a refactor. Delete dead code ruthlessly—Git remembers it for you, and a clean repository keeps the agent's context trustworthy.
+When you build a **Coding agent** or an **Agent harness** that reads repository files into its context window, stale comments and dead code stop being harmless clutter. Leave forty lines of commented-out retry logic or an unused legacy helper sitting in a module, and an agent reading that file will routinely treat it as intended behaviour, copy its pattern, or re-enable it during a refactor. Delete dead code ruthlessly: Git remembers it for you, and a clean repository keeps the agent's context trustworthy.
 ```
 
 ## Learning while the agent types

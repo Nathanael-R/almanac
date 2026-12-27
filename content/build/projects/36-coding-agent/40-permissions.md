@@ -3,10 +3,10 @@ title: May I?
 stage: The parts that do the work
 file: permissions.py
 gives: An agent that asks before it changes anything
-prod: Real agent controls like `allowed_tools`, "ask every time", and "always allow" all boil down to this wrapper. Only gate genuinely risky actions—prompt people on every harmless read and they start clicking yes on autopilot, a well-known hazard called [[automation-bias]].
+prod: Real agent controls like `allowed_tools`, "ask every time", and "always allow" all boil down to this wrapper. Only gate genuinely risky actions: prompt people on every harmless read and they start clicking yes on autopilot, a well-known hazard called [[automation-bias]].
 deep: orchestration#Approvals that people really read | ai-ux#Asking for permission well
 ---
-Reading a file cannot break anything; editing code, sending an email, or triggering a payment can. Yet writing *"Always ask the user before editing"* inside a system prompt is not real security—a clever user message or a poisoned README can easily talk a model out of following its own instructions.
+Reading a file cannot break anything; editing code, sending an email, or triggering a payment can. Yet writing *"Always ask the user before editing"* inside a system prompt is not real security: a clever user message or a poisoned README can easily talk a model out of following its own instructions.
 
 Real permission checks live in **code**, sitting directly between the model and any risky tool. Wrap the tool dictionary so harmless reads run straight through while risky actions pause for an explicit `approve(name, args)` check. And when the user says no, return a clear, polite message telling the model not to retry so it asks the user what they want instead.
 

@@ -7,7 +7,7 @@ gives: A cut-off or refused reply is never shown as an answer
 prod: Every LLM API returns a stop reason alongside the generated text, yet teams routinely ignore it. Half-finished answers saved to a database or rendered to customers as complete are one of the most common bugs in production AI apps.
 deep: model-apis#Every way a reply can end | structured-output#Valid is not correct | sampling#The controls | how-models-are-made#What each stage explains
 ---
-Seeing `200 OK` from a model API only tells you the HTTP request reached the server—not that you got a usable answer back. The reply might be sliced off mid-word because it hit your token limit (`{"answer": "You get 25 days of le`), politely declined by a safety filter, or wrapped in chatty prose and markdown code fences instead of clean JSON.
+Seeing `200 OK` from a model API only tells you the HTTP request reached the server, not that you got a usable answer back. The reply might be sliced off mid-word because it hit your token limit (`{"answer": "You get 25 days of le`), politely declined by a safety filter, or wrapped in chatty prose and markdown code fences instead of clean JSON.
 
 That is why every reply carries a [[stop-reason]]. Checking it before you touch `json.loads` tells your code *why* a reply failed so you can react smartly: raise the token budget on truncation, stop retrying on a refusal, and ask for a retry only when the model slipped up on formatting or omitted a required field.
 

@@ -3,12 +3,12 @@ title: Several questions at once
 stage: The parts that do the work
 file: heads.py
 gives: A model that can track grammar, topic and names at the same time
-prod: That is the `num_attention_heads` setting (often 32 or 64) in every model's `config.json`. Modern models frequently share keys and values across groups of heads—**grouped-query attention**—to cut KV-cache memory sharply.
+prod: That is the `num_attention_heads` setting (often 32 or 64) in every model's `config.json`. Modern models frequently share keys and values across groups of heads (**grouped-query attention**) to cut KV-cache memory sharply.
 deep: transformers#Shapes through one layer | transformers#Making attention cheaper
 ---
-When a word looks back across a sentence, it rarely wants just one thing. In *"the cat that chased the mice slept"*, the word *slept* needs to find its grammatical subject (*cat*), notice the tense, and keep track of the overall scene—all at once. A single set of attention weights can only blend everything into one compromise average.
+When a word looks back across a sentence, it rarely wants just one thing. In *"the cat that chased the mice slept"*, the word *slept* needs to find its grammatical subject (*cat*), notice the tense, and keep track of the overall scene, all at once. A single set of attention weights can only blend everything into one compromise average.
 
-Transformers solve this by slicing each word's vector into equal chunks and letting each slice run its own independent attention lookup—these parallel slices are called [[attention-head|heads]]. One head can specialise in grammar, another in names, another in long-range topic links. Best of all, slicing a 512-number vector into eight 64-number heads costs the exact same arithmetic as running one big head, then you stitch the pieces right back together.
+Transformers solve this by slicing each word's vector into equal chunks and letting each slice run its own independent attention lookup. These parallel slices are called [[attention-head|heads]]. One head can specialise in grammar, another in names, another in long-range topic links. Best of all, slicing a 512-number vector into eight 64-number heads costs the exact same arithmetic as running one big head, then you stitch the pieces right back together.
 
 ```build
 === task

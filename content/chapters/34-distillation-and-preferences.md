@@ -106,7 +106,7 @@ for cut in (0.0, 0.80, 0.88, 0.95, 1.01):
 In the middle there is a point that is as good as the large model alone at a fraction of the price. Finding it needs a labelled sample and a calibrated score, nothing more.
 
 ```note contexttrace Preference pairs and model cascades in code
-You implement both levers directly in two Almanac projects. In **Fine-tuning**, `preference.py` runs `clean_pairs` to drop lopsided pairs where chosen replies are much longer than rejected ones, then computes `dpo_loss` against the frozen reference model so style shifts stay bounded. In **Sorter**, `cascade.py` (`cascade`) sends every incoming ticket to a cheap fast model first and escalates only cases whose confidence falls below `line` to the strong model—matching top-tier accuracy at a fraction of the bill.
+You implement both levers directly in two Almanac projects. In **Fine-tuning**, `preference.py` runs `clean_pairs` to drop lopsided pairs where chosen replies are much longer than rejected ones, then computes `dpo_loss` against the frozen reference model so style shifts stay bounded. In **Sorter**, `cascade.py` (`cascade`) sends every incoming ticket to a cheap fast model first and escalates only cases whose confidence falls below `line` to the strong model, matching top-tier accuracy at a fraction of the bill.
 ```
 
 ## Where preference pairs come from
@@ -121,7 +121,7 @@ You implement both levers directly in two Almanac projects. In **Fine-tuning**, 
 Check the average length of *chosen* and *rejected*. If the chosen ones are 40% longer, you are about to train a talkative model. Balance it, or include pairs in which the shorter one wins.
 
 ```note pitfall Unbalanced DPO trains verbose sycophancy
-If you build preference pairs from LLM judges or unscreened thumbs-up logs without controlling for length, chosen replies often run 30–50% longer and more deferential than rejected ones. Running DPO on those pairs — especially with a low `beta` — lets the model drift away from its base policy: average output tokens double, p95 latency spikes, and the assistant starts apologising and hedging instead of refusing out-of-policy requests. Balance length buckets and monitor KL drift every run.
+If you build preference pairs from LLM judges or unscreened thumbs-up logs without controlling for length, chosen replies often run 30–50% longer and more deferential than rejected ones. Running DPO on those pairs (especially with a low `beta`) lets the model drift away from its base policy: average output tokens double, p95 latency spikes, and the assistant starts apologising and hedging instead of refusing out-of-policy requests. Balance length buckets and monitor KL drift every run.
 ```
 
 ## Reward design

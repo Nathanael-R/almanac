@@ -25,13 +25,13 @@ view.say(f"Five things changed last week. After {runs} test runs, the cause is: 
 
 Traditional uptime monitoring catches crashes and slow pages, yet AI systems introduce silent quality regressions that demand a second layer of observability:
 
-- **On-call alerting and reliability.** Teams track latency percentiles, error budgets, and multi-window burn rates in Grafana, Datadog, and PagerDuty so alerts fire only when user experience is truly degrading—and stay quiet during brief blips.
+- **On-call alerting and reliability.** Teams track latency percentiles, error budgets, and multi-window burn rates in Grafana, Datadog, and PagerDuty so alerts fire only when user experience is truly degrading, and stay quiet during brief blips.
 - **AI quality observability.** Platforms like Langfuse, Arize, and Braintrust monitor topic drift, abstention spikes, and online evaluation scores right alongside latency and HTTP error rates.
 - **Enterprise commitments.** When a contract promises "99.9% availability" with financial credits attached, that promise is backed by a concrete [[slo]] and an error budget that tells the team when to pause feature launches and stabilize.
 
 ## What to look for on an engineering team
 
-Ask to read the postmortems from the last three production incidents and focus on one line: **how did the team first find out something was broken?** If the answer is "an angry customer emailed support," you immediately know where monitoring has a blind spot. Next, scan the alert channel from the past week. If engineers have been muting or ignoring dozens of noisy low-signal pages, alert fatigue has already set in—and the next real outage will get ignored right along with them.
+Ask to read the postmortems from the last three production incidents and focus on one line: **how did the team first find out something was broken?** If the answer is "an angry customer emailed support," you immediately know where monitoring has a blind spot. Next, scan the alert channel from the past week. If engineers have been muting or ignoring dozens of noisy low-signal pages, alert fatigue has already set in, and the next real outage will get ignored right along with them.
 
 ## Production stack, trade-offs, and what blows up
 

@@ -6,9 +6,9 @@ gives: The quality of a large model for a fraction of its price
 prod: This pattern is a [[cascade]], also called confidence routing, small-model-first, or human escalation. Monitor the cheap model's calibration over time so you notice right away if its confidence scores drift out of step with reality.
 deep: cost-and-latency#Routing | distillation-and-preferences#A cascade in production | machine-learning#Calibration: can you believe the score?
 ---
-In almost any real support queue, 80% of incoming messages are completely routine—*"reset my password"*, *"where is my invoice?"*—and only the tricky remainder genuinely needs a big, expensive model to untangle. Sending every single ticket to your frontier model works, yet it burns budget and latency on easy decisions that a tiny embedding classifier could nail in milliseconds.
+In almost any real support queue, 80% of incoming messages are completely routine (*"reset my password"*, *"where is my invoice?"*), and only the tricky remainder genuinely needs a big, expensive model to untangle. Sending every single ticket to your frontier model works, yet it burns budget and latency on easy decisions that a tiny embedding classifier could nail in milliseconds.
 
-A cascade puts the cheap classifier in front as a gatekeeper. Whenever its confidence meets your threshold, you accept its label on the spot and skip the big call; whenever it hesitates, you escalate to the stronger model. Moving that single confidence line trades money directly against accuracy—just remember that escalated tickets pay for **both** calls.
+A cascade puts the cheap classifier in front as a gatekeeper. Whenever its confidence meets your threshold, you accept its label on the spot and skip the big call; whenever it hesitates, you escalate to the stronger model. Moving that single confidence line trades money directly against accuracy. Just remember that escalated tickets pay for **both** calls.
 
 ```build
 === task

@@ -6,9 +6,9 @@ gives: The guilty change among thirty, in five tests
 prod: Engineers already rely on `git bisect` to hunt down bad code commits, but in AI systems the culprit is just as often a prompt edit, model swap, index rebuild, or config flag. Logging every one of those changes on a single timeline lets you bisect any quality drop in minutes.
 deep: incidents#Bisecting an AI regression | incidents#First ten minutes
 ---
-Quality dropped from 92% to 74% sometime over the past week, and thirty-two small tweaks went out since the last green check—prompt edits, chunk-size adjustments, a reranker flag, and a few code deploys. Testing each change one by one when a full evaluation takes twenty minutes would burn through an entire night.
+Quality dropped from 92% to 74% sometime over the past week, and thirty-two small tweaks went out since the last green check: prompt edits, chunk-size adjustments, a reranker flag, and a few code deploys. Testing each change one by one when a full evaluation takes twenty minutes would burn through an entire night.
 
-Instead of walking the list linearly, you can cut the search space in half on every single run. First confirm the system really fails with *all* changes turned on (if it still passes, the culprit is outside your change log—like traffic drift or a provider update). Then repeatedly test the midpoint between your known-good and known-bad boundaries to pinpoint the exact breaking change in just a handful of runs.
+Instead of walking the list linearly, you can cut the search space in half on every single run. First confirm the system really fails with *all* changes turned on (if it still passes, the culprit is outside your change log, like traffic drift or a provider update). Then repeatedly test the midpoint between your known-good and known-bad boundaries to pinpoint the exact breaking change in just a handful of runs.
 
 ```predict
 Q: 32 changes since quality was last good. How many test runs until you know which one?

@@ -6,7 +6,7 @@ gives: Short outages that nobody notices
 prod: Most official model SDKs already retry temporary errors twice by default. Wrapping an SDK call in your own three-retry loop turns one hiccup into nine requests, so always check what the layer underneath already retries.
 deep: model-apis#Errors | model-apis#Rate limits | reliability#Retries
 ---
-Even the biggest AI providers have rough minutes—a sudden traffic spike hits your rate limit, or a backend server hiccups and drops a connection. If your chat client gives up on the very first error, users see a scary failure banner for a blip that would have succeeded two seconds later.
+Even the biggest AI providers have rough minutes: a sudden traffic spike hits your rate limit, or a backend server hiccups and drops a connection. If your chat client gives up on the very first error, users see a scary failure banner for a blip that would have succeeded two seconds later.
 
 At the same time, blindly retrying every failure only makes things worse: repeating a malformed request or a revoked API key ten times wastes time and fills your logs with noise. The HTTP [[status-code]] draws the line between transient hiccups (`429` or `5xx`), which deserve a polite pause and another try, and permanent mistakes (`400`, `401`, `403`), which you should surface immediately.
 

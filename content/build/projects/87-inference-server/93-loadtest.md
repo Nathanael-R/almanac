@@ -3,12 +3,12 @@ title: Test it before the customers do
 stage: The working program
 file: cli.py
 gives: You know how many people one card can serve before the promise breaks
-prod: The classic load-testing trap is a closed loop that waits for one request to finish before sending the next. Real users never coordinate like that—they keep arriving on their own clock, which is how queues suddenly explode.
+prod: The classic load-testing trap is a closed loop that waits for one request to finish before sending the next. Real users never coordinate like that: they keep arriving on their own clock, which is how queues suddenly explode.
 deep: self-hosting | inference | cost-and-latency
 ---
-"How much traffic can one GPU handle?" has no answer until you pair it with a latency promise—for example, "95 out of 100 users see their first token within 10 turns." As traffic climbs, a server looks calm right up until requests arrive slightly faster than the card finishes them; past that tipping point, a queue forms and wait times skyrocket.
+"How much traffic can one GPU handle?" has no answer until you pair it with a latency promise: for example, "95 out of 100 users see their first token within 10 turns." As traffic climbs, a server looks calm right up until requests arrive slightly faster than the card finishes them; past that tipping point, a queue forms and wait times skyrocket.
 
-To find true capacity, your load generator must inject new requests on a steady schedule (`every` turns) regardless of whether the engine is already busy—never politely waiting for the previous prompt to finish. Stepping `every` down from 12 toward 1 until p95 wait breaches your `limit` reveals the exact load where your promise still holds.
+To find true capacity, your load generator must inject new requests on a steady schedule (`every` turns) regardless of whether the engine is already busy, never politely waiting for the previous prompt to finish. Stepping `every` down from 12 toward 1 until p95 wait breaches your `limit` reveals the exact load where your promise still holds.
 
 ```build
 === task

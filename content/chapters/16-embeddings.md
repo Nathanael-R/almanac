@@ -8,9 +8,9 @@ terms: embedding semantic search vector retrieval similarity
 ---
 ## What an embedding model does
 
-Ordinary keyword search matches letters, not ideas: if your employee handbook talks about "paid annual leave" and a new starter searches for "holiday entitlement", plain text matching comes up empty. An **embedding model** solves that by reading a piece of text and mapping it to a fixed-length vector—a point in high-dimensional space where passages with similar meaning land close together, even when they share almost no words.
+Ordinary keyword search matches letters, not ideas: if your employee handbook talks about "paid annual leave" and a new starter searches for "holiday entitlement", plain text matching comes up empty. An **embedding model** solves that by reading a piece of text and mapping it to a fixed-length vector: a point in high-dimensional space where passages with similar meaning land close together, even when they share almost no words.
 
-Under the hood, the model was trained on millions of pairs that belong together (such as a real user question and the paragraph that answers it, or a product photo and its caption), nudging matching pairs closer and unrelated ones apart. A typical RAG service like **ContextTrace**—or a semantic **Recommender**—can call a compact hosted model such as OpenAI's `text-embedding-3-small`, which turns any passage into a list of 1,536 numbers. Calling it in batches is just a few lines of Python:
+Under the hood, the model was trained on millions of pairs that belong together (such as a real user question and the paragraph that answers it, or a product photo and its caption), nudging matching pairs closer and unrelated ones apart. A typical RAG service like **ContextTrace** (or a semantic **Recommender**) can call a compact hosted model such as OpenAI's `text-embedding-3-small`, which turns any passage into a list of 1,536 numbers. Calling it in batches is just a few lines of Python:
 
 ```python Embedding a batch
 from openai import OpenAI
@@ -28,7 +28,7 @@ Public leaderboards are a handy way to narrow a shortlist, but they rarely predi
 - **Retrieval quality on your own data.** Run them head to head on 50 to 100 real questions using the retrieval metrics in chapter 29. Nothing beats measuring on your own corpus.
 - **Dimensions.** More numbers mean bigger database tables, larger RAM requirements for indexes, and slower scans. Several modern models let you truncate vectors to 512 or 256 dimensions with barely any drop in accuracy.
 - **Languages and domain.** An English-centric embedder that fumbles German, Japanese, or medical terminology drags down every downstream step, no matter how smart your chat model is.
-- **Input token limit.** Any chunk longer than the embedder's maximum input is either rejected or silently chopped off—meaning the bottom half of a long section becomes completely invisible to search.
+- **Input token limit.** Any chunk longer than the embedder's maximum input is either rejected or silently chopped off, meaning the bottom half of a long section becomes completely invisible to search.
 - **Query and document modes.** Some embedding models expect a prefix or parameter telling them whether you are embedding a short search query or a stored passage. Forgetting that flag does not throw an error; it just degrades your rankings without warning.
 
 ## Where vectors fail
@@ -54,12 +54,12 @@ One of the first instincts teams have after shipping vector search is to add a d
 A single cut-off tuned on easy queries will either let irrelevant matches slip through on noisy topics or throw away genuinely right results the moment users ask harder, more indirect questions. Here is how that trap plays out in practice:
 
 ```note contexttrace Why a fixed distance cut-off breaks
-When you benchmark a **ContextTrace** policy assistant or an **Image search** index on straightforward queries, true matches often cluster tightly (say, cosine distances of 0.31 to 0.47 while wrong hits start around 0.60), making a hard 0.50 cut-off look airtight. Run harder, paraphrased, or cross-modal queries over the exact same **Vector database**, and genuine matches routinely stretch out to 0.68–0.70—overlapping directly with misses. That "perfect" 0.50 threshold silently discards valid answers. Calibrate cut-offs on labelled data that includes both hard positives and unanswerable queries, and re-verify them after every model or chunking change.
+When you benchmark a **ContextTrace** policy assistant or an **Image search** index on straightforward queries, true matches often cluster tightly (say, cosine distances of 0.31 to 0.47 while wrong hits start around 0.60), making a hard 0.50 cut-off look airtight. Run harder, paraphrased, or cross-modal queries over the exact same **Vector database**, and genuine matches routinely stretch out to 0.68–0.70, overlapping directly with misses. That "perfect" 0.50 threshold silently discards valid answers. Calibrate cut-offs on labelled data that includes both hard positives and unanswerable queries, and re-verify them after every model or chunking change.
 ```
 
 ## Changing models means starting again
 
-Every embedding model invents its own private coordinate system. Even if two models both output 1,536-dimensional vectors, "annual leave" in model A's space sits nowhere near "annual leave" in model B's space. Comparing a query embedded by one model against documents embedded by another produces pure noise—and the database will happily return nonsense without raising an error.
+Every embedding model invents its own private coordinate system. Even if two models both output 1,536-dimensional vectors, "annual leave" in model A's space sits nowhere near "annual leave" in model B's space. Comparing a query embedded by one model against documents embedded by another produces pure noise, and the database will happily return nonsense without raising an error.
 
 That means upgrading an embedding model requires re-embedding your entire corpus. To do it cleanly without downtime or blind leaps of faith, run both versions in parallel until your evaluation set confirms the new model wins:
 
@@ -70,7 +70,7 @@ Add a second vector column -> Fill it in the background -> Compare both on your 
 Make it a strict habit to store the embedding model name (and version) alongside every vector. A table containing an unlabelled mixture of two models is one of the hardest retrieval bugs to spot by eye.
 
 ```note pitfall Silent model mismatch or missing query prefix ruins recall
-Swapping your query service from `text-embedding-3-small` to `text-embedding-3-large` truncated to 1,536 dimensions — or forgetting `input_type="search_query"` on Voyage, Cohere, or E5 — raises zero errors because every vector still has the same shape. Yet retrieval Hit@5 silently collapses from 90% to under 15% overnight. Filter every query by `embedding_model = $model` explicitly, store the prefix mode in config, and run a canary retrieval check on service startup.
+Swapping your query service from `text-embedding-3-small` to `text-embedding-3-large` truncated to 1,536 dimensions (or forgetting `input_type="search_query"` on Voyage, Cohere, or E5) raises zero errors because every vector still has the same shape. Yet retrieval Hit@5 silently collapses from 90% to under 15% overnight. Filter every query by `embedding_model = $model` explicitly, store the prefix mode in config, and run a canary retrieval check on service startup.
 ```
 
 ## Other uses
@@ -79,7 +79,7 @@ Once you have a clean embedding pipeline running, search is only the first payof
 
 ## How it learned what "similar" means
 
-How does an embedding model learn where to place every sentence? Through **contrastive learning**. During training, the model sees a batch of, say, 1,000 paired items—each user question matched with the passage that answers it. The training objective pushes each question vector closer to its true passage while simultaneously pushing it away from the other 999 passages in the batch.
+How does an embedding model learn where to place every sentence? Through **contrastive learning**. During training, the model sees a batch of, say, 1,000 paired items, each user question matched with the passage that answers it. The training objective pushes each question vector closer to its true passage while simultaneously pushing it away from the other 999 passages in the batch.
 
 Two practical lessons follow directly from how these models are trained:
 
@@ -103,7 +103,7 @@ When the wrong passages are already far away, the loss is effectively zero and t
 
 ## Shorter vectors, smaller numbers
 
-For ten thousand chunks, storage is a rounding error. Once you pass a million chunks, vector memory stops being free: raw storage is `dimensions × bytes × 1,000,000`. At 1,536 dimensions in standard `float32`, one million chunks already take `6.1 GB` *before* you add the overhead of an index—and fast vector indexes want to live in RAM.
+For ten thousand chunks, storage is a rounding error. Once you pass a million chunks, vector memory stops being free: raw storage is `dimensions × bytes × 1,000,000`. At 1,536 dimensions in standard `float32`, one million chunks already take `6.1 GB` *before* you add the overhead of an index, and fast vector indexes want to live in RAM.
 
 Fortunately, full `float32` precision is almost always overkill for the first pass. Four compression tricks cut memory steeply:
 
@@ -114,7 +114,7 @@ Fortunately, full `float32` precision is almost always overkill for the first pa
 | → int8 | Three quarters | Small |
 | → one bit per dimension | 31/32 | Large, unless you rescore the best few hundred with full vectors |
 
-That final row sounds too drastic to work—replacing every floating-point coordinate with a single `0` or `1` sign bit shrinks memory by 32×. On its own, ranking accuracy drops noticeably. Pair it with a quick exact rescore of the top 200 candidates using the full vectors stored on disk, and watch almost all of the lost recall snap straight back:
+That final row sounds too drastic to work: replacing every floating-point coordinate with a single `0` or `1` sign bit shrinks memory by 32×. On its own, ranking accuracy drops noticeably. Pair it with a quick exact rescore of the top 200 candidates using the full vectors stored on disk, and watch almost all of the lost recall snap straight back:
 
 ```python run One bit per dimension, then rescore
 import numpy as np
@@ -157,10 +157,10 @@ If a model's vectors are *not* unit-length, follow its documentation: occasional
 
 Before you spend weeks fine-tuning a custom embedding model, exhaust the cheaper, higher-leverage fixes first: cleaner chunk boundaries with headings attached, hybrid keyword search alongside vectors, and a cross-encoder reranker on the shortlist. Those three upgrades solve the vast majority of retrieval complaints without adding a custom model to host and maintain.
 
-If recall is still stubbornly low because your domain speaks a dialect general models barely know—dense legal clauses, biotech nomenclature, or internal product acronyms—then fine-tuning a small open embedder on a few thousand real question-and-passage pairs can deliver a real leap. Just price in the ongoing commitment: every time you retrain the embedder, you have to re-embed and re-index your entire corpus.
+If recall is still stubbornly low because your domain speaks a dialect general models barely know (dense legal clauses, biotech nomenclature, or internal product acronyms), then fine-tuning a small open embedder on a few thousand real question-and-passage pairs can deliver a real leap. Just price in the ongoing commitment: every time you retrain the embedder, you have to re-embed and re-index your entire corpus.
 
 ```note production Hosted embedding APIs vs self-hosted open encoders
-Hosted embedding endpoints (OpenAI `text-embedding-3`, Voyage, Cohere) cost pennies per million tokens, handle traffic spikes cleanly, and take five lines to ship — they are the right default up to tens of millions of chunks. Self-host an open encoder (BGE, E5, Nomic, or Qwen3-Embedding on Hugging Face TEI or vLLM) only when compliance forbids external APIs, query latency must stay under 15 ms inside your VPC, or you have fine-tuned a domain-specific embedder.
+Hosted embedding endpoints (OpenAI `text-embedding-3`, Voyage, Cohere) cost pennies per million tokens, handle traffic spikes cleanly, and take five lines to ship. They are the right default up to tens of millions of chunks. Self-host an open encoder (BGE, E5, Nomic, or Qwen3-Embedding on Hugging Face TEI or vLLM) only when compliance forbids external APIs, query latency must stay under 15 ms inside your VPC, or you have fine-tuned a domain-specific embedder.
 ```
 
 ```quiz

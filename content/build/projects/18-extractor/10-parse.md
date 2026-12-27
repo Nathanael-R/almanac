@@ -3,7 +3,7 @@ title: Get the data out of the talk
 stage: The parts that do the work
 file: parsing.py
 gives: Usable data, whatever the model wraps around it
-prod: When [[structured-output]] is available, the provider constrains decoding so the reply is guaranteed valid JSON matching your schema—always prefer it when supported, and keep a defensive parser like this for models or endpoints that do not offer it.
+prod: When [[structured-output]] is available, the provider constrains decoding so the reply is guaranteed valid JSON matching your schema. Always prefer it when supported, and keep a defensive parser like this for models or endpoints that do not offer it.
 deep: structured-output#Four levels of certainty | structured-output#How constrained output works
 ---
 You write a crystal-clear prompt asking the model to return plain JSON, and nothing else. Because chat models are trained to be helpful conversationalists, it replies with *"Sure! Here is the data you asked for:"*, wraps the object inside a Markdown code fence, and adds *"Let me know if you need anything else!"* at the bottom. Hand that string straight to `json.loads` and your pipeline crashes on the very first character.

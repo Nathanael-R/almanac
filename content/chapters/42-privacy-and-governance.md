@@ -21,7 +21,7 @@ Data protection laws such as the EU's GDPR and Nigeria's Data Protection Act sha
 A deletion request reaches further than one table: documents, chunks, embeddings, caches, traces, evaluation sets, fine-tuning data and backups. Embeddings count, because text can be partly reconstructed from them. Fine-tuned weights are the hardest case, which is a good reason not to train on personal data.
 
 ```note pitfall Forgotten copies and backup restores break compliance
-Calling a consumer or free model tier without a signed zero-data-retention (ZDR) agreement can silently feed customer PII into upstream training pipelines. Just as common: deleting a user from Postgres while leaving their sentences inside `pgvector`, Redis caches, and OpenTelemetry traces — or restoring a weekly backup without replaying your tombstone deletion list, resurrecting deleted accounts. Either mistake turns a routine GDPR audit or enterprise security review into a contract-stopping breach.
+Calling a consumer or free model tier without a signed zero-data-retention (ZDR) agreement can silently feed customer PII into upstream training pipelines. Just as common: deleting a user from Postgres while leaving their sentences inside `pgvector`, Redis caches, and OpenTelemetry traces, or restoring a weekly backup without replaying your tombstone deletion list, resurrecting deleted accounts. Either mistake turns a routine GDPR audit or enterprise security review into a contract-stopping breach.
 ```
 
 ```python run Redact before you log

@@ -6,7 +6,7 @@ gives: A context that stays readable after fifty steps
 prod: A single 200,000-character log dump left inside message history gets re-billed and re-read on every turn that follows, crowding out the actual task. Silently truncating it is even riskier, because the model assumes the stub is the whole file and draws wrong conclusions.
 deep: harness#Long results go to a file | context-engineering#Tool results are context too
 ---
-Picture an agent calling a sales report tool that dumps 121 lines of order rows when the agent only needs the grand total at the bottom—or one customer's row in the middle. Stuffing every giant tool output straight into chat history bloats the context window, slows down reasoning, and gets billed over and over on every turn that follows.
+Picture an agent calling a sales report tool that dumps 121 lines of order rows when the agent only needs the grand total at the bottom, or one customer's row in the middle. Stuffing every giant tool output straight into chat history bloats the context window, slows down reasoning, and gets billed over and over on every turn that follows.
 
 The cleaner pattern is [[offloading]]: save the full output to a scratch file, show the agent just the opening lines and the final line, and leave a clear signpost with the line count and file path. That way the agent knows data was tucked away and can use `find` or `read_part` to inspect exactly what it needs, just as you would.
 

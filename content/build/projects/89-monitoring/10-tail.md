@@ -6,7 +6,7 @@ gives: Numbers that show how it feels for the unlucky ones
 prod: Every operations dashboard tracks `p50`, `p95`, and `p99`, yet two subtle traps catch teams off guard: you can never average percentiles across servers (you must aggregate raw histograms), and a power user making twenty turns in one session hits your p95 slow path almost two-thirds of the time.
 deep: observability#Three dashboards | reliability
 ---
-Imagine nine requests finish in 1 second and the tenth stalls for 30 seconds. The average reports 3.9 seconds—a tidy number that **nobody** actually waited. Averages hide spikes behind happy traffic, which is why engineers measure tail latency with a [[p95|percentile]] instead: sorting the real durations and reading the boundary that 95% of requests stay under.
+Imagine nine requests finish in 1 second and the tenth stalls for 30 seconds. The average reports 3.9 seconds, a tidy number that **nobody** actually waited. Averages hide spikes behind happy traffic, which is why engineers measure tail latency with a [[p95|percentile]] instead: sorting the real durations and reading the boundary that 95% of requests stay under.
 
 Tail latency matters even more in multi-turn AI apps than on static web pages. A 1-in-20 slow reply sounds rare on a single request, yet someone who sends 20 chat messages in a session faces a `1 - 0.95^20` (64%) chance of hitting at least one painfully slow response before they close the tab.
 

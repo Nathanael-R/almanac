@@ -14,7 +14,7 @@ Two products ship with the exact same frontier model underneath. One finishes me
 See | prompt, history, menu of tools -> Decide | the model -> Check | hooks, permissions -> Act | tool, sandbox -> Record | shorten, save, count
 ```
 
-Notice the ratio in that diagram: the model performs only one of those five steps, while your engineering owns the other four. Whenever an agent misbehaves in production, resist the reflex to swap models right away — diagnose the harness first:
+Notice the ratio in that diagram: the model performs only one of those five steps, while your engineering owns the other four. Whenever an agent misbehaves in production, resist the reflex to swap models right away. Diagnose the harness first:
 
 | What you see | Where to look |
 |---|---|
@@ -26,7 +26,7 @@ Notice the ratio in that diagram: the model performs only one of those five step
 
 ## Skills: know-how in a folder
 
-As an agent grows, teams instinctively dump every workflow playbook, style guide, and troubleshooting checklist into the global system prompt. Soon the prompt is ten thousand tokens long, expensive on every turn, and ignored whenever instructions compete. An [[agent-skill]] packages each procedure cleanly as its own folder containing a `SKILL.md` file — a brief header naming the skill and stating when it applies, followed by step-by-step instructions, with helper scripts and reference docs sitting alongside it. Because the [format is open](https://agentskills.io/), a single skill folder can travel unchanged across different agent hosts.
+As an agent grows, teams instinctively dump every workflow playbook, style guide, and troubleshooting checklist into the global system prompt. Soon the prompt is ten thousand tokens long, expensive on every turn, and ignored whenever instructions compete. An [[agent-skill]] packages each procedure cleanly as its own folder containing a `SKILL.md` file: a brief header naming the skill and stating when it applies, followed by step-by-step instructions, with helper scripts and reference docs sitting alongside it. Because the [format is open](https://agentskills.io/), a single skill folder can travel unchanged across different agent hosts.
 
 Skills stay lightweight through [[progressive-disclosure]], loading detail in three stages rather than all at once:
 
@@ -38,7 +38,7 @@ Skills stay lightweight through [[progressive-disclosure]], loading detail in th
 The model picks a skill using its short description alone. `"Helps with reports"` blends into the wallpaper and is rarely selected. `"Writes the weekly sales report from warehouse exports. Use whenever someone asks for weekly sales numbers or regional revenue summaries"` gets picked reliably every time.
 ```
 
-Teams often wonder where to draw the line between a tool, a skill, and [[mcp]]. Keep the roles crisp: a **tool** executes an action, a **skill** explains the judgement and procedure for doing a job well, and an **MCP server** plugs external tools and data into your host. They complement one another naturally — a skill often tells the agent *which* MCP tools to call, in what order, and how to double-check their output.
+Teams often wonder where to draw the line between a tool, a skill, and [[mcp]]. Keep the roles crisp: a **tool** executes an action, a **skill** explains the judgement and procedure for doing a job well, and an **MCP server** plugs external tools and data into your host. They complement one another naturally: a skill often tells the agent *which* MCP tools to call, in what order, and how to double-check their output.
 
 ## Tools on demand
 
@@ -52,17 +52,17 @@ One subtle caching rule matters enormously when you load tools dynamically: alwa
 
 ## Hooks: rules in code
 
-Prompts are persuasive, not binding. If a rule truly matters — never touching production data, always redacting credentials, refusing writes outside an allowed directory — enforce it with a [[hook]]: ordinary deterministic code that your harness runs automatically around the model's actions, holding firm no matter what the model believes or what untrusted text it just read.
+Prompts are persuasive, not binding. If a rule truly matters (never touching production data, always redacting credentials, refusing writes outside an allowed directory), enforce it with a [[hook]]: ordinary deterministic code that your harness runs automatically around the model's actions, holding firm no matter what the model believes or what untrusted text it just read.
 
 - **Before an action (`pre-tool`)**: block forbidden calls, pause for human approval, or normalise and validate arguments before execution.
 - **After an action (`post-tool`)**: strip secrets from tool output, run a formatter on an edited file, or write a structured audit record.
 - **At the end of a turn (`stop`)**: run the test suite or linter automatically, and feed any failures straight back into the loop instead of letting the agent declare victory prematurely.
 
-Two engineering habits make hooks trustworthy. First, hooks must **fail closed**: if a security or permission hook throws an exception, the harness must refuse the action rather than letting it slip through. Second, when a hook blocks an action, return a clear one-sentence explanation telling the model *why* and what it should do instead — a cryptic `"Permission denied"` only encourages the agent to retry the same blocked call ten times in a row.
+Two engineering habits make hooks trustworthy. First, hooks must **fail closed**: if a security or permission hook throws an exception, the harness must refuse the action rather than letting it slip through. Second, when a hook blocks an action, return a clear one-sentence explanation telling the model *why* and what it should do instead. A cryptic `"Permission denied"` only encourages the agent to retry the same blocked call ten times in a row.
 
 ## Long results go to a file
 
-One of the quietest secrets behind strong production agents is unglamorous: they refuse to paste huge tool outputs straight into the conversation history. When an agent runs a test suite, reads a build log, or queries 500 database rows and dumps 40,000 raw tokens into its context, two bad things happen immediately — you pay to re-read those 40,000 tokens on *every remaining turn* of the run, and the wall of noise crowds out the original goal.
+One of the quietest secrets behind strong production agents is unglamorous: they refuse to paste huge tool outputs straight into the conversation history. When an agent runs a test suite, reads a build log, or queries 500 database rows and dumps 40,000 raw tokens into its context, two bad things happen immediately: you pay to re-read those 40,000 tokens on *every remaining turn* of the run, and the wall of noise crowds out the original goal.
 
 Instead, the harness uses [[offloading]]: save the full output to a temporary file, show the model only the first few lines along with the file path and line count, and let it search or read specific slices if it needs more. Look at how much that single design choice changes token burn over a 40-step run:
 
@@ -79,7 +79,7 @@ for name, off in (("left in the context", False), ("saved to a file", True)):
     print(f"{name:20} {paid:>9,} tokens read in total, context at the end {size:>6,}")
 ```
 
-Leaving a single big log file in the chat multiplies total tokens read by an order of magnitude — and in practice it usually degrades reasoning quality at the exact same time.
+Leaving a single big log file in the chat multiplies total tokens read by an order of magnitude, and in practice it usually degrades reasoning quality at the exact same time.
 
 ## A list, and a check at the end
 
@@ -89,12 +89,12 @@ A blunt but surprisingly effective pattern built on this exact insight is the **
 
 ## Steering and stopping
 
-Long-running interactive agents cannot behave like opaque batch jobs where the user watches helplessly for three minutes. People spot wrong assumptions mid-flight and want to nudge the agent — or abort immediately. Build both controls cleanly into your harness:
+Long-running interactive agents cannot behave like opaque batch jobs where the user watches helplessly for three minutes. People spot wrong assumptions mid-flight and want to nudge the agent, or abort immediately. Build both controls cleanly into your harness:
 
 - **[[steering]]**: queue a fresh user message so the harness injects it cleanly between tool steps, letting the user redirect the agent without throwing away ten steps of gathered context.
 - **Stop**: cancel execution immediately when the user hits abort. One protocol detail trips up many implementations: if the model already emitted open tool calls when the user stopped, append a synthetic tool result for every open call ID (such as `"Cancelled by user"`), otherwise the provider will reject the very next message in that conversation.
 
-And always keep physics in mind: clicking stop halts future steps, it does not undo actions already committed. Stage external or irreversible writes — sending emails, charging cards, merging pull requests — at the very end of a workflow behind an explicit confirmation step.
+And always keep physics in mind: clicking stop halts future steps, it does not undo actions already committed. Stage external or irreversible writes (sending emails, charging cards, merging pull requests) at the very end of a workflow behind an explicit confirmation step.
 
 ## Patterns, from simple to free
 
@@ -126,13 +126,13 @@ Version 1.0 appeared in March 2026, and the protocol [now belongs to the Agentic
 Moving an agent from an interactive chat box to a 7 a.m. cron job or an incoming-webhook trigger changes the risk profile completely: nobody is sitting at the screen to notice a weird loop or answer a clarifying question. Decide five boundaries upfront before turning an unattended agent loose:
 
 - **Autonomous scope versus human queue**: define explicitly which actions may finish silently and which ones pause as drafts awaiting morning review.
-- **Least-privilege identity**: run scheduled agents under a dedicated service account with minimal permissions — never under an engineer's personal admin token. When acting on behalf of a specific user, mint short-lived credentials scoped strictly to that user's rights.
+- **Least-privilege identity**: run scheduled agents under a dedicated service account with minimal permissions, never under an engineer's personal admin token. When acting on behalf of a specific user, mint short-lived credentials scoped strictly to that user's rights.
 - **Concurrency locks**: ensure only one run per target executes at a time so a slow 7:00 run never collides with the 7:15 trigger and double-processes the same inbox.
 - **Hard budgets**: enforce strict caps on tool steps, dollar spend, and wall-clock minutes inside the harness so a confused run terminates cleanly.
 - **Dead-man's-switch monitoring**: silent failure is the single most common bug in unattended agents. Alert someone if the expected `"07:30 daily report completed"` heartbeat never arrives.
 
 ```note pitfall Unbounded cron agents loop budgets and duplicate writes
-Scheduling an unattended agent without a concurrency lock, hard step cap, and idempotency key invites quiet disasters. When a slow 07:00 run overlaps the 07:15 trigger — or a flaky downstream API returns a 500 error that the model retries 60 times — duplicate runs send customer emails twice, burn hundreds of dollars in tokens before morning, and vanish silently if nobody monitors completion heartbeats. Enforce step caps, dollar ceilings, and distributed locks in harness code.
+Scheduling an unattended agent without a concurrency lock, hard step cap, and idempotency key invites quiet disasters. When a slow 07:00 run overlaps the 07:15 trigger, or a flaky downstream API returns a 500 error that the model retries 60 times, duplicate runs send customer emails twice, burn hundreds of dollars in tokens before morning, and vanish silently if nobody monitors completion heartbeats. Enforce step caps, dollar ceilings, and distributed locks in harness code.
 ```
 
 ## Judge the way, not only the result

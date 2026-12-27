@@ -10,7 +10,7 @@ terms: dataset data quality coverage synthesis annotation deduplicate curation
 
 Base models are replaced every few months, and prompts that felt clever in spring often look clumsy by autumn. A clean, well-curated set of your own real inputs and verified outputs is the one asset that holds its value across every generation of models: it evaluates tomorrow's model in ten minutes, supplies grounded few-shot examples for your prompts, and trains a fast, cheap specialist model whenever latency or cost demands one.
 
-Whenever you inspect or build a dataset, judge it in this strict order — even though most teams instinctively invert it and chase volume first:
+Whenever you inspect or build a dataset, judge it in this strict order, even though most teams instinctively invert it and chase volume first:
 
 - **Quality**: is every example genuinely correct, consistent with your rules, and formatted cleanly? A few hundred sharp examples routinely outperform a million sloppy ones.
 - **Coverage**: does the set reflect the full messiness of real production use, including typos, ambiguous questions, refusals, and awkward edge cases?
@@ -18,17 +18,17 @@ Whenever you inspect or build a dataset, judge it in this strict order — even 
 
 ## Collect
 
-Your own production logs — collected with proper user consent — are almost always the strongest starting point, because nothing beats the actual vocabulary, shortcuts, and surprises of your real users. Where logs are thin or you are building a brand-new feature, fill the gaps with domain experts, existing internal documents and tickets, carefully checked public datasets (always read the licence before training a commercial model on them), and targeted synthetic examples for rare slices.
+Your own production logs (collected with proper user consent) are almost always the strongest starting point, because nothing beats the actual vocabulary, shortcuts, and surprises of your real users. Where logs are thin or you are building a brand-new feature, fill the gaps with domain experts, existing internal documents and tickets, carefully checked public datasets (always read the licence before training a commercial model on them), and targeted synthetic examples for rare slices.
 
 ```note contexttrace Turning human corrections into golden datasets
-In Almanac's projects, datasets grow directly out of daily human judgement rather than one-off scrapes. **Sorter**'s `feedback.py` (`Examples.add`) records every agent correction alongside who made it so the next incoming ticket immediately benefits. **SQL analyst**'s `verified.py` (`Verified.add` and `Verified.find`) saves finance-checked definitions—like what counts as revenue—so trusted queries answer repeat questions and double as eval pairs. And **Eval lab**'s `suitefile.py` (`load_suite` and `dump_suite`) stores cases as one-JSON-per-line files so domain experts can append edge cases without touching Python.
+In Almanac's projects, datasets grow directly out of daily human judgement rather than one-off scrapes. **Sorter**'s `feedback.py` (`Examples.add`) records every agent correction alongside who made it so the next incoming ticket immediately benefits. **SQL analyst**'s `verified.py` (`Verified.add` and `Verified.find`) saves finance-checked definitions (like what counts as revenue) so trusted queries answer repeat questions and double as eval pairs. And **Eval lab**'s `suitefile.py` (`load_suite` and `dump_suite`) stores cases as one-JSON-per-line files so domain experts can append edge cases without touching Python.
 ```
 
 ## Label
 
 Skipping a written labelling guideline is the quickest way to waste weeks of human effort. Without explicit rules, two thoughtful engineers looking at the exact same assistant reply will silently apply completely different standards of "good enough".
 
-Write a clear, concrete rubric before anyone labels a single row. Then run a short calibration round: have two people independently label the same 50 items and sit down to compare every disagreement. Nearly every split reveals an ambiguous corner of the rule rather than a careless reviewer. Fix the guideline, not the person — because no model can learn a boundary that its human teachers do not agree on.
+Write a clear, concrete rubric before anyone labels a single row. Then run a short calibration round: have two people independently label the same 50 items and sit down to compare every disagreement. Nearly every split reveals an ambiguous corner of the rule rather than a careless reviewer. Fix the guideline, not the person, because no model can learn a boundary that its human teachers do not agree on.
 
 ## Generate
 
@@ -48,7 +48,7 @@ for w, t, s, a in random.sample(plan, 4):
     print(f"Write a question from a {w} about {t}. Style: {s}. The handbook {'answers' if a else 'does not answer'} it.")
 ```
 
-Generating candidates is the easy part; ruthless filtering is what makes synthetic data safe to use. Run deterministic code checks first, pass survivors through a judge model, and always read a random sample yourself — expect to throw away a large fraction. Never train exclusively on synthetic loops, which gradually narrows vocabulary and flattens edge-case judgement; keep real human examples anchored in the mix, and verify that your model provider's terms actually permit training on its outputs.
+Generating candidates is the easy part; ruthless filtering is what makes synthetic data safe to use. Run deterministic code checks first, pass survivors through a judge model, and always read a random sample yourself. Expect to throw away a large fraction. Never train exclusively on synthetic loops, which gradually narrows vocabulary and flattens edge-case judgement; keep real human examples anchored in the mix, and verify that your model provider's terms actually permit training on its outputs.
 
 ## Clean
 
@@ -102,7 +102,7 @@ Production logs routinely hold 20–40% near-duplicates from template forms, ret
 ```
 
 ```note production Version it
-Give every dataset an immutable version, a record of where its rows came from, and a short changelog. When a fine-tuned model starts behaving oddly — or an auditor asks what went into it — "which exact data trained this checkpoint?" must have an immediate, unambiguous answer.
+Give every dataset an immutable version, a record of where its rows came from, and a short changelog. When a fine-tuned model starts behaving oddly, or an auditor asks what went into it, "which exact data trained this checkpoint?" must have an immediate, unambiguous answer.
 ```
 
 ## From raw logs to a training file
@@ -113,7 +113,7 @@ People who have never curated a dataset are often surprised by how little raw da
 50,000 conversations -> Consent and region | 38,000 -> Personal data masked | 38,000 -> Duplicates out | 21,000 -> Quality filter | 6,000 -> Balanced by topic | 2,400 -> Checked by hand | 2,250
 ```
 
-Those exact counts are illustrative, but the shape is typical across production teams: roughly 5% survives to the final file. If your pipeline keeps 80% of raw logs, your filters are almost certainly asleep. Record the surviving count — and a few dropped examples — after every single stage. When a trained model later refuses weird queries or repeats one topic endlessly, this funnel is the first place you will look.
+Those exact counts are illustrative, but the shape is typical across production teams: roughly 5% survives to the final file. If your pipeline keeps 80% of raw logs, your filters are almost certainly asleep. Record the surviving count (and a few dropped examples) after every single stage. When a trained model later refuses weird queries or repeats one topic endlessly, this funnel is the first place you will look.
 
 ## A guideline that people can follow
 
@@ -131,7 +131,7 @@ Once you have a first draft, have two reviewers label the same 50 examples indep
 
 ## Label where it teaches the most
 
-Expert human time is usually the scarcest resource in dataset work, yet most teams spend it labelling randomly sampled examples — the vast majority of which are easy cases the model already handles easily. Focusing your labelling budget on the cases where your current model is least certain buys far more accuracy per hour:
+Expert human time is usually the scarcest resource in dataset work, yet most teams spend it labelling randomly sampled examples, the vast majority of which are easy cases the model already handles easily. Focusing your labelling budget on the cases where your current model is least certain buys far more accuracy per hour:
 
 ```python run Random labels against uncertain labels
 import numpy as np
@@ -158,7 +158,7 @@ for _ in range(20):
 for how, s in scores.items(): print(f"{how:9s} 50 labels -> accuracy {np.mean(s):.1%}")
 ```
 
-On paper the accuracy jump looks modest, until you look at the error rate: mistakes drop by roughly half for the exact same number of human labels. On richer real-world tasks the payoff can be even larger — though occasionally uncertainty sampling picks up noisy or unlabelable junk instead, so always verify the gain on a held-out validation set.
+On paper the accuracy jump looks modest, until you look at the error rate: mistakes drop by roughly half for the exact same number of human labels. On richer real-world tasks the payoff can be even larger, though occasionally uncertainty sampling picks up noisy or unlabelable junk instead, so always verify the gain on a held-out validation set.
 
 This loop is **active learning**: let the current model point to the borderline examples it finds hardest, and spend your human review there. Always mix in a steady slice of purely random examples alongside the uncertain ones, otherwise your labelled dataset only ever describes the boundaries and goes blind to shifts elsewhere.
 
@@ -176,13 +176,13 @@ After generating a batch, compare your synthetic inputs directly against real pr
 
 ## Personal data
 
-Scrubbing personal data reliably takes two layers working together. Deterministic patterns catch structured identifiers like email addresses, phone numbers, and card numbers, while a named-entity model catches free-text names, street addresses, and organisations. Replace matches consistently within each conversation — turning every mention of the same person into `[PERSON_1]` — so multi-turn references still read coherently instead of collapsing into unreadable `[REDACTED]` soup.
+Scrubbing personal data reliably takes two layers working together. Deterministic patterns catch structured identifiers like email addresses, phone numbers, and card numbers, while a named-entity model catches free-text names, street addresses, and organisations. Replace matches consistently within each conversation, turning every mention of the same person into `[PERSON_1]`, so multi-turn references still read coherently instead of collapsing into unreadable `[REDACTED]` soup.
 
 Never assume a masker works just because it ran without errors. Audit the masker itself: pull 200 raw conversations, check what slipped through by hand, and publish that measured miss rate right inside your dataset documentation. Keep legal terminology straight as well: `"anonymous"` sets a high legal bar, and masked conversation logs are usually still *pseudonymous*, meaning privacy, retention, and deletion rules still apply.
 
 ## The dataset card
 
-Before anyone trains on or evaluates against a dataset, capture its story on a single readable page: its intended purpose, data sources and user permissions, collection dates, the cleaning funnel with counts at every step, the labelling guideline and measured annotator agreement, known coverage gaps (such as `"almost no Portuguese examples"`), PII masking method and audited miss rate, version number, owner, and explicit rules on who may use it for what. It takes an hour to write while the work is fresh, and future you — plus every teammate who inherits the system — will be deeply grateful.
+Before anyone trains on or evaluates against a dataset, capture its story on a single readable page: its intended purpose, data sources and user permissions, collection dates, the cleaning funnel with counts at every step, the labelling guideline and measured annotator agreement, known coverage gaps (such as `"almost no Portuguese examples"`), PII masking method and audited miss rate, version number, owner, and explicit rules on who may use it for what. It takes an hour to write while the work is fresh, and future you (plus every teammate who inherits the system) will be deeply grateful.
 
 ```quiz
 Q: You generated 5,000 questions with one prompt and they all feel the same. What do you do?

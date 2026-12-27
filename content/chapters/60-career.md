@@ -21,7 +21,7 @@ Hiring managers skim dozens of nearly identical chat wrappers every week and pas
 ```
 
 ```note contexttrace Turn a measured project into your interview story
-Any measured Almanac project—whether **Eval lab**, **Agent harness**, **LLM gateway**, **Inference server**, or **ContextTrace**—gives you the exact narrative interviewers look for: a baseline, a mistake you caught, a fix you measured, and a trade-off you defended. For example: *"Bare headings were ranking third in retrieval, so I attached section paths to each chunk and Hit@1 jumped from 0.80 to 1.00 on a small set—then I realised the set was too easy, built a 100-case harder suite, and added hybrid search to fix exact-code misses."* Build the version you can explain end to end, including what broke first.
+Any measured Almanac project (whether **Eval lab**, **Agent harness**, **LLM gateway**, **Inference server**, or **ContextTrace**) gives you the exact narrative interviewers look for: a baseline, a mistake you caught, a fix you measured, and a trade-off you defended. For example: *"Bare headings were ranking third in retrieval, so I attached section paths to each chunk and Hit@1 jumped from 0.80 to 1.00 on a small set. Then I realised the set was too easy, built a 100-case harder suite, and added hybrid search to fix exact-code misses."* Build the version you can explain end to end, including what broke first.
 ```
 
 ## The design interview
@@ -142,7 +142,7 @@ Ask many questions in the first month. It is the only time when they are free.
 
 1. **Start with the small projects and go up.** Tokenizer, language model, chat client: each takes an evening or two, and each opens the theory it needs at the moment you need it.
 2. **Write every project again from an empty file** a few days later. What you can write without looking, you can explain in an interview.
-3. **Build a full system in your own repo**—whether **ContextTrace**, an **LLM gateway**, an **Agent harness**, or an **Inference server**—against real services, with pull requests and an **Eval lab** suite. Now it is experience, not an exercise.
+3. **Build a full system in your own repo** (whether **ContextTrace**, an **LLM gateway**, an **Agent harness**, or an **Inference server**) against real services, with pull requests and an **Eval lab** suite. Now it is experience, not an exercise.
 4. **Put it online and let five people use it.** Read every failure. This teaches more than any chapter.
 5. **Build a second real system from a brief**, with far less help. Pick the one closest to the jobs you want.
 6. **Apply once one real system is online**, not when you feel ready.

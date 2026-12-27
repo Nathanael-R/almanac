@@ -6,7 +6,7 @@ gives: Workers that do their part, and nothing twice
 prod: Every spawned worker starts completely blind and sees **only** the brief you hand it. In production multi-agent systems, most wasted spend and duplicate work trace straight back to vague briefs that leave workers guessing at scope and overlap.
 deep: orchestration#A brief that works | context-engineering
 ---
-When you spin up a worker agent, it wakes up with a completely blank slate—it cannot see the user's original question, nor can it peek at what its teammates are researching. Hand it a one-line prompt like `"Research size."` and it will wander off without knowing *which* market, what decision is at stake, or whether another worker is already pulling competitor names.
+When you spin up a worker agent, it wakes up with a completely blank slate: it cannot see the user's original question, nor can it peek at what its teammates are researching. Hand it a one-line prompt like `"Research size."` and it will wander off without knowing *which* market, what decision is at stake, or whether another worker is already pulling competitor names.
 
 A clear brief fixes all of that before the first search even runs. It names the overarching goal (`"Is this market worth entering?"`), states this worker's exact slice, draws crisp boundaries (`"Do not cover players or rules"`), passes along any finished results worth building on, caps the search budget, and asks for one claim per line with its source URL.
 

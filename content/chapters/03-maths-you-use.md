@@ -130,7 +130,7 @@ Get into the habit of reading shapes aloud: `(1000, 64) @ (64,) → (1000,)`. Th
 Look at the second-best score in the output too. It is the luckiest of 999 unrelated random vectors, and it still sits far behind the real match. In 1,536 dimensions, random vectors sit even closer to a right angle near `0`. Real text embedding models behave differently: their vectors tend to cluster inside a narrower cone of space, so completely unrelated sentences can easily score `0.3` or `0.6`. **A raw cosine score has no universal meaning.** Always judge scores relative to the same model on your own data, never against a magical "above 0.8 means relevant" rule copied from a blog post.
 
 ```note pitfall Hardcoded similarity cutoffs fail silently
-If you copy a threshold like `if score < 0.80: return "No match"` from a tutorial, you can silently break retrieval with zero exceptions in your logs. Many modern embedding models place genuine matches between `0.45` and `0.65`, especially on short user queries. Worse, swapping embedding models shifts the entire score range overnight, suddenly dropping half of valid answers to fallback. Always calibrate cutoffs on your own labelled queries — and re-calibrate every time the embedding model changes.
+If you copy a threshold like `if score < 0.80: return "No match"` from a tutorial, you can silently break retrieval with zero exceptions in your logs. Many modern embedding models place genuine matches between `0.45` and `0.65`, especially on short user queries. Worse, swapping embedding models shifts the entire score range overnight, suddenly dropping half of valid answers to fallback. Always calibrate cutoffs on your own labelled queries, and re-calibrate every time the embedding model changes.
 ```
 
 ## Expected value: deciding under doubt
@@ -179,7 +179,7 @@ You do not need to open a notebook every time someone shares an evaluation score
 Keep one edge case in mind: near 0% or 100%, that formula breaks down and fools you into thinking uncertainty is zero. If you run `n` cases and see zero failures, the handy "rule of three" says the true failure rate could still easily be up to `3 / n`. Fifty clean runs do not prove your feature is bug-free; they only give you reasonable confidence that failures happen less than about 6% of the time.
 
 ```note production Fast libraries and paired tests over hand maths
-Never run vector math in pure Python loops in production: NumPy (backed by BLAS) scores 100,000 vectors in milliseconds, and beyond that `pgvector` or FAISS handles indexing. For comparing two prompts on the same evaluation set, prefer a paired check — McNemar's test or paired bootstrap resampling in `scipy.stats` — over comparing two separate confidence intervals. Because both prompts see the exact same hard and easy cases, paired tests detect real gains with three to four times fewer examples.
+Never run vector math in pure Python loops in production: NumPy (backed by BLAS) scores 100,000 vectors in milliseconds, and beyond that `pgvector` or FAISS handles indexing. For comparing two prompts on the same evaluation set, prefer a paired check (McNemar's test or paired bootstrap resampling in `scipy.stats`) over comparing two separate confidence intervals. Because both prompts see the exact same hard and easy cases, paired tests detect real gains with three to four times fewer examples.
 ```
 
 ```quiz

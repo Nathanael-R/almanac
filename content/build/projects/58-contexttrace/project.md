@@ -1,7 +1,7 @@
 ---
 title: ContextTrace: answers from company documents
 level: Large
-summary: Build the AI system companies ask for most: a grounded assistant that answers questions over private documents with verifiable citations—and knows when to say "I don't know." Across 40 files, you take it from raw uploads to a running service.
+summary: Build the AI system companies ask for most: a grounded assistant that answers questions over private documents with verifiable citations, and knows when to say "I don't know." Across 40 files, you take it from raw uploads to a running service.
 teaches: RAG from end to end, plus the software around it that makes it survive real users
 brief: contexttrace
 run: python serve.py
@@ -20,7 +20,7 @@ view.message("Answer", r["answer"], "good" if r["state"] == "answered" else "")
 
 Retrieval-augmented generation (RAG) is the most common architecture in enterprise AI because private knowledge changes constantly and fabricated answers break user trust immediately:
 
-- **Workplace search and support assistants.** Products like Glean, Notion AI, and Zendesk's help bots—plus the internal "ask our wiki" assistant almost every company builds—all rely on this exact end-to-end pipeline: ingesting files cleanly, combining keyword and vector search, reranking candidates, and grounding answers in retrieved passages.
+- **Workplace search and support assistants.** Products like Glean, Notion AI, and Zendesk's help bots (plus the internal "ask our wiki" assistant almost every company builds) all rely on this exact end-to-end pipeline: ingesting files cleanly, combining keyword and vector search, reranking candidates, and grounding answers in retrieved passages.
 - **High-stakes domains.** In legal review, clinical guidelines, compliance, and technical support, a fluent paragraph without clickable, verifiable citations is unusable. Equally important is abstention: refusing cleanly when the evidence is missing or weak instead of guessing.
 
 ## What to look for on an engineering team
@@ -31,6 +31,6 @@ When a RAG assistant gives a wrong answer, avoid jumping straight to the system 
 
 The pure-Python pipeline you build here stores chunks and embeddings in SQLite; production teams graduate to **PostgreSQL with `pgvector` + `pg_search` (BM25)** for unified transactional integrity, or dedicated hybrid engines like **Qdrant**, **Turbopuffer**, **Weaviate**, and **Elasticsearch**, paired with **Cohere Rerank** or cross-encoder rerankers and **Unstructured**/**Docling** parsers. Staying inside Postgres keeps permissions and transactions simple up to tens of millions of chunks, while dedicated vector and search clusters buy lower tail latency and independent scaling at the cost of dual-write sync bugs.
 
-- **Dropping ACLs at retrieval time:** Indexing documents without enforcing source permissions lets any user's query surface HR salaries or legal drafts from another department—an immediate cross-tenant or internal data leak.
+- **Dropping ACLs at retrieval time:** Indexing documents without enforcing source permissions lets any user's query surface HR salaries or legal drafts from another department, an immediate cross-tenant or internal data leak.
 - **Silent retrieval decay after parser or embedding upgrades:** Changing chunk sizes or swapping embedding models without re-indexing older documents leaves stale vectors stranded, degrading answer accuracy while HTTP 200s stay green.
 - **Missing abstention thresholds:** Forcing the model to answer when reranker scores are flat turns missing documentation into confident, cited-looking hallucinations that destroy user trust.

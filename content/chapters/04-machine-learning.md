@@ -129,11 +129,11 @@ print(f"when sure ({sure.mean():.0%} of cases): {np.mean((p[sure] > .5) == yte[s
 The last line is a **cascade**: let the cheap model decide when it is sure, and send the rest to a large model. Many production systems save most of their cost this way.
 
 ```note production Classic ML vs LLM cascades in production
-Start with an LLM when shipping a brand-new classifier: it gets you live in a day and helps label 1,000–3,000 real examples. Once volume crosses tens of thousands of calls a day or latency must stay under 100 ms, train a small specialist — LightGBM/XGBoost for tabular features, or `scikit-learn` logistic regression / DeBERTa on text embeddings — running in ~1 ms at negligible cost. Keep the LLM as the escalation tier for borderline scores, giving you 80%+ cost savings without sacrificing accuracy on hard cases.
+Start with an LLM when shipping a brand-new classifier: it gets you live in a day and helps label 1,000–3,000 real examples. Once volume crosses tens of thousands of calls a day or latency must stay under 100 ms, train a small specialist (LightGBM/XGBoost for tabular features, or `scikit-learn` logistic regression / DeBERTa on text embeddings) running in ~1 ms at negligible cost. Keep the LLM as the escalation tier for borderline scores, giving you 80%+ cost savings without sacrificing accuracy on hard cases.
 ```
 
 ```note contexttrace Embedding classifiers, cascades, and live feedback
-In **Sorter**, `neighbours.py` classifies support tickets with `classify`—a weighted k-NN vote over embeddings that returns both a label and a confidence score. `cascade.py` (`cascade`) lets that cheap classifier settle confident tickets and escalates only scores below `line` to a stronger model, tracking combined spend. When agents correct a routing mistake, `feedback.py` (`Examples.add`) appends the labelled text to JSONL so the next call improves immediately without retraining. **Recommender** applies the same vector geometry in `nearest.py`, `variety.py` (`mix`), and `suggest.py`.
+In **Sorter**, `neighbours.py` classifies support tickets with `classify`, a weighted k-NN vote over embeddings that returns both a label and a confidence score. `cascade.py` (`cascade`) lets that cheap classifier settle confident tickets and escalates only scores below `line` to a stronger model, tracking combined spend. When agents correct a routing mistake, `feedback.py` (`Examples.add`) appends the labelled text to JSONL so the next call improves immediately without retraining. **Recommender** applies the same vector geometry in `nearest.py`, `variety.py` (`mix`), and `suggest.py`.
 ```
 
 ## Calibration: can you believe the score?

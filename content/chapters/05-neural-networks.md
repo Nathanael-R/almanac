@@ -133,7 +133,7 @@ print("by nudging:", round((f(2 + 1e-5) - f(2 - 1e-5)) / 2e-5, 4))
 Look at the `+=` in each `back`. `error` is used twice, so its slope arrives in two parts that must be added. That is also why PyTorch needs `zero_grad()`: slopes add up until you clear them.
 
 ```note contexttrace From scalar autograd to early stopping
-In **Neural net**, you build this entire engine across five focused modules. `value.py` implements `Value` (including `tanh`) to record parents and local slopes, while `backward.py` (`backward`) walks the graph in reverse topological order and accumulates gradients with `+=`. `network.py` (`Net`) wires `Value` weights into layers, `training.py` (`train`) zeroes gradients before each update, and `stopping.py` (`best_step`) halts once validation loss stops improving for `patience` steps—the exact early-stopping rule wired into mini-batch `fit` in `fitting.py`.
+In **Neural net**, you build this entire engine across five focused modules. `value.py` implements `Value` (including `tanh`) to record parents and local slopes, while `backward.py` (`backward`) walks the graph in reverse topological order and accumulates gradients with `+=`. `network.py` (`Net`) wires `Value` weights into layers, `training.py` (`train`) zeroes gradients before each update, and `stopping.py` (`best_step`) halts once validation loss stops improving for `patience` steps, the exact early-stopping rule wired into mini-batch `fit` in `fitting.py`.
 ```
 
 ## Mini-batches

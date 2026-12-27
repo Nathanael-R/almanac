@@ -4,12 +4,12 @@ stage: Make it searchable
 file: similarity.py
 node: embed
 gives: One function that tells you how related two texts are
-prod: In production you rarely compute cosine by hand—you rely on `<=>` in pgvector or `metric="cosine"` in a vector database. Still, always check whether your store returns *similarity* (higher is closer) or *distance* (lower is closer), because flipping them ranks your worst matches first.
+prod: In production you rarely compute cosine by hand: you rely on `<=>` in pgvector or `metric="cosine"` in a vector database. Still, always check whether your store returns *similarity* (higher is closer) or *distance* (lower is closer), because flipping them ranks your worst matches first.
 deep: maths-you-use#Vectors: meaning as a list of numbers | embeddings#How it learned what "similar" means | embeddings#Cosine, dot product or distance? | neural-networks#One neuron
 repo: similarity.py
 try: yes
 ---
-An [[embedding]] turns a sentence into a long list of numbers—a point or arrow in space—so that "How many vacation days do I get?" and "Employees receive annual leave." land close together even though they share almost no words. To rank search results, we need a precise way to measure that closeness, which is [[cosine-similarity]]: the angle between two arrows, ignoring how long each passage happens to be.
+An [[embedding]] turns a sentence into a long list of numbers (a point or arrow in space) so that "How many vacation days do I get?" and "Employees receive annual leave." land close together even though they share almost no words. To rank search results, we need a precise way to measure that closeness, which is [[cosine-similarity]]: the angle between two arrows, ignoring how long each passage happens to be.
 
 The math itself is only four lines, yet two quiet edge cases trip up real pipelines. If someone embeds new files with a different model, Python's `zip` happily truncates the longer vector and returns a plausible garbage score; and an all-zero vector crashes the whole search with a divide-by-zero error unless you guard against it first.
 

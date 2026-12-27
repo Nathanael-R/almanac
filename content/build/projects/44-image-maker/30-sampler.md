@@ -3,12 +3,12 @@ title: Step by step out of the noise
 stage: The parts that do the work
 file: sampler.py
 gives: New pictures from nothing but a number
-prod: Every sampling step runs the entire neural network from start to finish, which is why step count sets both speed and GPU cost—and why production teams often ship *distilled* models tuned for just 4 to 8 steps. Always store the [[seed]] alongside every generated image, since it is the only way to reproduce that exact output later.
+prod: Every sampling step runs the entire neural network from start to finish, which is why step count sets both speed and GPU cost, and why production teams often ship *distilled* models tuned for just 4 to 8 steps. Always store the [[seed]] alongside every generated image, since it is the only way to reproduce that exact output later.
 deep: image-generation#Steps, seeds and speed | sampling
 ---
 Ask a denoiser to leap straight from pure static to a finished picture in one jump, and it hedges its bets. Because almost any box or cross could hide inside random snow, a single guess averages them all together into a muddy grey blur.
 
-Instead, we walk out of the static one small step at a time. At each stop, the denoiser predicts a clean image, we extract the leftover noise implied by that guess, and we re-mix them at a slightly cleaner level—say moving from 90% static to 80%. With a hint of shape now visible, the next guess commits to one crisp drawing, and twelve small steps turn snow into a sharp image.
+Instead, we walk out of the static one small step at a time. At each stop, the denoiser predicts a clean image, we extract the leftover noise implied by that guess, and we re-mix them at a slightly cleaner level, say moving from 90% static to 80%. With a hint of shape now visible, the next guess commits to one crisp drawing, and twelve small steps turn snow into a sharp image.
 
 ```build
 === task

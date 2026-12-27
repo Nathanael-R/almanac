@@ -3,7 +3,7 @@ title: Test a new model on live traffic without risking users
 stage: The parts that do the work
 file: shadow.py
 gives: A shadow-mode traffic gate that catches regressions before any user sees them
-prod: Before swapping a frontier model for a cheaper or fine-tuned replacement, teams replay 5%–10% of real production traffic in shadow mode—serving the proven model to users while asynchronously scoring the candidate's disagreement rate, p95 latency ratio, and cost savings so surprises surface on dashboards instead of in customer support tickets.
+prod: Before swapping a frontier model for a cheaper or fine-tuned replacement, teams replay 5%–10% of real production traffic in shadow mode, serving the proven model to users while asynchronously scoring the candidate's disagreement rate, p95 latency ratio, and cost savings so surprises surface on dashboards instead of in customer support tickets.
 deep: deployment#Canary, with numbers | agents-and-experiments#Offline and online | observability#Alerts worth waking up for
 ---
 Offline evaluation sets are essential, yet they always lag behind what users actually type today. When you want to switch to a 5x cheaper model or a rewritten prompt, pushing it straight to even 10% of live customers means real people absorb the fallout if a new edge case breaks.
@@ -13,7 +13,7 @@ Offline evaluation sets are essential, yet they always lag behind what users act
 ```predict
 Q: Your shadow candidate cuts token cost by 65%, agrees with production on 97% of live requests, yet has a p95 latency 2.1x slower than production. Should your automated gate promote it?
 - Yes, 65% cost savings and 97% agreement is a clear win >> Doubling tail latency silently breaks user experience and can trip downstream timeouts under peak load.
-+ No—hold promotion until tail latency meets the latency ratio cap, or route only non-interactive background jobs to it >> A promotion gate must enforce quality, tail latency, and cost together so one hidden regression does not slip past a headline win.
++ No. Hold promotion until tail latency meets the latency ratio cap, or route only non-interactive background jobs to it >> A promotion gate must enforce quality, tail latency, and cost together so one hidden regression does not slip past a headline win.
 - Yes, average latency is probably still fine >> Users feel p95 tail latency, not averages.
 ```
 
@@ -68,6 +68,6 @@ def shadow_verdict(pairs: list[dict], max_disagree: float = 0.05, max_latency_ra
 ```work Priya, platform lead
 "We want to swap our main summariser to a new cheaper model before Monday. Should we just run a 10% canary?"
 - "Yes, 10% is small enough that nobody will notice." >> 10% of live traffic on a busy product is thousands of users hitting a broken model if an unforeseen edge case fails.
-+ "Run it in shadow mode for 24 hours first—zero users see it while we verify agreement, p95 latency, and cost on real traffic, then promote to canary." >> Shadow mode catches real-world distribution surprises safely before a single customer is exposed.
++ "Run it in shadow mode for 24 hours first. Zero users see it while we verify agreement, p95 latency, and cost on real traffic, then promote to canary." >> Shadow mode catches real-world distribution surprises safely before a single customer is exposed.
 - "Just run our 50-case offline eval set and cut over 100%." >> Static eval sets miss live formatting quirks, sudden topic shifts, and real tail latency.
 ```

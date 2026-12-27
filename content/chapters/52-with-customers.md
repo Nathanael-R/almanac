@@ -76,7 +76,7 @@ Teams routinely spend a month building a 92%-accurate pilot on 50 tidy PDFs hand
 You will meet a system from 2004 with no interface. In this order: is there an export? A database you may **read**? Mail or files that go in and out? Only then drive its screens with a [browser agent](#/b/browser-agent). Write to old systems through one small door with a log and an [[idempotency-key]], and make it possible to do by hand on the day it fails.
 
 ```note production Direct APIs and read replicas vs brittle UI automation
-When connecting into legacy ERPs, CRMs, or ticketing systems, rank integration paths strictly by maintenance cost: official APIs and webhooks first, read-only database views or scheduled S3/SFTP exports second, and headless browser agents (`Playwright` or computer-use models) strictly last. UI automation demos fast, yet a single button rename or SSO MFA prompt silently breaks nightly workflows — whenever you must use it, gate writes behind idempotency keys and a manual fallback queue.
+When connecting into legacy ERPs, CRMs, or ticketing systems, rank integration paths strictly by maintenance cost: official APIs and webhooks first, read-only database views or scheduled S3/SFTP exports second, and headless browser agents (`Playwright` or computer-use models) strictly last. UI automation demos fast, yet a single button rename or SSO MFA prompt silently breaks nightly workflows. Whenever you must use it, gate writes behind idempotency keys and a manual fallback queue.
 ```
 
 ## People

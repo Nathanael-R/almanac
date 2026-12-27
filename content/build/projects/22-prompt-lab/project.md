@@ -1,7 +1,7 @@
 ---
 title: Prompt lab
 level: Small
-summary: Zero-shot, few-shot, chain of thought, self-consistency, and ReAct—implement every major prompting pattern as clean, testable code, then benchmark which ones actually earn their extra tokens.
+summary: Zero-shot, few-shot, chain of thought, self-consistency, and ReAct: implement every major prompting pattern as clean, testable code, then benchmark which ones actually earn their extra tokens.
 teaches: Prompt structure, few-shot, chain of thought, self-consistency, chaining, ReAct, versions, comparison
 milestones: The parts that do the work :: Every technique is a small function you can test | The working program :: One command says which prompt wins and what it costs
 run: python run.py
@@ -35,7 +35,7 @@ Prompt engineering sounds informal until you see how much production leverage li
 
 ## What to look for on an engineering team
 
-Look for where prompts live—ideally in versioned template files or a prompt registry like Langfuse or Braintrust rather than buried as multi-line string literals scattered across application code. Ask three simple questions: *which prompt version is running in production right now, who can edit it, and what evaluation suite ran before the last change shipped?* If nobody can answer those three questions, bringing prompts under version control and automated comparison is one of the highest-impact improvements you can make in your first week.
+Look for where prompts live, ideally in versioned template files or a prompt registry like Langfuse or Braintrust rather than buried as multi-line string literals scattered across application code. Ask three simple questions: *which prompt version is running in production right now, who can edit it, and what evaluation suite ran before the last change shipped?* If nobody can answer those three questions, bringing prompts under version control and automated comparison is one of the highest-impact improvements you can make in your first week.
 
 ## Production stack, trade-offs, and what blows up
 

@@ -6,9 +6,9 @@ gives: An index: groups of similar vectors, each with a centre
 prod: Production systems call this **IVF** (`ivfflat` in pgvector, where `lists` sets the number of clusters). Because cluster centres are learned from whatever data exists at build time, creating the index on an almost empty table locks in poor shelves until you rebuild it.
 deep: vector-databases#Approximate search
 ---
-Comparing a query against every vector works brilliantly for thousands of items, yet at a few million vectors it becomes painfully slow. A library solves the exact same scaling problem by shelving similar books together—when you want a cookbook, you walk straight to the cooking aisle instead of opening every book in the building.
+Comparing a query against every vector works brilliantly for thousands of items, yet at a few million vectors it becomes painfully slow. A library solves the exact same scaling problem by shelving similar books together: when you want a cookbook, you walk straight to the cooking aisle instead of opening every book in the building.
 
-To build those shelves automatically for vectors, you use **k-means** clustering. Start by picking `n` initial cluster centres, assign every vector to its closest centre, then move each centre to the average of the vectors assigned to it—and repeat for a few rounds. At query time you will only need to inspect the nearest handful of clusters, skipping almost the entire database.
+To build those shelves automatically for vectors, you use **k-means** clustering. Start by picking `n` initial cluster centres, assign every vector to its closest centre, then move each centre to the average of the vectors assigned to it, and repeat for a few rounds. At query time you will only need to inspect the nearest handful of clusters, skipping almost the entire database.
 
 ```build
 === task

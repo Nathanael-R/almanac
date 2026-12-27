@@ -8,7 +8,7 @@ deep: agent-loop#Planning | harness#A list, and a check at the end
 ---
 Forty steps into a multi-part task, the user's original prompt is buried under tool calls and search results. Left to its own memory, an agent often finishes step three of five, loses track of the remaining two, and cheerfully declares victory. Keeping a live checklist pulls the remaining work right back to the bottom of the context window, where the model pays closest attention.
 
-A checklist only helps if the agent cannot fudge it. Without a few rules in code, models will mark three tasks as active at once—or drops a tricky unfinished item just to make the list look complete. Enforcing valid states, one active item at a time, and no vanishing work keeps the plan honest.
+A checklist only helps if the agent cannot fudge it. Without a few rules in code, models will mark three tasks as active at once, or drops a tricky unfinished item just to make the list look complete. Enforcing valid states, one active item at a time, and no vanishing work keeps the plan honest.
 
 ```build
 === task

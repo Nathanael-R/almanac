@@ -61,7 +61,7 @@ Once you remember that a model reads token IDs rather than characters, half a do
 
 ## Count, do not guess
 
-A character-count rule of thumb is fine for a rough napkin estimate, but dangerous in production code. Every model family ships its own tokenizer, and even a new generation from the same provider can change its vocabulary and shift token counts by 15% or more. Never estimate one provider's bill or truncation limit using another provider's tokenizer library—use the provider's own counting endpoint or official tokenizer before you send oversized inputs.
+A character-count rule of thumb is fine for a rough napkin estimate, but dangerous in production code. Every model family ships its own tokenizer, and even a new generation from the same provider can change its vocabulary and shift token counts by 15% or more. Never estimate one provider's bill or truncation limit using another provider's tokenizer library. Use the provider's own counting endpoint or official tokenizer before you send oversized inputs.
 
 ```python Counting with the provider
 import anthropic
@@ -74,7 +74,7 @@ print(n.input_tokens)
 ```
 
 ```note production Local tokenizers vs provider count APIs
-Calling a provider's `count_tokens` endpoint on every request adds 50–150 ms of network latency before generation even starts. In production, use a fast local check on the hot path — `tiktoken` for OpenAI, Hugging Face's Rust `tokenizers` for open models, or a conservative `len(text) / 2.5` byte guard for fast rejection — and reserve the provider's exact count endpoint for prompts sitting near the context ceiling, multimodal inputs (images and PDFs), and offline billing audits.
+Calling a provider's `count_tokens` endpoint on every request adds 50–150 ms of network latency before generation even starts. In production, use a fast local check on the hot path (`tiktoken` for OpenAI, Hugging Face's Rust `tokenizers` for open models, or a conservative `len(text) / 2.5` byte guard for fast rejection) and reserve the provider's exact count endpoint for prompts sitting near the context ceiling, multimodal inputs (images and PDFs), and offline billing audits.
 ```
 
 ```note contexttrace Words are not tokens
@@ -133,7 +133,7 @@ Two practical lessons follow directly from this:
 
 ## A token budget for one request
 
-Modern context windows sound enormous on paper, yet real production prompts fill them much faster than teams expect. The crucial mental model is that the context window is one shared pool for *everything*—system instructions, tool schemas, retrieved documents, chat history, the new question, and the tokens the model needs to think and reply.
+Modern context windows sound enormous on paper, yet real production prompts fill them much faster than teams expect. The crucial mental model is that the context window is one shared pool for *everything*: system instructions, tool schemas, retrieved documents, chat history, the new question, and the tokens the model needs to think and reply.
 
 | Part | Example budget |
 |---|---|
@@ -162,7 +162,7 @@ Even after you get budgeting right, token boundaries have a habit of causing qui
 - **Hidden repeated junk**, such as inline base64 images inside pasted HTML or giant minified scripts, can blow through a context window in a single field. Strip boilerplate and binary blobs before you count or send text.
 
 ```note pitfall Wrong tokenizer plus unstripped blobs blows limits and bills
-Estimating Claude or Gemini prompts with `tiktoken` or a flat `chars / 4` rule can undercount non-English prose, dense JSON, or code by 30% to 300%. One user pasting an email with an inline base64 logo or a giant CSV then sails past your guard and triggers a hard `400` context-length outage — or, if it barely fits inside an agent loop, gets resent on every turn and turns a $0.05 ticket into a $2.00 spike. Strip binary blobs and enforce hard input caps before calling the API.
+Estimating Claude or Gemini prompts with `tiktoken` or a flat `chars / 4` rule can undercount non-English prose, dense JSON, or code by 30% to 300%. One user pasting an email with an inline base64 logo or a giant CSV then sails past your guard and triggers a hard `400` context-length outage, or, if it barely fits inside an agent loop, gets resent on every turn and turns a $0.05 ticket into a $2.00 spike. Strip binary blobs and enforce hard input caps before calling the API.
 ```
 
 ```note idea Try to fool your own estimate

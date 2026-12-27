@@ -19,7 +19,7 @@ terms: query rewriting contextual retrieval agentic RAG text-to-SQL tabular mult
 | Filter extraction | "Last month's invoices" becomes a date filter | One call. Very effective |
 
 ```note contexttrace Scoring multi-fact decomposition honestly
-"How many days can I work from home, and how much funding can I get for training?" is a textbook decomposition case in **ContextTrace**—just as "waterproof trail shoes that match this photo" splits structured filters and visual retrieval in an **Image search** or **Recommender** pipeline. Search once per sub-question and merge the evidence, then score **evidence coverage** (did retrieval return *every* required fact, not just one?). Watch out for a classic harness bug when adding a harder multi-fact suite: make sure your runner actually switches to the multi-fact cases and checks every expected fact field rather than silently falling back to an easy single-fact set and reporting a flattering 100%.
+"How many days can I work from home, and how much funding can I get for training?" is a textbook decomposition case in **ContextTrace**, just as "waterproof trail shoes that match this photo" splits structured filters and visual retrieval in an **Image search** or **Recommender** pipeline. Search once per sub-question and merge the evidence, then score **evidence coverage** (did retrieval return *every* required fact, not just one?). Watch out for a classic harness bug when adding a harder multi-fact suite: make sure your runner actually switches to the multi-fact cases and checks every expected fact field rather than silently falling back to an easy single-fact set and reporting a flattering 100%.
 ```
 
 ## Let the model search
@@ -162,7 +162,7 @@ Most wrong queries come from meaning, not syntax. "Active customers": logged in 
 A small router model that chooses between these, with "ask the user" as one of the options, beats any single clever method. Evaluate the router as a classifier, with its own confusion matrix.
 
 ```note production Hybrid RAG vs agentic search, semantic layers, and GraphRAG
-Plain hybrid search plus reranking answers ~80% of enterprise questions in under a second — keep it as your baseline. Add a lightweight query rewriter only for multi-turn follow-ups, and route aggregations to SQL over a governed semantic layer (curated Postgres views, dbt MetricFlow, or Cube) rather than raw schemas. Reserve agentic loops for hard multi-document synthesis, and reach for knowledge graphs (Neo4j or Postgres edge tables) only for explicit relationship queries; GraphRAG's entity-extraction and maintenance costs rarely pay off on ordinary Q&A.
+Plain hybrid search plus reranking answers ~80% of enterprise questions in under a second. Keep it as your baseline. Add a lightweight query rewriter only for multi-turn follow-ups, and route aggregations to SQL over a governed semantic layer (curated Postgres views, dbt MetricFlow, or Cube) rather than raw schemas. Reserve agentic loops for hard multi-document synthesis, and reach for knowledge graphs (Neo4j or Postgres edge tables) only for explicit relationship queries; GraphRAG's entity-extraction and maintenance costs rarely pay off on ordinary Q&A.
 ```
 
 ```quiz

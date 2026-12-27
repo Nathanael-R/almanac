@@ -3,17 +3,17 @@ title: Verify every cited claim before shipping the report
 stage: The parts that do the work
 file: claimcheck.py
 gives: A deterministic citation verifier that catches invented URLs and unsupported numbers
-prod: Multi-agent research pipelines are notorious for "citation laundering"—a sub-agent summarises a page, drops a caveat, and the lead writer attaches a real-looking citation `[2]` to a number that never appeared in source 2. Production research tools verify in code that every cited source exists in the fetched set and that key numbers in each claim appear verbatim in the cited passage.
+prod: Multi-agent research pipelines are notorious for "citation laundering": a sub-agent summarises a page, drops a caveat, and the lead writer attaches a real-looking citation `[2]` to a number that never appeared in source 2. Production research tools verify in code that every cited source exists in the fetched set and that key numbers in each claim appear verbatim in the cited passage.
 deep: rag#Check the citations | rag#Checking that a citation supports the claim
 ---
 In a multi-agent research workflow, sub-agents gather notes from several sources and hand them up to a synthesiser that writes the final report. That handoff is where **citation laundering** sneaks in: the writer cites `[3]` when only two sources were opened, or cites a real source `[1]` next to a percentage (`"revenue grew 42%"`) that it misread or invented from pre-training memory.
 
-Before handing a report to an executive or customer, a fast deterministic verifier checks every claim against the raw source passages. It flags any claim referencing a non-existent source ID, and checks that every number mentioned in the claim actually appears in at least one of its cited passages—catching fabricated statistics with zero extra LLM calls.
+Before handing a report to an executive or customer, a fast deterministic verifier checks every claim against the raw source passages. It flags any claim referencing a non-existent source ID, and checks that every number mentioned in the claim actually appears in at least one of its cited passages, catching fabricated statistics with zero extra LLM calls.
 
 ```predict
 Q: A research agent writes: "Cloud spend rose 38% in Q4 [1]" where source `[1]` says "Cloud spend rose 18% in Q4." Will checking that source `[1]` exists catch this error?
 - Yes, because `[1]` is verified >> Source `[1]` exists, so an ID-only check marks it green while shipping a wrong number.
-+ No—you must also check that the claim's numbers actually appear in the cited passage >> Verifying both the citation ID and numeric grounding catches the highest-risk factual hallucinations deterministically.
++ No. You must also check that the claim's numbers actually appear in the cited passage >> Verifying both the citation ID and numeric grounding catches the highest-risk factual hallucinations deterministically.
 - Only if the writer uses temperature 0 >> Even at temperature 0, synthesisers misquote or blend numbers across multiple sources.
 ```
 
@@ -62,7 +62,7 @@ def verify_claims(claims: list[dict], sources: dict[int, str]) -> dict:
 
 ```work Chloe, research PM
 "Every bullet in the agent's competitive brief has a clickable link now, so we don't need extra verification, right?"
-- "Right—clickable links mean the model grounded every claim." >> Models routinely attach real links from the search results to numbers they misread or blended from another snippet.
-+ "Links prove a source existed, not that the numbers match—let's keep deterministic number checks and strip or flag unsupported claims." >> Catching misquoted figures automatically protects credibility before reports ever reach stakeholders.
+- "Right. Clickable links mean the model grounded every claim." >> Models routinely attach real links from the search results to numbers they misread or blended from another snippet.
++ "Links prove a source existed, not that the numbers match. Let's keep deterministic number checks and strip or flag unsupported claims." >> Catching misquoted figures automatically protects credibility before reports ever reach stakeholders.
 - "Ask the writer agent at the end: 'Are all your citations accurate?'" >> Asking the same model to self-certify its own citations rarely catches subtle numeric swaps.
 ```

@@ -3,12 +3,12 @@ title: Cut off the long tail
 stage: The parts that do the work
 file: nucleus.py
 gives: Variety without nonsense
-prod: Model APIs expose this dial as `top_p`. Providers generally recommend tuning either `temperature` or `top_p`—not both at once—because combining them bends the same distribution twice and makes behaviour hard to predict.
+prod: Model APIs expose this dial as `top_p`. Providers generally recommend tuning either `temperature` or `top_p` (not both at once) because combining them bends the same distribution twice and makes behaviour hard to predict.
 deep: sampling#The controls | sampling#Small chances, many rounds
 ---
 Even when a model is confident, softmax never gives any token a probability of exactly zero. A vocabulary of 100,000 tokens leaves tens of thousands of completely irrelevant words sitting in the long tail with tiny slivers of chance. Over a single word, a 0.05% chance of nonsense feels harmless; over a 500-token reply, you roll that die 500 times and eventually land on a bizarre word that derails the whole sentence.
 
-[[top-p]] (also called nucleus sampling) trims that tail cleanly. You sort the candidate words from most to least likely, keep just enough of them for their probabilities to reach a threshold `p` (say 0.9), and throw the rest away. Then you rescale the survivors so they add up to 1 again—keeping variety where the model is genuinely torn, while shutting the door on random junk.
+[[top-p]] (also called nucleus sampling) trims that tail cleanly. You sort the candidate words from most to least likely, keep just enough of them for their probabilities to reach a threshold `p` (say 0.9), and throw the rest away. Then you rescale the survivors so they add up to 1 again, keeping variety where the model is genuinely torn, while shutting the door on random junk.
 
 ```build
 === task

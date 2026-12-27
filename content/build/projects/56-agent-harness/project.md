@@ -27,7 +27,7 @@ view.figures([("Ended", r["state"], "good" if r["state"] == "done" else "bad"), 
 
 ## Where you see this in real products
 
-Two AI products powered by the exact same underlying model can feel worlds apart in reliability—and almost all of that difference lives in the harness wrapped around the model:
+Two AI products powered by the exact same underlying model can feel worlds apart in reliability, and almost all of that difference lives in the harness wrapped around the model:
 
 - **Interactive agent products.** Claude Code, Codex, and Cursor are harnesses first and foremost. Loading skills only when needed keeps context lean, offloading huge tool outputs to files prevents context collapse, and permission hooks catch risky commands before they run.
 - **Unattended background agents.** Inside companies, scheduled agents wake up every morning to draft executive summaries, triage overnight alerts, or reconcile reports. Because no human is hovering over the keyboard during those runs, the harness has to enforce every boundary automatically.

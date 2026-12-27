@@ -93,7 +93,7 @@ The crop is cheaper *and* sharper. Many "the model cannot read this" problems en
 Keep page number and position of everything you extract. Without them you cannot show a source, highlight a field for a reviewer, or debug.
 
 ```note production Tiered document parsing vs vision LLMs for every page
-Sending every PDF page as an image to a frontier vision LLM costs $0.005–$0.02 per page and burns seconds per document — unnecessary when 80% of corporate PDFs already have clean digital text. Production pipelines tier by difficulty: fast local extractors (`pymupdf`/`pypdf`) for clean text layers, layout-aware OCR parsers (Docling, Marker, Azure Document Intelligence, AWS Textract) for multi-column forms and tables, and vision LLMs only for pages with handwriting, dense charts, or failed parser quality checks.
+Sending every PDF page as an image to a frontier vision LLM costs $0.005–$0.02 per page and burns seconds per document, unnecessary when 80% of corporate PDFs already have clean digital text. Production pipelines tier by difficulty: fast local extractors (`pymupdf`/`pypdf`) for clean text layers, layout-aware OCR parsers (Docling, Marker, Azure Document Intelligence, AWS Textract) for multi-column forms and tables, and vision LLMs only for pages with handwriting, dense charts, or failed parser quality checks.
 ```
 
 ## Searching pictures and mixed documents

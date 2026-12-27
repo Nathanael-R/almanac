@@ -1,7 +1,7 @@
 ---
 title: Your first program
 level: Start here
-summary: Build a working company help desk from scratch—no AI yet, and no prior Python needed. By the end you will read Python with confidence and see the exact moment where hand-written rules hit a wall and a language model takes over.
+summary: Build a working company help desk from scratch: no AI yet, and no prior Python needed. By the end you will read Python with confidence and see the exact moment where hand-written rules hit a wall and a language model takes over.
 teaches: Names, functions, loops, lists, dictionaries, files, errors, objects, a real command-line program
 milestones: The words of the language :: You can read and write the Python that every later project uses | A program that works :: It reads your answers from a file and learns what it is missing
 run: python run.py
@@ -23,7 +23,7 @@ view.say(reply(words, faq))
 
 ## How to work here
 
-If this is your very first time writing code, you are in the right place. Every lesson gives you one small, self-contained job so you never have to stare at a blank screen. Start by reading the short explanation at the top, then click **Run** on the starter code right away—it is already close to working on purpose. Use **Watch it run** to step through the program line by line and see what each variable holds as the computer thinks. From there, tweak the code a little at a time until every check turns green.
+If this is your very first time writing code, you are in the right place. Every lesson gives you one small, self-contained job so you never have to stare at a blank screen. Start by reading the short explanation at the top, then click **Run** on the starter code right away. It is already close to working on purpose. Use **Watch it run** to step through the program line by line and see what each variable holds as the computer thinks. From there, tweak the code a little at a time until every check turns green.
 
 Expect to make plenty of mistakes along the way. That is how every engineer actually works, and it is why the automated checks are here: they catch slips immediately, nobody is grading you, and nothing you type can break anything.
 

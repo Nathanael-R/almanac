@@ -6,7 +6,7 @@ gives: A fair score for generated SQL
 prod: Public text-to-SQL benchmarks call this [[execution-accuracy|execution accuracy]], though twenty real questions from your own business will teach you far more than any public leaderboard. Watch especially for a sneaky [[sql-join|join]] that duplicates rows and inflates sums.
 deep: evaluation#Three kinds of grader | retrieval-evaluation
 ---
-There are dozens of valid ways to write the exact same SQL query. One model writes `SELECT count(*) FROM orders`; another writes `SELECT COUNT(id) FROM orders AS o`. If your grader compares the raw query strings, it marks perfectly accurate SQL wrong—and hides real gains whenever you improve your prompt or schema notes.
+There are dozens of valid ways to write the exact same SQL query. One model writes `SELECT count(*) FROM orders`; another writes `SELECT COUNT(id) FROM orders AS o`. If your grader compares the raw query strings, it marks perfectly accurate SQL wrong, and hides real gains whenever you improve your prompt or schema notes.
 
 The honest way to grade generated SQL is to run both the candidate query and the reference query against the same database and compare **the rows that come back**. A few small details keep that comparison fair: round floating-point numbers slightly, count syntax errors as wrong, preserve row order only when the reference query actually uses `ORDER BY`, and keep duplicate rows intact so missing `DISTINCT` bugs never slip through.
 

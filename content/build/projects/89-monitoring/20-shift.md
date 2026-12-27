@@ -8,7 +8,7 @@ deep: observability#Drift | observability#Detecting drift in questions
 ---
 Sometimes your AI service degrades on a Tuesday morning even though nobody shipped a line of code, changed a prompt, or swapped a model. Instead, the outside world moved: a buggy mobile update ships, thousands of users flood support asking about `"app crash"`, and your knowledge base has zero articles on it. That shift in incoming questions is [[drift]].
 
-Because every request still returns `200 OK`, error logs stay green while users get unhelpful answers. Comparing the topic mix of today's traffic against your baseline using PSI—covering the *union* of old and new topics so brand-new surges or vanished categories never get missed—and surfacing `biggest_shift` tells you immediately what changed.
+Because every request still returns `200 OK`, error logs stay green while users get unhelpful answers. Comparing the topic mix of today's traffic against your baseline using PSI (covering the *union* of old and new topics so brand-new surges or vanished categories never get missed), and surfacing `biggest_shift` tells you immediately what changed.
 
 ```build
 === task

@@ -6,9 +6,9 @@ gives: Long tasks that stay affordable
 prod: Teams call this **context editing** or **compaction**. Because rewriting earlier messages invalidates the provider's prompt cache from that point onward, compact occasionally in meaningful chunks rather than nibbling away on every single turn.
 deep: context-engineering#Tool results are context too | agent-loop#What it costs
 ---
-Watch a coding agent work through a real bug and you will quickly see where the token bill goes. By step twenty, the agent has read ten files and run the test suite five times—and because every model call resends the whole transcript, those huge, stale file dumps get re-billed on every single step even after the agent has moved on.
+Watch a coding agent work through a real bug and you will quickly see where the token bill goes. By step twenty, the agent has read ten files and run the test suite five times, and because every model call resends the whole transcript, those huge, stale file dumps get re-billed on every single step even after the agent has moved on.
 
-The simplest, cheapest fix is to leave the conversation structure intact—never deleting the original task or breaking assistant-and-tool message pairs—while swapping **old, bulky tool outputs** for a short placeholder note. Keep the last few tool results untouched so the agent has full detail on its current work, and remind it that it can always call the tool again if it needs an older file back.
+The simplest, cheapest fix is to leave the conversation structure intact (never deleting the original task or breaking assistant-and-tool message pairs) while swapping **old, bulky tool outputs** for a short placeholder note. Keep the last few tool results untouched so the agent has full detail on its current work, and remind it that it can always call the tool again if it needs an older file back.
 
 ```build
 === task

@@ -19,11 +19,11 @@ view.figures([("Running now", r["running"], "good" if r["running"] == new else "
 
 ## Where you see this in real products
 
-Most AI projects do not fail at the model—they stall between "works on my laptop" and "stays healthy at noon on Tuesday with 400 concurrent users." Whether a team runs on Kubernetes, Cloud Run, Fly.io, Render, or GitHub Actions and Argo, the core machinery is always the same: safe secrets, health checks, graceful shutdown, migrations, CI gates, and canary rollouts.
+Most AI projects do not fail at the model: they stall between "works on my laptop" and "stays healthy at noon on Tuesday with 400 concurrent users." Whether a team runs on Kubernetes, Cloud Run, Fly.io, Render, or GitHub Actions and Argo, the core machinery is always the same: safe secrets, health checks, graceful shutdown, migrations, CI gates, and canary rollouts.
 
 ## What to look for on an engineering team
 
-Ship a tiny change in your first week—even fixing a log typo—and watch it travel all the way to production. Then ask two revealing questions: **how do we roll back a bad release, and when did someone last test it?**
+Ship a tiny change in your first week (even fixing a log typo) and watch it travel all the way to production. Then ask two revealing questions: **how do we roll back a bad release, and when did someone last test it?**
 
 ## Production stack, trade-offs, and what blows up
 
