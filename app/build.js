@@ -1,6 +1,6 @@
 // The builds: many projects, each growing step by step, and a page that reacts to them.
 import { h, esc, store, copy, download, zip, bumpActivity, activityMap, activityStats } from '/util.js';
-import { editor, highlight, md, mdInline, renderPage, grade, safe, setTermLinker } from '/render.js';
+import { editor, highlight, md, mdInline, renderPage, grade, safe, setTermLinker, errorLineFrom } from '/render.js';
 import { run, stop, isBusy } from '/run.js';
 import { parseStep, refs, signatures, parseBookMap } from '/steps.js';
 import { parsePictures, picture, mediaCard } from '/pictures.js';
@@ -500,11 +500,11 @@ function codebaseExplorer(b, hereFile = null, { compact = false } = {}) {
 }
 
 // ---------- freeCodeCamp-style right IDE pane (editor, line tip, run bar, live test checklist) ----------
-function workbenchIDE(b, s, state, { onPass, onInspectFile, onCheckpoint, hasCheckpoint }) {
+function workbenchIDE(b, s, state, { onPass, onInspectFile, onCheckpoint, hasCheckpoint, onStatusBadge }) {
   const pr = projectOf(s), g = graph(pr), uses = g.uses[s.file] || [], by = g.usedBy[s.file] || [];
   const ed = editor(state.code(), 'python', s.file);
-  const note = h('div', { class: 'wb-linetip', 'aria-live': 'polite' }), gutter = h('div', { class: 'gutter' }), band = h('i', { class: 'band', hidden: true });
-  ed.el.append(band, gutter);
+  const note = h('div', { class: 'wb-linetip', 'aria-live': 'polite', hidden: true }), gutter = h('div', { class: 'gutter' }), band = h('i', { class: 'band', hidden: true });
+  ed.surface.append(band, gutter);
   let shown = null;
   const lines = () => ed.value.split('\n');
   const notesAt = (i, all = lines()) => i < 0 ? [] : b.notes.filter((n) => all.findIndex((l) => l.includes(n.find)) === i);
@@ -512,21 +512,22 @@ function workbenchIDE(b, s, state, { onPass, onInspectFile, onCheckpoint, hasChe
     const ns = notesAt(i), n = ns.map((x) => x.find).join();
     band.hidden = !n;
     if (!n) return;
-    band.style.top = `${1 + i * 1.6}em`;
+    band.style.top = `calc(.85rem + ${i} * 1.44rem)`;
     gutter.querySelectorAll('button').forEach((x) => x.classList.toggle('on', Number(x.dataset.i) === i));
+    note.hidden = false;
     if (n !== shown) { shown = n; note.innerHTML = `<span class="wb-tip-lbl">Line ${i + 1}</span>` + ns.map((x) => rich(x.text)).join(''); }
   };
   const first = () => {
     marks();
     const idx = lines().findIndex((_, i) => notesAt(i).length);
     if (idx >= 0) show(idx);
-    else note.innerHTML = '<span class="wb-tip-lbl">Tip</span><p>Click any blue dot in the gutter (or click Reset) to see starter line explanations.</p>';
+    else { note.hidden = true; shown = null; }
   };
   const marks = () => {
     const all = lines();
     gutter.replaceChildren(...all.map((_, i) => {
       const n = notesAt(i, all).map((x) => x.find).join();
-      return n && h('button', { 'data-i': i, style: `top:${1 + i * 1.6}em`, 'aria-label': `Explain line ${i + 1}`, class: n === shown ? 'on' : '', onclick: () => { const at = lines().slice(0, i).join('\n').length + (i ? 1 : 0); ed.area.focus({ preventScroll: true }); ed.area.setSelectionRange(at, at); show(i); } });
+      return n && h('button', { type: 'button', 'data-i': i, style: `top:calc(.85rem + ${i} * 1.44rem)`, 'aria-label': `Explain line ${i + 1}`, class: n === shown ? 'on' : '', onclick: () => { const at = lines().slice(0, i).join('\n').length + (i ? 1 : 0); ed.area.focus({ preventScroll: true }); ed.area.setSelectionRange(at, at); show(i); } });
     }).filter(Boolean));
   };
   const follow = () => show(ed.area.value.slice(0, ed.area.selectionStart).split('\n').length - 1);
@@ -537,20 +538,25 @@ function workbenchIDE(b, s, state, { onPass, onInspectFile, onCheckpoint, hasChe
   const status = h('span', { class: 'muted wb-status', role: 'status' });
   const extra = h('div', { class: 'wb-drawer', hidden: true });
   const stage = h('div', { class: 'wb-watch', hidden: true });
-  const runBtn = h('button', { class: 'primary', type: 'button', 'data-run': true });
+  const runBtn = h('button', { class: 'primary run-btn', type: 'button', 'data-run': true });
   const nextBtn = h('button', { class: 'quiet wb-next', type: 'button', onclick: () => onPass.next() }, `${onPass.nextLabel || 'Next step'} →`);
+  const consoleBox = h('div', { class: 'wb-console' }, stage, out);
   let mode, fails = 0;
 
   const showPendingSpecs = () => {
     const built = isBuilt(s) && store.get().built[s.slug]?.code === ed.value;
+    onStatusBadge?.(built ? `✓ ${b.checks.length}/${b.checks.length}` : `${b.checks.length} tests`, built ? 'pass' : 'idle');
     out.replaceChildren(
-      h('p', { class: 'wb-out-head' }, built ? 'All checks passed' : `Tests (${b.checks.length}) — run to verify`),
-      h('ul', { class: 'checks' }, b.checks.map((c) => h('li', { class: built ? 'pass' : 'pending' }, h('b', {}, built ? 'Pass' : 'Pending'), ' ', c.label))));
+      h('div', { class: `out-banner ${built ? 'pass' : 'idle'}` },
+        h('b', {}, built ? `All ${b.checks.length} checks passed` : `Checks (${b.checks.length})`),
+        h('small', {}, built ? 'Saved' : 'Click Run tests to verify')),
+      h('ul', { class: 'checks' }, b.checks.map((c) => h('li', { class: built ? 'pass' : 'pending' }, h('b', {}, built ? '✓ Pass' : '○ Pending'), ' ', c.label))));
   };
 
   const tell = (m) => {
     mode = m;
     runBtn.textContent = m === 'busy' ? 'Stop' : m === 'passed' ? 'Run tests again' : 'Run tests';
+    runBtn.classList.toggle('busy', m === 'busy');
     runBtn.dataset.mode = m;
     nextBtn.classList.toggle('primary', m === 'passed');
     nextBtn.classList.toggle('quiet', m !== 'passed');
@@ -559,19 +565,50 @@ function workbenchIDE(b, s, state, { onPass, onInspectFile, onCheckpoint, hasChe
   const go = async () => {
     if (mode === 'busy') { stop(); return; }
     closeFilm(false);
-    tell('busy'); out.replaceChildren(); status.textContent = 'Running…';
+    ed.clearError();
+    tell('busy');
+    const t0 = performance.now();
+    const banner = h('div', { class: 'out-banner busy' }, h('i', { class: 'out-dot', 'aria-hidden': 'true' }), h('span', {}, 'Starting Python runtime…'));
+    const stream = h('div', { class: 'out-stream' });
+    out.replaceChildren(banner, stream);
+    status.textContent = 'Running…';
+    onStatusBadge?.('Running…', 'busy');
+    consoleBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
     const code = ed.value;
-    const r = await runProject(code, { project: s.project, over: { [s.file]: code }, checks: b.checks, helpers: b.helpers, onLine: (k, t) => out.append(h('div', { class: k }, t || ' ')), onState: (t) => { status.textContent = t; } });
+    const r = await runProject(code, {
+      project: s.project,
+      over: { [s.file]: code },
+      checks: b.checks,
+      helpers: b.helpers,
+      onLine: (k, t) => stream.append(h('div', { class: k }, t || ' ')),
+      onState: (t) => {
+        status.textContent = t;
+        banner.lastChild.textContent = t.startsWith('Starting') ? 'Starting Python runtime… (first run takes a few seconds)' : t;
+      },
+    });
+    const ms = Math.max(1, Math.round(performance.now() - t0));
+    const timing = ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`;
     status.textContent = '';
     state.last = r;
     if (!r.ok) {
-      out.append(h('div', { class: 'err' }, r.text));
+      const ln = errorLineFrom(r.text);
+      ed.setErrorLine(ln);
+      banner.className = 'out-banner fail';
+      banner.replaceChildren(h('b', {}, ln ? `Error on line ${ln}` : 'Runtime error'), h('small', {}, timing));
+      stream.append(h('div', { class: 'err' }, r.text));
       fails++; tell('failed');
+      onStatusBadge?.('Error', 'fail');
     } else {
       const passedCount = r.results.filter((c) => c.ok).length, ok = passedCount === r.results.length;
-      status.textContent = `${passedCount} / ${r.results.length} passing`;
+      banner.className = `out-banner ${ok ? 'pass' : 'fail'}`;
+      banner.replaceChildren(
+        h('b', {}, ok ? `All ${passedCount} checks passed` : `${passedCount} of ${r.results.length} checks passed`),
+        h('small', {}, timing));
+      status.textContent = `${passedCount}/${r.results.length}`;
+      onStatusBadge?.(ok ? `✓ ${passedCount}/${r.results.length}` : `${passedCount}/${r.results.length}`, ok ? 'pass' : 'fail');
       out.append(
-        h('ul', { class: 'checks' }, r.results.map((c, i) => h('li', { class: c.ok ? 'pass' : 'fail' }, h('b', {}, c.ok ? 'Pass' : 'Not yet'), ' ', c.label, c.why && h('code', {}, c.why), !c.ok && b.checks[i].tip && h('span', { class: 'tip', html: mdInline(b.checks[i].tip) })))));
+        h('ul', { class: 'checks' }, r.results.map((c, i) => h('li', { class: c.ok ? 'pass' : 'fail' }, h('b', {}, c.ok ? '✓ Pass' : '✕ Not yet'), ' ', c.label, c.why && h('code', {}, c.why), !c.ok && b.checks[i].tip && h('span', { class: 'tip', html: mdInline(b.checks[i].tip) })))));
       if (ok) {
         clearTimeout(helpTimer);
         const firstPass = !isBuilt(s);
@@ -585,10 +622,12 @@ function workbenchIDE(b, s, state, { onPass, onInspectFile, onCheckpoint, hasChe
       } else { fails++; tell('failed'); }
     }
     help.hidden = mode === 'passed' || fails < 2;
+    consoleBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     state.plays.forEach((f) => f());
   };
   runBtn.addEventListener('click', go);
 
+  const copyBtn = h('button', { class: 'quiet', type: 'button', onclick: () => copy(ed.value, copyBtn) }, 'Copy');
   const hintBtn = h('button', { class: 'quiet', type: 'button', onclick: () => {
     if (!extra.hidden && extra.dataset.kind === 'hint') { extra.hidden = true; return; }
     extra.dataset.kind = 'hint'; extra.hidden = false;
@@ -609,7 +648,7 @@ function workbenchIDE(b, s, state, { onPass, onInspectFile, onCheckpoint, hasChe
     film = watcher({ file: s.file, checks: b.checks, helpers: b.helpers, code: () => ed.value, onClose: () => closeFilm(true), ask: (code, onLine) => runProject(code, { project: s.project, over: { [s.file]: ed.value }, onLine: (k, t) => onLine(t) }) });
     stage.replaceChildren(film.el);
   };
-  const watchBtn = h('button', { class: 'quiet', type: 'button', onclick: () => { if (film) closeFilm(true); else openFilm(); } }, 'Watch it run');
+  const watchBtn = h('button', { class: 'quiet', type: 'button', onclick: () => { if (film) closeFilm(true); else openFilm(); } }, 'Watch');
   state.watch = () => { openFilm(); stage.scrollIntoView({ block: 'nearest' }); };
   const resetBtn = h('button', { class: 'quiet', type: 'button', onclick: () => { ed.value = b.starter; ed.area.dispatchEvent(new Event('input')); first(); showPendingSpecs(); } }, 'Reset');
 
@@ -618,20 +657,26 @@ function workbenchIDE(b, s, state, { onPass, onInspectFile, onCheckpoint, hasChe
     uses.length > 0 && h('span', {}, h('small', {}, 'Uses '), ...uses.map(depPill)),
     by.length > 0 && h('span', {}, h('small', {}, 'Used by '), ...by.map(depPill)));
 
+  const mobTask = h('details', { class: 'wb-mob-task' },
+    h('summary', {}, h('span', {}, `Task · ${s.file}`), h('small', {}, 'Tap to view')),
+    h('div', { html: rich(asList(b.task)) }));
+
   tell(isBuilt(s) && store.get().built[s.slug]?.code === ed.value ? 'passed' : 'ready');
   const helpTimer = !isBuilt(s) ? setTimeout(() => { if (help.isConnected && mode !== 'passed') help.hidden = false; }, 120000) : null;
   first();
   showPendingSpecs();
 
-  return h('section', { class: 'wb-right snippet' },
+  const el = h('section', { class: 'wb-right snippet' },
+    mobTask,
     h('div', { class: 'wb-ide-head' },
       h('div', { class: 'wb-file-info' }, h('span', { class: 'file' }, s.file), depInfo),
-      h('div', { class: 'row wb-ide-tools' }, hintBtn, watchBtn, help, resetBtn)),
+      h('div', { class: 'row wb-ide-tools' }, copyBtn, hintBtn, watchBtn, help, resetBtn)),
     h('div', { class: 'wb-editor-wrap' }, ed.el),
     note,
     extra,
     h('div', { class: 'wb-runbar' }, runBtn, h('kbd', { class: 'wb-kbd' }, 'Ctrl+Enter'), status, h('span', { class: 'grow' }), nextBtn),
-    h('div', { class: 'wb-console' }, stage, out));
+    consoleBox);
+  return { el, focus: () => ed.focus() };
 }
 
 // ---------- your real repository ----------
@@ -751,7 +796,21 @@ export async function stepPage(main, x, text) {
     return [now && drawings(places.step[s.slug]), now && stepQuote(s)];
   }).filter(Boolean);
 
-  const taskCard = h('section', { class: 'wb-task' }, h('span', { class: 'fc-kind' }, `Your task · ${s.file}`), h('div', { html: rich(asList(b.task)) }));
+  const mobCodeBadge = h('span', { class: 'wb-mob-badge' }, `${b.checks.length} tests`);
+  let mobView = 'lesson';
+  const mobBtns = {};
+  const wbGrid = h('div', { class: 'wb-grid', 'data-mob': 'lesson' });
+  const setMobView = (v, focusEditor = false) => {
+    mobView = v;
+    wbGrid.dataset.mob = v;
+    for (const [k, btn] of Object.entries(mobBtns)) { btn.classList.toggle('on', k === v); btn.setAttribute('aria-pressed', String(k === v)); }
+    if (v === 'code' && focusEditor) ide.focus();
+  };
+
+  const taskCard = h('section', { class: 'wb-task' },
+    h('span', { class: 'fc-kind' }, `Your task · ${s.file}`),
+    h('div', { html: rich(asList(b.task)) }),
+    h('button', { type: 'button', class: 'primary wb-mob-go', onclick: () => { setMobView('code', true); scrollTo({ top: 0, behavior: 'smooth' }); } }, 'Open code editor →'));
   const prodExtra = s.prod && h('details', { class: 'wb-extra prod-extra', open: true }, h('summary', {}, 'In production · trade-offs & pitfalls'), h('div', { html: rich(s.prod) }));
   const deepEl = deeper(s);
   const deepExtra = deepEl && h('details', { class: 'wb-extra' }, h('summary', {}, 'Why it works this way (theory)'), deepEl);
@@ -795,8 +854,13 @@ export async function stepPage(main, x, text) {
     onPass,
     hasCheckpoint,
     onCheckpoint: () => openStepCheckpoint(s, next, home),
-    onInspectFile: (file) => { setTab('codebase'); explorer.select(file); },
+    onInspectFile: (file) => { setTab('codebase'); explorer.select(file); setMobView('lesson'); },
+    onStatusBadge: (txt, tone) => { mobCodeBadge.textContent = txt; mobCodeBadge.dataset.tone = tone || 'idle'; },
   });
+
+  mobBtns.lesson = h('button', { type: 'button', class: 'wb-mob-btn on', 'aria-pressed': 'true', onclick: () => setMobView('lesson') }, 'Lesson');
+  mobBtns.code = h('button', { type: 'button', class: 'wb-mob-btn', 'aria-pressed': 'false', onclick: () => setMobView('code', true) }, 'Code & Tests ', mobCodeBadge);
+  const mobBar = h('div', { class: 'wb-mob-bar', role: 'group', 'aria-label': 'Switch between Lesson and Code' }, mobBtns.lesson, mobBtns.code);
 
   const wbBar = h('div', { class: 'wb-bar' },
     h('div', { class: 'wb-bar-l' },
@@ -810,11 +874,14 @@ export async function stepPage(main, x, text) {
       prev && h('a', { class: 'quiet', href: link(prev), title: prev.title }, '← Prev'),
       next ? h('a', { class: 'quiet', href: link(next), title: next.title }, 'Next →') : h('a', { class: 'quiet', href: `${home}/scratch` }, 'Rebuild →')));
 
+  wbGrid.replaceChildren(
+    h('section', { class: 'wb-left' }, tabBar, lessonPane, codebasePane, demoPane),
+    ide.el);
+
   main.replaceChildren(h('div', { class: 'workbench' },
     wbBar,
-    h('div', { class: 'wb-grid' },
-      h('section', { class: 'wb-left' }, tabBar, lessonPane, codebasePane, demoPane),
-      ide)));
+    mobBar,
+    wbGrid));
   dock.project(s);
   return { get code() { return state.code(); }, get last() { return state.last; }, checks: b.checks, watch: () => state.watch() };
 }

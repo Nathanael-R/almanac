@@ -28,36 +28,185 @@ export function highlight(code, lang = '') {
 }
 
 // ---------- editor ----------
+const PAIRS = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'" };
+const CLOSERS = new Set(Object.values(PAIRS));
 const insertText = (area, text) => {
   if (document.execCommand?.('insertText', false, text)) return;
   area.setRangeText(text, area.selectionStart, area.selectionEnd, 'end');
   area.dispatchEvent(new Event('input', { bubbles: true }));
 };
-export function editor(code, lang, label = 'Code editor') {
+const replaceRange = (area, start, end, text, selStart, selEnd = selStart) => {
+  area.setRangeText(text, start, end, 'end');
+  area.setSelectionRange(selStart, selEnd);
+  area.dispatchEvent(new Event('input', { bubbles: true }));
+};
+export function errorLineFrom(text) {
+  if (!text) return null;
+  const matches = [...String(text).matchAll(/line (\d+)/gi)];
+  const last = matches.at(-1);
+  return last ? Number(last[1]) : null;
+}
+export function editor(code, lang = 'python', label = 'Code editor') {
+  const nums = h('div', { class: 'ed-nums', 'aria-hidden': 'true' });
+  const activeBand = h('i', { class: 'ed-active', 'aria-hidden': 'true', hidden: true });
+  const errBand = h('i', { class: 'ed-errband', 'aria-hidden': 'true', hidden: true });
   const paint = h('pre', { class: 'paint', 'aria-hidden': 'true' });
-  const area = h('textarea', { class: 'area', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', 'aria-label': `${label}. Press Escape, then Tab, to leave.`, wrap: 'off' });
-  let leaving = false;
-  const draw = () => { paint.innerHTML = highlight(area.value, lang) + '\n'; area.rows = area.value.split('\n').length; };
+  const area = h('textarea', { class: 'area', spellcheck: 'false', autocapitalize: 'off', autocomplete: 'off', autocorrect: 'off', 'aria-label': `${label}. Press Escape, then Tab, to leave.`, wrap: 'off' });
+  const surface = h('div', { class: 'ed-code' }, activeBand, errBand, paint, area);
+  const frame = h('div', { class: 'editor has-nums' }, nums, surface);
+
+  let leaving = false, errLine = null, lineCount = 0;
+  const commentPrefix = ['javascript', 'js', 'ts', 'typescript'].includes(lang) ? '// ' : ['sql'].includes(lang) ? '-- ' : '# ';
+
+  const updateActive = () => {
+    const lineIdx = area.value.slice(0, area.selectionStart).split('\n').length - 1;
+    const focused = document.activeElement === area;
+    activeBand.hidden = !focused;
+    if (focused) activeBand.style.top = `calc(.85rem + ${lineIdx} * 1.44rem)`;
+    nums.querySelectorAll('span').forEach((sp, i) => sp.classList.toggle('cur', focused && i === lineIdx));
+  };
+
+  const paintNums = (n) => {
+    if (n !== lineCount) {
+      lineCount = n;
+      nums.replaceChildren(...Array.from({ length: n }, (_, i) => h('span', { class: errLine === i + 1 ? 'err' : '' }, `${i + 1}`)));
+    } else {
+      nums.querySelectorAll('span').forEach((sp, i) => sp.classList.toggle('err', errLine === i + 1));
+    }
+    if (errLine && errLine >= 1 && errLine <= n) {
+      errBand.hidden = false;
+      errBand.style.top = `calc(.85rem + ${errLine - 1} * 1.44rem)`;
+    } else {
+      errBand.hidden = true;
+    }
+  };
+
+  const draw = () => {
+    const val = area.value;
+    const n = Math.max(1, val.split('\n').length);
+    paint.innerHTML = highlight(val, lang) + '\n';
+    area.rows = n;
+    paintNums(n);
+    updateActive();
+  };
+
+  const setErrorLine = (line) => {
+    errLine = line && Number.isInteger(line) && line > 0 ? line : null;
+    paintNums(Math.max(1, area.value.split('\n').length));
+  };
+
+  const indentLines = (dedent) => {
+    const v = area.value, s = area.selectionStart, e = area.selectionEnd;
+    const lineStart = v.lastIndexOf('\n', s - 1) + 1;
+    const lineEndIdx = v.indexOf('\n', e);
+    const lineEnd = lineEndIdx < 0 ? v.length : lineEndIdx;
+    const block = v.slice(lineStart, lineEnd);
+    const lines = block.split('\n');
+    let firstDelta = 0, totalDelta = 0;
+    const next = lines.map((l, idx) => {
+      if (dedent) {
+        const m = l.match(/^ {1,4}|\t/);
+        const cut = m ? m[0].length : 0;
+        if (idx === 0) firstDelta = -cut;
+        totalDelta -= cut;
+        return l.slice(cut);
+      }
+      if (idx === 0) firstDelta = 4;
+      totalDelta += 4;
+      return '    ' + l;
+    }).join('\n');
+    replaceRange(area, lineStart, lineEnd, next, Math.max(lineStart, s + firstDelta), Math.max(lineStart, e + totalDelta));
+  };
+
+  const toggleComment = () => {
+    const v = area.value, s = area.selectionStart, e = area.selectionEnd;
+    const lineStart = v.lastIndexOf('\n', s - 1) + 1;
+    const lineEndIdx = v.indexOf('\n', e);
+    const lineEnd = lineEndIdx < 0 ? v.length : lineEndIdx;
+    const lines = v.slice(lineStart, lineEnd).split('\n');
+    const trim = commentPrefix.trim();
+    const allCommented = lines.every((l) => !l.trim() || l.trimStart().startsWith(trim));
+    const next = lines.map((l) => {
+      if (!l.trim()) return l;
+      if (allCommented) return l.replace(new RegExp(`^(\\s*)${trim.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} ?`), '$1');
+      return l.replace(/^(\s*)/, `$1${commentPrefix}`);
+    }).join('\n');
+    replaceRange(area, lineStart, lineEnd, next, lineStart, lineStart + next.length);
+  };
+
   area.value = code;
-  area.addEventListener('input', draw);
+  area.addEventListener('input', () => { if (errLine) setErrorLine(null); draw(); });
   area.addEventListener('scroll', () => { paint.scrollLeft = area.scrollLeft; });
+  for (const ev of ['keyup', 'click', 'focus', 'blur']) area.addEventListener(ev, updateActive);
   area.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { leaving = true; return; }
     if (e.key === 'Tab' && !leaving) {
       e.preventDefault();
-      insertText(area, '    ');
+      if (e.shiftKey || area.selectionStart !== area.selectionEnd) indentLines(e.shiftKey);
+      else insertText(area, '    ');
+    } else if (e.key === '/' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      toggleComment();
     } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
       e.preventDefault();
-      area.closest('.snippet')?.querySelector('[data-run]')?.click();
+      area.closest('.snippet, .wb-right')?.querySelector('[data-run]')?.click();
     } else if (e.key === 'Enter') {
       const line = area.value.slice(0, area.selectionStart).split('\n').pop();
       const indent = line.match(/^\s*/)[0] + (/[:{[(]\s*$/.test(line) ? '    ' : '');
       if (indent) { e.preventDefault(); insertText(area, '\n' + indent); }
+    } else if (e.key === 'Backspace' && area.selectionStart === area.selectionEnd && area.selectionStart > 0) {
+      const pos = area.selectionStart, v = area.value;
+      const prev = v[pos - 1], next = v[pos];
+      if (PAIRS[prev] && PAIRS[prev] === next) {
+        e.preventDefault();
+        replaceRange(area, pos - 1, pos + 1, '', pos - 1);
+      }
+    } else if (!e.ctrlKey && !e.metaKey && !e.altKey && PAIRS[e.key]) {
+      const s = area.selectionStart, end = area.selectionEnd, v = area.value, close = PAIRS[e.key];
+      if (s !== end) {
+        e.preventDefault();
+        replaceRange(area, s, end, e.key + v.slice(s, end) + close, s + 1, end + 1);
+      } else if (e.key === close && v[s] === close) {
+        e.preventDefault();
+        area.setSelectionRange(s + 1, s + 1);
+      } else if (!v[s] || /[\s)\]}:,]/.test(v[s])) {
+        e.preventDefault();
+        replaceRange(area, s, s, e.key + close, s + 1);
+      }
+    } else if (!e.ctrlKey && !e.metaKey && !e.altKey && CLOSERS.has(e.key) && area.selectionStart === area.selectionEnd && area.value[area.selectionStart] === e.key) {
+      e.preventDefault();
+      area.setSelectionRange(area.selectionStart + 1, area.selectionStart + 1);
     }
     leaving = false;
   });
+
+  // Compact touch/mobile quick-keys bar (CSS hides on wide desktop pointers).
+  const quickInsert = (txt, back = 0) => {
+    area.focus({ preventScroll: true });
+    const s = area.selectionStart, e = area.selectionEnd;
+    if (back && s !== e) replaceRange(area, s, e, txt[0] + area.value.slice(s, e) + txt.slice(1), s + 1, e + 1);
+    else replaceRange(area, s, e, txt, s + txt.length - back);
+  };
+  const keysBar = h('div', { class: 'ed-keys', role: 'toolbar', 'aria-label': 'Code quick keys' },
+    h('button', { type: 'button', title: 'Indent (Tab)', onmousedown: (e) => e.preventDefault(), onclick: () => { area.focus({ preventScroll: true }); indentLines(false); } }, 'Tab'),
+    h('button', { type: 'button', title: 'Outdent (Shift+Tab)', onmousedown: (e) => e.preventDefault(), onclick: () => { area.focus({ preventScroll: true }); indentLines(true); } }, '⇤'),
+    ...[['()', '()', 1], ['[]', '[]', 1], ['{}', '{}', 1], [':', ':', 0], ['""', '""', 1], ['#', commentPrefix.trim() + ' ', 0], ['=', ' = ', 0]].map(([lbl, ins, back]) =>
+      h('button', { type: 'button', onmousedown: (e) => e.preventDefault(), onclick: () => quickInsert(ins, back) }, lbl)));
+
+  const wrap = h('div', { class: 'ed-shell' }, frame, keysBar);
   draw();
-  return { el: h('div', { class: 'editor' }, paint, area), area, get value() { return area.value; }, set value(v) { area.value = v; draw(); } };
+  return {
+    el: wrap,
+    frame,
+    surface,
+    nums,
+    area,
+    setErrorLine,
+    clearError: () => setErrorLine(null),
+    focus: () => area.focus({ preventScroll: true }),
+    get value() { return area.value; },
+    set value(v) { area.value = v; errLine = null; draw(); },
+  };
 }
 
 // ---------- type it yourself ----------
@@ -100,28 +249,60 @@ function typeAlong(target, lang, onExit, onDone) {
 }
 
 // ---------- runnable console ----------
-export function runner(getCode, { lang = 'python', getChecks, onResult } = {}) {
+export function runner(getCode, { lang = 'python', getChecks, onResult, onErrorLine } = {}) {
   const out = h('div', { class: 'out', role: 'log', 'aria-label': 'Output', hidden: true });
-  const status = h('span', { class: 'muted', role: 'status' });
-  const btn = h('button', { class: 'primary', 'data-run': true }, getChecks ? 'Run and check' : 'Run');
+  const status = h('span', { class: 'muted run-stat', role: 'status' });
+  const btn = h('button', { class: 'primary run-btn', type: 'button', 'data-run': true }, getChecks ? 'Run & check' : 'Run code');
   const idle = btn.textContent;
   let mine = false;
   btn.addEventListener('click', async () => {
     if (mine) { stop(); return; }
     if (isBusy()) { status.textContent = 'Another snippet is still running.'; return; }
     mine = true;
+    onErrorLine?.(null);
     btn.textContent = 'Stop';
+    btn.classList.add('busy');
+    const t0 = performance.now();
+    const banner = h('div', { class: 'out-banner busy' }, h('i', { class: 'out-dot', 'aria-hidden': 'true' }), h('span', {}, lang === 'python' ? 'Starting Python…' : 'Running…'));
+    const stream = h('div', { class: 'out-stream' });
     out.hidden = false;
-    out.replaceChildren();
+    out.replaceChildren(banner, stream);
+    out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     let lines = 0;
-    const add = (kind, text) => { if (++lines <= 1000) out.append(h('div', { class: kind }, text || ' ')); else if (lines === 1001) out.append(h('div', { class: 'err' }, 'Output stopped at 1,000 lines.')); };
-    const r = await run(getCode(), { lang: lang.startsWith('js') || lang.startsWith('java') ? 'javascript' : 'python', checks: getChecks?.(), onLine: add, onState: (s) => { status.textContent = s; } });
+    const add = (kind, text) => { if (++lines <= 1000) stream.append(h('div', { class: kind }, text || ' ')); else if (lines === 1001) stream.append(h('div', { class: 'err' }, 'Output stopped at 1,000 lines.')); };
+    const r = await run(getCode(), {
+      lang: lang.startsWith('js') || lang.startsWith('java') ? 'javascript' : 'python',
+      checks: getChecks?.(),
+      onLine: add,
+      onState: (s) => {
+        status.textContent = s;
+        const msg = s.startsWith('Starting') ? 'Starting Python runtime… (first run takes a few seconds)' : s;
+        banner.lastChild.textContent = msg;
+      },
+    });
     mine = false;
     btn.textContent = idle;
+    btn.classList.remove('busy');
     status.textContent = '';
-    if (!r.ok) add('err', r.text);
-    else if (!lines && !r.results?.length) add('muted', 'Ran without printing anything.');
-    if (r.results?.length) out.append(h('ul', { class: 'checks' }, r.results.map((c) => h('li', { class: c.ok ? 'pass' : 'fail' }, h('b', {}, c.ok ? 'Pass' : 'Not yet'), ' ', c.label, c.why && h('code', {}, c.why)))));
+    const ms = Math.max(1, Math.round(performance.now() - t0));
+    const timing = ms >= 1000 ? `${(ms / 1000).toFixed(1)} s` : `${ms} ms`;
+    if (!r.ok) {
+      const ln = errorLineFrom(r.text);
+      onErrorLine?.(ln);
+      banner.className = 'out-banner fail';
+      banner.replaceChildren(h('b', {}, ln ? `Error on line ${ln}` : 'Error'), h('small', {}, timing));
+      add('err', r.text);
+    } else if (r.results?.length) {
+      const okN = r.results.filter((c) => c.ok).length, allOk = okN === r.results.length;
+      banner.className = `out-banner ${allOk ? 'pass' : 'fail'}`;
+      banner.replaceChildren(h('b', {}, allOk ? `All ${okN} checks passed` : `${okN} of ${r.results.length} checks passed`), h('small', {}, timing));
+      out.append(h('ul', { class: 'checks' }, r.results.map((c) => h('li', { class: c.ok ? 'pass' : 'fail' }, h('b', {}, c.ok ? '✓ Pass' : '✕ Not yet'), ' ', c.label, c.why && h('code', {}, c.why)))));
+    } else {
+      banner.className = 'out-banner pass';
+      banner.replaceChildren(h('b', {}, 'Ran cleanly'), h('small', {}, timing));
+      if (!lines) stream.append(h('div', { class: 'muted' }, 'Finished with no printed output.'));
+    }
+    out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     onResult?.(r);
   });
   return { btn, status, out };
@@ -132,9 +313,9 @@ export function snippet(code, lang, title, runnable, chapter) {
   const body = h('div');
   const ed = runnable ? editor(code, lang, title || 'Snippet') : null;
   const show = () => body.replaceChildren(ed ? ed.el : h('pre', { class: 'code', tabindex: '0' }, h('code', { html: highlight(code, lang) })));
-  const r = runnable ? runner(() => ed.value, { lang }) : null;
-  const typeBtn = h('button', { class: 'quiet' }, 'Type it');
-  const foot = h('div', { class: 'row pad' }, r && [r.btn, r.status]);
+  const r = runnable ? runner(() => ed.value, { lang, onErrorLine: (n) => ed.setErrorLine(n) }) : null;
+  const typeBtn = h('button', { class: 'quiet', type: 'button' }, 'Type it');
+  const foot = h('div', { class: 'row pad run-foot' }, r && [r.btn, h('kbd', { class: 'wb-kbd' }, 'Ctrl+Enter'), r.status]);
   typeBtn.addEventListener('click', () => {
     typeBtn.hidden = true;
     const exit = () => { typeBtn.hidden = false; show(); foot.hidden = !r; };
@@ -147,14 +328,14 @@ export function snippet(code, lang, title, runnable, chapter) {
     body.replaceChildren(t.el);
     t.focus();
   });
-  const copyBtn = h('button', { class: 'quiet', onclick: () => copy(ed ? ed.value : code, copyBtn) }, 'Copy');
+  const copyBtn = h('button', { class: 'quiet', type: 'button', onclick: () => copy(ed ? ed.value : code, copyBtn) }, 'Copy');
   show();
   foot.hidden = !r;
-  return h('figure', { class: 'snippet' },
-    h('figcaption', {}, h('span', {}, title || names[lang] || lang), h('span', { class: 'row' },
+  return h('figure', { class: `snippet${runnable ? ' is-runnable' : ''}` },
+    h('figcaption', {}, h('span', { class: 'snip-title' }, title || names[lang] || lang), h('span', { class: 'row snip-tools' },
       typeBtn, copyBtn,
-      runnable && h('button', { class: 'quiet', onclick: () => { ed.value = code; } }, 'Reset'),
-      runnable && h('button', { class: 'quiet', onclick: () => { sessionStorage.setItem('pad', JSON.stringify({ code: ed.value, lang, from: chapter })); location.hash = '#/playground'; } }, 'Playground'))),
+      runnable && h('button', { class: 'quiet', type: 'button', onclick: () => { ed.value = code; if (r) r.out.hidden = true; } }, 'Reset'),
+      runnable && h('button', { class: 'quiet', type: 'button', onclick: () => { sessionStorage.setItem('pad', JSON.stringify({ code: ed.value, lang, from: chapter })); location.hash = '#/playground'; } }, 'Playground'))),
     body, foot, r?.out);
 }
 
@@ -167,9 +348,9 @@ export function parseExercise(text) {
 function exercise(text, title, id) {
   const x = parseExercise(text);
   const ed = editor(x.starter, 'python', title);
-  const done = h('span', { class: 'done', hidden: !store.get().solved[id] }, 'Solved');
+  const done = h('span', { class: 'done', hidden: !store.get().solved[id] }, '✓ Solved');
   const reveal = h('div', { hidden: true });
-  const r = runner(() => ed.value, { getChecks: () => x.checks, onResult: (res) => {
+  const r = runner(() => ed.value, { getChecks: () => x.checks, onErrorLine: (n) => ed.setErrorLine(n), onResult: (res) => {
     if (res.ok && res.results.every((c) => c.ok)) { store.save((s) => { s.solved[id] = Date.now(); bumpActivity(s, 'lessons'); }); done.hidden = false; }
   } });
   return h('section', { class: 'snippet exercise' },

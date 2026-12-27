@@ -376,7 +376,7 @@ function playground() {
   const list = h('ul', { class: 'saved' });
   const mount = (code) => {
     ed = editor(code, lang, 'Playground');
-    const r = runner(() => ed.value, { lang });
+    const r = runner(() => ed.value, { lang, onErrorLine: (n) => ed.setErrorLine(n) });
     ed.area.addEventListener('input', () => { try { sessionStorage.setItem('pad', JSON.stringify({ code: ed.value, lang, from: from?.from })); } catch { /* quota or private mode */ } });
     const name = h('input', { type: 'text', id: 'name', placeholder: 'Name this snippet' });
     host.replaceChildren(h('figcaption', {}, h('span', {}, h('label', { for: 'lang' }, 'Language '), h('select', { id: 'lang', onchange: (e) => { lang = e.target.value; mount(first[lang]); } }, [['python', 'Python'], ['javascript', 'JavaScript']].map(([v, t]) => h('option', { value: v, selected: v === lang }, t))))),
