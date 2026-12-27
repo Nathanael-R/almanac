@@ -33,7 +33,7 @@ input[type=file]::file-selector-button:hover{border-color:var(--blue);background
 input[type=text],input[type=search],select,textarea:not(.area){background:var(--bg);border:1px solid color-mix(in srgb,var(--soft) 65%,transparent);border-radius:6px;padding:.45rem .65rem;max-width:100%}
 
 .bar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:.35rem;height:3.5rem;padding:0 1.35rem;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.theme-btn{display:inline-flex;align-items:center;gap:.35rem;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:.3rem .62rem;border-radius:9px;font-size:.86rem;font-weight:540;white-space:nowrap}
+.theme-btn{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;min-width:4.85rem;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:.3rem .62rem;border-radius:9px;font-size:.86rem;font-weight:540;white-space:nowrap}
 .theme-btn:hover{border-color:var(--line2);background:var(--side)}
 .brand{font-weight:720;font-size:1.15rem;letter-spacing:-.02em;color:var(--ink);text-decoration:none;margin-right:1rem}
 .tools{display:flex;align-items:center;gap:.18rem;flex:1}.tools a{color:var(--ink);text-decoration:none;padding:.38rem .62rem;border-radius:6px;font-size:.96rem;white-space:nowrap}
@@ -407,8 +407,8 @@ svg:not(.idle) .part:not(.on,.from,.been,.asked,.hurt){opacity:.54}
 .pic-trace li.bad.on button{border-color:var(--red);background:var(--redbg)}.pic-trace li.bad.on .tr-num{background:var(--red);color:#fff}
 .pic-media,.visual-card{display:grid;gap:.65rem}.visual-card{margin:1.8rem 0 2.2rem;border:1px solid var(--line);border-radius:12px;background:var(--side);padding:1rem 1.1rem 1.1rem}.visual-card figcaption{display:flex;justify-content:space-between;align-items:center;gap:.75rem;font-weight:680;font-size:1.1rem}
 .visual-zoom{position:relative;display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);cursor:zoom-in}.visual-zoom:hover{border-color:var(--blue)}.visual-img{display:block;width:100%;height:auto;transition:filter .2s}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .visual-zoom{background:#18201b;padding:.35rem}:root:not([data-theme=light]) .visual-img{border-radius:7px;filter:brightness(.9) contrast(1.03)}:root:not([data-theme=light]) .visual-zoom:hover .visual-img{filter:brightness(.96) contrast(1.02)}}
-:root[data-theme=dark] .visual-zoom{background:#18201b;padding:.35rem}:root[data-theme=dark] .visual-img{border-radius:7px;filter:brightness(.9) contrast(1.03)}:root[data-theme=dark] .visual-zoom:hover .visual-img{filter:brightness(.96) contrast(1.02)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .visual-zoom{background:#161619}:root:not([data-theme=light]) .visual-img{filter:brightness(.9) contrast(1.03)}:root:not([data-theme=light]) .visual-zoom:hover .visual-img{filter:brightness(.96) contrast(1.02)}}
+:root[data-theme=dark] .visual-zoom{background:#161619}:root[data-theme=dark] .visual-img{filter:brightness(.9) contrast(1.03)}:root[data-theme=dark] .visual-zoom:hover .visual-img{filter:brightness(.96) contrast(1.02)}
 .zoom-hint{position:absolute;right:.75rem;bottom:.75rem;background:color-mix(in srgb,var(--bg) 92%,transparent);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:.2rem .6rem;font-size:.82rem;font-weight:600;opacity:.9}.visual-zoom:hover .zoom-hint{opacity:1;border-color:var(--blue);color:var(--blue)}
 .visual-video{display:block;width:100%;border-radius:8px;border:1px solid var(--line);background:#000;aspect-ratio:16/9}
 dialog.lightbox{width:min(72rem,96vw);max-height:92vh;margin:auto;padding:.85rem 1rem 1rem;display:grid;gap:.7rem;grid-template-rows:auto minmax(0,1fr)}dialog.lightbox img{display:block;width:100%;max-height:calc(92vh - 5rem);object-fit:contain;border-radius:8px;background:var(--side)}.lb-bar{display:flex;justify-content:space-between;align-items:center;gap:1rem}
@@ -1171,7 +1171,7 @@ details.tg-sec>summary.tg-sec-head:hover{background:color-mix(in srgb,var(--blue
 }
 @media(max-width:680px){
   .theme-btn span{display:none}
-  .theme-btn{padding:.34rem .46rem}
+  .theme-btn{min-width:auto;padding:.34rem .46rem}
   .bn-ov-body{grid-template-columns:minmax(0,1fr)}
   .bn-goal{width:100%}
   .bn-goal-txt{white-space:normal;line-height:1.35}

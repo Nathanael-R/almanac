@@ -1,5 +1,5 @@
 // Keeps a copy of everything you have opened, so the book works with no network and even with the server stopped.
-const CACHE = 'almanac-35';
+const CACHE = 'almanac-36';
 const SHELL = ['/', '/style.css', '/app.js', '/byok.js', '/util.js', '/render.js', '/run.js', '/py-worker.js', '/labs.js', '/book.js', '/build.js', '/practice.js', '/steps.js', '/pictures.js', '/explain.js', '/watch.js', '/ui.js', '/answer.js', '/icon.svg', '/app.webmanifest', '/vendor/marked/marked.esm.js',
   '/vendor/font-text/atkinson-hyperlegible-next-latin-wght-normal.woff2', '/vendor/font-text/atkinson-hyperlegible-next-latin-wght-italic.woff2', '/vendor/font-mono/atkinson-hyperlegible-mono-latin-wght-normal.woff2'];
 self.addEventListener('install', (e) => {
