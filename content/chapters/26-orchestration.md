@@ -37,7 +37,7 @@ The lead keeps the goal. The workers begin with an empty context, get one questi
 
 ## A brief that works
 
-A worker knows only what you tell it. It has not seen the conversation, it does not know why you ask, and it does not know that three others are working on something similar. So everything depends on the instruction. Here is a weak one:
+A helper only knows what you tell it. It hasn't seen the conversation. It doesn't know why you are asking. And it has no idea that three others are working on something similar. So everything depends on the instruction. Here is a bad one:
 
 ```text Weak
 Research the competitor.
@@ -161,12 +161,16 @@ Such a system starts your program again from the beginning after a crash, and ha
 - **Be careful when you change the code** while jobs are running. An old diary no longer fits the new program. Give your workflows versions, and let old runs finish with the old one.
 - **Choose the size of a step** so that repeating it does not hurt, and so that you do not store thousands of them.
 
-```note pitfall Non-deterministic replays and colliding writers corrupt live runs
-Two orchestration bugs trigger ugly production outages. First, calling `datetime.now()`, generating a random UUID, or editing branch order inside a durable workflow while old runs are still active breaks replay determinism, crashing hundreds of in-flight jobs on deploy. Second, running five parallel sub-agents that write to the same Git branch or CRM record causes silent last-write-wins overwrites. Move all I/O and clock reads inside recorded steps, version workflow code, and give every parallel writer an isolated workspace or record lock.
+```note pitfall Two mistakes with long jobs
+**Something different the second time.** After a crash, some tools run through the steps again, to find the place where they stopped. If your code asks for the time of day or for a random number there, it gets a different one, and everything is mixed up. So save such things as a step of their own.
+
+**Two write in the same place.** If five agents change the same file, the last one wins, and the rest is lost. So give each one its own place.
 ```
 
-```note contexttrace Splitting batches, stopping research, and idempotent schedules
-Three Almanac projects show orchestration mechanics in plain Python. In **Document pipeline**, `splitting.py` (`split_documents`) segments multi-page scans into independent jobs and `review.py` (`decide`) escalates only missing, low-confidence, or over-5,000 items to people. In **Research agents**, `briefing.py` (`brief`) scopes each worker with teammates' topics (`others`) and call caps, while `stopping.py` (`why_stop`) halts runs on budget, round limits, or two dry rounds in a row. For unattended schedules, **Agent harness**'s `clock.py` (`slot`, `decide`, `begin`, `finish`) prevents overlapping or duplicate cron runs across restarts.
+```note contexttrace Where you will build this
+In **Document pipeline**, a thick pile is split into single documents (`splitting.py`), and only doubtful ones go to a person (`review.py`).
+
+In **Research agents**, each helper is told what the others are doing (`briefing.py`), and everything stops if nothing new is found (`stopping.py`). In **Agent harness**, a clock makes sure that no job runs twice (`clock.py`).
 ```
 
 ## Undoing half a job
@@ -223,10 +227,12 @@ You now know several ways to run a job. Which one do you need? Start with the qu
 | Runs code or edits files | A sandbox per run, thrown away afterwards |
 | You do not want to host the loop | A provider's managed agent service |
 
-Read the table from the top, and stop at the first row that fits. Most work that calls itself "an agent" fits into the first two. A chat answer is a web request. A report that takes two minutes is a job for a background worker. Only when the work has to wait for people, or lasts for days, do you need the third row, and with it a new system that somebody has to look after.
+Read the table from top to bottom, and stop at the first row that fits. Most things that are called "agents" are in the first two. A chat answer is an ordinary request. A report that takes two minutes is a job in the background. You only need the third row if the work has to wait for people or goes on for days. Then you also need a new system, and somebody has to look after it.
 
-```note production Postgres job table vs Temporal, Restate, Inngest, and LangGraph
-Do not stand up a distributed workflow cluster on day one. For multi-step jobs lasting under a few minutes, a Postgres `jobs` table using `FOR UPDATE SKIP LOCKED` plus step checkpoints handles thousands of runs with zero extra infrastructure. Graduate to Temporal, Restate, DBOS, or Inngest when workflows sleep for days waiting on human approvals or coordinate cross-service sagas, and choose LangGraph when your primary need is stateful agent-graph checkpointing and UI streaming inside Python or TypeScript.
+```note production A table is often enough
+For jobs that take a few minutes, a table in Postgres is enough: what is to be done, and how far is it? That works for thousands of jobs.
+
+Special tools such as Temporal are worth it if a job has to wait for days, for example until somebody says yes, or if many systems have to work together.
 ```
 
 ## Frameworks
@@ -243,7 +249,7 @@ If the answer is yes three times, use it with a clear conscience.
 
 ## What to remember
 
-- Use several agents when the parts are independent, would flood one context, or need different permissions.
+- Use several agents if the parts don't depend on each other, if everything together would be too much for one, or if they need different rights.
 - A worker knows only its brief: goal, known facts, where to look, what to skip, what to return, when to stop.
 - Reading in parallel is safe, writing in parallel is not.
 - Write down the result of every step, and send a key with every action, so that nothing happens twice.

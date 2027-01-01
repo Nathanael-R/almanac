@@ -87,7 +87,7 @@ def encode(text: str, rules: dict[tuple[int, int], int]) -> list[int]:
 
 ## What you have now
 
-You can turn any text into tokens. Try the demo above with *strawberry*: it becomes a few pieces, and the model receives only their numbers. If you ask it how many times the letter `r` occurs, it has to remember how those pieces are spelled, because it cannot see the letters. Notice also that `The` and `the` are different tokens, and that text unlike the training text falls apart into many small pieces.
+You can turn any text into tokens. Try the demo above with *strawberry*. It becomes a few pieces, and the model only gets their numbers. So if you ask how many times the letter `r` is in it, the model can't just look. Notice two more things. `The` and `the` are different tokens. And a text that is very different from the training text falls into many small pieces.
 
 A model answers in tokens too. So you also need the way back.
 

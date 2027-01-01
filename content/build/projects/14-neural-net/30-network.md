@@ -10,7 +10,7 @@ You have numbers that can be traced. Now arrange them into a network.
 
 ## One neuron
 
-A **neuron** takes some inputs and gives one number. It multiplies each input by a weight of its own, adds everything up, adds one more adjustable number called the **bias**, and squeezes the total with `tanh`:
+A **neuron** takes in some numbers and gives back one. It multiplies each by a weight of its own, and adds it all up. Then it adds one more adjustable number, called the **bias**. At the end, `tanh` squeezes the result into the range from -1 to 1:
 
 ```python
 import math

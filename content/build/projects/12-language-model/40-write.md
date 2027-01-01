@@ -13,7 +13,7 @@ You have a model that says what may come next, and two functions that prepare th
 3. Pick one word by chance, and add it to the text.
 4. Start again at 1, with the longer text.
 
-Every chatbot works like this. It also explains a strange habit: a model has no plan and no way to delete. If the first words of an answer are wrong, they are part of the text now, and the model goes on as if it had meant them.
+Every chatbot works like this. That explains a strange habit. A model has no plan, and it can't delete anything. If the first words of an answer are wrong, they are part of the text now, and the model goes on as if it had meant them.
 
 ## Picking by chance
 

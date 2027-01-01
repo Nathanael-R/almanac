@@ -109,7 +109,7 @@ Examples are the strongest tool in a prompt. Showing a few of them is called **f
 
 Look at the last row. Every example shows a customer who got an answer. The model learns that there is always an answer, and invents one when there is none.
 
-So vary the length and the subject, mix the order of the labels, include an untidy one, and include one where the right answer is "none". Then check that none of the examples is in your test set. This happens often, and it makes the score look wonderful.
+So choose examples that are different: short and long ones, on different subjects, and the labels in mixed order. Put in a messy one, and one where the right answer is "none". Then check that none of them is in your test. That happens often, and then the score looks wonderful for no reason.
 
 If you have hundreds of solved cases, you can go further and pick the examples to suit each message. The program below has a small collection of six. For a new message it takes the most similar ones, but only one for each label. Here similarity just counts common words. In a real system you would use [embeddings](#/c/embeddings).
 
@@ -140,7 +140,7 @@ You have two places for your text, and people put things into either of them wit
 - **System prompt:** who the assistant is, lasting rules, when to use which tool, the tone, the format.
 - **User message:** the task at hand, the data, the question.
 
-This keeps the prompt tidy, and it saves money, because the system prompt is identical for all users and can be cached.
+This keeps the prompt tidy. It saves money as well, because the part that is the same for everybody can be stored and reused.
 
 Two warnings. **Never put a secret into either of them.** Assume that users can get the whole prompt out of the model, because sooner or later one will. And look for rules that contradict each other. "Be brief" and "always explain your reasoning" cannot both be followed, so the model will decide differently each time. Say which one wins.
 
@@ -167,8 +167,10 @@ print(r["prompt"]); print("log this with the output:", r["version"])
 
 Why the version? Because one Tuesday the quality will fall, and you will want to know what was changed on Monday. If every stored answer carries the version of its prompt, you can look it up in a minute.
 
-```note production Git templates vs prompt registries and optimisers
-For most teams, plain versioned template files in Git (reviewed in pull requests alongside the schemas and parsers that consume them) beat external prompt CMS dashboards because code and prompt changes stay atomic. Adopt a dedicated prompt registry (Langfuse, Braintrust, PromptLayer) only when domain experts must iterate on wording without waiting for deploys, and keep a pinned fallback in code. Treat automated prompt optimisers (DSPy, GEPA) as offline tools whose winning prompt you still review and commit.
+```note production Where to keep your prompts
+For most teams, an ordinary file next to the code is the best place. Then a change to the prompt and the matching change to the code stay together, and a colleague can look at both.
+
+There are also special tools for managing prompts. They make sense if people who don't write code should be able to change them. Other tools improve prompts by themselves. Read what they suggest before you use it.
 ```
 
 ## Improve with evidence
@@ -186,19 +188,24 @@ The third step is the real work: read every failure, one after another. After te
 Change *one* thing, and then run *all* the cases again, not only the five:
 
 ```note pitfall Fixing one case, breaking five
-A new rule for one odd example often damages ordinary ones. Always run the full set again, and prefer a general principle over a list of special cases.
+You add a rule because of one strange case. Now it works, but five ordinary ones don't any more. So run **all** your test questions after each change. And look for one general rule, instead of a long list of exceptions.
 ```
 
 ## Chains: one job per prompt
 
 Sometimes no wording helps, because the prompt is trying to do too much. "Read the complaint, look for legal risks, decide on compensation and write a friendly reply" is four jobs.
 
-Make four prompts out of it, each with the result of the one before. This is a **chain**. You gain a lot: you can test each step alone, use a cheap model for the easy steps, put a check in between, and see at once *where* something went wrong.
+Turn it into four prompts. Each one gets the result of the one before. This is called a **chain**. You can test each step alone. For the easy ones, you can use a cheap model. You can check the result in between. And you see at once **where** something went wrong.
 
 You pay with time, and with something less obvious. The errors multiply. Four steps that are each right 95% of the time are all right only 81% of the time. So put a check behind the step that goes wrong most often, and do not divide the work further than necessary.
 
-```note contexttrace Structured prompts, dynamic examples, chains, and voting
-In **Prompt lab**, each prompting pattern becomes a small, inspectable Python function. `anatomy.py` (`build_prompt`) separates `role`, `rules`, escaped `<data>` blocks, `task`, and `output` so untrusted text cannot blur into instructions. `fewshot.py` (`pick_examples`, `format_examples`) selects label-balanced examples by word overlap with the incoming text. `chain.py` (`run_chain`) breaks multi-step jobs into single-purpose stages with a deterministic `ok` check and bounded retries between them, while `vote.py` (`vote`) runs up to `n` samples and stops early once `enough` agree.
+```note contexttrace Where you will build this
+In **Prompt lab**, each idea from this chapter becomes a small function:
+
+- `anatomy.py` puts a prompt together from clear parts, and keeps a stranger's text apart from your instructions
+- `fewshot.py` picks the examples that fit best
+- `chain.py` splits a big job into small steps, with a check after each
+- `vote.py` asks several times, and stops as soon as enough answers agree
 ```
 
 ## Asking for reasoning
@@ -220,9 +227,9 @@ Be careful with the answer. If you let a model rewrite the whole prompt, it usua
 
 ## What to remember
 
-- A prompt is a description for a clever colleague who knows nothing about your company.
+- Write a prompt as if it were for a clever colleague who knows nothing about your company.
 - Say who reads the result and why, what it looks like, and what to do in unclear cases.
-- The model copies everything your examples have in common, also what you did not mean.
+- The model copies everything that your examples have in common, even what you didn't mean.
 - Change one thing, then run all the cases again. Keep prompts in the repository, with a version.
 - When a prompt does four jobs, make four prompts, with a check after the risky one.
 

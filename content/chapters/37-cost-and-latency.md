@@ -88,8 +88,10 @@ From the second use on. But the store is emptied after some minutes, or at most 
 
 This gives you the right order for every prompt. First comes what is the same for *everybody*: the tools and the rules. Then what is the same for this customer. Then the conversation. And at the very end what changes each time.
 
-```note pitfall Busting your own prefix cache triples the bill
-Inserting a live timestamp, random request ID, customer name, or unsorted tool list at the top of your system prompt invalidates the provider's prefix cache on every single call. You still pay the cache-write surcharge (often 1.25x base input) while achieving a 0% hit rate, tripling input spend and doubling TTFT under load. Keep static instructions and sorted tool schemas strictly first, and alert whenever your cached-token ratio suddenly drops.
+```note pitfall Don't change the beginning
+A provider can store the beginning of your prompt and then charge much less for it. But if the time of day or the customer's name is right at the top, it is new each time. You even pay extra for storing it, and never get anything back.
+
+So first put what always stays the same, and then what changes. And let yourself be warned if the reused share suddenly drops.
 ```
 
 ## Caching answers
@@ -137,8 +139,10 @@ The other way is the [cascade](#/c/distillation-and-preferences): the cheap mode
 
 There is one trap. Each model has its own cache. If you switch back and forth within one conversation, the long beginning has to be paid for in full again each time. So it is best to decide once, at the beginning of a conversation.
 
-```note production Gateways, routers, and batch APIs in production
-Instead of scattering pricing tables, fallback logic, and token caps across every microservice, route calls through an AI gateway (`LiteLLM`, `Portkey`, `Cloudflare AI Gateway`, or a thin internal proxy) for central spend limits and per-tenant cost attribution. Pair live routing with provider Batch APIs (OpenAI, Anthropic, Gemini) for offline evals, nightly tagging, and backfills, cutting token spend by 50% with zero quality trade-off.
+```note production One door for all requests
+If ten of your programs each talk to the provider on their own, nobody knows who is spending how much. So send everything through one place, a **gateway**. There you can set limits and see the costs.
+
+And if something isn't urgent, hand it in as a batch. You get the results later, often within a day, and pay about half.
 ```
 
 ## Where the seconds go
@@ -158,10 +162,10 @@ For most products, writing is the largest part. So the strongest measure is also
 
 Then draw the parts as bars on a line of time. If two of them do not need each other, they should lie *above* each other and not one after the other. A search and a permission check, for example, can run at the same time.
 
-There is also a trick against the rare, very long wait, called **hedging**. If no first token has arrived after a time that 95% of the requests keep to, send the same request a second time, and use whichever answers first. It costs about 5% more, and removes the worst waits. Never do this with calls that change something, or the money is refunded twice.
+There is also a trick for the rare cases that take very long. It is called **hedging**. You know how long 95% of the requests take. If one takes longer, send it a second time, and use the answer that comes first. That costs about 5% more, and the worst waits are gone. But never do it with something that changes things, or somebody gets their money back twice.
 
-```note contexttrace Cutting perceived latency and surprise token bills
-Three Almanac projects put these levers into production code. **Voice agent**'s `sentences.py` (`sentences`) emits complete clauses to speech synthesis as soon as punctuation arrives instead of waiting for the full reply, while `bargein.py` (`Speaker`) stops playback immediately when the caller speaks. **LLM gateway**'s `caching.py` (`cache_key` and `with_cache`) short-circuits repeated queries under a strict TTL and `prices.py` (`worst_case`) prices requests upfront. For vision workloads, **Image search**'s `imagecost.py` (`shrink` and `image_tokens`) downscales oversized photos before calculating their patch-token bill.
+```note contexttrace Where you will build this
+In **Voice agent**, the first sentence is spoken while the rest is still being written (`sentences.py`). In **LLM gateway**, the same question is paid for only once (`caching.py`), and you know beforehand what a request can cost at most (`prices.py`). In **Image search**, large photos are made smaller first (`imagecost.py`).
 ```
 
 ## Making it feel faster

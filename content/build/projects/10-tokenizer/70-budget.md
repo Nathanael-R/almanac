@@ -10,7 +10,7 @@ You can count tokens now. This lesson uses that for two questions that come up i
 
 ## What does it cost?
 
-Providers name prices per **million** tokens, and there are two of them. Reading (what you send) is cheaper than writing (what comes back), often by a factor of about five, because an answer is made one token at a time.
+Providers give their prices for a **million** tokens, and there are two of them. What you send is cheap. What comes back often costs about five times as much, because an answer is written one token at a time.
 
 Take a price of 3 dollars for input and 15 dollars for output, and a request with 2,000 tokens in and 500 out:
 

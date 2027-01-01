@@ -1,7 +1,7 @@
 ---
 title: Your first program
 level: Start here
-summary: Build a working company help desk from scratch. You need no Python and no AI knowledge. Each lesson adds one new idea to the same program, and at the end you will see exactly where hand-written rules stop working and a language model becomes useful.
+summary: Build a small help desk from nothing. You don't need to know any Python or anything about AI. Each lesson adds one new idea to the same program. At the end, you will see why rules written by hand aren't enough, and what a language model is good for.
 teaches: Variables, functions, decisions, lists, loops, dictionaries, files, errors, objects, a command-line program
 milestones: The words of the language :: You can read and write the Python that every later project uses | A program that works :: It reads your answers from a file and learns what it is missing
 run: python run.py
@@ -51,7 +51,7 @@ You will make mistakes, and that is a normal part of programming at every level.
 
 ## Where this leads
 
-Large AI products follow the same steps as this help desk: clean up the input, search for the closest match, decide whether it is good enough, and record what was missing. In later projects the word counting becomes an [[embedding]] search, and the stored replies become text written by a language model from the passages you found. That combination is called [[rag]].
+Large AI products go through the same steps as this help desk. They tidy up the question, look for what fits best, decide if it is good enough, and write down what was missing. In later projects, you will search by meaning and not by counting words, with an [[embedding]]. And a language model will write the answer from the passages you found. Both together are called [[rag]].
 
 ## In production
 

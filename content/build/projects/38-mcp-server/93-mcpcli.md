@@ -208,4 +208,4 @@ An MCP server, and the host that uses it. To add it to Claude Desktop, put one e
 
 `{"mcpServers": {"weather": {"command": "python", "args": ["/full/path/run.py", "serve"]}}}`
 
-The weather tool is harmless. The next project, **Ask your data in plain words**, gives a model a far more powerful tool, a database, and so the question of what it may do becomes much more serious.
+The weather tool is harmless. In the next project, **Ask your data in plain words**, a model gets something far more powerful: a database. So the question of what it may do becomes much more serious.

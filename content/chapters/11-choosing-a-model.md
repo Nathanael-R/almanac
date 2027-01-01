@@ -111,14 +111,16 @@ It is tempting to begin with that, and to build a **router** which sends each qu
 
 When you do use several, never write their names into your features:
 
-```note contexttrace Logical model names, failover, and cheap-first cascades
-In **LLM gateway**, callers never hardcode provider model IDs. `routing.py` (`candidates`) maps stable purpose names like `fast` or `smart` to ordered real models and filters out any whose context window cannot fit the request plus `max_tokens`. `failover.py` (`make_caller`) walks that list past tripped circuit breakers, while `spending.py` (`admit`, `with_spending`) checks team rate buckets and reserves worst-case budget first. For single-task cost savings, **Sorter**'s `cascade.py` (`cascade`) routes confident items cheaply and escalates only uncertain ones.
+```note contexttrace Where you will build this
+In **LLM gateway**, apps don't ask for a certain model. They ask for "fast" or "smart", and a table says what that means today (`routing.py`). If one provider is down, the next one takes over (`failover.py`). And before each request, it is checked if the team still has money left (`spending.py`).
+
+In **Sorter**, easy cases go to a cheap model, and only the hard ones go to an expensive one.
 ```
 
 There is another reason for that, and it concerns even the smallest product:
 
-```note production Expect replacement
-Models are retired, often with a few months' notice. Pin an exact version, keep the name in configuration, and own an evaluation set. With those, a migration is a day of work. Without them it is a quarter.
+```note production Your model will be switched off one day
+Providers retire old models, often with only a few months' notice. Three things make that easy for you: name the exact version, keep this name in your settings and not all over your code, and have your own set of test questions. With these, a change takes a day. Without them, it can take months.
 ```
 
 ## Hosted API or your own weights?
@@ -134,7 +136,7 @@ All the models so far were run by somebody else. There are also models whose wei
 | Version changes | On their schedule | On yours |
 | You are on call for | Your app | Your app and the GPUs |
 
-Good reasons for running your own are strict rules about data, a large and steady amount of work, a small model that you have trained yourself, or a place without internet. "It will be cheaper" is only a good reason if you have done the calculation in the next section.
+There are good reasons to run a model yourself. Strict rules about your data. A lot of work, and always about the same amount. A small model that you have trained yourself. Or a place without internet. "It will be cheaper" only counts if you have worked it out, as in the next section.
 
 ## Total cost of running your own
 
@@ -167,10 +169,12 @@ Run new model on the eval set -> Fix the prompt, remove old workarounds -> Shado
 
 In the third step (**shadow**), real questions go to both models, and users see only the answer of the old one. So you find out how the new one does in real life, without any risk.
 
-Your test cases will not catch everything. Look at these as well: the number of tokens (another tokenizer means other limits and other costs), default settings that have changed, settings that have disappeared, length and tone, how it uses tools, and how often it declines. Adjust your alarms too, because "normal" has moved.
+Your test questions won't show you everything. So also look at how many tokens it uses, because another tokenizer counts differently. Look for settings that have changed or disappeared. Look at the length and the tone of the answers, at how it uses tools, and how often it says no. Adjust your alarms too, because "normal" is something else now.
 
-```note pitfall Floating model aliases cause silent regressions without a deploy
-Pointing production at a floating alias like `-latest` lets the provider swap weights, tokenizers, refusal boundaries, or formatting habits underneath live traffic with zero commits in your repository. Teams routinely wake up to a 15% drop in extraction accuracy, broken tool calls, or a 2× token bill while their own deploy log is completely empty. Always pin exact dated snapshots in configuration and promote new snapshots through your evaluation set like any other code release.
+```note pitfall "Latest" can change overnight
+Many providers offer a name that ends in `-latest`. Behind it, they can put a new model at any time. You have changed nothing, and in the morning, the answers look different, or the bill is twice as high. And you look for the mistake in your own code.
+
+So always name the version with its date. If you want the new one, test it first, like any other change.
 ```
 
 ## What to remember

@@ -19,19 +19,19 @@ You need [the chapter on transformers](#/c/transformers), above all keys and val
 
 ## Two phases
 
-When an LLM answers a prompt, it feels like one smooth stream of work. Inside the GPU, however, every request splits into two completely different phases with opposite hardware bottlenecks:
+When a model answers, it looks like one smooth process. But inside, there are two completely different parts. First it reads, and then it writes. And each is slow for a different reason:
 
 ```flow
 Prefill | read the whole prompt at once, limited by compute -> Decode | write one token at a time, limited by memory speed
 ```
 
-Understanding that split immediately explains the five performance metrics you will see on every inference dashboard and provider status page:
+If you know that, you can understand the five numbers that you will find at every provider:
 
 - **Time to first token (TTFT)**: time spent waiting in the queue plus the entire prefill pass. It grows with prompt length and is what users experience as that awkward pause before text begins to appear.
 - **Time per output token (TPOT)**: the steady pace of decode once generation starts, governing whether streaming text feels brisk or sluggish.
 - **Total latency**: TTFT plus TPOT multiplied by the number of generated tokens. For non-streaming background jobs, this is the only clock that matters.
 - **Throughput**: combined tokens per second across *every* concurrent user on the server. This determines how many GPUs you need, and therefore your bill.
-- **Goodput**: requests per second that *also* meet your TTFT and TPOT targets. Raw throughput sets your cost; goodput sets whether users actually enjoy the product.
+- **Goodput**: how many requests a second are answered **quickly enough**. It doesn't help if the server does a lot, and everybody has to wait too long for it.
 
 Explore how prompt length, output length, and concurrency push those numbers around in the lab below:
 
@@ -42,9 +42,9 @@ Explore how prompt length, output length, and concurrency push those numbers aro
 
 The second phase would be hopelessly slow without one trick, and this trick is what fills the memory.
 
-During decode, generating token 501 requires attending to the key and value vectors of all 500 tokens that came before it. Recomputing those vectors from scratch on every single step would make long replies unbearably slow. Instead, the inference engine caches every layer's keys and values in GPU memory as each token is processed and reuses them on every subsequent step.
+To write word number 501, the model has to look back at the 500 before it. If it worked everything out again each time, that would take for ever. So it makes notes on each word, and uses them again and again. These notes are in the memory of the graphics card, and are called the **KV cache**.
 
-That trade rescues speed, and shifts the bottleneck straight to GPU RAM. Unlike the model's weights (which take a fixed slice of memory regardless of traffic), the KV cache grows linearly with context length *and* with the number of active requests. On a busy server, you almost always run out of KV cache memory long before you run out of raw GPU compute. Calculate how quickly it adds up:
+That makes it fast, but it needs memory. The model itself always takes up the same amount. The notes get longer with each word, and each user has their own. So on a busy server, the memory is usually full long before the card is working flat out. Work out how quickly that happens:
 
 ```exercise Size of the KV cache
 Return bytes needed: 2 (key and value) × layers × heads × head_dim × bytes per value × tokens × requests.
@@ -72,7 +72,9 @@ The cache makes one answer quick. A server has to give many answers at the same 
 
 Serving a single user on a server-grade GPU is wildly wasteful: the chip spends almost all of its time hauling model weights out of memory to produce just one token, leaving its math units nearly idle. Batching lets the GPU load those weights once and compute the next token for dozens of users in the same pass.
 
-Older **static batching** grouped requests together and forced the entire batch to wait until the longest reply finished, so a 20-token answer sat burning a slot beside a 200-token essay. Modern servers use **continuous batching**: the moment any request emits its stop token, it leaves the batch and a waiting request steps straight into its slot on the very next decode step. The program has eight requests of different lengths and four slots. How many steps does each way need?
+In the past, requests were done in fixed groups. This is called **static batching**. If one person wanted 20 words and another 200, the first one's place stayed empty until the second one was finished.
+
+Today, servers use **continuous batching**. As soon as somebody is finished, the next one takes their place. In the program, there are eight requests of different lengths, and four places. How many steps does each way need?
 
 ```python run Static and continuous batching
 import heapq
@@ -88,10 +90,12 @@ print("static batches:     ", static, "steps")
 print("continuous batching:", max(ends), "steps")
 ```
 
-The same work takes 380 steps in one case and 200 in the other, only because no slot stands idle. Raising batch size increases total throughput dramatically while nudging each individual user's token speed down only slightly, right up until memory or compute saturates. Balancing that trade-off is the central tuning knob on every inference engine.
+It is the same work: 380 steps one way, and 200 the other, only because no place stays empty. The more people you serve at once, the more the server gets done, and each one hardly gets slower. That works until the memory or the computing power runs out. Finding this point is the most important setting on such a server.
 
-```note pitfall Static batching and KV preemption storms
-Serving with static batching forces fast 30-token answers to sit idle beside 2,000-token generations, leaving expensive GPUs 60–70% underutilised. Even with continuous batching, under-sizing KV cache headroom under bursty long-context traffic triggers silent preemption storms: the engine evicts active requests mid-decode and recomputes their prefill from scratch, multiplying TTFT 5x and causing cascading client timeouts long before an OOM ever hits your logs.
+```note pitfall When everybody waits for the slowest
+If you answer people in fixed groups, all of them wait until the longest answer is finished. The expensive card has little to do in the meantime. Newer servers let somebody new in as soon as a place is free.
+
+But there has to be enough memory. If not, the server throws somebody out in the middle, and starts again from the beginning later. That makes everything slow, and there is no error message. So leave some memory free.
 ```
 
 ## Predict speed from two numbers
@@ -108,35 +112,43 @@ for name, bw in machines.items():
     print(f"{name:24s}", "   ".join(f"{p}B at {b} bit: {decode_ceiling(p, b, bw):6.1f} t/s" for p, b in ((8, 16), (8, 4), (70, 4))))
 ```
 
-Real-world throughput lands below that ideal ceiling once KV-cache reads and kernel overhead enter the picture, yet that two-number napkin estimate gets the order of magnitude right every time. It immediately explains three facts that otherwise seem unrelated: why quantizing weights from 16-bit to 4-bit makes decoding *faster* rather than merely smaller, why a laptop stalls on a 70B model even when it fits in unified RAM, and why **batching is nearly free** at small batch sizes: once the GPU has hauled those weights across memory bandwidth, applying them to thirty users takes almost no extra time.
+In real life, it is a little slower than that. But this simple sum with two numbers is always roughly right. And it explains three things:
 
-Prefill lives in a different regime altogether. Because thousands of prompt tokens are processed simultaneously as dense matrix multiplications, prefill saturates the GPU's **compute** units rather than its memory bus. One user request hits two completely different hardware walls back to back, which is why an optimisation that speeds up one phase rarely rescues the other.
+- If you make a model smaller, from 16 to 4 bits, it also gets **faster**, because there is less to fetch.
+- A very large model is slow on a laptop, even if it fits in.
+- **Several users at once cost hardly any more.** The numbers have been fetched anyway, and can be used for thirty people.
+
+Reading is a different matter. There, thousands of tokens are worked on at the same time. So it isn't the fetching that takes time, but the **calculating**. So one request has two different brakes, one after the other. And that is why a trick that speeds up one of them seldom helps with the other.
 
 ## Latency against throughput
 
 That was the speed for a single user. With many, two kinds of speed pull in different directions.
 
-If you plot server throughput against per-user decode speed as concurrency climbs, you always see the same bend. At low concurrency, adding more simultaneous users raises total tokens per second steeply while each individual user barely notices any slowdown. Eventually you hit the knee of the curve: queues form, KV cache fills up, throughput flattens out, and individual user speed collapses. The sweet spot sits right before that bend, and **goodput** (requests per second meeting your latency target) finds it automatically, because it drops the moment either queuing or sluggish streaming breaks your promise to users.
+If more and more people come, the same thing always happens. At first, the server gets more and more done, and nobody notices anything. At some point, it is full. Then queues form, and it gets slow for everybody.
 
-This is why two engineers can quote completely different numbers for the exact same cluster and both be telling the truth: `"It pushes 4,000 tokens a second!"` (aggregate throughput across everyone) versus `"It writes at 15 tokens a second"` (what one person actually sees on screen). Whenever someone quotes a tokens-per-second figure, always ask which one they mean.
+The best place is just before that. You find it with the **goodput**, because it drops as soon as people have to wait too long.
 
-```note contexttrace Sizing KV memory and continuous batching slots
-In **Attention**, `kvcache.py` (`CachedAttention` and `cache_bytes`) shows how caching prior keys and values avoids recomputing every token while growing memory linearly with context length. **Inference server** carries that arithmetic straight into serving: `gpumemory.py` (`weights_gb`, `cache_gb`, `people_at_once`) budgets VRAM between weights and concurrent sessions, `quantize.py` (`squeeze_groups`) compresses weights into 4-bit groups, `batching.py` (`run_batch`) frees slots the instant a short reply finishes, and `cli.py` (`load` and `capacity`) finds peak traffic before tail latency breaks.
+So two people can say completely different things about the same server, and both are right. `"It writes 4,000 tokens a second!"` is for everybody together. `"It writes 15 tokens a second"` is what one person sees. So always ask which one is meant.
+
+```note contexttrace Where you will build this
+In **Attention**, you see how a model keeps notes, and how much memory they need (`kvcache.py`). In **Inference server**, you go on with that. You work out how many people fit on one card (`gpumemory.py`), make the model smaller (`quantize.py`), and fill each free place at once (`batching.py`). In the end, you find out how many visitors it can take (`cli.py`).
 ```
 
 ## Long prompts hurt the neighbours
 
 Sharing a machine has another side effect, and you may have noticed it yourself.
 
-Because prefill is compute-heavy, a single 60,000-token document arriving on a shared GPU can monopolise the chip for several seconds. While that giant prompt runs through prefill, every other user mid-sentence experiences a sudden freeze in their token stream.
+Reading takes a lot of computing power. If somebody sends a text with 60,000 tokens, the card is busy with it for several seconds. All the others, who are in the middle of an answer, suddenly stand still.
 
-Modern engines fight this noisy-neighbour problem in two ways. **Chunked prefill** slices huge prompts into small pieces and interleaves them with active decode steps so nobody stalls for long. At very large scale, **disaggregated serving** goes further and puts prefill and decode on separate pools of GPUs altogether. If your streaming UI shows periodic two-second freezes across unrelated users, check your prompt-length distribution before blaming the network or load balancer.
+There are two ways to prevent that. The long text can be read in small bites, with everybody else getting a turn in between. This is called **chunked prefill**. Very large providers use separate cards for reading and for writing. That is called **disaggregated serving**.
+
+So if answers stop for two seconds every now and then, first look if somebody is sending very long texts.
 
 ## The other tricks
 
 You have now met the main ideas. In the documentation of any server you will find some more names.
 
-Continuous batching and KV caching are only the foundation. Modern serving stacks layer half a dozen complementary optimisations on top, each attacking a specific bottleneck:
+These are the basics. Modern servers have more tricks, and each helps with a different problem:
 
 | Technique | Idea | Helps |
 |---|---|---|
@@ -147,17 +159,19 @@ Continuous batching and KV caching are only the foundation. Modern serving stack
 | Splitting prefill and decode | Separate machines for each phase | Steady latency |
 | Parallelism across GPUs | Split layers or matrices | Models too large for one GPU |
 
-Speculative decoding is worth calling out because it looks like magic at first glance: a tiny draft model guesses the next several tokens, and the large target model verifies all of them in a single parallel forward pass. Because every guess is mathematically checked against the big model's probabilities, the final output distribution is **completely unchanged**. It shines on predictable text such as code, JSON, and structured edits, where the draft model guesses right most of the time.
+One of them looks like magic, and is called **speculative decoding**. A small, fast model guesses the next few words. The large one checks them all at once. What is right stays, and what is wrong is thrown out. So the result is **exactly as good** as without the trick, only faster. It works best with texts that are easy to guess, such as code.
 
-```note production Hosted APIs vs self-hosted serving engines
-Managed APIs (Anthropic, OpenAI, Google, Fireworks, Together) give you prefix caching, speculative decoding, and disaggregated prefill transparently with zero GPU on-call, almost always cheaper for bursty or moderate traffic. Self-hosting `vLLM`, `SGLang` (strong on shared-prefix RadixAttention), or `TensorRT-LLM` pays off once steady 24/7 utilisation exceeds ~50%, or when strict data residency and custom fine-tuned weights rule out shared APIs.
+```note production Rent or run it yourself?
+If you use a provider, they look after the machines and all the tricks that make them fast. If you have few requests, or sometimes many and sometimes none, that is nearly always cheaper.
+
+Running it yourself is worth it if your cards are busy for more than about half of the day and night. Or if the data must not leave the house.
 ```
 
 ## Speculative decoding, in numbers
 
 How much does this guessing bring? It depends on how often the small model is right.
 
-Speculative decoding sounds like a free lunch until you look at the acceptance math. Guessing further ahead pays off handsomely when the small model predicts well, yet every rejected guess wastes draft compute and throws away the remaining guesses in that step:
+Does that always help? It depends on how well the small model guesses. After a wrong guess, everything that comes after it has to be thrown away too:
 
 ```python run How much does guessing help?
 def speedup(accept, guesses, draft_cost=0.08):
@@ -173,15 +187,19 @@ Look closely at the 50% column: guessing further ahead soon eats up its own gain
 
 ## What this means if you only use an API
 
-Even if you never touch a GPU or deploy vLLM yourself, these mechanics explain almost every latency surprise you encounter behind a hosted API. Trimming bloated system prompts and keeping a stable prefix so providers hit their prefix cache slashes TTFT and lowers your bill. Keeping answers concise reduces total wall-clock time linearly because every extra output token requires another full decode step. Firing independent tool calls or sub-prompts in parallel beats running them sequentially, because you pay the prefill and network latency once instead of five times.
+You don't need a server of your own to use this knowledge. It also explains what makes a provider fast or slow:
+
+- Keep the beginning of your prompt short and always the same. Then the first word comes sooner, and it is cheaper.
+- Ask for short answers. Each word takes time.
+- Ask for several things at the same time if they don't depend on each other.
 
 It also explains why an API feels snappier on Sunday morning than at 10 a.m. Tuesday: providers continuously adjust batch sizes, caching, and routing under live load.
 
 ## Reading a provider's speed page
 
-Vendor benchmark tables are almost always measured under flattering conditions: short prompts, quiet hours, and arithmetic means that smooth over ugly spikes. When evaluating a model provider for production, look specifically for time to first token *at your real prompt length*, per-request tokens per second, the **95th percentile** rather than the average, and numbers from your actual deployment region during peak business hours.
+Providers like to show their best numbers: short prompts, at a quiet time, and on average. So ask about your own case. How long is it until the first word, **with a prompt as long as yours**? How fast does it write? How long do the slowest 5% take? And what is it like in your region, when everybody is at work?
 
-Better yet, do not trust any marketing chart on faith. Run a tiny cron script for a full week that fires one realistic request every ten minutes and logs TTFT, TPOT, and errors. That single week-long chart will teach you more about real-world reliability and tail latency than every public leaderboard combined.
+It is best to measure it yourself. Write a small program that sends a real request every ten minutes for a week, and writes down the times. That tells you more than any ranking.
 
 ## What to remember
 

@@ -9,7 +9,7 @@ deep: embeddings#Embedding a million chunks without tears | embeddings#Changing 
 repo: chunking.py
 probe: def embed_chunks :: Your `embed_chunks` sends every chunk every time. Fix one typo in a 500-page document and you pay for 500 pages.
 ---
-A handbook of 500 pages gives 2,000 chunks. Somebody corrects a typing mistake and uploads it again. If your program now asks the embedding service for all 2,000 vectors, one by one, it takes seven minutes and costs the full price, although 1,999 of them are the same as before.
+A handbook of 500 pages gives 2,000 chunks. Somebody corrects a typing mistake and uploads it again. If your program now asks for all 2,000 vectors again, one by one, it takes seven minutes and costs the full price. And 1,999 of them are the same as before.
 
 Two habits solve this: do not ask twice for the same thing, and ask for many at once.
 

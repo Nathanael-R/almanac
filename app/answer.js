@@ -2,17 +2,17 @@
 const ERR = [
   [/NameError: name '(\w+)'/, (m) => `Python doesn't recognize the name \`${m[1]}\` yet. Check for a typo, or make sure the line that defines \`${m[1]}\` runs before you use it.`],
   [/KeyError: (.+)/, (m) => `That dictionary doesn't contain the key ${m[1]}. Print or inspect its keys first, or use \`.get()\` to safely return \`None\` (or a default) instead of crashing.`],
-  [/IndexError/, () => 'You tried to read a list position that isn’t there. Remember Python counts from 0 (so a 3-item list only has positions 0, 1, and 2), and an empty list has none.'],
-  [/TypeError: .*'NoneType'/, () => 'A value turned out to be `None` ("nothing"). Most often, a function forgot a `return` statement or hit an `if`/`else` branch that didn’t return anything.'],
-  [/TypeError: .*(positional|argument)/, () => 'The function received a different number of arguments than it expects. Compare the call site with the `def ...(...)` line.'],
-  [/TypeError/, () => 'Two incompatible types were combined, for example, adding a string and a number. Convert one explicitly with `int(...)` or `str(...)`.'],
-  [/ValueError/, () => 'The type is right, but the actual value can’t be used here, for example, calling `int("abc")` on text that isn’t a number.'],
+  [/IndexError/, () => 'You asked for a place in a list that isn’t there. Python counts from 0. So a list with 3 things has the places 0, 1 and 2, and an empty list has none.'],
+  [/TypeError: .*'NoneType'/, () => 'A value is `None`, which means “nothing”. Usually, a function has no `return`, or there is an `if` in which nothing is returned.'],
+  [/TypeError: .*(positional|argument)/, () => 'The function got too many values, or too few. Compare the line where you call it with the line that begins with `def`.'],
+  [/TypeError/, () => 'You can’t put these two things together, such as a text and a number. Change one of them first, with `int(...)` or `str(...)`.'],
+  [/ValueError/, () => 'The value doesn’t work here. For example, `int("abc")` fails, because “abc” isn’t a number.'],
   [/AttributeError: '(\w+)' object has no attribute '(\w+)'/, (m) => `A \`${m[1]}\` doesn’t have a \`${m[2]}\` method or property. Check what type your variable actually holds right before this line.`],
-  [/ZeroDivisionError/, () => 'Your code divided by zero. Check the edge case where a count or list length is `0`.'],
-  [/IndentationError|TabError/, () => 'Python uses indentation to group code blocks. Make sure every line in the same block starts with the same number of spaces (4 spaces per level).'],
-  [/SyntaxError/, () => 'Python couldn’t parse this line. Check for a missing parenthesis, quote, comma, or colon on this line or the line right above it.'],
-  [/ModuleNotFoundError|ImportError/, () => 'Python couldn’t find that file or imported name. Double-check the spelling of both the module and the symbol you are importing.'],
-  [/30 seconds|endless/, () => 'The code timed out after 30 seconds, usually because of an infinite loop. Make sure something inside your `while` loop moves its condition closer to stopping.'],
+  [/ZeroDivisionError/, () => 'Your code divided by zero. What happens if a list is empty, or a count is `0`?'],
+  [/IndentationError|TabError/, () => 'Python uses the spaces at the beginning of a line to see what belongs together. All the lines that belong together need the same number, usually 4.'],
+  [/SyntaxError/, () => 'Python doesn’t understand this line. Is a bracket, a quote, a comma or a colon missing? Look at the line above it too.'],
+  [/ModuleNotFoundError|ImportError/, () => 'Python can’t find that file or name. Is it spelled correctly, both the file and what you want from it?'],
+  [/30 seconds|endless/, () => 'The code was still running after 30 seconds, so it was stopped. Probably a `while` loop never ends. Make sure that something in it changes each time.'],
 ];
 export const explainError = (text) => { for (const [re, f] of ERR) { const m = text.match(re); if (m) return f(m); } return ''; };
 
@@ -29,9 +29,9 @@ export function answer(q, { findTerms, terms, places, page, search, seed = 0 }) 
 
   if (page?.live && !found.length && /(my code|my file|error|wrong|stuck|hint|fail|does ?n.t work|not work|help)/.test(lc)) {
     const r = page.live.last, c = page.live;
-    if (!r) text('You haven’t run your code yet. Hit **Run tests** first so I can see the exact check results. You can also step through the starter code line by line with **Watch**.');
-    else if (!r.ok) { text(`Your last run hit an error:\n\n\`\`\`text\n${r.text.trim().split('\n').slice(-3).join('\n')}\n\`\`\`\n\n${explainError(r.text) || 'Start with the bottom line, which names the exact error, then look at the line number right above it.'}`); }
-    else { const bad = r.results.filter((x) => !x.ok); if (!bad.length) text('Every check is passing! A great way to test your understanding now: what tricky edge-case input could still break this?'); else { const b = c.checks?.find((x) => x.label === bad[0].label); text(`${r.results.length - bad.length} of ${r.results.length} checks are passing. Focus on the first failing check: **${bad[0].label}**.${bad[0].why ? ` It threw \`${bad[0].why}\`. ${explainError(bad[0].why)}` : ''}`); if (b) { text(`Here is the exact check it runs:\n\n\`\`\`python\n${b.expr}\n\`\`\`\n${b.tip ? `\nHint: ${b.tip}` : ''}`); } } }
+    if (!r) text('You haven’t run your code yet. Press **Run tests** first, so that I can see what happens. With **Watch**, you can also go through it line by line.');
+    else if (!r.ok) { text(`Your last run hit an error:\n\n\`\`\`text\n${r.text.trim().split('\n').slice(-3).join('\n')}\n\`\`\`\n\n${explainError(r.text) || 'Read the last line first, because it says what is wrong. The number of the line is just above it.'}`); }
+    else { const bad = r.results.filter((x) => !x.ok); if (!bad.length) text('Everything works! Now try to break it: is there something you could put in that would still go wrong?'); else { const b = c.checks?.find((x) => x.label === bad[0].label); text(`${r.results.length - bad.length} of ${r.results.length} checks are passing. Focus on the first failing check: **${bad[0].label}**.${bad[0].why ? ` It threw \`${bad[0].why}\`. ${explainError(bad[0].why)}` : ''}`); if (b) { text(`Here is the exact check it runs:\n\n\`\`\`python\n${b.expr}\n\`\`\`\n${b.tip ? `\nHint: ${b.tip}` : ''}`); } } }
     out.push({ is: 'action', do: 'watch', label: 'Watch it run line by line' });
     next('Quiz me on this page', onPage[0] && `What is ${onPage[0].name}?`);
     return out;

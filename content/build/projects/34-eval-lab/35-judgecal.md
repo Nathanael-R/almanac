@@ -108,8 +108,8 @@ An exam for the examiner. Repeat it when you change the judge's prompt or its mo
 You now have marks you can rely on. The next step is to look behind the total.
 
 ```work Maya, tech lead
-"Our new LLM judge has 92% agreement with human reviewers, so let's wire it into GitHub Actions today."
+"Our new AI judge agrees with people in 92% of cases. Let's have it decide about every change from today."
 - "92% is great. Let's turn on blocking CI checks." >> Check the failure catch rate (TNR) first. If 90% of your suite already passes, 92% agreement can still mean the judge misses most real bugs.
-+ "Let's inspect TPR and TNR separately first. We need to know what share of real failures it catches before letting it block or approve releases." >> Validating both sides of the confusion matrix prevents rubber-stamp judges from giving false confidence.
-- "Use two LLM judges and average their scores." >> Averaging two uncalibrated judges can amplify shared biases (like preferring longer answers) without fixing failure recall.
++ "First let's look at the good and the bad answers separately. How many of the bad ones does it catch?" >> If most answers are good, a judge that always says "good" is nearly always right. Only the two numbers together show if you can trust it.
+- "Let's take two AI judges and use the average." >> If both like long answers too much, the average does too. And they still miss the bad ones.
 ```

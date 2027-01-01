@@ -81,8 +81,10 @@ Sometimes the system itself has a reason to be unsure. It is tempting to show a 
 
 Use signs that you can really measure. No source was found. Two sources contradict each other. A sum does not add up. And say *what* is unclear, in a sentence that people can do something with: "I found no rule for contractors. The rule below is for employees." Now the reader knows exactly what they have to ask.
 
-```note pitfall Fake confidence badges breed dangerous automation bias
-Displaying a model-invented "94% confident" score or burying citations at the bottom of a long reply teaches users to stop reading critically. When a plausible hallucination slips into a contract summary, billing note, or clinical draft, reviewers wave it straight through until a customer or auditor catches it, destroying product trust overnight. Replace uncalibrated percentages with fast verification cues: inline highlighted quotes, explicit "no source found" notices, and pre-action previews.
+```note pitfall A made-up "94% sure"
+If you ask a model how sure it is, it just writes down a number. That number means very little. But people believe it and stop checking. And then a mistake gets through.
+
+Show something that helps people to check instead: the sentence from the source, a clear "I found nothing about this", or a preview before something happens.
 ```
 
 ## Chat is one option among many
@@ -104,8 +106,8 @@ If text appears while it is being written, waiting feels shorter. But some detai
 - **"Stop" must really stop**, and not only on the screen. Otherwise you go on paying.
 - **For forms**, show the fields as they fill, and not raw text in curly brackets.
 
-```note production Streaming UI toolkits vs raw SSE plumbing
-Building SSE parsers, incremental Markdown renderers, abort-signal cancellation, and live tool-status cards by hand takes weeks and routinely leaks orphaned model streams when users close a tab. Production web teams typically pair typed streaming libraries (`Vercel AI SDK`, `Assistant UI`, `AG-UI`) with server-side stream persistence (Redis streams or Postgres) so refreshes resume cleanly, cancel buttons genuinely halt token generation, and structured agent receipts render properly.
+```note production Don't build everything yourself
+Showing an answer word by word sounds easy. But what if somebody closes the page, loses the connection or presses "Stop"? To do all of that well takes weeks. There are ready-made building blocks, such as the Vercel AI SDK. Use one, and check one thing: does "Stop" really stop the model, or do you go on paying?
 ```
 
 ## When it fails
@@ -117,7 +119,7 @@ Two rules apply to all of them. Never throw away what the person has typed. And 
 And when nothing fails, there is still the mistake that nobody notices. You can test how well your screen reveals it:
 
 ```note idea The two-minute test
-Give someone an output with one planted error and watch. If they do not find it within two minutes, your interface hides mistakes.
+Hide one mistake in an answer, and show it to somebody. If they don't find it within two minutes, your screen makes it too hard to check.
 ```
 
 ## Agents: long work, seen from outside
@@ -136,8 +138,8 @@ Before serious steps, the agent should ask. But if it asks about everything, peo
 
 Offer something between "never" and "always": this once, for this task, or always for this person. And show somewhere what has been allowed, so that it can be taken back.
 
-```note contexttrace Barge-in, tool approvals, and human escalation in code
-Real AI interfaces encode uncertainty and control directly in Python. **Voice agent**'s `sentences.py` (`sentences`) speaks the first complete sentence as tokens stream while `bargein.py` (`Speaker.interrupted`) halts audio and trims unspoken words the moment a caller cuts in. **Coding agent**'s `permissions.py` (`guard`) wraps risky tools behind an explicit approval callback so reads run freely while edits ask first. And **Document pipeline**'s `review.py` (`decide`) routes low-confidence, missing-field, or high-value records straight to a human queue instead of guessing silently.
+```note contexttrace Where you will build this
+In **Voice agent**, the AI stops speaking when you interrupt it (`bargein.py`). In **Coding agent**, it may read freely, but has to ask before it changes something (`permissions.py`). In **Document pipeline**, it doesn't guess if it is unsure, and passes the case to a person (`review.py`).
 ```
 
 ## First use

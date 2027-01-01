@@ -24,7 +24,7 @@ if "February" in question: view.say("Right: only paid orders, in euros." if note
 
 ## What you will build
 
-A company's numbers are in a **database**, and to get them out you need **SQL**, a language that most people in the company do not speak. You build an assistant that translates: a question in plain words goes in, and a table comes out, together with the query that produced it.
+A company's numbers are in a **database**. To get them out, you need **SQL**, and most people in the company don't speak it. You build an assistant that translates. A question in ordinary words goes in, and a table comes out. The query that made it is shown too.
 
 A small shop database and a stand-in model are in `shop.py`. The model behaves like a real one: it writes better queries if you describe the data to it.
 

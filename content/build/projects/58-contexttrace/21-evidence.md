@@ -9,7 +9,7 @@ deep: evaluation#A case is a small contract | evaluation#Slices | retrieval-eval
 repo: retrieval_eval.py
 probe: expected_facts :: This function reads `expected_facts`, but your cases are written with `expected_answer`. That is the `KeyError` you would hit.
 ---
-"How much leave do I get, and how early must I ask?" People like to ask two things at once. The answer needs two facts, "25 days" and "14 days", and they may be in two different chunks. If your test is satisfied as soon as **one** right chunk is found, this question counts as solved, while the person got only half an answer.
+"How much leave do I get, and how early must I ask?" People like to ask two things at once. The answer needs two facts, "25 days" and "14 days", and they may be in two different chunks. If your test is happy as soon as **one** of them is found, it says "solved". But the person got only half an answer.
 
 So write down for each question which facts are needed, and check every one of them.
 

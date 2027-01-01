@@ -27,7 +27,7 @@ Tuesday, ten o'clock. All the lights are green. The servers are running, every r
 
 With ordinary programs, something crashes when it breaks. With AI it goes on talking, politely and confidently. So you have to look for other signs.
 
-You build a watchman. He looks at the last hour every few minutes, compares it with what is normal, and raises the alarm, once, and only when it is serious. Then he helps you find out which of the many small changes was to blame.
+You build a watchman. It looks at the last hour every few minutes, and compares it with what is normal. It raises the alarm once, and only if it is serious. Then it helps you to find out which of many small changes was to blame.
 
 ## Before you start
 

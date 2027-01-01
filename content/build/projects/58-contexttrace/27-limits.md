@@ -121,7 +121,7 @@ class Bucket:
 
 ## What you have now
 
-A fair share for each customer. For AI services it makes sense to count tokens and not requests, because a question with a long document costs as much as a hundred short ones. That is what `cost` is for.
+Now each customer gets a fair share. With AI, it makes sense to count tokens and not requests, because one question with a long document costs as much as a hundred short ones. That is what `cost` is for.
 
 This protects you from your customers. Now for protection from your provider.
 

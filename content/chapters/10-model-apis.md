@@ -37,7 +37,7 @@ for block in reply.content:         # a list: text, thinking, tool calls
 print(reply.stop_reason, reply.usage.input_tokens, reply.usage.output_tokens)
 ```
 
-Read it from the top. `model` says which model you want. `max_tokens` is the longest answer you are willing to accept, and to pay for. The answer comes back in `reply.content`, and this surprises people: it is a *list*. A reply can contain text, and also hidden thinking or a request to use a tool, so the program picks out the parts that are text.
+Read it from the top. `model` says which model you want. `max_tokens` is the longest answer that you will accept and pay for. The answer is in `reply.content`, and it is a *list*, which surprises many people. There can be more in it than text, for example the model's thinking, or a request to use a tool. So the program picks out only the text.
 
 OpenAI, Google and others use other names for the same five things: an instruction, a list of messages, a limit, a reason for stopping, and a count of tokens. Learn them once, and you can read the documentation of any provider.
 
@@ -158,7 +158,7 @@ with client.messages.stream(
     final = stream.get_final_message()   # usage and stop reason live here
 ```
 
-The loop prints each piece as it comes. The last line matters as much: the stop reason and the token count arrive only at the end, so fetch the final message even if you have shown all the text already.
+The loop prints each piece as soon as it arrives. The last line is just as important. Only at the end do you learn why the model stopped, and how many tokens it used. So always fetch the finished message too.
 
 Streaming has a price of another kind. An error can come after half the answer is on the screen, and you cannot check a complete answer before you show it. So stream where a person is waiting. Where a program reads the result, wait for the whole reply.
 
@@ -180,12 +180,16 @@ When you do try again, wait first, and wait longer each time: one second, two, f
 
 Before you write such a loop, look at your SDK. Most already repeat failed calls a couple of times. Two layers that each try three times make nine calls:
 
-```note pitfall Stacked retries turn a brief blip into a 9× storm
-Most official SDKs automatically retry `429` and `5xx` errors twice. Wrap that client in your own three-attempt `tenacity` loop without jitter and every failing request fires up to 9 calls during an incident. That multiplied burst immediately burns through your tokens-per-minute quota and keeps your service stuck in `429` errors long after the provider recovers. Own retries in exactly one layer (set `max_retries=0` on the SDK), use exponential backoff with full jitter, and cap total wall-clock wait.
+```note pitfall When trying again makes it worse
+Most ready-made libraries try again twice if something fails. If you build your own loop of 3 tries around that, one request turns into 9. If the provider has a problem, you now send it nine times as much. So you stay locked out long after it has recovered.
+
+Try again in **one** place only. Switch it off in the library with `max_retries=0`. Wait longer each time, and give up at some point.
 ```
 
-```note contexttrace Stateless history, SSE parsing, and status-aware retries
-In **Chat client**, three modules show the boundary between your app and a stateless API. `conversation.py` (`Chat.send`) resends the entire `messages` list on every turn and appends the assistant reply only after a call succeeds. `sse.py` (`read_stream`) parses `data: ` lines, yields `delta` text, and raises on truncated streams or `max_tokens` cut-offs. `calling.py` (`call`) retries only `429` and `5xx` errors, respecting `wait` headers, a pattern **LLM gateway** hardens with `errors.py` (`can_retry`) and deadline-bounded jitter in `retry.py` (`with_retries`).
+```note contexttrace Where you will build this
+In **Chat client**, you write three things. `conversation.py` sends the whole conversation each time, because the model remembers nothing. `sse.py` reads the answer bit by bit as it comes in. `calling.py` tries again after an error, but only after one that can pass.
+
+In **LLM gateway**, you make the same thing ready for many users.
 ```
 
 ## Rate limits
@@ -218,8 +222,8 @@ For this, most providers offer a **batch** service. You hand in a file with many
 
 Whichever way you call a model, you need a key, and the key is as good as money:
 
-```note production Keys
-Keep API keys on the server, one per environment, with a spending limit on each. A key in a browser bundle or mobile app is public within hours.
+```note production Look after your keys
+An API key is like a credit card. Keep it on the server, never in a web page or a phone app. There, somebody will find it within hours. Use a separate key for testing and for the real thing, and set a spending limit for each.
 ```
 
 ## The parts of a good wrapper

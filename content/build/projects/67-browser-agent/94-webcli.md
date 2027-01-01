@@ -188,7 +188,7 @@ def main(argv: list[str], ask=input) -> int:
 
 ## What you have built
 
-An agent that uses a website, and that you could let work with your own login. It sees what a person sees, does one thing at a time, notices when the page moves, asks before it commits you to something, and does not follow strangers.
+You have an agent that uses a website, and that you could let work with your own login. It sees what a person sees, and does one thing at a time. It notices when the page moves. It asks before it commits you to anything. And it doesn't obey strangers.
 
 Download the project, start `python run.py serve`, and look for the review with the trap. It is under one of the rooms.
 

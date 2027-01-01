@@ -39,7 +39,7 @@ While the tail is short, this costs hardly anything. If it gets long, build the 
 
 ## Journal first
 
-If you change the memory first and writing the journal fails, because the disk is full for example, people see something that is gone after the next restart. In the other order, a failure changes nothing: no line, no change.
+Suppose you change the memory first, and then writing the journal fails because the disk is full. People see something that will be gone after the next restart. The other way round, nothing happens: no line in the journal, and no change.
 
 ## A filter means "all of it"
 

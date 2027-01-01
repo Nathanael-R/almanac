@@ -125,8 +125,8 @@ A second wall in front of the database. Text patterns do have limits, as you saw
 The queries are safe now. Whether they are also **right** is another question.
 
 ```work Devon, database engineer
-"The LLM analyst just ran a 45-second query with no LIMIT on our analytics replica during the board meeting."
+"The AI analyst has just run a query for 45 seconds, without a limit, on our database. In the middle of the board meeting."
 - "Tell the prompt 'always add LIMIT 100'." >> Prompts are suggestions, not locks. A model will still forget `LIMIT` on complex CTEs or follow-ups.
-+ "Enforce `LIMIT`, reject `SELECT *` and `CROSS JOIN` in code, and set a database `statement_timeout`." >> Deterministic query hardening plus a database-level timeout protects the replica even when the model makes a mistake.
++ "Let's enforce a `LIMIT` in code, refuse `SELECT *` and `CROSS JOIN`, and set a `statement_timeout` in the database." >> Then the database is safe, even if the model makes a mistake.
 - "Switch to a larger model. Smarter models write faster SQL." >> Even frontier models write unbounded queries when users ask for "all orders".
 ```

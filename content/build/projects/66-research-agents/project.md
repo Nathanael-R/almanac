@@ -29,7 +29,7 @@ view.say(f"{len(r['dropped'])} claim thrown out: its source was never opened.", 
 
 ## What you will build
 
-"Is the market for lamps worth entering?" To answer this, somebody has to find out how large it is, who the big companies are, and which rules apply. One agent that does all this alone reads for hours. Its [[context-window]] fills up, and by the end it has forgotten what it read at the beginning.
+"Is the market for lamps worth entering?" To answer that, somebody has to find out how large it is, who the big companies are, and which rules apply. One agent alone would read for hours. Its [[context-window]] fills up, and at the end, it has forgotten what it read at the beginning.
 
 You build a team. An [[orchestrator]] divides the question into parts. Several workers read at the same time, each with its own task and its own budget. Your code then puts the findings together, throws out invented sources, and writes a report. In it you can also see where sources disagree, and what nobody found.
 

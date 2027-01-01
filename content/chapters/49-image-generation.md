@@ -84,8 +84,10 @@ Some things cannot be said in words at all. Then give the model something to hol
 | Twenty photos of your product | A small [[lora]] adapter |
 | An existing picture to change | Editing, or inpainting with a mask |
 
-```note production Managed image APIs vs self-hosted Flux and SDXL
-Hosted image APIs (`GPT Image`, `Imagen`, `Flux API`, `Ideogram`, `Fal.ai`) remove GPU cold-start headaches, bundle safety moderation and C2PA metadata, and bill strictly per render, ideal for spiky or moderate traffic. Self-hosting open-weights pipelines (`Flux` or `SDXL` via `Diffusers` or headless `ComfyUI` workers on `Modal` or `RunPod`) pays off when you need custom product LoRAs, ControlNet layout locking, or tens of thousands of daily renders where GPU-hour pricing beats per-image fees.
+```note production Order pictures, or make them yourself?
+With a provider, you pay for each picture. You don't need a graphics card, and they also check for forbidden content. That is best for most people.
+
+Running an open model such as Flux yourself is worth it if you need tens of thousands of pictures a day. Or if they have to show your own product very exactly.
 ```
 
 ## Editing
@@ -119,8 +121,8 @@ People should be able to find out that a picture was generated. In Europe, there
 
 Each of them can be removed: words can be cropped, information is lost in a screenshot, and a watermark may not survive every change. So use them together.
 
-```note contexttrace Building the diffusion loop and PNG provenance
-**Image maker** implements this full pipeline in readable Python. `noise.py` (`schedule` and `add_noise`) constructs the forward corruption schedule, `denoiser.py` (`guess`) predicts the clean signal underneath noisy pixels, and `latent.py` (`shrink` and `unfold`) compresses images so denoising runs in a compact space before decoding back. `sampler.py` (`step` and `make`) iterates from pure seed noise to a crisp output as step count trades speed for sharpness, and `pngfile.py` (`to_png` and `read_notes`) writes origin notes directly into PNG `tEXt` chunks.
+```note contexttrace Where you will build this
+In **Image maker**, you go the whole way. `noise.py` turns a picture into noise. `denoiser.py` guesses what is underneath. `sampler.py` starts with pure noise and makes a picture of it, step by step. `latent.py` makes the picture smaller first, so that it goes faster. And `pngfile.py` writes into the file where it came from.
 ```
 
 ## In a product
@@ -134,8 +136,10 @@ Everything so far was about one picture. If a thousand people use your feature, 
 - **Ask about the rights.** What was the model trained on, who owns the result, and does the provider stand by you in a dispute?
 - **Set a limit for each user.** A loop that makes pictures is an expensive loop.
 
-```note pitfall Synchronous image routes and missing recipes break production
-Calling a 10-second image model directly inside a synchronous web request ties up app workers until load balancers throw `504` timeouts under a modest burst, while client retries silently pay for duplicate renders. Worse, skipping post-generation safety filters or failing to store the prompt, seed, and model snapshot leaves you unable to audit or reproduce a brand-violating image when a customer complains. Always queue renders asynchronously, cap per-user spend, and moderate outputs before publishing URLs.
+```note pitfall Don't let anybody wait for a picture
+A picture takes 10 seconds or so. If the page waits for it, it stops with an error when many people come at once. People click again, and you pay twice. So do it in the background, and show when it is finished.
+
+Also save the text, the start number (**seed**) and the version of the model. Otherwise, you can't make the same picture again or explain it. And check each picture before others see it.
 ```
 
 ## What to remember

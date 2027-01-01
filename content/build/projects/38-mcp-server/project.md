@@ -35,13 +35,13 @@ You need dictionaries, JSON and functions that return functions. **A coding agen
 1. **The language.** How messages look, and how questions and answers find each other (lesson 1).
 2. **The server.** Greet, show the tools, run one (lesson 2).
 3. **Trust.** Notice if a server changes its tools after you agreed (lesson 3).
-4. **Real life.** Support older and newer apps at the same time (lesson 4), be started by a desktop app (lesson 5), build the app's side (lesson 6), and make both usable (lesson 7).
+4. **Real life.** Your server works with older and newer apps (lesson 4), and a desktop app can start it (lesson 5). Then you build the app's side (lesson 6), and make both easy to use (lesson 7).
 
 ## Why this matters at work
 
 Before MCP, each assistant needed its own connection to each system. For 5 assistants and 20 systems, that makes 100. With a common protocol, everyone builds one side once, which makes 25.
 
-In companies, an MCP server often stands in front of the customer database or the ticket system, so that all assistants use the same controlled way in. Ask three questions there. Who may use this server? With whose rights does it act? And can a stranger's text come through it to the model? Most problems with MCP are not mistakes in the protocol. They are answers to these questions that nobody had thought about.
+In many companies, an MCP server stands in front of the customer database, so that all the assistants go through the same door. Ask three questions there. Who may use this server? With whose rights does it act? And can a stranger's text come through it to the model? When something goes wrong with MCP, it is usually because nobody asked them.
 
 ## In production
 

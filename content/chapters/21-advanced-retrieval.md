@@ -6,7 +6,7 @@ summary: Query rewriting, multi-step search, graphs, and answering from database
 book: 6:268-275
 terms: query rewriting contextual retrieval agentic RAG text-to-SQL tabular multimodal RAG
 ---
-Your [RAG system](#/c/rag) answers most questions well. A few kinds keep failing: "And for contractors?", "How many tickets did we close in March?", "Which of our suppliers belong to the same owner?" Better vectors will not help with any of them, because each fails for another reason. This chapter goes through the reasons, and gives each its remedy.
+Your [RAG system](#/c/rag) answers most questions well. But some go wrong again and again: "And for contractors?", "How many tickets did we close in March?", "Which of our suppliers belong to the same owner?" Better embeddings won't help, because each of them fails for a different reason. This chapter goes through the reasons, and shows what helps.
 
 After this chapter you can:
 
@@ -46,8 +46,10 @@ The fourth row needs a word of explanation. A question and its answer often look
 
 The last row is the least spectacular and often the most useful. "Last month's invoices" is not a question about meaning at all. It is a date.
 
-```note contexttrace Scoring multi-fact decomposition honestly
-"How many days can I work from home, and how much funding can I get for training?" is a textbook decomposition case in **ContextTrace**, just as "waterproof trail shoes that match this photo" splits structured filters and visual retrieval in an **Image search** or **Recommender** pipeline. Search once per sub-question and merge the evidence, then score **evidence coverage** (did retrieval return *every* required fact, not just one?). Watch out for a classic harness bug when adding a harder multi-fact suite: make sure your runner actually switches to the multi-fact cases and checks every expected fact field rather than silently falling back to an easy single-fact set and reporting a flattering 100%.
+```note contexttrace Did it find both halves?
+"How many days can I work from home, **and** how much money do I get for training?" These are two questions. In **ContextTrace**, you search for each one separately, and put the results together.
+
+When you test this, count it only if **both** facts were found. And check that your test really uses the hard questions. It is a classic mistake that it secretly runs the easy ones, and proudly reports 100%.
 ```
 
 ## Rewriting, done carefully
@@ -76,7 +78,7 @@ for name, found in (("one search", search(question, 2)), ("one per part", [searc
     print(f"{name:13s} {found}  facts covered {len(needed & set(found))}/{len(needed)}")
 ```
 
-The first part of the question is long and full of small talk, so it filled both places, one of them with a page about the way home. The training budget never arrived. Searching for each part found both facts, with the same two places.
+The first half of the question is long, with a lot of small talk. So it took both places, and one of them even went to a page about the way home. The money for training was never found. When each half was searched for separately, both facts were there, with the same two places.
 
 ## Let the model search
 
@@ -119,7 +121,7 @@ Is the effort worthwhile? Compare it with a simple search, for easy and hard que
 
 ## Tables and databases
 
-"How many tickets did we close in March?" No text in the world contains this answer. It has to be counted. If you turn the rows of a table into vectors and hope that the model adds them up, you get a number that looks good and is wrong.
+"How many tickets did we close in March?" That isn't written anywhere. Somebody has to count. If you search for texts and hope that the model adds them up, you get a number that looks good and is wrong.
 
 Instead, let the model write a query, and let the database calculate. That is called **text to SQL**. The model is good at writing, and the database never makes a mistake in adding:
 
@@ -161,8 +163,10 @@ print(looks_safe("DROP TABLE users"))
 
 This is only a *first* gate, and somebody will find a way around a check that looks at words. The real protection is in the database: a user for this purpose that may only read, and only a few approved views.
 
-```note pitfall Unbounded text-to-SQL locks production replicas and leaks tenants
-Allowing model-generated `SELECT` queries against your main database without hard guardrails fails fast. One bad four-way join without indexes can scan 50 million rows for eight minutes, pegging CPU at 100% and starving live web traffic; one forgotten `WHERE tenant_id = ...` filter exposes another customer's revenue numbers. Run generated SQL strictly through a read-only role restricted to per-tenant views, enforce `statement_timeout = '3s'`, and inject an automatic `LIMIT` before execution.
+```note pitfall Don't let a model loose on your real database
+A model writes a query that reads through 50 million rows. For eight minutes, nobody else gets an answer. Or it forgets to filter by customer, and shows somebody another company's sales.
+
+So give it a user that may only read, and only the data of this customer. Set a time limit of a few seconds. And set a limit on the number of rows.
 ```
 
 ## Text to SQL needs a dictionary
@@ -188,7 +192,7 @@ But somebody has to build the graph and keep it up to date, and that is serious 
 
 ## Knowledge graphs, soberly
 
-If you do need one, this is the work, in five steps: choose a few kinds of things and links, let a model extract them with a [schema](#/c/structured-output), **merge the names**, store the source of every link, and update everything when a document changes.
+If you really do need one, there are five steps. Decide which kinds of things and links matter. Let a model find them in the texts, with a [fixed form](#/c/structured-output). **Join the names that mean the same.** Write down where each link came from. And update everything when a document changes.
 
 The third step is the hard one. "ACME Ltd" and "Acme Limited" are the same company. "J. Smith" in two documents may be two people. If you merge too eagerly, two people become one. If you are too careful, every company exists five times.
 
@@ -224,14 +228,20 @@ You have now seen a remedy for each kind of question. Together they give you a t
 
 A small model can make this choice for you, as a **router**. Give it these tools, and one more: "ask the user what they mean". Such a router with simple tools behind it beats any single clever method. Test it like the classifiers in [machine learning](#/c/machine-learning), and look at which kinds of questions it confuses.
 
-```note production Hybrid RAG vs agentic search, semantic layers, and GraphRAG
-Plain hybrid search plus reranking answers ~80% of enterprise questions in under a second. Keep it as your baseline. Add a lightweight query rewriter only for multi-turn follow-ups, and route aggregations to SQL over a governed semantic layer (curated Postgres views, dbt MetricFlow, or Cube) rather than raw schemas. Reserve agentic loops for hard multi-document synthesis, and reach for knowledge graphs (Neo4j or Postgres edge tables) only for explicit relationship queries; GraphRAG's entity-extraction and maintenance costs rarely pay off on ordinary Q&A.
+```note production Add things only when you need them
+Searching by words and by meaning, plus a reranker, answers most questions in less than a second. Start with that. Then add only what your tests show is missing:
+
+- People ask, "And what about part-time?" Then rewrite the question first.
+- People want totals. Then ask a database, and not the documents.
+- An answer is spread over many documents. Then let an agent search several times.
+
+Networks of facts, called knowledge graphs, are a lot of work, and seldom worth it for ordinary questions.
 ```
 
 ## What to remember
 
 - Name the failure first, then choose the method. Otherwise you only add delay.
-- Rewrite unclear questions, divide double ones, and always search with the original as well.
+- Rewrite unclear questions, split double ones, and always search with the original too.
 - A search loop helps with questions that need several documents. Give it a budget.
 - Let the database calculate. Run generated queries with a user that can only read.
 - Graphs are for connections, and three tables may be enough.
@@ -239,7 +249,7 @@ Plain hybrid search plus reranking answers ~80% of enterprise questions in under
 In the search loop, a model decided by itself what to do next. That is the subject of the next part, and it begins with [tools](#/c/tool-use). To practise, build [the SQL analyst](#/b/sql-analyst) or [the research agents](#/b/research-agents).
 
 ```quiz
-Q: What truly protects the database in a text-to-SQL feature?
+Q: What really protects the database if a model writes the SQL?
 - A strict prompt
 - A keyword filter
 + A read-only role limited to approved views

@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import { createReadStream, existsSync, watch } from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
+import { createHash } from 'node:crypto';
 import { gzip } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import Anthropic from '@anthropic-ai/sdk';
@@ -42,6 +43,13 @@ export function parseFrontMatter(raw) {
   return { meta, body: m[2] };
 }
 
+// Every picture, with a short fingerprint in its address. So browsers keep a copy, and still notice a new version.
+async function picturesIn(sub = '') {
+  const dir = path.join(ROOT, 'content/media', sub);
+  if (!existsSync(dir)) return [];
+  const files = (await fs.readdir(dir)).filter((f) => /\.(svg|png|jpe?g|webp)$/i.test(f)).sort();
+  return Promise.all(files.map(async (f) => ({ slug: f.slice(0, -path.extname(f).length), url: `/content/media/${sub && `${sub}/`}${f}${sub ? '' : `?v=${createHash('sha256').update(await fs.readFile(path.join(dir, f))).digest('hex').slice(0, 8)}`}` })));
+}
 export async function manifest() {
   const read = async (kind) => {
     const dir = path.join(ROOT, 'content', kind);
@@ -61,7 +69,7 @@ export async function manifest() {
       else steps.push({ slug: f.slice(0, -3).replace(/^\d+-/, ''), project: slug, url, ...meta });
     }
   }
-  return { chapters, projects, builds, steps };
+  return { chapters, projects, builds, steps, pictures: [...await picturesIn(), ...await picturesIn('thumbs')].map((p) => p.url) };
 }
 
 const BUILDS = path.join(ROOT, 'content/build/projects');
@@ -86,13 +94,12 @@ export async function project() {
     }
   }
   const media = {};
+  for (const p of await picturesIn()) media[p.slug] = { image: p.url };
   const mediaDir = path.join(ROOT, 'content/media');
   if (existsSync(mediaDir)) {
     for (const f of (await fs.readdir(mediaDir)).sort()) {
       const ext = path.extname(f).toLowerCase(), slug = f.slice(0, -ext.length);
-      if (['.png', '.jpg', '.jpeg', '.webp'].includes(ext)) (media[slug] ??= {}).image = `/content/media/${f}`;
-      else if (ext === '.svg' && !media[slug]?.image) (media[slug] ??= {}).image = `/content/media/${f}`;
-      else if (['.mp4', '.webm'].includes(ext)) (media[slug] ??= {}).video = `/content/media/${f}`;
+      if (['.mp4', '.webm'].includes(ext)) (media[slug] ??= {}).video = `/content/media/${f}`;
     }
   }
   return { lib, projects, media, systems: parseSystems(await read(dir, 'systems.md')), pictures: await read(dir, 'pictures.md'), places: await read(dir, 'places.txt'), bookMap: await read(dir, 'book-map.txt'), teasers: await read(dir, 'teasers.txt'), links: await read(dir, 'links.txt'), roadmap: await read(dir, 'roadmap.txt'), terms: parseTerms(await read(dir, 'terms.md')).map((t) => ({ ...t, steps: uses[t.slug] || [] })) };

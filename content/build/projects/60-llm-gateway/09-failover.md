@@ -6,7 +6,7 @@ gives: A provider goes down, and your users do not notice
 prod: Send a little real traffic, say 1%, to your second provider all the time. If you never use your [[fallback]], you'll find out on the worst possible day that the key has expired or the prompt doesn't work on that model.
 deep: reliability#Circuit breakers and fallbacks | reliability#Rehearse
 ---
-The parts of this stage are ready, and now they become one function. It goes through the list of candidates, skips those whose breaker is open, tries each of them a little, and moves on when it stays broken. This is called a [[fallback]], or failover. When it works, your users do not notice that a provider is down.
+All the parts are ready, and now they become one function. It goes through the list of models. It skips those whose breaker is open. It tries each one a few times, and goes on to the next if it doesn't work. This is called a [[fallback]], or failover. If it works, your users don't notice that a provider is down.
 
 The result is the innermost `app`. All the other layers will be wrapped around it.
 

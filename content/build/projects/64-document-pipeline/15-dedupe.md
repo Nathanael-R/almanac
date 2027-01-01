@@ -124,7 +124,7 @@ So each document is processed only once. If nothing crashes on the way.
 
 ```work Omar, data platform lead
 "Our OCR bill spiked 3x last night because the webhook service re-delivered the same 4,000-file batch twice."
-- "Tell the webhook team to guarantee exactly-once delivery." >> Distributed networks cannot promise exactly-once delivery; downstream pipelines must always be safe on retries.
-+ "Fingerprint every file with SHA-256 before OCR and short-circuit duplicates against the store." >> Content-hash deduplication makes retries completely free and prevents duplicate chunks from skewing search results.
-- "Skip any filename we have already processed." >> Users legitimately upload updated versions under the same filename (like `policy.pdf`), so filename checks miss real edits while failing on renamed duplicates.
+- "The others have to make sure that they send everything exactly once." >> Nobody can promise that on a network. So your side has to cope with getting something twice.
++ "We take a fingerprint of each file before we read it. If we know it already, we stop." >> Then sending it twice costs nothing, and nothing turns up twice in the search.
+- "We skip every file name that we have seen before." >> People upload a new version under the same name, such as `policy.pdf`. You would miss that. And the same file under a new name gets through.
 ```

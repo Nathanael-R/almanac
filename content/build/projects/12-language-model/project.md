@@ -44,7 +44,7 @@ You need the Python from **Your first program**. The **Tokenizer** project expla
 
 ## In production
 
-Real models predict with a neural network with billions of numbers, run by software such as `vLLM` or `SGLang`, or behind an API from OpenAI, Anthropic or Google. Look for `temperature` in the code of your team. If you find seven different values in twelve files, nobody chose them on purpose. Extracting data calls for a low value. Drafting text can use more variety. Some newer reasoning models replace the setting with an "effort" level.
+Real models use a neural network with billions of numbers. They run on programs such as `vLLM`, or at a provider such as OpenAI, Anthropic or Google. Look for `temperature` in your team's code. If you find seven different values in twelve files, nobody chose them on purpose. To copy out data, take a low value. To write texts, it can be higher. Some newer models that think first have a setting for "effort" instead.
 
 What goes wrong most often:
 

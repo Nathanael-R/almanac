@@ -108,7 +108,7 @@ def greeting(name: str) -> str:
 
 ## What you can do now
 
-You wrote a function that decides. Two ideas from this lesson come back in every project of this course: a function takes something in and gives something back, and an `if` with an early `return` handles the special case first, so that the rest can deal with the normal one.
+You wrote a function that decides. You will meet two things from this lesson in every project. A function takes something in and gives something back. And an `if` with an early `return` deals with the special case first, so that the rest only has to handle the normal one.
 
 The program can talk to one person about one thing. Next you teach it to handle many things at once.
 

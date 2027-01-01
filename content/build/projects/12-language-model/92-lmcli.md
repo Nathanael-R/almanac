@@ -30,7 +30,7 @@ print(words[:cut][-3:], words[cut:])
 
 ## Preparing the text
 
-The model needs words, and it must know where a sentence ends. `words_of` writes everything in small letters, keeps `.`, `!` and `?` as separate words, and turns all three into a full stop, because the writing loop waits for exactly that sign.
+The model needs words, and it has to know where a sentence ends. `words_of` makes all the letters small. It keeps `.`, `!` and `?` as words of their own, and turns all three into a full stop. The loop that writes is waiting for exactly this sign.
 
 A short form of `if` and `else` fits into one line and gives a value:
 

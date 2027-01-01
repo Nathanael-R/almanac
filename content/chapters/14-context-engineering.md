@@ -45,7 +45,7 @@ Go through them with one example. A customer asks how long they can return a ket
 The user sees the same thing in all five cases, a wrong number. That is why you cannot find the cause by looking at the answer. You have to read the context:
 
 ```note idea Read your own prompts
-Log the final text exactly as sent and read ten of them each week. You will find a duplicated document, an empty variable or a contradicting instruction almost every time.
+Save the text exactly as it was sent, and read ten of them each week. You will nearly always find something: a document that is in there twice, an empty field, or two rules that contradict each other.
 ```
 
 ## A budget that decides for you
@@ -84,7 +84,7 @@ The most valuable output is the last line: `dropped`. Write it to your log. When
 
 ## Order for caching
 
-You know from [the chapter on transformers](#/c/transformers) that a provider can store the beginning of a prompt after processing it, and reuse it at perhaps a tenth of the price. There is one condition: the beginning must be *exactly* the same, from the first character on. One changed character, and everything after it is processed again.
+You know from [the chapter on transformers](#/c/transformers) that a provider can store the beginning of a prompt and use it again, for perhaps a tenth of the price. But it must be **exactly** the same, from the first letter on. If one letter is different, everything after it is worked out again.
 
 So the order decides what you pay. Put first what never changes, and last what is always new:
 
@@ -134,7 +134,7 @@ b = build("09:00:07", "Can I work from home?")
 print(shared_prefix(a, b), "of", min(len(a), len(b)))
 ```
 
-These are the usual culprits: a time or a user name in the system prompt, JSON whose keys come in a different order each time, a list of tools that changes with each request, and earlier messages that were edited afterwards. You notice it in the usage data, which reports the number of cached tokens. If it stays at zero, look for one of these.
+These are the usual causes: a time or a user's name in the system prompt. JSON whose fields come in a different order each time. Tools that change with each request. Or earlier messages that were edited later. The provider tells you how many tokens it could reuse. If that number stays at zero, look for one of these.
 
 ## Long conversations and agents
 
@@ -149,12 +149,14 @@ Every one of them loses something. So test whether the facts you need survive: m
 
 There is also a conflict with the last section. Whoever changes old messages destroys the cache. So do not tidy up a little at every turn. Leave everything alone for a long time, and then tidy up thoroughly, once:
 
-```note production Append-only caching vs eager compaction
-Summarising conversation history every few turns sounds tidy, yet mutating earlier messages breaks prefix caching on every turn and often *increases* your input bill. In production, keep the prefix append-only so cached reads cost 90% less, swap bulky old tool outputs for short placeholders only when needed, and trigger a full structured compaction only once the session crosses a high-water mark (such as 50% of the context budget), or isolate sub-tasks in a fresh sub-call so they never bloat the main thread.
+```note production Tidying up too often costs more
+It seems sensible to shorten the conversation every few turns. But then the beginning changes each time, and the provider can't reuse it any more. In the end, you may pay **more**.
+
+So only add things at the end. Replace very long old results with a short note when you have to. Shorten the whole conversation only when about half of the room is used up.
 ```
 
-```note contexttrace Trimming, compacting, and offloading bulky outputs
-Three Almanac projects show how context budgets work in real code. In **Chat client**, `trimming.py` (`trim`) leaves the system prompt untouched and summarises the oldest turns only when message size exceeds `limit`, keeping the latest exchange intact. In **Coding agent**, `compacting.py` (`compact`) preserves the last `keep` tool results and replaces older outputs over `long` characters with compact stubs. **Agent harness** goes further in `offload.py` (`shorten`, `read_part`, `find`): oversized tool dumps are saved to hashed files so the agent reads only slices it needs.
+```note contexttrace Where you will build this
+Three projects keep a conversation short, each in its own way. In **Chat client**, the oldest part is summed up when it gets too long (`trimming.py`). In **Coding agent**, old results are replaced by a short note (`compacting.py`). In **Agent harness**, very long results go into a file, and the agent reads only the part it needs (`offload.py`).
 ```
 
 ## What a summary must keep
@@ -182,7 +184,7 @@ for name, text in summaries.items():
     print(f"{name:8s} lost: {lost or 'nothing'}")
 ```
 
-The general summary reads better, and it has lost the order number, the limit and the rejected voucher. Write such a test for your own agent, and run it whenever you change the instruction for the summary.
+The general summary is nicer to read. But the order number, the limit and the rejected voucher are gone. Write such a test for your own agent, and run it each time you change the instruction for the summary.
 
 ## Tool results are context too
 
@@ -190,8 +192,10 @@ Think of a tool that looks up a customer. It returns 30 fields, because the data
 
 So shape the result for the reader before it goes into the context: only useful fields, with names one can understand, and at most 20 rows, followed by "134 more, please narrow the search". In an agent this is often the largest saving of all, and the answers get better as well, because less noise surrounds the facts.
 
-```note pitfall Unbounded tool outputs cause quadratic bills and 400 crashes
-If a search or CRM tool returns an unfiltered 25,000-token JSON payload on step 2 of a 10-step run, every remaining turn resends that blob. One unpaginated query balloons into 200,000+ input tokens on a single ticket, drags p95 latency past 30 seconds, and eventually hits a hard `400` context-length crash halfway through the job. Enforce field projection, row caps, and a hard character ceiling inside every tool wrapper before the response ever enters message history.
+```note pitfall One huge result is paid for again and again
+A tool returns 25,000 tokens in step 2 of 10. From then on, they are sent along at each step. One careless search turns into more than 200,000 tokens. It gets slow and expensive, and in the end, the conversation doesn't fit any more and breaks off.
+
+So shorten results **before** the model sees them. Return only the fields that are needed, only a few rows, and never more than a fixed length.
 ```
 
 ## Just in time beats just in case
@@ -227,7 +231,7 @@ Repeat this when you change the model. Newer ones often cope with more.
 - When an answer is wrong, read the context first: missing, buried, stale, conflicting or poisoned?
 - Pack by rank, and log what was dropped.
 - Stable parts first, changing parts last. Otherwise the cache does nothing.
-- Shorten tool results before they enter the conversation, and tell a summary what it must keep.
+- Shorten long results before they go into the conversation, and tell a summary what it must keep.
 
 All of this was about text. [The next chapter](#/c/multimodal) adds pictures, documents and sound. To build a budget and a summary yourself, take [the chat client](#/b/chat-client) and [the agent harness](#/b/agent-harness).
 

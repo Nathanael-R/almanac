@@ -74,7 +74,7 @@ export function deck(slugs, { title = 'Flashcards', say, collapsible = false } =
       const more = valid.length > total && h('button', { class: 'primary', type: 'button', onclick: () => root.replaceWith(deck(valid, { title, say, collapsible: false })) }, `Practice next ${Math.min(12, valid.length - total)} cards`);
       stage.replaceChildren(h('div', { class: 'cardend' },
         h('b', {}, total === 1 ? 'Locked in.' : `All ${total} cards reviewed.`),
-        h('p', {}, total === 1 ? 'This term is scheduled in Review right before you would forget it.' : 'Each term is now scheduled in Review on a spaced interval based on how well you knew it.'),
+        h('p', {}, total === 1 ? 'This word will come back in Review, just before you would forget it.' : 'The words will come back in Review. Those you found hard come back sooner.'),
         h('div', { class: 'row' }, more, restart, h('a', { class: 'quiet', href: '#/review' }, 'Open Review'))));
       return;
     }
@@ -100,7 +100,7 @@ export function deck(slugs, { title = 'Flashcards', say, collapsible = false } =
           useHeard
             ? h('p', { class: 'fc-quote' }, `“${t.heard}”`)
             : h('strong', { class: 'fc-term' }, t.name),
-          h('span', { class: 'fc-prompt' }, useHeard ? 'What does your teammate mean? Explain it, then click or press Space to flip.' : 'Explain it in your own words, then click or press Space to flip.')),
+          h('span', { class: 'fc-prompt' }, useHeard ? 'What does your colleague mean? Explain it, and then click or press Space.' : 'Explain it in your own words. Then click or press Space.')),
         h('div', { class: 'fc-foot' },
           h('span', { class: 'muted' }, `${queue.length} left in this batch`),
           h('span', { class: 'fc-flip-cta' }, 'Flip card')));
@@ -207,12 +207,12 @@ export function practiseAhead() {
   const last = steps.find((s) => s.slug === store.get().lastStep); if (last) which.value = last.project;
   const mountDeck = () => {
     const b = builds.find((x) => x.slug === which.value), ts = termsOf(b.slug);
-    spot.replaceChildren(ts.length ? deck(ts, { title: `${b.title} flashcards`, say: 'Drill the vocabulary from this project. Your answers still update the review schedule.' }) : h('p', { class: 'muted' }, 'This project introduces Python basics without AI glossary terms yet.'));
+    spot.replaceChildren(ts.length ? deck(ts, { title: `${b.title} flashcards`, say: 'Practise the words from this project. What you find hard comes back sooner in Review.' }) : h('p', { class: 'muted' }, 'This project is only about Python, so it has no AI words yet.'));
   };
   return h('section', { class: 'ahead' },
     h('div', { class: 'ahead-head' },
       h('h2', {}, 'Practice studio'),
-      h('p', { class: 'muted' }, 'Drill any project’s vocabulary or take a scenario quiz any time, even when no cards are due.')),
+      h('p', { class: 'muted' }, 'Practise the words of any project, or take a quiz. You can do that at any time.')),
     h('div', { class: 'row ahead-bar' },
       h('label', { for: 'deckof', class: 'sr' }, 'Project'),
       which,
@@ -308,7 +308,7 @@ export function roadmapPage(main, jump) {
       h('div', { class: 'rm-hero-top' },
         h('div', {},
           h('h1', {}, 'AI Engineering Roadmap'),
-          h('p', { class: 'muted' }, 'A stage-by-stage path from Python and model foundations to production serving. Milestones check themselves off as you complete linked lessons, or check anything you already know.')),
+          h('p', { class: 'muted' }, 'The whole way, from your first line of Python to an AI app that real people use. Topics are ticked off when you finish their lessons. If you already know something, tick it off yourself.')),
         h('div', { class: 'rm-hero-meta' },
           sumTxt,
           h('span', { class: 'bn-bar-track rm-sum-bar', 'aria-hidden': 'true' }, sumBar),

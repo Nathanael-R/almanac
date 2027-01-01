@@ -6,7 +6,7 @@ gives: Most mistakes fixed by the model itself, with a limit
 prod: Libraries like Instructor do this for you with a `max_retries` setting. Keep an eye on how often a repair is needed. If the number jumps, either the documents have changed or the model has.
 deep: structured-output#When it fails | reliability#Limits protect you as well
 ---
-Your check finds a date in the wrong format. You could give the invoice to a person, but that would be a waste, because the model can correct this easily, if you tell it what to correct.
+Your check finds a date in the wrong form. You could give the invoice to a person, but that would be a waste. The model can correct this easily, if you tell it what is wrong.
 
 ## A precise complaint works
 

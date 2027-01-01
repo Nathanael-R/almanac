@@ -48,8 +48,10 @@ Take the second row as an example. "Bill five times higher" can mean three thing
 
 The nastiest family has no error message at all:
 
-```note pitfall Unpinned model aliases and empty swaps fail with HTTP 200
-Pointing production at a floating alias like `latest`, or letting an indexing job delete old chunks before verifying new vectors, produces the sneakiest AI outage: every server returns HTTP 200, p95 latency actually improves, and standard error alerts stay silent while retrieval returns zero matches or JSON parsers fail on 30% of traffic. Pin dated model snapshots, make index swaps atomic, and alert on sudden *drops* in context size, citation rate, or token spend.
+```note pitfall Everything is green, and nothing works
+This is the nastiest kind of failure. The server answers, and even faster than usual. No alarm goes off. But the search finds nothing, because somebody deleted the old index before the new one was ready. Or the provider has secretly changed the model.
+
+So always name an exact version. Delete the old index only when the new one works. And set an alarm for when something suddenly becomes **less**: fewer sources, shorter texts, lower costs.
 ```
 
 ## A case to solve
@@ -168,8 +170,10 @@ With [recorded releases](#/c/deployment) this takes an hour. Without them it can
 
 Sometimes no single part explains it, because two are guilty together. The old prompt contained a trick against a weakness of the old model. The new model does not have this weakness, and the trick now confuses it. Then change both parts together, and look again.
 
-```note contexttrace Spotting spikes, breaking circuits, and bisecting regressions
-Three Almanac projects turn this incident playbook into code. **Monitoring** pairs `tail.py` (`percentile`) and `drift.py` (`psi`) to catch p99 spikes and topic shifts early, then runs `bisect_change.py` (`find_culprit`) to isolate the guilty change among 30 prompt, model, or config edits in just five eval runs. To stop the bleeding first, **LLM gateway**'s `circuit.py` (`Breaker`) and `failover.py` (`make_caller`) trip off failing providers automatically, while **Shipping**'s `canarysplit.py` (`judge`) and `releasetrain.py` (`release`) roll bad releases back between canary stages.
+```note contexttrace Where you will build this
+In **Monitoring**, you notice that something is wrong (`tail.py`, `drift.py`). Then you find the one bad change out of 30 in just five tries (`bisect_change.py`).
+
+In **LLM gateway**, a broken provider is switched off by itself, and another one takes over (`circuit.py`, `failover.py`). In **Shipping**, a bad version is taken back before everybody gets it (`releasetrain.py`).
 ```
 
 ## Roles, even if you are only two
@@ -184,8 +188,10 @@ If you are alone, set a timer and change roles.
 
 A first message can look like this: "Since about 09:00, some answers miss recent documents. Search still works. At 09:28 we went back to yesterday's data, and we are checking the rest. Next message at 10:00." It says what, since when, what still works, what is being done, and when you will write again. It does not guess about the cause.
 
-```note production Kill switches, burn-rate alerts, and trace replay
-At 2 a.m., waiting 15 minutes for CI to roll back a runaway agent or grepping raw JSON logs wastes precious minutes. Production teams wire SLO burn-rate alerts (`PagerDuty`, `Incident.io`, `Grafana OnCall`) to runtime kill switches (`LaunchDarkly`, `Statsig`, or a fast config table) for "search-only" fallback and provider switching, paired with a one-command trace replay tool (`Langfuse`, `Braintrust`, or a local replay script) to reproduce any failing run locally in seconds.
+```note production Have an emergency switch
+If something goes wrong at two in the morning, you don't want to change any code. Prepare switches: "only search, without AI", or "use the other provider". Anybody on duty can turn them on in seconds.
+
+It also helps if you can replay a failed request on your own computer with one command. Then you see at once what happened.
 ```
 
 ## Afterwards
@@ -208,7 +214,7 @@ Keep all reports together. After a year, read them in one go. You will see that 
 
 - First stop the harm, then look for the cause.
 - Ask what has changed, and not only in your code.
-- Suspiciously good numbers often mean that something is no longer being done.
+- If a number suddenly looks very good, something has often stopped working.
 - For one wrong answer: was the fact in the prompt or not?
 - Distribute the roles, inform the others, and write down conditions instead of names.
 

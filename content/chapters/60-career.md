@@ -6,7 +6,7 @@ summary: A portfolio that proves it, a method for design interviews, and a sane 
 book: 1:35-46; 10:492-495
 terms: AI engineering role skills full-stack system design
 ---
-You have learned a great deal, and nobody knows it yet. In an interview you have forty minutes to show it, and the person in front of you has heard "I built a chatbot" five times this week. What makes the difference is not another framework. It is that you can say how good your work is, what went wrong, and why you decided as you did.
+You have learned a lot, and nobody knows it yet. In an interview, you have about forty minutes to show it. The person in front of you has heard "I built a chatbot" five times this week. Knowing one more tool won't make you stand out. But it will if you can say how good your work is, what went wrong, and why you decided as you did.
 
 After this chapter you can:
 
@@ -25,9 +25,9 @@ You need at least one project of your own. If you do not have one yet, read the 
 |---|---|---|
 | AI engineer, product team | Build features with models, end to end | A working product with evaluation |
 | Applied AI, forward-deployed | Sit with customers, solve their mess quickly | Projects from real, ugly data. Clear writing |
-| LLM platform engineer | Run the gateway, evaluation and tracing tools | Projects 4 and 9 |
+| LLM platform engineer | Run the gateway, the tests and the records | An LLM gateway and an evaluation tool |
 | ML engineer | Train and serve models | Project 11, and the maths |
-| AI at a small start-up | Everything, including the invoices | Speed, and judgement about what to skip |
+| AI at a small start-up | Everything, even the invoices | Speed, and knowing what you can leave out |
 
 Read ten adverts for the kind you want. Count which words return. Fill those gaps first.
 
@@ -45,12 +45,14 @@ One project with real evaluation beats ten chat wrappers. Show:
 - **A decision you can defend**: "I kept Postgres, because at 200,000 vectors it met the target."
 - **A link that works**, and a two-minute video in case it does not.
 
-```note production Production-grade portfolio repos vs toy chat wrappers
-Hiring managers skim dozens of nearly identical chat wrappers every week and pass on almost all of them. A portfolio repository that converts to interviews looks like a real production service: a repeatable eval suite (`Promptfoo`, `pytest`, or a clean Python runner) with baseline-vs-improved score tables, structured traces (`OpenTelemetry`, `Langfuse`, or SQLite) showing latency and cost per solved task, a candid failure breakdown, and a one-page Architecture Decision Record defending why you kept the stack boring.
+```note production What makes a project stand out
+People who hire see the same chat app over and over again. Yours is different if it shows that you check your work. That means a test with numbers, before and after. What one solved question costs, and how long it takes. What still goes wrong. And one page on why you built it this way, and not in a more complicated one.
 ```
 
-```note contexttrace Turn a measured project into your interview story
-Any measured Almanac project (whether **Eval lab**, **Agent harness**, **LLM gateway**, **Inference server**, or **ContextTrace**) gives you the exact narrative interviewers look for: a baseline, a mistake you caught, a fix you measured, and a trade-off you defended. For example: *"Bare headings were ranking third in retrieval, so I attached section paths to each chunk and Hit@1 jumped from 0.80 to 1.00 on a small set. Then I realised the set was too easy, built a 100-case harder suite, and added hybrid search to fix exact-code misses."* Build the version you can explain end to end, including what broke first.
+```note contexttrace Turn your project into a story
+Any project from this book will do, if you have measured something. Tell it in this order: how it was, what went wrong, what you did, and what it brought.
+
+For example: *"The search kept finding headings without any text. I joined each heading to its text, and the first result was right in 100% of cases instead of 80%. Then I noticed that my test was too easy. So I wrote 100 harder questions, and found the next problem."* Choose something that you can explain from beginning to end.
 ```
 
 ## Tell a project in two minutes
@@ -112,8 +114,10 @@ Clarify | users, task, cost of error -> Measure | what does success look like? -
 
 Say numbers aloud: users × requests × tokens × price. The program at the end of this section does it for the hospital, with 4,000 staff. State trade-offs before being asked. Most candidates skip measurement and safety, so covering them sets you apart.
 
-```note pitfall Buzzword architectures without capacity math fail design interviews
-Candidates regularly jump straight to multi-agent orchestrators, dedicated vector clusters, and LoRA fine-tuning before clarifying daily volume, latency targets, or the cost of a wrong answer. The moment an interviewer asks "what is your peak tokens per minute and monthly bill?" or "how do you catch silent retrieval drops?", the whiteboard collapses. Ground every design round in napkin throughput and cost math, the simplest Postgres-and-API baseline, explicit failure modes, and a concrete eval loop.
+```note pitfall Big words, and then a simple question
+Many people start at once with several agents, a special database and a model of their own. Then somebody asks, "How many requests are there a day? What does that cost a month?" And there is silence.
+
+So ask about the numbers first. Then draw the simplest thing that could work. Say what can go wrong, and how you would notice it. Only then add something, if it is needed.
 ```
 
 ```python run Practise the estimate
@@ -166,7 +170,7 @@ Ask many questions in the first month. It is the only time when they are free.
 
 Whether you have the job or are still looking, new things appear every week. You do not have to know them all.
 
-The field moves quickly on the surface and slowly underneath. Tokens, attention, retrieval, evaluation and security have changed far less than product names.
+New names come and go every week. What is underneath changes slowly. Tokens, attention, searching, testing and security are much the same as they were.
 
 - **Weekly, one hour**: release notes from the providers you use and one good newsletter.
 - **Monthly**: rerun your evaluation set on one new model.
@@ -181,7 +185,7 @@ Perhaps you are not that far yet and wonder how to get there. This is the path t
 
 1. **Start with the small projects and go up.** Tokenizer, language model, chat client: each takes an evening or two, and each opens the theory it needs at the moment you need it.
 2. **Write every project again from an empty file** a few days later. What you can write without looking, you can explain in an interview.
-3. **Build a full system in your own repo** (whether **ContextTrace**, an **LLM gateway**, an **Agent harness**, or an **Inference server**) against real services, with pull requests and an **Eval lab** suite. Now it is experience, not an exercise.
+3. **Build a whole system of your own**, for example **ContextTrace**, an **LLM gateway**, an **Agent harness** or an **Inference server**. Use real services, and test it with what you built in **Eval lab**. Then it is no longer an exercise. It is experience.
 4. **Put it online and let five people use it.** Read every failure. This teaches more than any chapter.
 5. **Build a second real system from a brief**, with far less help. Pick the one closest to the jobs you want.
 6. **Apply once one real system is online**, not when you feel ready.
@@ -190,7 +194,7 @@ Perhaps you are not that far yet and wonder how to get there. This is the path t
 
 And how do you know that you have arrived?
 
-You have finished this book when you can take a vague request, build the simplest version, prove how well it works, ship it safely, and explain each decision. The chapters give you the vocabulary. The projects give you the judgement.
+You are finished with this book when somebody asks you for something vague, and you can do this: build the simplest version, show how good it is, give it to people safely, and explain every decision. The chapters give you the words for it. The projects give you the feeling for it.
 
 You do not have to feel ready. Hardly anybody does. Look at what you have built, at what you have measured, and at what you can explain. That is what others will look at too.
 

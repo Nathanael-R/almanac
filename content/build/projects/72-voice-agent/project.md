@@ -52,7 +52,7 @@ If you join such a team, do not look at diagrams on the first day. Ask for ten r
 
 ## In production
 
-The sound travels over WebRTC, and tools such as LiveKit Agents, Pipecat or Vapi connect the parts. The important number is the time from "the caller has finished" to "the first sound is heard", and not the average, but the slowest five percent ([[p95]]).
+At work, the sound travels over WebRTC, and tools such as LiveKit Agents or Pipecat connect the parts. The most important number is the time from "the caller has finished" to "the first sound is heard". Don't look at the average, but at the slowest five percent ([[p95]]).
 
 What goes wrong most often:
 

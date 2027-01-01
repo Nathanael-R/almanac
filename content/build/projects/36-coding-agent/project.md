@@ -51,7 +51,7 @@ If you take over an agent, first read three complete conversations of real runs,
 
 ## In production
 
-Teams let agents work in a [[sandbox]], a sealed-off environment without passwords or access to the network, because an agent runs code that nobody has read. On your own computer, a list of allowed actions and a question before risky ones take its place.
+At work, agents often run in a [[sandbox]]. That is a closed-off environment without passwords and without access to the network, because an agent runs code that nobody has read. On your own computer, you use something else: a list of what is allowed, and a question before anything risky.
 
 What goes wrong most often:
 

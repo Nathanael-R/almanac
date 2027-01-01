@@ -276,7 +276,7 @@ export function runner(getCode, { lang = 'python', getChecks, onResult, onErrorL
       onLine: add,
       onState: (s) => {
         status.textContent = s;
-        const msg = s.startsWith('Starting') ? 'Starting Python runtime… (first run takes a few seconds)' : s;
+        const msg = s.startsWith('Starting') ? 'Starting Python. The first time takes a few seconds.' : s;
         banner.lastChild.textContent = msg;
       },
     });
@@ -446,7 +446,7 @@ function flow(text, title) {
   paint();
   return fig;
 }
-const NOTES = { production: 'In production · stack & trade-offs', pitfall: 'What blows up if you get this wrong', contexttrace: 'In a real codebase', idea: 'Rule of thumb', tip: 'Tip', dated: 'Will change' };
+const NOTES = { production: 'At work', pitfall: 'What can go wrong', contexttrace: 'In the projects', idea: 'Rule of thumb', tip: 'Tip', dated: 'Will change' };
 let termLinker = (s) => s, termPlainer = (s) => s;
 export function setTermLinker(link, plain) { termLinker = link; termPlainer = plain; }
 const TERM_G = /\[\[([a-z][a-z0-9-]*)(?:\|([^\]]+))?\]\]/g;
@@ -504,7 +504,7 @@ function quizSection(text, slug, startIdx) {
         summary.replaceChildren(
           h('b', {}, missed === 0 ? `All ${qs.length} right.` : `${right} of ${qs.length} right.`),
           h('p', {}, missed === 0
-            ? 'Every concept here is now scheduled in Review on a spaced interval.'
+            ? 'All of these will come back in Review after a while, so that you don’t forget them.'
             : `${missed === 1 ? 'The question you missed is' : `The ${missed} questions you missed are`} queued for tomorrow’s Review so ${missed === 1 ? 'it sticks' : 'they stick'}.`),
           h('div', { class: 'row' },
             h('button', { class: 'quiet', type: 'button', onclick: mount }, 'Retry quiz'),

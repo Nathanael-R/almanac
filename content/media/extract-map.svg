@@ -1,71 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 630" width="1120" height="630" role="img" aria-label="Structured Output: Schema Enforcement &amp; Repair">
-  <defs>
-    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
-      <circle cx="2" cy="2" r="1.15" fill="#d8dae0"/>
-    </pattern>
-    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#6b7280"/>
-    </marker>
-    <marker id="arr-b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#2046f0"/>
-    </marker>
-    <marker id="arr-g" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#18794e"/>
-    </marker>
-    <marker id="arr-r" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#c23b22"/>
-    </marker>
-    <filter id="sh" x="-4%" y="-6%" width="108%" height="118%">
-      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#141416" flood-opacity="0.06"/>
-    </filter>
-    <style>
-      .t-h{font:650 26px system-ui,-apple-system,Segoe UI,sans-serif;fill:#141416;letter-spacing:-0.4px}
-      .t-sub{font:450 15px system-ui,-apple-system,Segoe UI,sans-serif;fill:#63666f}
-      .b-t{font:640 16px system-ui,-apple-system,Segoe UI,sans-serif;fill:#141416}
-      .b-s{font:450 13px system-ui,-apple-system,Segoe UI,sans-serif;fill:#5f636d}
-      .b-m{font:600 12.5px ui-monospace,Consolas,monospace;fill:#2046f0}
-      .b-tag{font:600 12px system-ui,-apple-system,Segoe UI,sans-serif}
-      .lbl{font:600 13px system-ui,-apple-system,Segoe UI,sans-serif;fill:#4b5563}
-    </style>
-  </defs>
-  <rect width="1120" height="630" rx="18" fill="#fafafa"/>
-  <rect x="20" y="96" width="1080" height="514" rx="14" fill="url(#dots)" opacity="0.65"/>
-  <text x="44" y="50" class="t-h">Structured Output: Schema Enforcement &amp; Repair</text>
-  <text x="44" y="75" class="t-sub">Never trust raw text parsing. Constrain generation, validate every field, and bound retries</text>
-  <g filter="url(#sh)">
-    <rect x="44" y="165" width="200" height="145" rx="14" fill="#ffffff" stroke="#e2e4e9" stroke-width="1.5"/>
-    
-    <text x="62" y="195" class="b-t" fill="#141416">1. Unstructured</text><text x="62" y="215" class="b-t" fill="#141416">Input</text>
-    <text x="62" y="239" class="b-s" fill="#5b5f69">Invoice PDF, email,</text><text x="62" y="258" class="b-s" fill="#5b5f69">or support ticket</text><text x="62" y="296" class="b-s" fill="#5b5f69">+ JSON Schema contract</text>
-  </g><g filter="url(#sh)">
-    <rect x="290" y="165" width="220" height="145" rx="14" fill="#eef2ff" stroke="#b9c8fc" stroke-width="1.5"/>
-    <rect x="432.4" y="278" width="65.6" height="22" rx="11" fill="#dbe4ff"/><text x="465.2" y="293" text-anchor="middle" class="b-tag" fill="#2046f0">Schema</text>
-    <text x="308" y="195" class="b-t" fill="#1736c4">2. Constrained</text><text x="308" y="215" class="b-t" fill="#1736c4">Decode</text>
-    <text x="308" y="239" class="b-s" fill="#5b5f69">Provider JSON Schema /</text><text x="308" y="258" class="b-s" fill="#5b5f69">grammar mask blocks</text><text x="308" y="277" class="b-s" fill="#5b5f69">invalid syntax tokens</text><text x="308" y="296" class="b-s" fill="#5b5f69">at decode time</text>
-  </g><g filter="url(#sh)">
-    <rect x="556" y="165" width="215" height="145" rx="14" fill="#ffffff" stroke="#e2e4e9" stroke-width="1.5"/>
-    
-    <text x="574" y="195" class="b-t" fill="#141416">3. Strict Validator</text>
-    <text x="574" y="219" class="b-s" fill="#5b5f69">Pydantic / Zod checks:</text><text x="574" y="238" class="b-s" fill="#5b5f69">• types &amp; enums</text><text x="574" y="257" class="b-s" fill="#5b5f69">• business rules</text><text x="574" y="276" class="b-s" fill="#5b5f69">• math totals match</text>
-  </g><g filter="url(#sh)">
-    <rect x="828" y="130" width="248" height="92" rx="14" fill="#eaf7f0" stroke="#a6dfc1" stroke-width="1.5"/>
-    <rect x="1013.5999999999999" y="190" width="50.4" height="22" rx="11" fill="#d2f0df"/><text x="1038.8" y="205" text-anchor="middle" class="b-tag" fill="#18794e">Pass</text>
-    <text x="846" y="160" class="b-t" fill="#146340">Valid Typed Object</text>
-    <text x="846" y="184" class="b-s" fill="#5b5f69">Safe to save in Postgres</text><text x="846" y="203" class="b-s" fill="#5b5f69">or trigger downstream API</text>
-  </g><g filter="url(#sh)">
-    <rect x="828" y="252" width="248" height="96" rx="14" fill="#fdf0ed" stroke="#f2bdb2" stroke-width="1.5"/>
-    <rect x="975.6" y="316" width="88.39999999999999" height="22" rx="11" fill="#fbd9d1"/><text x="1019.8" y="331" text-anchor="middle" class="b-tag" fill="#c23b22">Fail safe</text>
-    <text x="846" y="282" class="b-t" fill="#a62e18">Escalate / Dead-Letter</text>
-    <text x="846" y="306" class="b-s" fill="#5b5f69">After max 2 repair tries,</text><text x="846" y="325" class="b-s" fill="#5b5f69">flag for human review</text>
-  </g><g filter="url(#sh)">
-    <rect x="375" y="395" width="365" height="105" rx="14" fill="#f3f4f6" stroke="#d8dbe2" stroke-width="1.5"/>
-    
-    <text x="393" y="425" class="b-t" fill="#141416">Bounded Repair Loop (max 2 retries)</text>
-    <text x="393" y="449" class="b-s" fill="#5b5f69">Feed exact validation error back to the</text><text x="393" y="468" class="b-s" fill="#5b5f69">model:</text><text x="393" y="487" class="b-s" fill="#5b5f69">"line_items sum (420) != total (450):</text><text x="393" y="506" class="b-s" fill="#5b5f69">re-check invoice"</text>
-  </g><path d="M 244 237 L 286 237" fill="none" stroke="#2046f0" stroke-width="2.2" marker-end="url(#arr-b)"/><path d="M 510 237 L 552 237" fill="none" stroke="#2046f0" stroke-width="2.2" marker-end="url(#arr-b)"/><path d="M 771 210 L 824 176" fill="none" stroke="#18794e" stroke-width="2.2" marker-end="url(#arr-g)"/><path d="M 771 268 L 824 298" fill="none" stroke="#c23b22" stroke-width="2.2" stroke-dasharray="6 5" marker-end="url(#arr-r)"/><path d="M 663 310 L 663 391" fill="none" stroke="#c23b22" stroke-width="2.2" stroke-dasharray="6 5" marker-end="url(#arr-r)"/><rect x="593.8" y="341" width="138.4" height="22" rx="11" fill="#ffffff" stroke="#c23b22" stroke-opacity="0.35"/><text x="663" y="356" text-anchor="middle" class="b-tag" fill="#c23b22">Validation error</text><path d="M 375 447 L 340 447 L 340 314" fill="none" stroke="#2046f0" stroke-width="2.2" stroke-dasharray="6 5" marker-end="url(#arr-b)"/><rect x="311.5" y="341" width="57" height="22" rx="11" fill="#ffffff" stroke="#2046f0" stroke-opacity="0.35"/><text x="340" y="356" text-anchor="middle" class="b-tag" fill="#2046f0">Retry</text><g filter="url(#sh)">
-    <rect x="44" y="514" width="1032" height="82" rx="14" fill="#ffffff" stroke="#e2e4e9" stroke-width="1.5"/>
-    
-    <text x="62" y="544" class="b-t" fill="#141416">Production blowout</text>
-    <text x="62" y="568" class="b-s" fill="#5b5f69">Valid JSON syntax does not guarantee semantic truth. Models can still fill a required field with a guessed value unless you allow null.</text>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 630" width="1120" height="630" role="img" aria-label="From a letter to a table" font-family="system-ui,-apple-system,Segoe UI,sans-serif">
+<defs><marker id="a-plain" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1.500L8.5 5L1 8.500z" fill="#6b7280"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1.500L8.5 5L1 8.500z" fill="#2046f0"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1.500L8.5 5L1 8.500z" fill="#18794e"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1.500L8.5 5L1 8.500z" fill="#c23b22"/></marker><marker id="a-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1.500L8.5 5L1 8.500z" fill="#b26a00"/></marker><marker id="a-green-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto"><path d="M1 1.500L8.5 5L1 8.500z" fill="#18794e"/></marker><marker id="a-blue-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M1 1.500L8.5 5L1 8.500z" fill="#9db0f5"/></marker></defs>
+<rect width="1120" height="630" rx="18" fill="#fafafa"/>
+<text x="44" y="74" font-size="38" font-weight="700" fill="#141416" text-anchor="start">From a letter to a table</text>
+<rect x="44" y="150" width="214.5" height="250" rx="14" fill="#ffffff" stroke="#d9dce3" stroke-width="2"/><g transform="translate(128.25 203) scale(1.9166666666666667)" fill="none" stroke="#4b5563" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M3 6.500l9 7 9-7"/></g><text x="151.25" y="284" font-size="23" font-weight="650" fill="#141416" text-anchor="middle">An invoice</text><text x="151.25" y="316" font-size="20" font-weight="450" fill="#50545e" text-anchor="middle">Written by people,</text><text x="151.25" y="342" font-size="20" font-weight="450" fill="#50545e" text-anchor="middle">for people.</text><rect x="316.5" y="150" width="214.5" height="250" rx="14" fill="#eef2ff" stroke="#b9c8fc" stroke-width="2"/><g transform="translate(400.75 176) scale(1.9166666666666667)" fill="none" stroke="#2046f0" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M10 10h4v4h-4zM9 2.500V6M15 2.500V6M9 18v3.500M15 18v3.500M2.5 9H6M2.5 15H6M18 9h3.500M18 15h3.5"/></g><text x="423.75" y="257" font-size="23" font-weight="650" fill="#1736c4" text-anchor="middle">The model reads</text><text x="423.75" y="285" font-size="23" font-weight="650" fill="#1736c4" text-anchor="middle">it</text><text x="423.75" y="317" font-size="20" font-weight="450" fill="#50545e" text-anchor="middle">It finds the name,</text><text x="423.75" y="343" font-size="20" font-weight="450" fill="#50545e" text-anchor="middle">the date and the</text><text x="423.75" y="369" font-size="20" font-weight="450" fill="#50545e" text-anchor="middle">total.</text><rect x="589" y="150" width="214.5" height="250" rx="14" fill="#fff6e6" stroke="#f2d19a" stroke-width="2"/><g transform="translate(673.25 176) scale(1.9166666666666667)" fill="none" stroke="#b26a00" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M7.5 12.500l3 3 6-6.5"/></g><text x="696.25" y="257" font-size="23" font-weight="650" fill="#7a4a06" text-anchor="middle">Your code</text><text x="696.25" y="285" font-size="23" font-weight="650" fill="#7a4a06" text-anchor="middle">checks it</text><text x="696.25" y="317" font-size="20" font-weight="450" fill="#50545e" text-anchor="middle">Is the date a</text><text x="696.25" y="343" font-size="20" font-weight="450" fill="#50545e" text-anchor="middle">date? Does the</text><text x="696.25" y="369" font-size="20" font-weight="450" fill="#50545e" text-anchor="middle">sum add up?</text><rect x="861.5" y="150" width="214.5" height="250" rx="14" fill="#eaf7f0" stroke="#a6dfc1" stroke-width="2"/><g transform="translate(945.75 203) scale(1.9166666666666667)" fill="none" stroke="#18794e" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="16" rx="1.5"/><path d="M2.5 9.500h19M2.5 14.800h19M9 4v16"/></g><text x="968.75" y="284" font-size="23" font-weight="650" fill="#146340" text-anchor="middle">Into the table</text><text x="968.75" y="316" font-size="20" font-weight="450" fill="#50545e" text-anchor="middle">Only if everything</text><text x="968.75" y="342" font-size="20" font-weight="450" fill="#50545e" text-anchor="middle">is right.</text><path d="M264.5 275H308.5" fill="none" stroke="#6b7280" stroke-width="3" marker-end="url(#a-plain)"/><path d="M537 275H581" fill="none" stroke="#6b7280" stroke-width="3" marker-end="url(#a-plain)"/><path d="M809.5 275H853.5" fill="none" stroke="#6b7280" stroke-width="3" marker-end="url(#a-plain)"/><path d="M696.25 406V458Q696.25 474 680.25 474H439.75Q423.75 474 423.75 458V409" fill="none" stroke="#c23b22" stroke-width="3" marker-end="url(#a-red)"/><rect x="417.18499999999995" y="488" width="285.6300000000001" height="29" rx="14.5" fill="#fafafa"/><text x="560" y="508" font-size="17" font-weight="600" fill="#c23b22" text-anchor="middle">“The sum is wrong. Try again.”</text><text x="900" y="462" font-size="19" font-weight="600" fill="#141416" text-anchor="middle">Still wrong after two tries?</text><text x="900" y="488" font-size="19" font-weight="450" fill="#50545e" text-anchor="middle">Then a person looks at it.</text>
+<rect x="44" y="546" width="1032" height="56" rx="14" fill="#141416"/><text x="560" y="581" font-size="21" font-weight="600" fill="#ffffff" text-anchor="middle">Never put a model’s answer into your table without checking it.</text>
 </svg>

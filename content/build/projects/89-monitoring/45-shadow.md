@@ -122,7 +122,7 @@ These were the individual tools. In the second stage they get a watchman, who us
 
 ```work Priya, platform lead
 "We want to swap our main summariser to a new cheaper model before Monday. Should we just run a 10% canary?"
-- "Yes, 10% is small enough that nobody will notice." >> 10% of live traffic on a busy product is thousands of users hitting a broken model if an unforeseen edge case fails.
-+ "Run it in shadow mode for 24 hours first. Zero users see it while we verify agreement, p95 latency, and cost on real traffic, then promote to canary." >> Shadow mode catches real-world distribution surprises safely before a single customer is exposed.
-- "Just run our 50-case offline eval set and cut over 100%." >> Static eval sets miss live formatting quirks, sudden topic shifts, and real tail latency.
+- "Yes, 10% is so few that nobody will notice." >> In a busy app, 10% can be thousands of people.
++ "First let it work along in secret for 24 hours. We compare the answers, the time and the cost. Then a few people get it." >> You see how it does with real questions, and nobody is harmed if it does badly.
+- "Our 50 test questions are enough. Let's give it to everybody." >> Real people ask things that aren't among your 50 questions.
 ```

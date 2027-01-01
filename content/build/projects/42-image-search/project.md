@@ -37,7 +37,7 @@ You need nested lists and list comprehensions. **Support message sorter** explai
 
 ## Why this matters at work
 
-Photo apps that find "dog on a beach", shops with "more like this", platforms that recognise stolen pictures: they all work in this way. Many companies also give scanned pages directly to a model that understands pictures, because tables and check boxes get lost if only the text is read out.
+This is how a photo app finds "dog on a beach", how a shop finds "more like this", and how stolen pictures are recognised. Many companies also show scanned pages straight to a model that understands pictures. If you only read out the text, tables and check boxes get lost.
 
 In a team that works with pictures, look first at the place where they are made smaller. Too small, and nobody can read the fine print. Too large, and every request costs several times as much as necessary.
 

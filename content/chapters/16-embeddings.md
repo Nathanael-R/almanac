@@ -6,7 +6,7 @@ summary: Search by meaning. How vectors are made, compared, chosen, and why they
 book: 3:134-136; 6:257-268
 terms: embedding semantic search vector retrieval similarity
 ---
-A model knows nothing about your company. It has never read your handbook, your contracts or yesterday's tickets. You could put them into the prompt, but which ones? With ten thousand pages, somebody first has to *find* the right three. That is what this part of the book is about, and it begins with a way of searching that understands "holiday" when the page says "annual leave".
+A model knows nothing about your company. It has never read your handbook or your contracts. You could put them into the prompt, but which ones? If you have ten thousand pages, somebody first has to **find** the right three. That is what this part of the book is about. It begins with a search that understands "holiday" when the page says "annual leave".
 
 After this chapter you can:
 
@@ -19,9 +19,13 @@ You need vectors and cosine similarity from [the maths chapter](#/c/maths-you-us
 
 ## What an embedding model does
 
-Ordinary keyword search matches letters, not ideas: if your employee handbook talks about "paid annual leave" and a new starter searches for "holiday entitlement", plain text matching comes up empty. An **embedding model** solves that by reading a piece of text and mapping it to a fixed-length vector: a point in high-dimensional space where passages with similar meaning land close together, even when they share almost no words.
+An ordinary search compares letters. If the handbook says "paid annual leave" and somebody searches for "holiday entitlement", it finds nothing, although both mean the same.
 
-Under the hood, the model was trained on millions of pairs that belong together (such as a real user question and the paragraph that answers it, or a product photo and its caption), nudging matching pairs closer and unrelated ones apart. A typical RAG service like **ContextTrace** (or a semantic **Recommender**) can call a compact hosted model such as OpenAI's `text-embedding-3-small`, which turns any passage into a list of 1,536 numbers. Calling it in batches is just a few lines of Python:
+An **embedding model** compares the meaning. It reads a text and turns it into a long list of numbers. You can think of this list as a place on a map. Texts that mean something similar are close together, even if they don't share a single word.
+
+How did it learn that? It was shown millions of pairs that belong together, such as a question and its answer, or a photo and its caption. What belongs together was moved closer, and the rest was moved apart.
+
+You don't have to do that yourself. A ready-made model such as OpenAI's `text-embedding-3-small` turns any text into 1,536 numbers. It only takes a few lines of Python:
 
 ```python Embedding a batch
 from openai import OpenAI
@@ -41,9 +45,9 @@ How does an embedding model learn where to place every sentence? Through **contr
 Two practical lessons follow directly from how these models are trained:
 
 - **"Similar" means whatever the training pairs meant.** A model trained on question-and-answer pairs learns to place a question right next to its answer. A model trained on paraphrase pairs places a question next to *other questions*, which is great for FAQ deduplication and mediocre for searching long handbooks. Always check what kind of pairs a model was trained on before adopting it.
-- **Hard negatives do the real teaching.** Distinguishing a leave policy from a server outage report is effortless; distinguishing *paid annual leave* from *unpaid sabbatical leave* is where quality is won. Those close-but-wrong passages are **hard negatives**, and if you ever fine-tune an embedder, gathering them is the bulk of the work.
+- **It learns most from difficult pairs.** It is easy to tell holidays from a broken server. It is harder to tell *paid annual leave* from *unpaid leave*. Such pairs, which look alike and still don't belong together, are called **hard negatives**. If you ever train such a model, finding them is most of the work.
 
-Run the ten-line contrastive loss function below to see why easy batches teach almost nothing while a single nearby hard negative creates a strong learning signal:
+The short program below shows that. With easy pairs, the model learns almost nothing. With one difficult pair, it learns a lot:
 
 ```python run The training signal in ten lines
 import math
@@ -56,21 +60,21 @@ print("a hard negative nearby:", round(loss([0.82, 0.80, 0.15, 0.10], 0), 4))
 print("wrong passage in front:", round(loss([0.70, 0.80, 0.15, 0.10], 0), 4))
 ```
 
-When the wrong passages are already far away, the loss is effectively zero and the weights barely budge. All of the useful gradient comes from the hard cases where a wrong passage threatens to overtake the right one.
+If the wrong texts are far away already, there is nothing to correct. The model only learns where a wrong text nearly overtakes the right one.
 
 ## Cosine, dot product or distance?
 
 You now have a point for each text. To search, you measure which points are near.
 
-In vector databases you usually see three similarity metrics: cosine similarity, inner (dot) product, and Euclidean (L2) distance. Here is the clean geometric shortcut: when all vectors are normalised to unit length (`norm == 1`), all three produce the exact same ranking order. Many modern embedding APIs already return unit-length vectors, which makes the dot product the fastest choice because it skips dividing by vector lengths.
+How do you measure how close two lists are? There are three common ways: the angle between them (cosine), the dot product, and the straight distance (L2). The good news is that if all the lists are equally long as arrows, with a length of 1, all three give the same order. Most models return them like that. Then take the dot product, because it is the quickest to work out.
 
-If a model's vectors are *not* unit-length, follow its documentation: occasionally length carries useful information, and Euclidean distance or dot product will behave differently from cosine. In Postgres with `pgvector`, `<=>` is cosine distance, `<#>` is negative inner product, and `<->` is Euclidean distance. Whichever operator you query with, your index must be built with the matching operator class, or Postgres falls back to a full table scan.
+If your model doesn't do that, read its description to see which one you should use. In Postgres with `pgvector`, each has its own sign: `<=>` is cosine, `<#>` is the dot product with a minus in front, and `<->` is the straight distance. Use the same one for your index and your search. If they don't match, Postgres ignores the index and reads the whole table.
 
 ## Where vectors fail
 
 This works so well that it is easy to trust it too much.
 
-Semantic search feels almost magical on paraphrased questions, which makes its blind spots easy to overlook until users start complaining. Vectors compress an entire paragraph into one smooth summary of its *topic*, so they tend to blur away sharp, exact details. Try probing those edges in the retrieval lab below:
+Searching by meaning works so well that you easily overlook what it can't do. A whole paragraph is turned into one list of numbers. This list says what the text is **about**. Small, exact details get lost. Try it out in the lab:
 
 ```lab retrieval
 ```
@@ -80,37 +84,39 @@ Four failure modes show up in almost every production search app:
 - **Exact strings:** order numbers (`INV-99214`), error codes (`ERR-4021`), SKUs, and uncommon surnames carry almost no semantic meaning for an embedder to latch onto.
 - **Negation:** `"pets are allowed"` and `"pets are not allowed"` live in the exact same neighbourhood of meaning, so their vectors often score nearly identically.
 - **Numbers:** `"14 days"` and `"41 days"` look almost indistinguishable in embedding space, even though mixing them up reverses a policy.
-- **Short, vague queries:** a one-word search like `"leave"` could mean holiday allowance, parental leave, or resigning from the company, giving the vector very little to aim at.
+- **Very short questions.** Somebody types only `"leave"`. Do they mean holidays, a new baby, or quitting the job? The model can't know.
 
-Because these blind spots are the exact cases traditional keyword search handles well, [a later chapter](#/c/hybrid-and-reranking) puts the two side by side in hybrid search.
+An ordinary word search is good at exactly these things. So [a later chapter](#/c/hybrid-and-reranking) puts both together.
 
 ## Distances are not confidence
 
-One of the first instincts teams have after shipping vector search is to add a distance cut-off: "if the nearest chunk is further than `0.5`, tell the user we have nothing." That feels tidy, yet raw cosine distance is not a calibrated probability and behaves very differently depending on how a question is phrased or how dense a topic is.
+Nearly everybody soon has this idea: "If the nearest text is further away than `0.5`, we say that we found nothing." That sounds sensible. But the distance isn't a percentage. It depends on how the question is asked, and on how many similar texts there are.
 
-A single cut-off tuned on easy queries will either let irrelevant matches slip through on noisy topics or throw away genuinely right results the moment users ask harder, more indirect questions. Here is how that trap plays out in practice:
+If you set the limit with easy questions, it will be wrong for the hard ones. Either it lets nonsense through, or it throws away the right answer. This is what that looks like:
 
-```note contexttrace Why a fixed distance cut-off breaks
-When you benchmark a **ContextTrace** policy assistant or an **Image search** index on straightforward queries, true matches often cluster tightly (say, cosine distances of 0.31 to 0.47 while wrong hits start around 0.60), making a hard 0.50 cut-off look airtight. Run harder, paraphrased, or cross-modal queries over the exact same **Vector database**, and genuine matches routinely stretch out to 0.68–0.70, overlapping directly with misses. That "perfect" 0.50 threshold silently discards valid answers. Calibrate cut-offs on labelled data that includes both hard positives and unanswerable queries, and re-verify them after every model or chunking change.
+```note contexttrace Why a fixed limit doesn't work
+You try a few easy questions in **ContextTrace**. Good matches have a distance of 0.31 to 0.47, and bad ones start at 0.60. So you set the limit at 0.50, and it looks perfect.
+
+Then come harder questions, asked in other words. Now good matches are at 0.70, and your limit throws them away. So test with hard questions too, and with some that have no answer at all. Check the limit again whenever you change the model.
 ```
 
 ## Choosing one
 
 Now that you know what these models can and cannot do, you can choose one.
 
-Public leaderboards are a handy way to narrow a shortlist, but they rarely predict which model wins on your own internal jargon and user queries. Pick between two or three strong candidates by checking five practical things:
+There are public rankings of embedding models. They help you to find a few good ones. But they don't know your documents. So take two or three, try them out with your own questions, and look at five things:
 
 - **Retrieval quality on your own data.** Run them head to head on 50 to 100 real questions using the metrics from [the chapter on measuring retrieval](#/c/retrieval-evaluation). Nothing beats measuring on your own corpus.
-- **Dimensions.** More numbers mean bigger database tables, larger RAM requirements for indexes, and slower scans. Several modern models let you truncate vectors to 512 or 256 dimensions with barely any drop in accuracy.
-- **Languages and domain.** An English-centric embedder that fumbles German, Japanese, or medical terminology drags down every downstream step, no matter how smart your chat model is.
-- **Input token limit.** Any chunk longer than the embedder's maximum input is either rejected or silently chopped off, meaning the bottom half of a long section becomes completely invisible to search.
-- **Query and document modes.** Some embedding models expect a prefix or parameter telling them whether you are embedding a short search query or a stored passage. Forgetting that flag does not throw an error; it just degrades your rankings without warning.
+- **Length of the list.** More numbers need more memory, and make the search slower. With some models, you can cut the list down to 512 or 256 numbers, and hardly lose anything.
+- **Languages and subjects.** If it doesn't understand German or medical words well, the right text isn't found. Then even the best chat model can't help.
+- **How much it can read.** If a text is too long, the end is simply cut off, or there is an error. Nobody will ever find what was at the end.
+- **Question or document?** Some models want to know which of the two they are getting. If you forget to say so, there is no error, but the results get worse.
 
 ## Shorter vectors, smaller numbers
 
-For ten thousand chunks, storage is a rounding error. Once you pass a million chunks, vector memory stops being free: raw storage is `dimensions × bytes × 1,000,000`. At 1,536 dimensions in standard `float32`, one million chunks already take `6.1 GB` *before* you add the overhead of an index, and fast vector indexes want to live in RAM.
+With ten thousand texts, memory doesn't matter. With a million, it does. You work it out like this: `numbers per text × 4 bytes × 1,000,000`. With 1,536 numbers, that is `6.1 GB`. And an index comes on top of that, which should fit into the computer's fast memory.
 
-Fortunately, full `float32` precision is almost always overkill for the first pass. Four compression tricks cut memory steeply:
+But you hardly ever need the numbers that exactly. There are four ways to save memory:
 
 | Trick | Saves | Usual price |
 |---|---|---|
@@ -119,7 +125,7 @@ Fortunately, full `float32` precision is almost always overkill for the first pa
 | → int8 | Three quarters | Small |
 | → one bit per dimension | 31/32 | Large, unless you rescore the best few hundred with full vectors |
 
-That final row sounds too drastic to work: replacing every floating-point coordinate with a single `0` or `1` sign bit shrinks memory by 32×. On its own, ranking accuracy drops noticeably. Pair it with a quick exact rescore of the top 200 candidates using the full vectors stored on disk, and watch almost all of the lost recall snap straight back:
+The last row looks crazy. Each number becomes just a `0` or a `1`, and you need only a thirty-second of the memory. On its own, that is too rough. But there is a trick. You use it to find the 200 best, and then compare only those with the exact numbers. Nearly everything that was lost comes back:
 
 ```python run One bit per dimension, then rescore
 import numpy as np
@@ -140,49 +146,55 @@ print(f"bits only:            {hits_bits / 10:.0f}% of the true top 10")
 print(f"bits, then rescore 200: {hits_rescored / 10:.0f}%, with 1/32 of the memory in the fast index")
 ```
 
-Notice the wider engineering pattern here: *cheap and rough across everything, expensive and exact on a small shortlist*. You will meet this exact two-stage idea again in vector indexes, in cross-encoder reranking, and in model routing. It is one of the highest-leverage patterns in AI systems.
+Remember this idea: **first look at everything quickly and roughly, and then look at a few closely**. You will meet it again and again, in searching, in sorting results, and in choosing a model.
 
 ## Embedding a million chunks without tears
 
 Small vectors solve the storage. Filling the store is a task of its own.
 
-Embedding fifty handbook paragraphs in a quick script is effortless. Backfilling a million production chunks without burning unnecessary API spend or ending up with misaligned vectors calls for five quiet operational habits:
+Fifty texts are quickly done. With a million, a lot can go wrong, and it costs money. These five habits help:
 
 1. **Batch requests sensibly:** most embedding APIs accept hundreds of texts per call, which slashes HTTP overhead. Just enforce both the per-item token limit and the total-request token limit before sending.
 2. **Hash the text first:** store a content hash alongside the model name and skip chunks you have already embedded with that model. Re-running an ingestion job then costs almost nothing.
 3. **Join by explicit index:** embedding APIs return an index with every item. Map vectors back to chunks using that index, never by assuming retries came back in the original order.
 4. **Checkpoint as you go:** commit each completed batch to storage so a network outage or container restart at 80% only costs you the last batch, not six hours of work.
-5. **Sanity-check before saving:** assert the expected dimension count, reject zero vectors, and filter out empty strings up front. An empty string returns a perfectly valid-looking vector that mysteriously shows up in completely unrelated searches.
+5. **Check before you save.** Is the list as long as it should be? Are there any empty texts? An empty text also gets a list of numbers, and then turns up in searches that it has nothing to do with.
 
 ## Changing models means starting again
 
-Every embedding model invents its own private coordinate system. Even if two models both output 1,536-dimensional vectors, "annual leave" in model A's space sits nowhere near "annual leave" in model B's space. Comparing a query embedded by one model against documents embedded by another produces pure noise, and the database will happily return nonsense without raising an error.
+Each model draws its own map. Even if two models both use 1,536 numbers, "annual leave" is in a completely different place on each. If you compare a question from one with documents from the other, you get nonsense. And the database doesn't complain.
 
-That means upgrading an embedding model requires re-embedding your entire corpus. To do it cleanly without downtime or blind leaps of faith, run both versions in parallel until your evaluation set confirms the new model wins:
+So if you change the model, you have to convert **all** your texts again. Do it like moving house: set up the new one while you still live in the old one. Only when your tests say that the new one is better do you switch over:
 
 ```flow A safe switch
 Add a second vector column -> Fill it in the background -> Compare both on your eval set -> Move reads over -> Drop the old column
 ```
 
-Make it a strict habit to store the embedding model name (and version) alongside every vector. A table containing an unlabelled mixture of two models is one of the hardest retrieval bugs to spot by eye.
+Always write next to each list which model it came from. If two models are mixed up in one table, you won't see it by looking.
 
-```note pitfall Silent model mismatch or missing query prefix ruins recall
-Swapping your query service from `text-embedding-3-small` to `text-embedding-3-large` truncated to 1,536 dimensions (or forgetting `input_type="search_query"` on Voyage, Cohere, or E5) raises zero errors because every vector still has the same shape. Yet retrieval Hit@5 silently collapses from 90% to under 15% overnight. Filter every query by `embedding_model = $model` explicitly, store the prefix mode in config, and run a canary retrieval check on service startup.
+```note pitfall Two mistakes that nobody reports
+**Different models.** The documents were turned into numbers by one model, and the questions by another. The lists are equally long, so there is no error. But the results are nonsense.
+
+**A missing label.** Some models want to know if a text is a question or a document. If you forget that, they find far less.
+
+So store the name of the model with each entry, and only compare entries from the same one. And when the program starts, let it ask one question to which you know the answer.
 ```
 
 ## Should you tune your own?
 
-Before you spend weeks fine-tuning a custom embedding model, exhaust the cheaper, higher-leverage fixes first: cleaner chunk boundaries with headings attached, hybrid keyword search alongside vectors, and a cross-encoder reranker on the shortlist. Those three upgrades solve the vast majority of retrieval complaints without adding a custom model to host and maintain.
+Before you train a model of your own, try three cheaper things. Cut the texts better, and keep the headings with them. Search for words as well as for meaning. And let a second model sort the best results. These three solve most problems.
 
-If recall is still stubbornly low because your domain speaks a dialect general models barely know (dense legal clauses, biotech nomenclature, or internal product acronyms), then fine-tuning a small open embedder on a few thousand real question-and-passage pairs can deliver a real leap. Just price in the ongoing commitment: every time you retrain the embedder, you have to re-embed and re-index your entire corpus.
+If that isn't enough, your subject may have a language of its own, such as law, biology, or your company's abbreviations. Then it can help to train a small model with a few thousand real questions and answers. But remember: each time you train it again, you have to convert all your texts again.
 
-```note production Hosted embedding APIs vs self-hosted open encoders
-Hosted embedding endpoints (OpenAI `text-embedding-3`, Voyage, Cohere) cost pennies per million tokens, handle traffic spikes cleanly, and take five lines to ship. They are the right default up to tens of millions of chunks. Self-host an open encoder (BGE, E5, Nomic, or Qwen3-Embedding on Hugging Face TEI or vLLM) only when compliance forbids external APIs, query latency must stay under 15 ms inside your VPC, or you have fine-tuned a domain-specific embedder.
+```note production Rent or run it yourself?
+Making embeddings through a provider costs a few cents for a million tokens, and takes five lines of code. For most teams, that is the right choice.
+
+Run your own model only if you have a reason: the data must not leave the house, it has to be extremely fast, or you have trained a model for your own field.
 ```
 
 ## Other uses
 
-Once you have a clean embedding pipeline running, search is only the first payoff. Because embeddings turn unstructured text into geometry, the exact same vectors let you spot near-duplicate tickets or documents, cluster thousands of customer comments into emerging themes, route incoming messages to the right specialised prompt in a few milliseconds, or serve as ready-made input features for a fast, lightweight classifier trained on a few hundred labelled examples.
+You can use embeddings for more than searching. Once your texts are on the map, you can ask it other questions too. Which messages lie almost on top of each other? They say nearly the same, so one answer is enough for all of them. Embeddings also sort thousands of comments into topics. They send a message to the right department. And they are a good basis for a small model that learns to sort from a few hundred examples.
 
 ## What to remember
 

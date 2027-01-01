@@ -20,7 +20,7 @@ Build [A document factory](#/b/document-pipeline) in the app first, and keep you
 
 ## What you are building
 
-You are building a pipeline. It accepts large batches of scans, photos and digital PDFs, sorts them, extracts the data that belongs to each type, and sends doubtful results to people. Insurance, logistics, banking and healthcare all run something like this.
+You are building a system that takes in big piles of scans, photos and PDFs. It sorts them, picks out the information that matters for each kind, and sends doubtful cases to people. Insurance companies, banks and hospitals all have something like this.
 
 ```flow
 Upload -> Split into pages -> Classify -> Route | text, OCR or vision -> Extract -> Check -> Accept or review -> Export

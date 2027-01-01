@@ -48,7 +48,7 @@ And ask how many vectors there are. Below about 100,000, comparing them all is o
 
 ## In production
 
-Many teams use `pgvector`, an extension of the Postgres database they already have, so documents and vectors stay together. Special vector databases handle larger amounts and are faster, but then the same data lives in two places and has to be kept in step.
+Many teams use `pgvector`, an addition to the Postgres database that they already have. So documents and vectors stay together. Special vector databases can hold more and are faster. But then the same data is in two places, and both have to stay the same.
 
 What goes wrong most often:
 

@@ -144,8 +144,8 @@ The test is passed, and real people are using it. Five habits keep it healthy:
 
 If you remember only one thing from the memory calculation, let it be this:
 
-```note pitfall It fits until people use it
-A model that loads and answers one test request can still run out of memory with twenty users and long prompts. Size for the cache, not for the weights.
+```note pitfall It fits, until people use it
+The model starts, and answers your test question. So everything fits? Not yet. Each conversation needs memory too. With 20 people and long texts, it is suddenly full. So plan for the conversations, and not only for the model.
 ```
 
 ## Starting quickly
@@ -154,8 +154,10 @@ When the queue grows, you start another machine. How long until it helps? It has
 
 You can shorten it. Keep the weights on a fast local disk, make the container small, and above all keep one machine in reserve that is already running. Switching off *everything* when nobody is there saves money, but is only suitable for work that can wait.
 
-```note production Raw GPU clusters vs serverless GPU platforms
-Running your own Kubernetes GPU nodes (EKS or GKE with Karpenter) delivers the lowest hourly cost on reserved H100/L40S commitments, but CUDA mismatches, 10-minute cold starts, and regional GPU stockouts become your 3 a.m. pager. Many production teams start on serverless GPU platforms (`Modal`, `Baseten`, `RunPod`, or Fireworks dedicated deployments) that snapshot weights for 15–30 second scale-ups and handle multi-region failover until spend justifies a dedicated infra team.
+```note production Your own machines are hard work
+Your own graphics cards are cheapest per hour, if you use them all the time. But somebody has to look after them, even at three in the morning.
+
+Many teams start with a service that starts a card only when it is needed, and then only charges for that. They change over once it gets expensive enough to be worth it.
 ```
 
 ## Several adapters, one model
@@ -164,8 +166,10 @@ In [the chapter on fine-tuning](#/c/fine-tuning) you saw that LoRA stores only a
 
 There are limits. Each adapter only fits the exact model it was trained on. Each needs some memory. And if many different ones are used in the same moment, it gets slower.
 
-```note contexttrace Checking GPU budgets and adapter overhead before renting
-Before signing a GPU contract, **Inference server** lets you model the limits in plain Python: `gpumemory.py` (`weights_gb` and `people_at_once`) turns a model card into an exact concurrency ceiling, `quantize.py` (`squeeze` and `restore`) measures the rounding error introduced by 4-bit compression, and `cli.py` (`capacity`) sweeps arrival rates until p95 wait breaches your latency target. Pairing that with **Fine-tuning**'s `lora.py` (`count_parameters` and `apply_adapter`) shows why dozens of tenant LoRA deltas add megabytes while one shared base model dominates VRAM.
+```note contexttrace Do the sums before you rent
+In **Inference server**, you can work out beforehand how many people a card can serve (`gpumemory.py`). You see what is lost if you make the model smaller (`quantize.py`), and when the waiting gets too long (`cli.py`).
+
+In **Fine-tuning**, you will see that the thin extra layers for each customer hardly take up any room (`lora.py`). What needs the room is the big model, and all of them can share that.
 ```
 
 ## What does it cost?

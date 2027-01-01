@@ -113,8 +113,8 @@ A quick check without a single call of a model. It does not find everything. "Sa
 You know how to plan, explain and check. Only one question is left: when does this end?
 
 ```work Chloe, research PM
-"Every bullet in the agent's competitive brief has a clickable link now, so we don't need extra verification, right?"
-- "Right. Clickable links mean the model grounded every claim." >> Models routinely attach real links from the search results to numbers they misread or blended from another snippet.
-+ "Links prove a source existed, not that the numbers match. Let's keep deterministic number checks and strip or flag unsupported claims." >> Catching misquoted figures automatically protects credibility before reports ever reach stakeholders.
-- "Ask the writer agent at the end: 'Are all your citations accurate?'" >> Asking the same model to self-certify its own citations rarely catches subtle numeric swaps.
+"Every sentence in the report has a link now. So we don't have to check anything else, do we?"
+- "Right. If there is a link, it is true." >> Models often put a real link next to a number that they have misread.
++ "A link only shows that the page exists, and not that the number is right. Let's compare the numbers in code, and mark what isn't supported." >> So you find wrong numbers before your boss does.
+- "Let's ask the agent at the end, 'Are all your sources right?'" >> It will nearly always say yes. It doesn't notice its own mistakes.
 ```

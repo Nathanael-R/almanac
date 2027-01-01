@@ -22,9 +22,11 @@ You need [inference](#/c/inference) and [self-hosting](#/c/self-hosting). This c
 Strip away the marketing specs and a GPU really only does two things: it multiplies matrices (compute), and it hauls numbers from its high-bandwidth memory into its cores (memory bandwidth). Whichever of those two finishes slower sets the speed limit for the entire step:
 
 - **Reading the prompt (prefill)** processes thousands of tokens in parallel against the same model weights, giving the chip huge amounts of arithmetic per fetched byte. It is limited by **compute**.
-- **Writing the answer (decode)** generates one token at a time, streaming *every* model weight across the memory bus just to perform a tiny calculation for that single token. It is limited by **memory bandwidth**.
+- **Writing (decode)** makes one token at a time. For each one, **all** the numbers of the model have to be fetched from memory, and then only a little is calculated with them. So the brake is **fetching**, which depends on the **memory bandwidth**.
 
-Hardware engineers visualise this crossover with a **roofline** chart: as arithmetic intensity (calculations per byte fetched) rises, throughput climbs steeply until it hits the flat ceiling of the chip's raw compute. Knowing which side of that bend your workload sits on tells you immediately whether a faster chip, higher memory bandwidth, or a larger batch will actually move the needle. The program does this for an imaginary card and four situations. In which of them is the memory the limit, and in which the calculating?
+There is a drawing for this that looks like a roof, and so it is called **roofline**. On the left, it goes up: here, the chip is waiting for the memory. On the right, it is flat: here, the chip is calculating as fast as it can. If you know where you are, you know what would help: faster memory, a faster chip, or more users at once.
+
+The program does this for an imaginary card and four situations. In which of them is the memory the brake, and in which is it the calculating?
 
 ```python run Which limit do you hit?
 flops, bandwidth = 1.0e15, 3.0e12           # a round, imaginary GPU: calculations and bytes per second
@@ -38,7 +40,9 @@ for name, batch, each in (("write, 1 person", 1, 1), ("write, 32 people", 32, 1)
     print(f"{name:27} {speed:>9,.0f} tokens/s   limited by {limit}")
 ```
 
-That single simulation explains the economics of serving at a glance: for one lonely user, the GPU hauls eight gigabytes of weights across memory just to produce a single token. With 32 concurrent users, it hauls those *exact same* eight gigabytes once and produces 32 tokens in nearly the same time, until the batch grows large enough to hit the compute ceiling instead. (In a real server, each active conversation's KV cache must also be streamed from memory on every step, which pulls the crossover point earlier on long contexts.)
+Now you can see why one single user is so expensive. For each token, eight gigabytes are fetched from memory. With 32 users, they are fetched **once**, and 32 tokens come out, in nearly the same time. This works until the card can't calculate any faster.
+
+(In real life, each user's notes have to be fetched as well. So with long conversations, this point comes sooner.)
 
 In the output, 32 people get 32 times as many tokens as one person, and the limit is still the memory. With 256 people the calculating becomes the limit. And reading a prompt is limited by calculating even for a single person.
 
@@ -46,18 +50,20 @@ In the output, 32 people get 32 times as many tokens as one person, and the limi
 
 If fetching the weights is the limit, there is an obvious idea: fetch fewer of them.
 
-Dense transformers activate every single weight on every single token, which makes very large models slow and expensive to run. A **mixture of experts (MoE)** architecture breaks that link: inside each layer sit dozens of smaller feed-forward sub-networks ("experts"), and a tiny learned router sends each token to only a few of them. When you read a spec like `"400B total, 17B active"`, translate it straight into hardware requirements: you need **GPU memory to hold 400B parameters**, and you pay **compute and bandwidth closer to 17B per token**.
+In an ordinary model, all the numbers are used for each token. If it is very large, that is slow and expensive. In a **mixture of experts (MoE)**, each layer has many small networks, called experts. A switch sends each token to only a few of them.
 
-- **The upside**: near-frontier model quality at the latency and cost of a dramatically smaller model.
-- **The catch**: every expert still has to stay resident in GPU memory, and when many tokens pile into the same popular experts, load imbalance creates hidden bottlenecks.
+If you read `"400B total, 17B active"`, it means two things. You need **memory for 400 billion** numbers. But it is about **as quick as a model with 17 billion**.
 
-That is why MoE models shine in high-traffic data-centre clusters (where large batches keep all experts busy across multiple GPUs) and disappoint on a single developer workstation that simply lacks the RAM to load the whole parameter footprint.
+- **The good part**: it is nearly as clever as a very large model, and as quick and cheap as a much smaller one.
+- **The catch**: all the experts have to be in memory, even those with nothing to do. And if many tokens want to go to the same one, there is a queue.
+
+So such models are great for large providers. There, so many people ask that all the experts are busy. On your own computer, they are often a disappointment, because they don't fit in.
 
 ## When it does not fit on one GPU
 
 Such a model calculates little, but it still needs room for everything.
 
-Sooner or later, a model's weights plus the KV cache for real user concurrency exceed a single GPU's memory. Once that happens, you have four main ways to spread the work, each trading hardware simplicity for a different communication cost:
+At some point, the model and the notes for all the users no longer fit on one card. Then you have to share the work out. There are four ways to do that, and in each, the cards have to talk to each other in a different way:
 
 | Way | What is split | Price |
 |---|---|---|
@@ -66,21 +72,25 @@ Sooner or later, a model's weights plus the KV cache for real user concurrency e
 | Pipeline parallel | Layers 1 to 40 here, 41 to 80 there | Waiting. Works between machines |
 | Expert parallel | The experts of an MoE | Uneven load |
 
-Follow a disciplined order before reaching for multi-node complexity: shrink the model first with [[quantization]], use tensor parallelism across GPUs inside one fast NVLink server next, and cross the network between multiple machines only when a single host physically cannot fit the workload.
+Do the simple things first. Make the model smaller with [[quantization]]. If that isn't enough, use several cards in **one** computer. Only if that isn't enough either do you need several computers, because the way between them is much slower.
 
 ## Reading here, writing there
 
 The model is divided. You can also divide the *work*, along the two phases from the beginning.
 
-Because prefill is compute-hungry and decode is latency-sensitive, running both on the exact same GPU creates an awkward collision: whenever one user submits a huge document, prefill monopolises the chip and everyone else's streaming response freezes mid-sentence.
+Reading and writing get in each other's way. If somebody sends a very long document, the card is busy reading it. And everybody else, who is in the middle of an answer, has to wait.
 
-Most teams start with **chunked prefill**, which slices long prompts into small chunks and interleaves them between decode steps so active streams stay smooth without changing cluster topology. At high traffic, large serving fleets go a step further with **disaggregated serving**: one dedicated pool of GPUs handles prefill exclusively, another handles decode exclusively, and the finished [[kv-cache]] transfers across fast interconnects between them. Always try chunked prefill first; disaggregation only pays off once traffic is large enough to justify tuning two separate pools.
+The simple solution is called **chunked prefill**. The document is read in small bites, and in between, the others get their turn.
+
+Large providers go further, with **disaggregated serving**. Some cards only read, and others only write. The notes ([[kv-cache]]) are sent from one to the other. Try the simple way first. The other one is only worth it with very many users.
 
 ## Cold starts
 
 So far the number of machines was fixed. During the day it should follow the number of users, and that is harder than it sounds.
 
-GPUs are expensive, so shutting idle replicas down looks appealing on a finance spreadsheet. The catch is that waking a large model server back up is nothing like booting a Node.js API: you have to acquire a GPU node, pull a multi-gigabyte container image, stream tens or hundreds of gigabytes of weights into VRAM, and warm up CUDA graphs before the first token ever moves. That multi-minute pause is the [[cold-start]]. The program adds up the parts for a model of 140 GB, in three situations. What takes the longest in each?
+Graphics cards are expensive. So why not switch them off when nobody needs them? Because it takes so long to start them again. You need a free computer. The program has to be loaded, and then the model, which can be more than a hundred gigabytes. That can take minutes, and is called a [[cold-start]].
+
+The program works it out for a model of 140 GB, in three situations. What takes the longest in each?
 
 ```python run Where do the minutes go?
 def wake(model_gb, disk_gb_s, machine=60, image=40, warm=20):
@@ -90,7 +100,7 @@ for name, args in (("weights from the internet", (140, 0.3)), ("weights on a loc
     print(f"{name:26} {total / 60:5.1f} min   longest: {max(parts, key=parts.get)}")
 ```
 
-The remedies are straightforward once you see where the minutes actually go: pre-stage weights on fast local NVMe storage instead of downloading them over the network, keep your container image lean, and keep at least one warm replica alive during active hours. **Scale to zero** works nicely for internal tools, nightly batch pipelines, and staging environments, not for an interactive chat where a user abandons the page after ten seconds.
+Once you know what takes so long, you know what helps. Keep the model on a fast disk in the same computer. Keep the program small. And leave at least one server running while people are working. Switching everything off (**scale to zero**) is fine for jobs at night. It isn't for a chat, because nobody waits for minutes there.
 
 From the internet it takes 9.8 minutes, mostly for the weights. With a local disk it is 2.5 minutes, and now the machine itself is the slowest part. With a machine that is already waiting, 0.8 minutes.
 
@@ -98,29 +108,31 @@ From the internet it takes 9.8 minutes, mostly for the weights. With a local dis
 
 Since starting takes minutes, you must decide early that you need another machine. What tells you?
 
-Autoscaling LLM servers catches traditional web teams off guard because standard infrastructure metrics lie. CPU usage stays low while the GPU works hard, and raw GPU utilisation sits near 98% whether a replica is comfortably serving 5 concurrent users or drowning under 50.
+With ordinary servers, you look at how busy they are, and start another one if needed. With models, that is misleading. The processor has hardly anything to do. And the graphics card always shows about 98%, whether it is serving 5 people well or 50 badly.
 
-Scale on the signals users actually experience: waiting queue depth, time to first token, and how close KV-cache memory is to saturation. Because provisioning a new GPU replica takes minutes rather than seconds, trigger scale-out early while you still have headroom. Scale back down slowly, and always drain active connections cleanly so an in-flight stream finishes its last sentence instead of dropping mid-word.
+So look at what people notice. How long is the queue? How long until the first word? How full is the memory? Because a new server takes minutes to start, begin early. When you switch one off, take your time, and let it finish its last answers first.
 
 ## Sending requests to the right copy
 
 Now several copies are running. Which one gets the next request?
 
-An ordinary round-robin load balancer treats every backend replica as interchangeable. For language models, that blind symmetry throws away huge performance wins because different replicas hold different warm state in GPU memory:
+Usually, it doesn't matter which server a request goes to. With language models, it does, because each one has different things in its memory:
 
-- **Cache-aware routing**: steer follow-up turns of a conversation (or requests sharing a large document prefix) back to the replica whose KV cache already holds that prefix, slashing TTFT and prefill compute.
-- **Adapter-aware routing**: when a hundred customers share one base model with their own lightweight [[lora]] adapters, route each tenant's traffic to a replica that already has that adapter loaded in memory.
-- **Balance locality against load**: never route purely by cache hit. If every user in your product starts with the same huge system prompt, naive cache affinity will pile 100% of traffic onto a single melting GPU while its peers sit idle.
+- **Send people back to where they were.** If a server still has the notes for a conversation, it doesn't have to read it all again. Then the first word comes much sooner.
+- **Think of the extra layers.** If a hundred customers share one model, and each has a small layer of their own ([[lora]]), send each to a server that has already loaded theirs.
+- **But don't overdo it.** If all requests begin in the same way, they would all go to the same server. It would be overloaded, while the others have nothing to do.
 
-```note pitfall Pure prefix affinity melts one replica while peers sit idle
-Routing purely by prompt-prefix hash when 90% of requests share the same 8,000-token system instructions funnels almost all traffic onto one unlucky GPU. That replica hits 100% KV-cache saturation, triggers preemption storms, and drives p99 TTFT past 15 seconds while seven sibling GPUs sit at 5% load. Always combine prefix-cache affinity with live queue-depth and KV-load awareness (such as power-of-two-choices routing) so hot prefixes spill over automatically.
+```note pitfall One works, seven watch
+It is clever to send similar requests to the same card, because it still knows the beginning. But if nearly all of them begin in the same way, they all go to the same one. People wait there for 15 seconds, while seven other cards have nothing to do.
+
+So also look at how long the queue is. If it is too long, send people to another card.
 ```
 
 ## The names
 
 You know the tasks now. For each of them there is software, and its names are easily confused.
 
-Inference infrastructure has its own dense ecosystem of projects and file formats. Knowing which layer each name belongs to makes serving docs and postmortems much easier to follow:
+There are a lot of names in this field. If you know what each one is for, you will find your way around much more easily:
 
 | Name | Job |
 |---|---|
@@ -131,20 +143,22 @@ Inference infrastructure has its own dense ecosystem of projects and file format
 | safetensors | The usual weight file. Unlike older formats, it cannot run code when opened |
 | GGUF | The usual file for laptops |
 
-```note production Simple replica fleets vs multi-node LLM orchestrators
-Up to a handful of GPUs serving one model, plain `vLLM` or `SGLang` replicas behind Envoy or NGINX with queue-depth autoscaling (`KEDA`) stay clean and easy to troubleshoot. Once you run dozens of GPUs needing prefix-aware routing, disaggregated prefill/decode pools, or multi-LoRA placement, specialised orchestrators (`llm-d`, `NVIDIA Dynamo`, `Ray Serve LLM`, `SGLang Router`) save months of brittle custom glue, trading simplicity for a heavier Kubernetes operational footprint.
+```note production Simple for as long as possible
+With a few cards and one model, this is enough: the same server several times, and something in front of it that shares out the requests. You can understand that, and you can repair it.
+
+If you have dozens of cards, there are special programs that do this better. But they are complicated, and somebody has to know them well.
 ```
 
 You do not need to learn them all. Remember the three layers: a file holds the weights, a server runs them, and a director distributes the requests among many servers. When a new name turns up, ask first which layer it belongs to. The remark about safetensors is a matter of security: only open weight files in this format if they come from strangers.
 
 ## Before you build any of this
 
-Most product teams will never need to operate disaggregated GPU fleets, write custom prefix routers, or babysit vLLM autoscalers, and you should be glad of that. Rent managed inference APIs first, and only take on self-hosting when your monthly token bill, strict data-residency regulations, or a custom fine-tuned model genuinely forces the move.
+Most teams will never need any of this, and can be glad of that. Use a provider first. Only run your own servers if the bill really gets too high, if the law demands it, or if you have a model of your own.
 
-Even if you stay on hosted APIs for years, reading through this machinery once pays lasting dividends. Every quirk you see from an API (a sluggish first token after a quiet hour, steep discounts on cached input prefixes, or cheaper asynchronous batch endpoints) makes complete physical sense once you know what is happening on the silicon behind it.
+It is still good to have read about it. Now you know why the first word sometimes takes so long, and why repeated beginnings are cheaper. And you know why you get a discount if you can wait.
 
-```note contexttrace Capacity sizing and multi-provider failover in code
-Even before operating a multi-node cluster, two Almanac projects let you test the core serving mechanics directly. In **Inference server**, `gpumemory.py` (`weights_gb`, `cache_gb`) and `cacheblocks.py` (`Blocks`) budget and page concurrent KV caches, `quantize.py` (`squeeze_groups`) trades weight precision for memory headroom, `batching.py` (`run_batch`) packs continuous slots, and `cli.py` (`load`, `capacity`) measures sustainable goodput. Above individual servers, **LLM gateway**'s `circuit.py` (`Breaker`) and `failover.py` (`make_caller`) shed overloaded backends and route around outages automatically.
+```note contexttrace Where you will build this
+In **Inference server**, you work out how many people a card can serve (`gpumemory.py`). You share out the memory in small pieces (`cacheblocks.py`), and fill free places at once (`batching.py`). In **LLM gateway**, you send people somewhere else if a server is down (`circuit.py`, `failover.py`).
 ```
 
 ## What to remember

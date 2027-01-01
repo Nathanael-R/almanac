@@ -100,8 +100,8 @@ A cache that saves most of the reading, and an explanation for many mysteriously
 These are the tricks. In the second stage, you build the server in which they work together.
 
 ```work Tariq, inference engineer
-"Our Anthropic bill doubled overnight after we moved the user's name and current date to the top of the system prompt."
+"Our bill has doubled since we put the user's name and the date at the top of the prompt."
 - "The new model version must have raised prices." >> Check your cache-read token ratio first. Moving two dynamic fields to the top explains a 2x–5x bill jump all by itself.
-+ "Putting per-request text at the front busted our prefix cache on every turn. Move stable instructions and tools first, dynamic fields last." >> Ordering prompts from most-static to most-dynamic is one of the highest-ROI optimizations in AI engineering.
-- "Turn off prompt caching so the bill is predictable." >> Disabling caching locks in the higher bill permanently instead of fixing the prompt ordering.
++ "So the beginning is different each time, and nothing can be reused. Let's put what stays the same first, and the name and date last." >> This one change often saves more than anything else.
+- "Let's switch off the reuse. Then we at least know what it costs." >> Then you always pay the higher price, and haven't solved anything.
 ```

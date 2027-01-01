@@ -186,6 +186,6 @@ class MemoryDB:
 
 ## What you have now
 
-A memory that survives a restart, a crash, and a second server. If something must never happen, let the database refuse it, and you do not depend on everybody remembering it.
+Your memory now survives a restart, a crash and a second server. And remember: if something must never happen, let the database refuse it. Then you don't depend on everybody thinking of it.
 
 Now it has to take part in a conversation.

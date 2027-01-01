@@ -19,29 +19,29 @@ You need to know what [training and test sets](#/c/machine-learning) are.
 
 ## Data is the durable part
 
-Base models are replaced every few months, and prompts that felt clever in spring often look clumsy by autumn. A clean, well-curated set of your own real inputs and verified outputs is the one asset that holds its value across every generation of models: it evaluates tomorrow's model in ten minutes, supplies grounded few-shot examples for your prompts, and trains a fast, cheap specialist model whenever latency or cost demands one.
+There is a new model every few months, and clever prompts soon get old. But a good collection of your own questions, with the right answers, keeps its value. You can use it to test the next model in ten minutes. You can take examples for your prompts from it. And you can train a small, cheap model with it.
 
-Whenever you inspect or build a dataset, judge it in this strict order, even though most teams instinctively invert it and chase volume first:
+Look at three things, in this order. Most people do it the other way round and begin with the amount:
 
-- **Quality**: is every example genuinely correct, consistent with your rules, and formatted cleanly? A few hundred sharp examples routinely outperform a million sloppy ones.
-- **Coverage**: does the set reflect the full messiness of real production use, including typos, ambiguous questions, refusals, and awkward edge cases?
+- **Quality**: is each example really right, and does it follow your rules? A few hundred good ones are often better than a million bad ones.
+- **Variety**: is everything in there that happens in real life? Typing mistakes, unclear questions, strange cases, and some to which the right answer is "no"?
 - **Quantity**: do you have enough examples to learn or measure reliably? Volume only helps once quality and coverage are already solid.
 
 ## Collect
 
 If good data is worth so much, where does it come from?
 
-Your own production logs (collected with proper user consent) are almost always the strongest starting point, because nothing beats the actual vocabulary, shortcuts, and surprises of your real users. Where logs are thin or you are building a brand-new feature, fill the gaps with domain experts, existing internal documents and tickets, carefully checked public datasets (always read the licence before training a commercial model on them), and targeted synthetic examples for rare slices.
+The best source is what your real users write, if they have agreed to that. Nobody can make up how people really ask. If you don't have that yet, there are others. Ask experts. Use old messages and documents. Look for public collections, but read first if you may use them. And for rare cases, you can have some made up.
 
-```note contexttrace Turning human corrections into golden datasets
-In Almanac's projects, datasets grow directly out of daily human judgement rather than one-off scrapes. **Sorter**'s `feedback.py` (`Examples.add`) records every agent correction alongside who made it so the next incoming ticket immediately benefits. **SQL analyst**'s `verified.py` (`Verified.add` and `Verified.find`) saves finance-checked definitions (like what counts as revenue) so trusted queries answer repeat questions and double as eval pairs. And **Eval lab**'s `suitefile.py` (`load_suite` and `dump_suite`) stores cases as one-JSON-per-line files so domain experts can append edge cases without touching Python.
+```note contexttrace The best examples come from everyday work
+You don't have to invent examples. In **Sorter**, each correction by a person is saved as a new example (`feedback.py`). In **SQL analyst**, questions that somebody has checked are used again (`verified.py`). In **Eval lab**, each question is one line in a file, so that people who don't write code can add some too (`suitefile.py`).
 ```
 
 ## From raw logs to a training file
 
 What you have collected is raw material. Most of it will not survive, and that is as it should be.
 
-People who have never curated a dataset are often surprised by how little raw data survives a serious cleaning pipeline. A realistic funnel from production logs to a clean fine-tuning file looks something like this:
+Many people are surprised by how little is left after cleaning up. From what you collected to what you can use, it goes like this, for example:
 
 ```flow Each step removes something
 50,000 conversations -> Consent and region | 38,000 -> Personal data masked | 38,000 -> Duplicates out | 21,000 -> Quality filter | 6,000 -> Balanced by topic | 2,400 -> Checked by hand | 2,250
@@ -53,7 +53,7 @@ Those exact counts are illustrative, but the shape is typical across production 
 
 Two of those steps need a closer look. The first is removing the duplicates.
 
-Raw logs and scraped text are full of subtle clutter: repeated FAQ questions, retried webhook payloads, templated greetings, and near-identical tickets that differ only by a trailing `"please"`. Leaving near-duplicates in a dataset biases training toward repetitive phrasing and silently inflates test scores. Build a simple shingle-based detector first to see how near-duplicate matching works in practice:
+In real messages, a lot is there several times. The same question comes again and again, or there is just a `"please"` at the end. If you leave it all in, the model learns mainly these sentences. And your test looks better than it is. So first find what is nearly the same:
 
 ```exercise Find near duplicates
 Two texts are near duplicates when the Jaccard similarity of their sets of three-word shingles is at least `threshold`. Return index pairs `(i, j)` with `i < j`. Compare in lower case. Treat texts under three words as one shingle.
@@ -94,39 +94,47 @@ texts = [
 print(near_duplicates(texts))
 ```
 
-Pairwise comparison works cleanly for a few thousand rows, but it slows to a crawl at millions of texts; at scale, teams use MinHash and locality-sensitive hashing to find likely duplicate pairs in near-linear time. Most importantly, **always deduplicate before splitting into train and test**. If you split first, near-copies land on both sides of the boundary and your test score measures memorisation instead of generalisation.
+Here, each text is compared with each other one. That works for a few thousand. For millions, there are faster ways, for example MinHash.
 
-Once duplicates are out, finish the unglamorous hygiene pass: mask personal data, repair broken UTF-8 encoding, drop empty or truncated responses, and normalise every example to the exact chat template and role structure your target model expects.
+And now the most important part: **first remove the doubles, and then split into training and test**. Otherwise, nearly the same text is in both. Then you are testing if the model has a good memory, and not if it can do the job.
 
-```note pitfall Splitting before deduplication fakes a 15-point win
-Production logs routinely hold 20–40% near-duplicates from template forms, retried requests, and recurring FAQs. If you run a train/test split before fuzzy deduplication (MinHash/LSH or embedding clustering), near-identical examples land on both sides of the split. Your fine-tuned checkpoint memorises the phrasing and celebrates 94% on the test set, then collapses to 76% on genuinely unseen customer tickets the morning it goes live.
+Then comes the boring part. Cover up private things. Repair broken characters. Throw out empty and cut-off answers. And bring everything into exactly the form that your model expects.
+
+```note pitfall The same question in practice and in the exam
+In real messages, many are nearly the same. If you split them into practice and exam without looking, some will be in both. Then the model already knows the answers. It gets 94%, and everybody is happy. With new customers, it is only 76%.
+
+So first throw out what is the same or nearly the same, and **then** split.
 ```
 
-```note production Version it
-Give every dataset an immutable version, a record of where its rows came from, and a short changelog. When a fine-tuned model starts behaving oddly, or an auditor asks what went into it, "which exact data trained this checkpoint?" must have an immediate, unambiguous answer.
+```note production Give every collection a number
+Give each version of your data a number. Write down where it came from and what has changed. And never change an old version. If a model behaves strangely later, you can find out at once which data it learned from.
 ```
 
 ## Personal data
 
 The second step that needs care is masking personal data.
 
-Scrubbing personal data reliably takes two layers working together. Deterministic patterns catch structured identifiers like email addresses, phone numbers, and card numbers, while a named-entity model catches free-text names, street addresses, and organisations. Replace matches consistently within each conversation, turning every mention of the same person into `[PERSON_1]`, so multi-turn references still read coherently instead of collapsing into unreadable `[REDACTED]` soup.
+To cover up private things, you need two helpers. Simple rules find what always looks alike, such as email addresses and card numbers. A small model finds names and addresses in the middle of a text.
 
-Never assume a masker works just because it ran without errors. Audit the masker itself: pull 200 raw conversations, check what slipped through by hand, and publish that measured miss rate right inside your dataset documentation. Keep legal terminology straight as well: `"anonymous"` sets a high legal bar, and masked conversation logs are usually still *pseudonymous*, meaning privacy, retention, and deletion rules still apply.
+Use the same replacement for the same person, such as `[PERSON_1]`. Then you can still understand the conversation. If it says `[REDACTED]` everywhere, nobody knows any more who is who.
+
+Check how well that works. Take 200 real conversations, and look for what was missed. Write this number down with your data.
+
+One more thing about words. In law, `"anonymous"` means that nobody can ever find out who it was. Covering up names is usually not enough for that. So the rules for private data still apply.
 
 ## Label
 
 The data is clean. For many tasks, somebody must now write down what the *right* result would have been.
 
-Skipping a written labelling guideline is the quickest way to waste weeks of human effort. Without explicit rules, two thoughtful engineers looking at the exact same assistant reply will silently apply completely different standards of "good enough".
+Write down what "good" means before anybody starts to judge. Otherwise, two sensible people look at the same answer, and one says "good" and the other "bad". Then weeks of work are for nothing.
 
-Write a clear, concrete rubric before anyone labels a single row. Then run a short calibration round: have two people independently label the same 50 items and sit down to compare every disagreement. Nearly every split reveals an ambiguous corner of the rule rather than a careless reviewer. Fix the guideline, not the person, because no model can learn a boundary that its human teachers do not agree on.
+Then try it out. Two people judge the same 50 examples, each on their own. Afterwards, they talk about each one on which they don't agree. Usually, nobody was careless. The rule was unclear. So improve the rule. If people can't agree, a model can't learn it either.
 
 ## A guideline that people can follow
 
 So what does such a written rule look like?
 
-Vague instructions like `"Mark helpful answers"` guarantee noisy labels. A strong rubric defines concrete decision boundaries, handles tricky edge cases explicitly, and gives labellers a safe escape hatch when information is missing:
+`"Mark helpful answers"` isn't enough, because everybody understands something different by it. Good rules say exactly where the line is, and what to do in difficult cases. And they have an extra box for "I can't tell":
 
 ```text
 Label SOLVED if the customer could act without writing again.
@@ -136,13 +144,17 @@ Label SOLVED if the customer could act without writing again.
 Examples: … (three of each, including the hard ones)
 ```
 
-Once you have a first draft, have two reviewers label the same 50 examples independently, talk through every single disagreement, sharpen the wording, and test again on 50 fresh rows. Two short rounds usually lift agreement from around 70% to over 90%. There is a hidden bonus too: the crisp guideline that survives two rounds of human debate is almost always the strongest LLM-judge prompt you will ever write.
+Let two people judge the same 50 examples. Talk about each difference, improve the rules, and do it again with 50 new ones. After two rounds, they usually agree in over 90% of cases, instead of in about 70%.
+
+You get something extra for it. If people can follow these rules, a model often can too. So you already have a good prompt for your AI judge.
 
 ## Label where it teaches the most
 
 With a good guideline, labelling works. It is still slow, so choose carefully what you label.
 
-Expert human time is usually the scarcest resource in dataset work, yet most teams spend it labelling randomly sampled examples, the vast majority of which are easy cases the model already handles easily. Focusing your labelling budget on the cases where your current model is least certain can buy more accuracy per hour. The program compares the two ways, with 50 labels each. You do not need to follow the training code. Look at the line with `argsort`: it picks the ten examples about which the model has the most doubt:
+Experts have little time. So don't waste it on easy cases that the model can do already. Show them those it isn't sure about.
+
+The program compares both ways, with 50 judged examples each. You don't have to understand the part with the training. Look at the line with `argsort`. It picks the ten examples with the most doubt:
 
 ```python run Random labels against uncertain labels
 import numpy as np
@@ -169,15 +181,15 @@ for _ in range(20):
 for how, s in scores.items(): print(f"{how:9s} 50 labels -> accuracy {np.mean(s):.1%}")
 ```
 
-From 97.0% to 98.6% does not sound like much, until you look at the errors, which fall from 3.0% to 1.4%: mistakes drop by roughly half for the exact same number of human labels. On richer real-world tasks the payoff can be even larger, though occasionally uncertainty sampling picks up noisy or unlabelable junk instead, so always verify the gain on a held-out validation set.
+From 97.0% to 98.6% doesn't sound like much. But look at the mistakes: there were 3.0%, and now there are 1.4%. That is about half, for the same amount of work. It doesn't always work so well. Sometimes the unclear cases are just rubbish. So check it with examples that you have kept aside.
 
-This loop is **active learning**: let the current model point to the borderline examples it finds hardest, and spend your human review there. Always mix in a steady slice of purely random examples alongside the uncertain ones, otherwise your labelled dataset only ever describes the boundaries and goes blind to shifts elsewhere.
+This is called **active learning**. The model shows you what it finds hardest, and that is where you help it. But always add some examples picked at random. Otherwise, you only see the difficult cases, and don't notice if something changes elsewhere.
 
 ## Generate
 
 Sometimes there are simply not enough real examples, above all of the rare cases. Then a model can write some.
 
-Frontier models can help you bootstrap training and evaluation data quickly, especially for rare edge cases. The catch is that naive generation suffers from severe repetition: ask a model for 1,000 customer support questions and you will receive roughly 50 polite variations repeated twenty times each. To get realistic diversity, plan your axes of variation explicitly and sample across their combinations:
+You can also have a large model make up examples. That is quick, and good for rare cases. But it repeats itself. If you ask for 1,000 questions, you get about 50 different ones, twenty times each, and all of them polite. So decide yourself how they should differ, and mix that:
 
 ```python run Plan variety before generating
 from itertools import product
@@ -193,34 +205,36 @@ for w, t, s, a in random.sample(plan, 4):
     print(f"Write a question from a {w} about {t}. Style: {s}. The handbook {'answers' if a else 'does not answer'} it.")
 ```
 
-Generating candidates is the easy part; ruthless filtering is what makes synthetic data safe to use. Run deterministic code checks first, pass survivors through a judge model, and always read a random sample yourself. Expect to throw away a large fraction. Never train exclusively on synthetic loops, which gradually narrows vocabulary and flattens edge-case judgement; keep real human examples anchored in the mix, and verify that your model provider's terms actually permit training on its outputs.
+Having them made is easy. Sorting them out is the work. First let simple rules check them, then a model as a judge, and then read some yourself. You will throw away many of them.
+
+Never use only made-up examples. Otherwise, the model gets more and more uniform. Always mix in real ones. And check if your provider allows its answers to be used for training.
 
 ## Generate from real seeds
 
 A plan gives you variety. It does not yet give you the sound of real people.
 
-Prompting a model from scratch for `"customer questions"` reliably yields polite, grammatically spotless, unrealistically average text. Anchoring generation in real artifacts produces much tougher, more realistic training data:
+If you just ask for `"customer questions"`, you get polite sentences without any mistakes. Nobody writes like that. It gets much better if you start with something real:
 
 1. **From source documents:** `"Here is a policy paragraph. Write a realistic question it answers, from someone who does not know our internal jargon."`
-2. **From real tickets:** start with an actual user message and systematically vary the product, mood, language, or length while preserving realistic messiness.
+2. **From real messages:** take one, and change the product, the mood or the language. Leave the mess in it.
 3. **Backwards from answers:** take a verified, high-quality response and generate the messy user prompts that would plausibly lead to it.
 4. **Add friction:** `"Add a second constraint so the answer now requires combining two separate policy sections."`
-5. **Deliberate failures:** when building judge sets or preference pairs, ask for a plausible-sounding response containing exactly one specific factual or policy error.
+5. **With a mistake in it:** ask for an answer that sounds good, but has exactly one thing wrong. You need that to test a judge.
 
-After generating a batch, compare your synthetic inputs directly against real production logs across length, vocabulary, spelling mistakes, and the share of underspecified questions. A handy sanity check: train a tiny classifier to tell synthetic rows from real ones. If it separates them easily, your synthetic data has obvious giveaways that your model will pick up on too.
+Then compare them with real messages. Are they about as long? Are there typing mistakes? Are some of them unclear? There is a good trick for that: train a tiny model to tell the two apart. If it finds that easy, they don't look real enough yet.
 
 ## The dataset card
 
 Your data set is finished. In half a year, nobody will remember how it came about, including you.
 
-Before anyone trains on or evaluates against a dataset, capture its story on a single readable page: its intended purpose, data sources and user permissions, collection dates, the cleaning funnel with counts at every step, the labelling guideline and measured annotator agreement, known coverage gaps (such as `"almost no Portuguese examples"`), PII masking method and audited miss rate, version number, owner, and explicit rules on who may use it for what. It takes an hour to write while the work is fresh, and future you (plus every teammate who inherits the system) will be deeply grateful.
+Write one page about your data, while you still remember. What is it for? Where does it come from, and did people agree? What did you throw out? What were the rules for judging, and how often did people agree? What is missing, for example `"hardly any Portuguese"`? Who looks after it, and who may use it? That takes an hour. In six months, you will be glad to have it.
 
 ## What to remember
 
 - Quality comes first, then coverage, then quantity.
 - Expect to keep only a small part of the raw data, and count what is lost at each step.
 - Remove duplicates *before* you divide into training and test.
-- If two people label differently, repair the guideline and not the people.
+- If two people judge differently, improve the rule, and not the people.
 - Plan the variety of artificial examples, start from real ones, and throw away a lot.
 
 The data is ready. [The next chapter](#/c/fine-tuning) trains a model with it, after asking whether you should. To prepare a data set yourself, build [the fine-tuning project](#/b/fine-tuning).

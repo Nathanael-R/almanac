@@ -28,9 +28,16 @@ In a single API call, 99.5% reliability feels almost invisible. In an AI workflo
 
 The most common failure is not an error message. It is silence.
 
-A single flat 60-second HTTP timeout is a poor fit for streaming language models. If a server refuses a connection, you want to know in three seconds, not a minute; conversely, a long document summary streaming briskly at 40 tokens a second may legitimately run for 45 seconds without anything being wrong.
+You could simply say, "After 60 seconds, we give up." But that doesn't suit a model. If nobody answers at all, you want to know after three seconds. And if a long answer is running nicely, it may take 45 seconds, and nothing is wrong.
 
-Set four distinct clocks: **connect timeout** (a few seconds), **time to first token** (catches dead or severely overloaded queues), **inter-token idle timeout** (catches streams that freeze halfway through a sentence), and an **overall request deadline**. Pass the remaining budget down through every downstream call so a late retry never keeps burning money and worker slots long after the user has given up and closed the tab.
+So use four clocks:
+
+- **Connecting**: a few seconds.
+- **Until the first word**: if it takes too long, the other side is overloaded.
+- **Between two words**: notices if the answer gets stuck in the middle.
+- **For everything together**: at some point, the user has gone.
+
+Tell each step how much time is left. Otherwise, something goes on working and costing money, although nobody is waiting for it any more.
 
 ## Timeouts that cooperate
 
@@ -52,13 +59,13 @@ for retrieve in (150, 2600):
     call(6000, [("rewrite", 400, 200), ("retrieve", retrieve, 100), ("rerank", 300, 3300), ("generate", 3000, 1500)])
 ```
 
-Watch what happens when retrieval spikes to 2,600 ms: because the shared deadline only has 3,000 ms left, the optional `rerank` step skips itself automatically so the essential `generate` step still has enough room to produce an answer. Cooperative deadlines turn partial slowdowns into slightly simpler answers instead of total timeouts.
+Look at what happens when the search suddenly takes 2,600 ms. Only 3,000 ms are left. So the program leaves out `rerank`, which is nice but not necessary. Then there is enough time for `generate`. The user gets a slightly simpler answer, and not an error.
 
 ## Retries
 
 The time is up, or there was an error. Should you try again?
 
-Retries turn brief network blips and 503 hiccups into invisible successes, *provided* you only retry transient errors, respect `Retry-After` headers, cap total attempts, and add random jitter so thousands of clients do not slam a recovering API in synchronised waves. Build a disciplined retry policy here:
+Many errors are gone a second later. If you try again, nobody notices them. But there are rules for it. Only try again if it can help. Wait as long as the other side asks you to (`Retry-After`). Don't try for ever. And wait for a slightly random time, so that not everybody comes back at the same moment. Write that yourself:
 
 ```exercise Decide whether to retry
 Return the seconds to wait, or `None` to give up. Retry on 408, 429, 500, 502, 503, 504 and 529, for at most 4 attempts. `attempt` is 1 after the first failure. If `retry_after` is given, use it. Otherwise return a random value between 0 and `min(cap, base * 2 ** (attempt - 1))`.
@@ -91,53 +98,65 @@ def wait_for(status, attempt, retry_after=None, base=1.0, cap=20.0):
 print([wait_for(503, a) for a in range(1, 5)])
 ```
 
-One rule saves countless production meltdowns: retry in **one** layer only. Modern stacks often have automatic retries built into the model SDK, your application HTTP client, and your background job queue. If all three default to three attempts, one struggling upstream endpoint suddenly gets hit with 3 × 3 × 3 = 27 calls for a single user request, turning a small hiccup into a self-inflicted outage.
+One rule prevents many disasters: try again in **one** place only. The library for the model often does it by itself. So does the one for the network, and so does your queue. If each of them tries three times, one request turns into 3 × 3 × 3 = 27. And all that while the other side is having trouble anyway.
 
-```note pitfall Stacked retries cause self-inflicted DDoS storms
-Model SDKs often retry twice by default, your HTTP gateway retries three times, and your background job worker retries five times. When an upstream provider slows down for 20 seconds, a single user request explodes into 3 × 3 × 5 = 45 overlapping calls, blowing through your org's rate-limit quota and turning a brief blip into a total outage across every tenant. Disable automatic retries in inner layers and enforce a single retry budget at one boundary.
+```note pitfall 3 × 3 × 5 = 45
+The library tries 3 times. Around it, your gateway tries 3 times. And the worker tries 5 times. That makes up to 45 requests for a single one. If the provider is slow for 20 seconds, you make it much worse.
+
+Decide on **one** place that tries again. Switch it off everywhere else.
 ```
 
 ## Do it once
 
 Repeating is harmless as long as the call only reads. What if it does something?
 
-In distributed systems, a timeout means "unknown", not "failed". Your refund request or email-send call may have timed out before reaching the server, or it may have succeeded completely right before the network dropped the response. For any action with external side effects, generate an **idempotency key** before the first attempt and send that exact same key on every retry so the receiving service recognises repeats and returns the original outcome instead of executing twice.
+If no answer comes, you don't know that it failed. You know **nothing**. Perhaps the money was paid back, and only the answer got lost.
 
-```note contexttrace Idempotency across tools, gateways, and storage
-This pattern shows up across three different layers as you move toward **Shipping**. In a **Support desk** agent, every refund or email action needs an idempotency key stored before calling the external API so a timeout retry never refunds a customer twice. In an **LLM gateway**, deduplicating retried requests prevents double-billing a tenant on a flaky network hop. And in file ingestion pipelines that write to both object storage (S3) and Postgres, which cannot share a transaction, avoid deleting an S3 object on rollback when content-hashed keys can collide under concurrent uploads; instead, let a nightly sweep remove orphaned objects with no matching database row.
+So give each such action a label of its own **before** the first try, called an **idempotency key**. Send the same label along each time. Then the other side knows, "I have already done this one," and doesn't do it twice.
+
+```note contexttrace Doing something twice without harm
+If a request is repeated, nothing should happen twice. You need that in many places. In **Support desk**, nobody should get their money back twice. In **LLM gateway**, no request should be charged twice. So each action gets its own label, which you save **before** you do it.
+
+Files are a special case. If something goes wrong while saving, don't delete the file at once, because somebody else may need the same one. Let a program look for leftover files at night instead.
 ```
 
 ## Exactly once does not exist
 
 The key solves this for calls to others. The same problem exists inside your own system.
 
-Networks drop packets, and processes crash right after sending a response. That leaves distributed systems with two honest delivery guarantees: **at most once** (messages can silently vanish) or **at least once** (messages may arrive twice). For important work, choose at-least-once delivery and make duplicate handling harmless in your own code:
+On a network, messages get lost. And a program can crash just after it has sent an answer. So you can only choose between two things. **At most once** means that a message may get lost. **At least once** means that it may arrive twice. For important work, take the second, and make sure that getting it twice does no harm:
 
 - **Natural keys and unique constraints:** `INSERT … ON CONFLICT DO NOTHING` turns a repeated write into a safe no-op.
-- **Transactional deduplication:** record each processed message or step ID in a table inside the *exact same database transaction* as the business change it produces.
+- **Write it down together.** Save the number of the job in the same step as the change itself. Then either both are there, or neither.
 - **The outbox pattern:** write your state change and the `"send this notification"` row in one local transaction, and let a background worker publish from that outbox. That closes the dangerous crash window between updating the database and firing an external event.
 
 ## Circuit breakers and fallbacks
 
 Repeating helps against short disturbances. Against long ones, it makes everything worse.
 
-When a provider is genuinely down, retrying every incoming request just makes every user wait through twenty seconds of timeouts before seeing an error, while hammering the provider as it tries to recover. A **circuit breaker** watches recent failure rates and temporarily stops sending traffic to a broken dependency, failing fast so your app can step cleanly down a degradation ladder:
+If a provider is really down, it makes no sense to keep everybody waiting for twenty seconds each time. A **circuit breaker** works like a fuse at home. If there are too many errors, it switches off for a while. Then your app knows at once, and can offer something simpler:
 
 ```flow Degrade in steps
 Main model -> Same model, other region -> Another model | tested on your evaluation set -> Simpler feature | search results without an answer -> Honest message
 ```
 
-Every rung on that ladder needs regular testing. A fallback model you have never run through your evaluation suite is an incident waiting to happen: system prompt conventions, JSON schema strictness, and tool-calling formats differ across providers, and unused API keys expire. Route a tiny slice of live or synthetic traffic to your fallback every day so you discover broken wiring at 2 p.m. on a Tuesday rather than during a real outage.
+Try out each of these steps regularly. A spare model that you have never tested is no help. It may need a different prompt, or the key may have run out. So send a few requests there every day. Then you find the problem on a quiet afternoon, and not when you need it.
 
-```note production In-process retries vs gateways and durable execution
-For request/response apps, a single resilience helper (`tenacity` in Python, `p-retry` or `cockatiel` in TypeScript) inside your model client handles jittered backoff and deadlines cleanly. Once multiple services share providers or agents execute multi-minute workflows, move failover and rate-limit pooling into a shared gateway (`LiteLLM`, `Portkey`, `Envoy`) and run agent loops on durable execution (`Temporal`, `Restate`, `Inngest`) so a worker crash resumes from the last completed tool call.
+```note production Start small here too
+For an ordinary app, one small function that tries again sensibly is enough. In Python, there is `tenacity` for it.
+
+If several programs use the same provider, put that in one shared place. And if an agent works for many minutes, use a tool that remembers how far it got. Then it can carry on after a crash.
 ```
 
 ## Do the arithmetic of "always works"
 
 You now have two tools: repeating, and falling back to something else. What does each of them bring?
 
-Reliability math follows two simple rules that sharpen engineering priorities immediately. Components in **series** multiply their availability downwards: a request that depends on sign-in (99.99%), Postgres (99.95%), search (99.9%), and an LLM (99.5%) succeeds only 99.34% of the time, nearly five hours of failure every month. Independent fallbacks in **parallel** multiply their *failure* rates downwards: two truly independent providers at 99.5% can reach 99.9975%, *if* failover actually works and both do not break from the same shared cause. Run the numbers to see where reliability gains really come from:
+There are two simple rules for how often something works.
+
+**One after the other:** if you need the login (99.99%), the database (99.95%), the search (99.9%) **and** the model (99.5%), it all works only 99.34% of the time. That makes nearly five hours without service a month.
+
+**One instead of the other:** if you have two providers with 99.5% each, and one is enough, you get up to 99.9975%. But only if switching over really works, and both don't fail for the same reason. Work it out:
 
 ```python run What retries and fallbacks buy
 month_min = 30 * 24 * 60
@@ -158,24 +177,26 @@ Notice what each layer buys: retries soak up brief transient hiccups, and a test
 
 Until now the others were the problem. Sometimes it is your own users, or your own program.
 
-Reliability means surviving both upstream outages and spikes in your own traffic. Put hard ceilings on requests and tokens per user, plus daily spending caps per customer or workspace. Put every background worker behind a bounded queue and fail fast once the queue is full. Without tenant-level limits, one customer's buggy loop (or a runaway agent retrying a broken tool) will burn through your shared provider rate limit and take down every other user on the platform.
+Trouble can also come from your own users. Set a limit on how much each may ask for, and on how much each customer may spend in a day. Give each queue a maximum length. Otherwise, one customer with a faulty program uses up everything, and nobody else gets an answer.
 
 ## Overload
 
 Limits hold back a single user. What if there are simply too many of them?
 
-When incoming traffic exceeds what your system can finish, unbounded queues create a vicious spiral: waiting times climb until *every* request times out, meaning your servers burn 100% capacity producing answers nobody is left to read. Under overload, deliberate refusal keeps the platform alive for everyone else:
+If more comes in than you can do, and everybody is let into the queue, something strange happens. In the end, **nobody** gets an answer in time. Your server works flat out on answers that nobody is waiting for any more. So it is better to send some people away at once:
 
-- **Bound every queue** and reject excess traffic immediately with a clear `"try again in 20 seconds"` and a `Retry-After` header.
-- **Shed load by priority**, dropping background batch jobs first, then free or low-priority tiers, preserving headroom for paying interactive users.
+- **Give each queue a maximum length.** If it is full, say at once, `"Please try again in 20 seconds"`.
+- **Leave out the unimportant things first.** Jobs in the background can wait. Then come free users. So there is room for those who are paying and waiting right now.
 - **Expire stale queued work.** If a chat request has already waited 30 seconds in a queue before reaching a worker, the user has almost certainly closed the tab. Drop it instead of burning tokens on a ghost.
-- **Isolate with bulkheads:** keep separate worker pools and connection limits per feature so a slow document-summarisation batch cannot starve interactive chat.
+- **Keep things apart.** Each feature has its own workers. So a big job can't block the chat.
 
 ## Promise something, then spend it
 
 You will never prevent every failure. So decide how many are acceptable.
 
-Aiming for "100% uptime" sounds heroic and fails in practice: it either freezes every release or teaches the team to ignore alarms. Instead, define a concrete **service level objective (SLO)** over a rolling window, such as `"99.5% of answers begin streaming within 4 seconds over 28 days."` The remaining 0.5% is your **error budget**. While budget remains, ship new features and experiments confidently; when budget runs dry, pause feature work and invest in reliability until stability recovers. An agreed number ends the endless tug-of-war between product speed and engineering caution.
+"It must never fail" sounds good, but it is impossible. Instead, agree on a number, such as `"99.5% of answers begin within 4 seconds"`, over 28 days. This is called an **SLO**.
+
+So 0.5% may go wrong. That is your **error budget**. As long as some of it is left, you can try out new things. If it is used up, you repair first. So nobody has to argue any more about whether to be quick or careful.
 
 Wire your pager to how *fast* that budget is burning rather than to raw error counts. `"At the current failure rate, the entire 28-day error budget will be exhausted in two hours"` deserves waking someone up immediately. `"Three timeouts happened in the last minute"` is background noise that causes alert fatigue.
 
@@ -183,9 +204,9 @@ Wire your pager to how *fast* that budget is burning rather than to raw error co
 
 Everything in this chapter only works if somebody has tried it.
 
-A reliability plan that only exists in a design doc usually fails on its first real outage. Once a month in staging, run a calm thirty-minute chaos drill: blackhole your primary model provider's hostname, inject three seconds of latency into search, force 429 rate-limit errors on one call in three, and kill a worker process halfway through an agent run.
+A plan that has never been tried out usually doesn't work. So once a month, have a fire drill, in a test environment. Cut the connection to the model. Make the search three seconds slower. Let every third request fail. Stop a worker in the middle of its job.
 
-Watch closely what a real user sees in the browser during each fault. Almost every team that runs this drill for the first time uncovers an embarrassing surprise: a retry loop that never actually triggers, a circuit breaker that never closes again, or a fallback model configured with a revoked API key. Finding those at noon in staging is infinitely better than finding them during a peak-hour incident.
+Watch what a user sees while that happens. Nearly everybody is surprised the first time. Something never tries again. The fuse never switches back on. Or the key for the spare model ran out long ago. It is much better to find that at midday in a test than at night when it really matters.
 
 ## What to remember
 

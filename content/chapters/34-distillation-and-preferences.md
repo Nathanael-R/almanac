@@ -81,8 +81,10 @@ Yes. Look at the second row: 97.0% right, exactly as good as the large model alo
 
 This only works if "sure" means something. The student's confidence has to be [calibrated](#/c/machine-learning): where it says 90%, it must be right about nine times out of ten. Check this with a few hundred labelled cases, because the best line depends on it.
 
-```note contexttrace Preference pairs and model cascades in code
-You implement both levers directly in two Almanac projects. In **Fine-tuning**, `preference.py` runs `clean_pairs` to drop lopsided pairs where chosen replies are much longer than rejected ones, then computes `dpo_loss` against the frozen reference model so style shifts stay bounded. In **Sorter**, `cascade.py` (`cascade`) sends every incoming ticket to a cheap fast model first and escalates only cases whose confidence falls below `line` to the strong model, matching top-tier accuracy at a fraction of the bill.
+```note contexttrace Where you will build this
+In **Fine-tuning**, you work with pairs of better and worse answers (`preference.py`). You throw out the pairs in which the better answer is just much longer.
+
+In **Sorter**, you go a different way to save money: first a cheap model tries, and only if it isn't sure does the expensive one take over (`cascade.py`).
 ```
 
 ## Preferences
@@ -138,8 +140,10 @@ One trap occurs in nearly all of them: length. People and judges like longer ans
 
 So calculate the average length on both sides before you train. If they differ widely, remove some pairs, or add some in which the shorter one wins.
 
-```note pitfall Unbalanced DPO trains verbose sycophancy
-If you build preference pairs from LLM judges or unscreened thumbs-up logs without controlling for length, chosen replies often run 30–50% longer and more deferential than rejected ones. Running DPO on those pairs (especially with a low `beta`) lets the model drift away from its base policy: average output tokens double, p95 latency spikes, and the assistant starts apologising and hedging instead of refusing out-of-policy requests. Balance length buckets and monitor KL drift every run.
+```note pitfall How a model learns to ramble
+You show a model pairs: this answer is better than that one. If the better ones are usually longer too, it learns the wrong thing: "long is good". Then its answers get twice as long, and it apologises all the time.
+
+So make sure that the better answers aren't always the longer ones. And measure the length after each training.
 ```
 
 ## Reinforcement fine-tuning
@@ -184,12 +188,12 @@ Each step needs more data, more knowledge and more patience than the one before.
 
 ## Should you do any of this?
 
-As this is written, few product teams need training with preferences or rewards. It is worth it when three things come together: a narrow and valuable task with a very large volume, a trustworthy score or thousands of real choices, and an ordinary fine-tuning that no longer gets better. If one of them is missing, put your time into better examples.
+At the moment, few teams need this kind of training. It is worth it if three things come together. The task is narrow, valuable, and comes up very often. You have a score you can trust, or thousands of real choices. And ordinary training with examples doesn't bring any more. If one of them is missing, work on better examples.
 
 Then why learn it? Because every model you use was made in this way. That assistants are polite, that they like to write a little too much, that they sometimes agree with you too quickly: you can now explain where it comes from.
 
-```note production Prompt caching vs distillation and RL pipelines
-Before spinning up a DPO or GRPO training stack (`TRL`, `OpenRLHF`, `veRL`), benchmark a frontier model with prompt caching or an off-the-shelf mini model (`GPT-4o-mini`, `Claude Haiku`, `Qwen`, `Llama`) plus ten sharp few-shot examples. Distillation and preference tuning win when you process millions of narrow monthly calls where cutting cost 10x or shaving 500 ms off decode latency directly unlocks product margins or real-time UX.
+```note production Try the cheap ways first
+Before you train a small model, try two simpler things. Let the provider reuse the beginning of your prompt. And try a small, ready-made model with ten good examples. Often that is enough. Training your own is worth it if you have millions of similar requests a month.
 ```
 
 ## What to remember

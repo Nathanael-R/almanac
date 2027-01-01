@@ -20,7 +20,7 @@ Build [An LLM gateway](#/b/llm-gateway) in the app first. It has the same parts 
 
 ## What you are building
 
-You are building a proxy, a service that stands between your projects and the providers. Every project calls it instead of calling a provider. Platform teams in larger companies run exactly this, and it is a classic question in system design interviews.
+You are building a service that stands between your projects and the AI providers. Each project asks it, and it asks the provider. Large companies have exactly this. It is also a favourite question in job interviews.
 
 ```flow
 App | own key -> Authenticate -> Budget and limits -> Cache -> Route -> Provider | retry, break, fall back -> Record usage -> App
@@ -43,7 +43,7 @@ A gateway has to do a lot in a very short time, and the order matters. This tabl
 | Streaming | Pass on each piece without waiting. Count as you go |
 | End, or client gone | Settle the real cost, update the breaker, write the record |
 
-The row "First token" divides the whole story. Before it, the gateway may still try another provider, and nobody will know. After it, the person has already read the beginning of an answer, and no other model can continue it sensibly.
+The row "First token" is the turning point. Before it, the gateway can still try another provider, and nobody will notice. After it, the person has already read the beginning of an answer. Another model can't simply go on from there.
 
 One trap is hidden in the last rows. A stream can fail *after* the provider has reported success with status 200. So watch for error events inside the stream, and for a connection that ends without the final event. If you count only status codes, you will see a healthy system in the middle of an outage.
 

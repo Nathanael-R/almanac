@@ -103,8 +103,10 @@ It goes wrong in both directions. A passage may say "two weeks" and be right. An
 
 So note down *where* the answer is: which document, and which sentence. Then a chunk is right if it contains this place. This has a second advantage. If you [cut your documents](#/c/chunking) differently next month, all your labels remain valid.
 
-```note contexttrace Why substring checks mislead retrieval evals
-In a retrieval benchmark for **ContextTrace** or an **Eval lab** runner, the quickest grader to write checks whether an expected answer string appears verbatim inside a retrieved chunk. That breaks in both directions: rephrasing `"every Thursday"` as `"on Thursdays"` turns a true hit into a false miss, while an unrelated chunk mentioning `"14 days"` scores a false hit, the same trap that breaks brittle exact-string assertions in an **Invoice extractor** or **Prompt lab** harness. Label the source passage instead by storing the document ID and character span holding the answer; any chunk overlapping that span counts as relevant, so your labels survive chunking experiments intact.
+```note contexttrace Don't just look for the exact words
+It is easy to check if "every Thursday" appears in the text that was found. But if it says "on Thursdays", your test says "wrong", although it is right. And "14 days" may be in a text about something else entirely. Then your test says "right", although it is wrong.
+
+It is better to note **where** the answer is: in which document, and from which letter to which. Then it still works if you cut the texts differently.
 ```
 
 ## Build labels in an hour
@@ -121,8 +123,10 @@ Let two people mark the first ten questions, and compare. If they do not agree o
 
 Why the trouble with several searches in step 2? If you mark only what your present system finds, everything else counts as wrong. A better search that finds something new would be punished for it:
 
-```note pitfall Unpooled labels penalise better retrievers
-If you judge only chunks returned by today's vector search and treat every unjudged passage as irrelevant, testing hybrid search or a stronger reranker will score *worse* precisely when it surfaces better evidence you never labelled. Teams routinely discard genuine 10–15% recall gains because stale, unpooled labels punish newly discovered passages. Re-pool top candidates from every system you compare, or judge unlabelled top-k hits before declaring a winner.
+```note pitfall When the better search gets the worse score
+You have marked which texts are right, but only among those that your old search found. A new search finds a better one. Nobody has ever looked at it, so it counts as wrong. And you throw the better search away.
+
+So before you decide, look at the new finds too, and mark them.
 ```
 
 ## From a metric to a decision
@@ -150,8 +154,10 @@ After the fusion, 83% of the questions have their passage among the first 50. Af
 
 Build this little report before you try the next clever idea.
 
-```note production Fast IR checks vs full RAG eval suites
-For search tuning (chunking, BM25 weights, embeddings, rerankers), lightweight offline scripts using `ranx` or `pytrec_eval` evaluate thousands of queries in seconds at zero token cost. Full RAG suites (Ragas, TruLens, DeepEval, Braintrust) add LLM-judged faithfulness and citation checks, trading speed and determinism for end-to-end coverage. Run fast deterministic retrieval recall checks on every PR, and schedule expensive LLM-judged faithfulness suites nightly or before major releases.
+```note production Quick tests often, slow ones now and then
+Whether the right text was found can be checked by a small program, in seconds and for free. Do that after each change.
+
+Whether the **answer** is good has to be judged by another model. That takes longer and costs money. Do that once a night, or before something important.
 ```
 
 ## Answer metrics

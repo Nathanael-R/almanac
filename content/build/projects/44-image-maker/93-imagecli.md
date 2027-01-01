@@ -188,7 +188,7 @@ def main(argv: list[str]) -> int:
 
 ## What you have built
 
-An image generator with all its well-known controls, honest about its origin, and able to repeat each picture. On a website, you would put the work into a queue and show the picture when it is ready, but the steps are the same.
+You have an image generator with all the well-known controls. It says openly that an AI made the picture, and it can make each one again. On a website, you would do the work in the background and show the picture when it is ready. The steps are the same.
 
 You have now built many separate parts of AI systems. The projects that follow are larger. The next one, **Agent harness**, returns to the agent, and makes it reliable enough for daily work.
 

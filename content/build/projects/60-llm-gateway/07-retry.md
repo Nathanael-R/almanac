@@ -6,7 +6,7 @@ gives: Short hiccups disappear before anyone notices
 prod: Pick **one** place to do the retrying. If the app, the gateway and the SDK each try 3 times, one failed request becomes 27. Many gateways retry once and then switch to another provider.
 deep: reliability#Retries | reliability#Timeouts that cooperate
 ---
-A provider says "I am overloaded". A second later, it often works. So trying again is worthwhile. But if you do it without thinking, you make an outage worse, and keep the caller waiting for something that they have long given up on. So there are three limits.
+A provider says "I am overloaded". A second later, it often works again. So it is worth trying again. But if you don't think about it, you make things worse, and you keep people waiting who have long given up. So there are three limits.
 
 ## 1. Only what can pass
 
@@ -52,7 +52,7 @@ left: 18.0
 a wait of 20 seconds still fits: False
 ```
 
-This `Clock` can be moved forward by hand. Because the clock and the random numbers are handed to the function, a test can simulate 30 seconds in no time, with the same result on every run. This is called **dependency injection**, a big name for "pass in what you cannot control".
+You can move this `Clock` forward by hand. The function gets its clock and its random numbers from outside. So a test can play through 30 seconds in no time, and the result is the same each time. This is called **dependency injection**. It is a big name for "pass in what you can't control".
 
 ```predict
 Q: The app, the gateway and the provider's library each try 3 times. How often is a broken provider called for one question?

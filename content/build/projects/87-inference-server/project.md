@@ -25,7 +25,7 @@ view.figures([("All finished after", f"{max(b for *_, b in r)} steps"), ("Averag
 
 You send a prompt to a provider and get an answer. Sometimes it takes half a second for it to begin, sometimes five. Sometimes it says "overloaded". Why?
 
-At the other end there is a graphics card that costs as much as a car. It should be used by as many people as possible at the same time, without its memory overflowing and without anybody waiting too long. You build the program that makes this possible. It divides the memory into small blocks, lets people in, produces one token for everybody at each step, and sends somebody back to the queue if it gets tight.
+At the other end is a graphics card that costs as much as a car. As many people as possible should use it at the same time. But the memory must not overflow, and nobody should wait too long. You build the program that makes this possible. It divides the memory into small blocks and lets people in. At each step, it makes one token for everybody. If it gets tight, it sends somebody back to the queue.
 
 Instead of a real card, there is a simulation here that counts steps and blocks. The decisions are the same as in the big servers.
 

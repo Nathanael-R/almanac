@@ -35,7 +35,7 @@ Look at how little of this is programming. The code belongs mainly to the third 
 
 If you ask, ask like this:
 
-- **"Show me the last one you did."** Not "How do you usually do it?" People describe the rule and forget the exceptions, and the exceptions are your work.
+- **"Show me the last one you did."** Don't ask, "How do you usually do it?" Then people tell you the rule and forget the exceptions. And the exceptions are your work.
 - **"What happens if this is wrong?"** The answer tells you how much checking you will need.
 - **"What have you tried before, and why did it stop?"**
 - **"Who would be unhappy if this works?"** This person exists. It is better to meet them now.
@@ -43,7 +43,7 @@ If you ask, ask like this:
 Then write everything on *one* page and send it to everybody. Half of all misunderstandings come to light at that moment, when they still cost nothing.
 
 ```note tip The sentence to finish together
-"Today, [who] spends [how long] on [what], and it goes wrong [how often]. In three months, [number] will be [number]." If they cannot fill it in, you are not ready to build.
+"Today, [who] spends [how long] on [what], and it goes wrong [how often]. In three months, [number] will be [number]." If they can't fill it in, it is too early to start building.
 ```
 
 ## Is it worth it?
@@ -90,8 +90,10 @@ Somebody will offer you a folder with fifty tidy examples. Thank them, and ask f
 
 Look at the first row. The question of whether you may use the data at all is not technical. But the answer can take weeks, because it has to pass through several departments. So ask on the first day. Many projects are not delayed by the programming, but by a signature.
 
-```note pitfall Tuning on cherry-picked pilot data collapses at launch
-Teams routinely spend a month building a 92%-accurate pilot on 50 tidy PDFs hand-picked by an eager sponsor, only to discover on launch week that real operational folders hold scanned tables, three conflicting policy versions, undocumented SharePoint permissions, and manual CSV exports. Accuracy drops to 55% on day one and executive sponsorship evaporates. Demand access to raw, uncurated production data and real access controls in week one before committing to any acceptance target.
+```note pitfall The beautiful examples
+For the trial, you get 50 tidy PDFs. Your system gets 92% right, and everybody is delighted. Then it starts for real. There are crooked scans, and three versions of the same rule that contradict each other. Now it is only 55%.
+
+So ask for real, messy data in the first week, before you promise any number.
 ```
 
 ## Fitting into what exists
@@ -107,8 +109,10 @@ The last way is impressive in a demonstration, and breaks as soon as somebody re
 
 If you *write* into the old system, do it in one single place, with a record and an [[idempotency-key]]. And make sure that people can still do it by hand on the day when your part fails.
 
-```note production Direct APIs and read replicas vs brittle UI automation
-When connecting into legacy ERPs, CRMs, or ticketing systems, rank integration paths strictly by maintenance cost: official APIs and webhooks first, read-only database views or scheduled S3/SFTP exports second, and headless browser agents (`Playwright` or computer-use models) strictly last. UI automation demos fast, yet a single button rename or SSO MFA prompt silently breaks nightly workflows. Whenever you must use it, gate writes behind idempotency keys and a manual fallback queue.
+```note production How to connect to old systems
+There is a clear order. Best is an official door, an **API**. Next best is a copy of the data, or a file that arrives each night. Only if nothing else works should a program click through the screens as a person would.
+
+That looks great in a demo. But if somebody renames a button, it stands still. If you have to do it, make sure that nothing can happen twice, and that a person can take over.
 ```
 
 ## People
@@ -168,8 +172,10 @@ Show people how it works with *their own* cases, in half an hour, and without sl
 
 And then measure whether it is *used*. That somebody has logged in means nothing. How many suggestions are taken over without a change? If the number falls, go there and watch. You are back at the first stage, and that is all right.
 
-```note contexttrace Policy-bounded actions, staged rollouts, and day-two watch
-Customer-facing launches stay trustworthy when boundaries live in code from day one. In **Support desk**, `refundrules.py` (`decide`) enforces refund caps deterministically, `promises.py` (`false_promises`) catches claims of unpaid refunds, and `handover.py` (`needs_person`, `summary`) escalates sensitive cases with a crisp brief so customers never repeat themselves. **Shipping** moves changes safely via `releasegate.py` (`may_release`) and `releasetrain.py` (`release`) across canary rings, while **Monitoring**'s `tail.py` (`percentile`), `burn.py` (`alarm`), and `watchman.py` (`Watchman`) track customer-visible slowdowns and regressions after handover.
+```note contexttrace Where you will build this
+In **Support desk**, the code decides how much money may be given back, and not the AI (`refundrules.py`). It notices if the AI promises something that never happened (`promises.py`). And it passes difficult cases on to a person, with a short summary (`handover.py`).
+
+In **Shipping**, a new version goes to a few people first (`releasetrain.py`). In **Monitoring**, you notice if it gets worse afterwards (`watchman.py`).
 ```
 
 ## Day two

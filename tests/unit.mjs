@@ -63,10 +63,12 @@ test('server routes, security headers, and error handling', async () => {
     assert.ok(JSON.parse(mRes.body).builds.length >= 32);
     const proj = JSON.parse(pRes.body);
     assert.ok(proj.terms.length >= 240);
-    assert.equal(proj.media['ai-app']?.image, '/content/media/ai-app.webp');
-    const imgRes = await request(port, { path: '/content/media/ai-app.webp' });
+    const shown = proj.media['ai-app']?.image;
+    assert.match(shown, /^\/content\/media\/ai-app\.svg\?v=[0-9a-f]{8}$/);
+    assert.ok(JSON.parse(mRes.body).pictures.includes(shown), 'the offline copy includes the picture');
+    const imgRes = await request(port, { path: shown });
     assert.equal(imgRes.status, 200);
-    assert.equal(imgRes.headers['content-type'], 'image/webp');
+    assert.equal(imgRes.headers['content-type'], 'image/svg+xml');
   } finally {
     if (prevKey !== undefined) process.env.ANTHROPIC_API_KEY = prevKey;
     srv.close();

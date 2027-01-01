@@ -1,7 +1,7 @@
 ---
 title: Support message sorter
 level: Small
-summary: Send every support message to the right team. You use a small, fast classifier for the easy ones, a large model for the hard ones, and a person when both would only be guessing.
+summary: Send each support message to the right team. A small, fast program does the easy ones, and a large model does the hard ones. If both would only be guessing, a person takes over.
 teaches: Embeddings, nearest neighbours, confusion matrix, thresholds, cascades
 milestones: The parts that do the work :: It sorts a message and knows its weak spots | The working program :: It learns from corrections and tells you how good it is
 run: python run.py

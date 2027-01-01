@@ -18,7 +18,7 @@ You can compare prompts. In practice, though, somebody changes one on a Friday a
 
 ## How a program says no
 
-A human reads the text. A machine reads the exit code: 0 for "good", anything else for "stop". The CI system (short for continuous integration, a server that tests every change) runs `ship` for each change, and if it gets a 1, the change is not published. This is called an [[eval-gate]].
+A person reads the text. Another program reads the exit code: 0 means "good", and everything else means "stop". Many teams have a server that tests each change, called CI. It runs `ship` each time. If it gets a 1, the change isn't published. This is called an [[eval-gate]].
 
 ```python
 def gate(new, live):

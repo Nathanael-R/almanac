@@ -31,7 +31,7 @@ For a context that was never seen, the model knows nothing at all, and writing s
 
 ## Backoff: ask a simpler question
 
-The solution is to learn **all** sizes and to start with the longest. If the context is unknown, drop its first word and try again, down to no context at all, which is simply how common each word is. This is called **backoff**:
+The solution is to learn **all** the lengths, and to start with the longest. If the model has never seen these words together, drop the first one and try again. At the very end, no word is left, and you simply take how common each word is. This is called **backoff**:
 
 ```python
 known = {("on", "the"): "mat", ("the",): "cat", (): "the"}

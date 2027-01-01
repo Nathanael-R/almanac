@@ -26,6 +26,20 @@ The pattern comes from how other courses teach: freeCodeCamp (one idea per step,
 - If a lesson brings together several earlier ones, add a table: part, function, lesson.
 - If something has to be taken on trust, say so.
 
+## Plain writing
+
+Write for somebody who is tired and has never heard of any of this. `node tests/reading.mjs` checks the text of the whole app.
+
+- One idea in each sentence, and about ten words on average. If a sentence has more than twenty, try to cut it in two.
+- More words are fine if they make it clearer. Long words are not.
+- Say what something does before you say what it is called. Then give the name.
+- Use something from everyday life: a queue, a fuse, a diary. Keep the same picture to the end.
+- Show a small example with real numbers.
+- No lists of product names, and no piles of technical words. One new word at a time.
+- No stock phrases, such as "seamless", "crucial" or "it is worth noting". If you can leave a word out, leave it out.
+- Overview pictures are drawn by `draw-media.mjs` in the main folder. Change the words there, and run `node draw-media.mjs`.
+- This is true for captions, side notes, glossary entries and buttons too.
+
 ## The check
 
 At least 120 words before the exercise, a heading, a worked example whose output is right, a question, and a recap. These are the least a lesson needs. Whether it is a good one, a reader has to say.

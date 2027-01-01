@@ -19,9 +19,9 @@ You need the dot product and softmax from [the maths chapter](#/c/maths-you-use)
 
 ## The problem attention solves
 
-Read this sentence: "The trophy did not fit in the suitcase because it was too big." You know immediately that "it" means the trophy, and if the last word changed to "small", "it" would flip to the suitcase. An isolated token vector for `"it"` cannot know which one it means: its meaning only exists in relation to the words around it.
+Read this sentence: "The trophy did not fit in the suitcase because it was too big." You know at once that "it" means the trophy. If it said "too small", "it" would be the suitcase. So the word "it" means nothing on its own. You have to look at the others.
 
-**Attention** is the mechanism that lets every token look across the sequence, decide which other tokens are relevant to it right now, and pull information from them. To pull that off, each token produces three vectors:
+That is what **attention** does. Each token looks at the others, decides which ones matter to it right now, and takes something from them. To do that, each token makes three lists of numbers:
 
 - a **query**: what am I looking for?
 - a **key**: what kind of information do I offer?
@@ -29,7 +29,7 @@ Read this sentence: "The trophy did not fit in the suitcase because it was too b
 
 It is like a room full of people with name badges. "It" walks in and asks: which big thing are we talking about? That is its query. Everybody's badge is a key. The better a badge fits the question, the more closely "it" listens to what that person has to say, which is the value.
 
-Now the same as a calculation. Take one token's query, compute its dot product against every token's key to measure how well they match, scale and pass those scores through softmax so they become weights summing to 1, and take that weighted blend of the values. Look at how the weights move in the lab:
+Now as a calculation. Take the query of one token and compare it with the keys of all the others. How well do they match? Softmax turns these numbers into shares that add up to 1. Then you mix the values in these shares. Look at how the shares change in the lab:
 
 ```lab self-attention
 ```
@@ -63,7 +63,9 @@ for t, row in zip(tokens, w):
 
 Read the last row of the output: "it" gives 98% of its attention to "trophy". The next section goes through that number step by step.
 
-First, one more thing to see in this program. Look at the first row: "trophy" attends only to itself. That is not its choice. It is not allowed to look at the words after it. Flip `causal` to `False` and run it again. Now `"trophy"` can peek ahead at `"it"`. That bidirectional view is how encoder models such as embedders and rerankers read a whole passage at once. Text generators have to stay **causal** (masking out future positions with a huge negative score before softmax), because when generating token by token the future does not exist yet: if training let them peek ahead, they would just copy the answer instead of learning to predict it.
+First, look at the first row. "trophy" only looks at itself. It has no choice, because it isn't allowed to see the words after it. Set `causal` to `False` and run it again. Now `"trophy"` can see `"it"` as well.
+
+Models that only **read** a text may look in both directions. Models that **write** must not. When they write, the next word doesn't exist yet. If they could see it in training, they would just copy it, and never learn to guess. So everything that comes later is covered up. This is called **causal**.
 
 ## Work through the numbers
 
@@ -71,7 +73,7 @@ Take a pencil for this one. We follow the word "it" through the program above. T
 
 Why bother dividing by `√d`? As vectors grow longer, dot products naturally grow larger in magnitude. Feed very large numbers into softmax and it turns sharp and all-or-nothing: one weight becomes `0.99999` and the rest become `0`. In that flat region, the gradient shrinks to almost zero and training stalls. Dividing by `√d` keeps scores in the well-behaved zone where softmax stays responsive and learning continues smoothly.
 
-Of course, in a real model nobody hand-crafts `[3, 0.5]` by hand. Every attention head owns three learned weight matrices (`W_Q`, `W_K`, `W_V`) that project each token's current hidden vector into its query, key, and value automatically, tuned across trillions of tokens of training.
+In a real model, nobody thinks up numbers such as `[3, 0.5]`. Each head has three tables of its own (`W_Q`, `W_K`, `W_V`). They turn a token into its query, its key and its value. What is in these tables was learned in training, from trillions of tokens.
 
 ## Order must be added
 
@@ -105,24 +107,24 @@ print("dog bites man:", attend_rope(1, [dog, bites, man]))
 print("man bites dog:", attend_rope(1, [man, bites, dog]))
 ```
 
-Rotation has an elegant geometric payoff: the dot product between two rotated vectors depends only on the *difference* in their angles, that is, how far apart the two tokens sit, not their absolute page numbers. That relative property is a big reason modern models generalise cleanly and can even be extended to longer context windows than they originally trained on.
+Turning has a clever effect. If you compare two words, only the **difference** between their angles matters. So the model sees how far apart they are, and not on which page they stand. That is why such a model can later be stretched to texts longer than those it was trained on.
 
 ## The whole block
 
 You now have the heart of the machine. The rest of it is quickly told.
 
-Attention lets tokens exchange information, but a transformer layer does not stop there. After tokens talk to each other, each token passes individually through a **feed-forward network** that transforms and enriches what it just gathered, before handing its updated vector up to the next layer. Modern models stack dozens of these blocks on top of one another so simple word links gradually build into rich reasoning.
+Attention lets the tokens talk to each other. But that isn't all. Afterwards, each one thinks for itself about what it has heard. This part is called the **feed-forward network**. Both together are one layer. A modern model has dozens of them on top of each other. At the bottom, it is about simple links between words, and further up, it becomes real understanding.
 
 ```flow Inside each of dozens of layers
 Tokens in | as vectors, with position -> Attention | tokens exchange information -> Feed-forward | each token is processed alone -> Out | added to the input and passed up
 ```
 
-Four architectural pieces make that stack actually work at scale:
+Four more parts are needed to make this work with many layers:
 
-- **Multiple heads** run attention in parallel with separate smaller projections. One head can track pronouns, another can match opening and closing brackets, and another can copy names from earlier in the document, all in the same layer.
-- **Residual connections** add each sub-layer's output back onto its input rather than replacing it. That creates a clean highway through dozens of layers so gradients flow smoothly during training and early facts are not washed out.
-- **Position** has to be injected explicitly, because raw attention treats tokens like an unordered bag. Most modern models rotate each token's query and key vectors according to its position (RoPE, which we unpack below).
-- **Mixture of experts (MoE)** replaces one giant feed-forward network with many smaller specialist networks plus a lightweight router. Each token only activates a few experts, giving the model huge total capacity without paying the full compute bill on every token.
+- **Several heads** look at the text at the same time, and each looks for something else. One finds out what "it" means, another which bracket belongs to which, and a third looks for names.
+- **Residual connections** mean that each layer only adds something, and doesn't replace what is there. So nothing gets lost on the way through many layers.
+- **Position** has to be added. Otherwise, the model would see the words like tiles in a bag, without any order. Most models do it by turning numbers, which is called RoPE. We will look at it in a moment.
+- **Mixture of experts (MoE)** means that there are many small networks instead of one big one. For each token, only a few are used. So a model can know a lot and still be quick.
 
 ## Shapes through one layer
 
@@ -145,15 +147,15 @@ Notice the `32 × n × n` row: that is the quadratic bottleneck staring right ba
 
 When you send a prompt of `n` tokens, causal attention compares every token against every token before it. That means the number of pairwise comparisons grows with the square of the length (`n²`): doubling a prompt roughly quadruples the attention work required to digest it.
 
-Once the prompt has been read and generation starts, the model avoids recomputing earlier tokens by caching every layer's keys and values in GPU memory. That store is the **KV cache**. It speeds up decoding enormously, but it grows linearly with every token in the conversation and multiplies by every concurrent user on the server. When engineers run into GPU memory pressure or batch-size limits in Part 7, the KV cache is usually the main bottleneck.
+While it writes, the model keeps notes on everything it has read. Otherwise, it would have to start over for each word. These notes are called the **KV cache**. They make it much faster, but they need memory: more with each word, and for each user. If a graphics card is full, it is usually because of them.
 
-```note contexttrace Causal masks, heads, and KV cache growth in code
-In **Attention**, you see every cost factor directly in Python. `attend.py` (`soft_weights`, `attend`) runs scaled dot-product lookup, and `selfattend.py` (`weights`) sets future positions `j > i` to `-math.inf` when `causal=True`. `heads.py` (`split_heads`, `join_heads`) partitions each vector across parallel heads, which `layer.py` (`MultiHead`) projects through `q`, `k`, `v`, and `out` matrices. Finally, `kvcache.py` (`CachedAttention.step`) appends each new token's key and value instead of recomputing history, while `cache_bytes` calculates exact cache RAM per token.
+```note contexttrace Where you will build this
+In **Attention**, you write every part yourself. `attend.py` lets a word look at the others. `selfattend.py` covers up what comes later. `heads.py` and `layer.py` let several readers work side by side. And `kvcache.py` keeps notes, so that nothing has to be worked out twice. It also tells you how much memory these notes need.
 ```
 
 ## Making attention cheaper
 
-Because naive attention scales poorly in both memory and time, nearly every modern model and serving engine layers optimisations on top of it. You do not have to implement them, but knowing what each trades off helps you read model cards and structure your prompts intelligently.
+Simple attention gets slow with long texts, and needs a lot of memory. So nearly all models use a few tricks. You don't have to build them. But it helps to know what they are for, because you will read about them everywhere.
 
 | Idea | What it does | Cost |
 |---|---|---|
@@ -163,42 +165,46 @@ Because naive attention scales poorly in both memory and time, nearly every mode
 | Sparse or linear variants | Compare with fewer tokens, or a summary | Varies: test recall |
 | Prefix caching | Reuses keys and values of an identical beginning | Only helps if the start is *exactly* the same |
 
-That last row is the one you control directly every day. **Prefix caching** (often called prompt caching in provider APIs) lets the server skip recomputing the KV cache for any prompt prefix it has already processed, slashing both latency and input cost. Because each token's keys and values depend on everything before it, changing even a single timestamp or user name on line 1 invalidates the entire cache. Always structure prompts from most static to most dynamic: system instructions, tool schemas, and shared documents at the top; per-request metadata and the user's question at the bottom.
+You can use the last row every day. **Prefix caching** means that the server remembers the beginning of a prompt that it has already worked through. Next time, that is faster and costs much less.
 
-```note pitfall Dynamic line 1 silently busts your prompt cache
-Put `Current time: 2026-04-12T09:14:22Z`, a user ID, or a non-deterministically sorted tool list at the top of your system prompt and prefix caching drops to a 0% hit rate without a single warning. On a 12,000-token shared prefix at 50,000 requests per day, losing a 90% cache discount turns a ~$100/day prefill bill into ~$1,000/day and adds 1–2 seconds to every user's time to first token. Log `cache_read_input_tokens` on every call and alert if the hit rate collapses.
+But it has to be exactly the same. If there is a different name or time in the first line, everything after it is worked out again. So put what always stays the same at the top: instructions, tools, shared documents. Put what changes at the bottom, such as the question.
+
+```note pitfall One line at the top can make everything ten times as expensive
+A provider can reuse the beginning of a prompt, if it is **exactly** the same each time. If you put the time of day in the first line, it is never the same. Nothing breaks and nobody warns you. You just pay.
+
+An example: 12,000 tokens of fixed rules, 50,000 times a day. With reuse, that is about $100 a day. Without it, it is about $1,000. And everybody waits a second or two longer. So put what changes at the end, and check how much is really being reused.
 ```
 
 ## Long context is not free recall
 
 So a long prompt is slow and expensive. Is it at least reliable?
 
-A headline like "1,000,000-token context window" tells you how much text the API will *accept*, not how evenly the model pays attention to every sentence inside it. Models recall facts near the beginning and end of a long prompt much more reliably than facts buried in the middle, and padding a prompt with loosely relevant pages dilutes attention weights across the board.
+"1,000,000 tokens" only tells you how much a model **accepts**. It doesn't mean that it reads everything equally well. Models remember the beginning and the end best. Something in the middle is easily overlooked. And the more unimportant text there is, the less attention is left for the important parts.
 
-Treat context like working memory, not a dumping ground. Retrieve only what actually matters, place your critical instructions and the user's question near the end where attention is sharp, and always evaluate recall at the real prompt lengths your users hit in production.
+So think of it as a desk, and not as a cellar. Put only what you need on it. Put your question and the most important rules near the end. And test with texts that are as long as the real ones.
 
 ## Three families
 
 One detail has come up twice: whether a word may look at the words after it. That one choice divides all transformers into families.
 
-The exact same transformer building block produces three distinct families of models depending on which tokens are allowed to attend to which:
+From the same building block, you can make three kinds of models. What matters is who is allowed to look at whom:
 
-- **Encoder** (bidirectional attention across the whole input): excels at understanding a fixed passage in full, which is why embedding models, classifiers, and cross-encoder rerankers are almost always encoders.
-- **Decoder** (causal attention looking only at earlier tokens): built for generating text one token at a time. Virtually every modern chat and reasoning model is a decoder-only transformer.
-- **Encoder–decoder** (reads the full input bidirectionally, then generates output causally): still common in speech recognition (such as Whisper) and specialised translation models.
+- **Encoder**: each word sees all the others, before and after it. It is good at **understanding** a text. Models for searching and sorting are usually built like this.
+- **Decoder**: each word only sees those before it. It is good at **writing**. Nearly all chat models are built like this.
+- **Encoder–decoder**: first reads everything, and then writes. This is used for translating and for turning speech into text, for example in Whisper.
 
-```note production Match the transformer family to the job
-Using a large decoder LLM for every step is the easiest way to overpay and miss latency targets. In production, reach for compact bidirectional encoders (BGE, E5, DeBERTa, or hosted embedding and reranker APIs) for retrieval, routing, moderation, and classification. They run in 10–50 ms for pennies per million tokens. Reserve decoder LLMs for synthesis, reasoning, and open-ended generation, and use specialised encoder–decoder models like Whisper for audio transcription rather than pushing raw media through a flagship model unless you need cross-modal reasoning.
+```note production You don't always need the big one
+It is easy to use a large chat model for everything. It is also slow and expensive. For finding, sorting and checking, there are small models that only read and don't write. They need a few hundredths of a second, and cost very little. Keep the large model for what it is good at: thinking and writing.
 ```
 
 ## What this explains in daily work
 
-Even if you never write a single line of PyTorch, carrying this mental model of attention and the KV cache explains four production puzzles that trip teams up every week:
+Even if you never build a model, this helps you to understand four things that will puzzle you at work:
 
-- *"Why does the first token take so long on big prompts?"* Before generating anything, the model has to process your entire input in one pass called **prefill**. Once prefill populates the KV cache, each subsequent token only computes one new row, so streaming feels much faster.
-- *"Why are output tokens several times more expensive than input tokens?"* During prefill, GPUs crunch thousands of input tokens in parallel with high utilisation. During generation, tokens must be produced strictly one after another, reading the entire model's weights and KV cache from memory for each single token.
-- *"Why did it ignore my rule buried on page 40 of an 80-page prompt?"* Every token in the window competes for softmax attention weight. Cutting irrelevant clutter gives the instructions and facts that actually matter a louder voice.
-- *"Why can't it go back and fix a bad opening sentence?"* A decoder can only append new tokens; it cannot erase what it already emitted. Giving the model room to think first (or running a second verification pass) is how you give it a chance to check its own work before committing.
+- *"Why does the first word take so long?"* First, the model has to read your whole text. This is called **prefill**. Then it has its notes, and each further word comes quickly.
+- *"Why does writing cost more than reading?"* When reading, a graphics card can work on thousands of tokens at once. When writing, it has to do one after the other. So most of it has nothing to do.
+- *"Why did it ignore my rule on page 40?"* All the tokens compete for attention. If you leave out what isn't important, more is left for your rule.
+- *"Why doesn't it correct its bad first sentence?"* It can only add something, never rub it out. So let it think first, or let it check its answer in a second round.
 
 ## What to remember
 

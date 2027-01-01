@@ -20,7 +20,7 @@ Build [A support agent that can give money back](#/b/support-desk) in the app fi
 
 ## What you are building
 
-You are building a support agent for an invented online shop. It answers questions about the rules, looks up orders, pays money back after approval, and passes difficult cases to a person with a useful summary.
+You are building an assistant for an invented online shop. It answers questions about the rules and looks up orders. It pays money back, but only after somebody has said yes. And it passes difficult cases on to a person, with a good summary.
 
 ```flow
 Customer -> Agent loop -> Read tools | run freely -> Write tools | pause for approval -> Person approves -> Continue -> Reply
@@ -186,7 +186,7 @@ Your simulated customers were difficult, but they played by the rules. Now try t
 
 When an attack succeeds, do not reach for the prompt first. Ask which tool or permission made it possible, and change that.
 
-**Finished when** each successful attack has become a permanent test and is stopped by a tool rule or permission, not only by a sentence in the prompt.
+**Finished when** each successful attack has become a permanent test. Each must be stopped by a rule for the tool or a missing permission, and not only by a sentence in the prompt.
 
 ## Stage 6: Hand over well
 

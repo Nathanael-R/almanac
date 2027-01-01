@@ -73,18 +73,22 @@ These patterns are arranged from the simplest to the freest:
 
 Three examples. Sorting tickets is one call. "Translate, then check the technical terms" is a chain. "Find out why the build fails" is an agent, because nobody knows in advance how many files you have to look at.
 
-An agent earns its place when the task is open, valuable enough to pay for many calls, *and* when its mistakes can be noticed and undone.
+An agent is worth it if three things are true. You can't plan the way beforehand. The task is worth the cost of many calls. **And** mistakes can be noticed and undone.
 
-```note production Plain async loop vs agent frameworks
-For 90% of single-agent features, an 80-line Python or TypeScript `while` loop over the official provider SDK beats heavy agent frameworks (CrewAI, AutoGen, LangChain Agents). You see every exact message, preserve prompt caching, and test every branch in milliseconds with a fake model. Graduate to a framework or runtime (LangGraph, Temporal, OpenAI Agents SDK, Claude Agent SDK) only when you genuinely need durable multi-hour pausing, human-approval checkpoints, or unified streaming and tracing across multiple teams.
+```note production Write the loop yourself
+For an agent that works alone, about 80 lines of ordinary code are enough. You see each message, and you can test everything with a pretend model in milliseconds.
+
+Kits such as LangGraph are worth it if you need more: an agent that waits for hours, that asks a person in between, or that several teams work on together.
 ```
 
 ## Limits every loop needs
 
 The loop above has a small detail that you may have overlooked: `max_steps=8`. Without it, a confused model would go on until your money runs out. That is not an exaggeration:
 
-```note pitfall An unbounded loop can burn $400 on a single stuck ticket
-When a tool returns an ambiguous error and your loop lacks hard dollar, step, and repeat-call caps, an agent can happily spin for 80 turns resending a 40,000-token history every step. A few stuck background jobs overnight can burn hundreds of dollars and exhaust your organisation's rate limit for live customers. Enforce explicit per-run ceilings on steps, wall-clock seconds, and cumulative cost, and automatically break out or escalate after three identical tool calls.
+```note pitfall One stuck question can cost $400
+A tool gives back an unclear error. The agent tries again. And again. Each time, it sends the whole conversation along, which keeps getting longer. After 80 rounds, a lot of money is gone, and nobody has noticed.
+
+So set firm limits: how many steps, how long, and how much money. And if it does the same thing three times in a row, it has to stop or ask a person.
 ```
 
 So every loop needs these four things:
@@ -244,8 +248,12 @@ Do not try to read it as one piece. Look for the parts you know:
 
 And notice what is *not* there: no module for planning, no personality, no diagram. Good agents are plain loops with good tools and hard limits.
 
-```note contexttrace Bounded loops, stuck detection, and action verification
-Three Almanac agents share the same compact loop with domain-specific stops. **Coding agent**'s `loop.py` (`run_agent`) caps iterations at `limit`, catches tool exceptions into error strings so the model can recover, and stops when no `"tool"` key appears. **Browser agent** (`webagent.py`, `run`) layers `stuck.py` (`stuck`) onto that loop to flag repeated clicks on the same page before burning its 15-step budget. **Support desk** pairs per-message `deskloop.py` (`turn`, capped at 6 steps) with `promises.py` (`false_promises`) to catch unexecuted refund claims.
+```note contexttrace Where you will build this
+You will use the same loop three times, each time with its own brakes:
+
+- **Coding agent** has a limit on its steps, and can learn from an error message (`loop.py`).
+- **Browser agent** notices if it keeps clicking on the same thing (`stuck.py`).
+- **Support desk** checks if the agent really did what it says it did (`promises.py`).
 ```
 
 ## What to remember

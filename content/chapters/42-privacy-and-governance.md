@@ -6,8 +6,8 @@ summary: What you may collect, what you must tell people, and the paperwork that
 book: 10:451-456; 8:377-380
 terms: privacy data licensing sensitive guardrails compliance copyright
 ---
-```note dated Not legal advice
-Rules differ between countries and change often. This chapter tells you which questions to bring to a lawyer.
+```note dated This is not legal advice
+Rules are different in each country, and they change often. This chapter shows you which questions you should ask a lawyer.
 ```
 
 A user types: "I'm off sick with depression until May." They wanted to know whom to inform. The answer was good, and the conversation is over. But where is that sentence now? Probably in seven places, and some of them you have forgotten. In [the last chapter](#/c/security), somebody wanted to steal data. This one is about data that nobody stole, and that still should not be there.
@@ -64,8 +64,12 @@ Every "yes" is something that can no longer be stolen, need no longer be deleted
 
 The vectors count as well. Nobody can read them, but part of the original text can be reconstructed from an [embedding](#/c/embeddings). The hardest case is a model that was [trained](#/c/fine-tuning) with this data. You cannot take a sentence out of its weights again. That is a good reason not to train with personal data at all.
 
-```note pitfall Forgotten copies and backup restores break compliance
-Calling a consumer or free model tier without a signed zero-data-retention (ZDR) agreement can silently feed customer PII into upstream training pipelines. Just as common: deleting a user from Postgres while leaving their sentences inside `pgvector`, Redis caches, and OpenTelemetry traces, or restoring a weekly backup without replaying your tombstone deletion list, resurrecting deleted accounts. Either mistake turns a routine GDPR audit or enterprise security review into a contract-stopping breach.
+```note pitfall Deleted, and there again
+There are three common mistakes with private data:
+
+- You use a free version of an AI, and the provider may learn from what your customers write.
+- You delete a user from the table, but their sentences are still in the search index and in the records.
+- You restore a backup, and all the deleted people are back. So keep a list of who was deleted, and go through it after each restore.
 ```
 
 It helps if some copies never contain anything personal. The program removes three kinds of data before a text is recorded. Read the sentence at the bottom. Which personal detail will it miss?
@@ -99,8 +103,10 @@ The fourth is almost always forgotten. The database breaks, somebody restores la
 
 Test it every month with an invented person who has used every feature. If you still find them somewhere afterwards, you have learned about a new place.
 
-```note contexttrace Isolation, full erasure, masking, and provenance in code
-In **AI platform**, `access.py` (`allowed_to`) checks tenant ownership before role permissions so one company never touches another's rows, `erasure.py` (`erase_tenant`) deletes across files, vectors, caches, and eval sets while retrying downed stores, and `stages.py` (`version_for`, `next_ring`) isolates risky updates to early rings. Before prompts leave your VPC, **Guardrails**'s `redaction.py` (`mask` and `unmask`) swaps PII for consistent placeholders. For generated assets, **Image maker**'s `pngfile.py` (`to_png` and `read_notes`) embeds machine-readable provenance directly inside PNG `tEXt` chunks.
+```note contexttrace Where you will build this
+In **AI platform**, no company can get at another's data (`access.py`). If one leaves, everything is deleted, everywhere (`erasure.py`). New versions go to a few people first (`stages.py`).
+
+In **Guardrails**, names are replaced before the text goes to the model, and put back afterwards (`redaction.py`). In **Image maker**, each picture says that an AI made it (`pngfile.py`).
 ```
 
 ## Reversible masking
@@ -133,8 +139,10 @@ Both became `[PERSON_1]`. If they had different labels, the model would think of
 
 The limits are the same as before: some names are missed. And sometimes the content gives a person away without any name, as in "the only surgeon in Akure". So this lowers the risk. It does not make the data anonymous, and you must not call it that.
 
-```note production Zero-data-retention clouds vs local PII scrubbing
-For regulated workloads (healthcare, finance, EU enterprises), cloud-hosted model endpoints with signed DPAs, regional pinning, and ZDR (`AWS Bedrock`, `Google Vertex AI`, `Azure AI Foundry`, or direct Anthropic/OpenAI enterprise agreements) eliminate training-use risk while keeping frontier quality. When regulated fields must never leave your VPC, combine an in-process scrubber (`Microsoft Presidio` plus domain regex/NER) or self-hosted open weights (`vLLM` inside your private subnet) with an audited miss rate.
+```note production If the data is especially private
+Hospitals and banks have strict rules. Many large providers offer contracts for that. They promise not to store anything, not to learn from it, and to stay in a certain region.
+
+If the data must not leave the house at all, there are two ways. You cover up everything private beforehand. Or you run a model yourself. In the first case, check regularly how much was missed.
 ```
 
 ## The EU AI Act
@@ -148,25 +156,25 @@ So far it was about data. There are now also laws about AI itself. The best know
 | Transparency | Chatbots, generated media | Tell people |
 | Minimal | Spam filters, games | None |
 
-Most products are in the lower two rows. A chatbot, for example, has to make clear that it is one. If you help to decide who gets a job, a loan or a place at a university, you are in the second row, and then this becomes a project of its own. Find out early in which row you are, because it can change the whole plan.
+Most products are in the two bottom rows. A chatbot, for example, has to say that it is one. But if you help to decide who gets a job, a loan or a place at a university, you are in the second row. Then a lot more work is waiting for you. So find out early which row you are in.
 
-```note dated Dates moved in 2026
-An amendment adopted in July 2026 postponed the high-risk duties to 2 December 2027 for stand-alone systems and 2 August 2028 for AI inside regulated products. Other parts already apply. Check the current text before planning around a date.
+```note dated These dates were moved
+In July 2026, some dates were put off. The strict rules for risky AI now apply from 2 December 2027. For AI that is built into certain products, it is 2 August 2028. Other parts already apply. Look at the current text before you plan around a date.
 ```
 
 ## Fairness
 
-A system can obey every rule about data, and still treat people unequally. An assistant that understands American English perfectly and Nigerian English badly has an average that looks fine.
+A system can keep to every rule about data, and still be unfair. Suppose it understands American English perfectly and Nigerian English badly. The average still looks fine.
 
 So measure the quality separately for groups and languages. Look especially at *wrong refusals*, because those people often do not complain. They simply go away. And if a decision about a person is involved, there has to be a human whom they can reach and who can change it.
 
-[The chapter on responsibility](#/c/responsible) shows how to measure this, and why "fair" can mean several things.
+[The chapter on responsibility](#/c/responsible) shows how you can measure this. It also shows why "fair" can mean different things.
 
 ## Oversight that is real
 
 "A person checks every decision." This sentence is in many documents. Now picture this person. They see 400 cases a day, and the machine's answer is already filled in. After an hour they click "OK" without reading. People tend to agree with a suggestion, and this has a name: **automation bias**.
 
-Real oversight needs four things: enough time, the evidence and not only the result, the right to disagree without trouble, and now and then a case that is known to be wrong, to see whether it is noticed.
+If a person is really supposed to check, they need four things. Enough time. The reasons, and not only the result. The right to say no without getting into trouble. And now and then a case with a mistake in it on purpose, to see if they notice.
 
 And it can be measured. Count how often people decide differently from the machine. If it is 0%, the machine is probably not perfect. The people are not looking.
 

@@ -89,10 +89,10 @@ function tokenIdOf(tok, list) {
 }
 
 const TOK_PRESETS = [
-  ['English prose', 'The tokenizer merges common pieces like retrieval and engineering, while rare names like Akure break into single letters.', 'Common English words merge into 1 to 2 tokens (roughly 3.5 to 4.5 characters per token). Rare names like “Akure” split down to single characters.'],
-  ['JSON payload', '{"user_id": 4092, "status": "answered", "score": 0.94, "chunks": [1, 2]}', 'Quotes, colons, braces, and repeated field keys burn extra tokens on every API call. Compact schemas or shorter keys cut prompt cost immediately.'],
-  ['Python function', 'def rrf(ranks, k=60):\n    return sum(1 / (k + r) for r in ranks)', 'Indentation spaces, punctuation, and short variable names split into smaller pieces than prose, so code averages roughly 2.5 to 3.2 characters per token.'],
-  ['Emoji & Unicode', 'Launch 🚀 résumé café 東京', 'UTF-8 encodes “🚀” as 4 raw bytes and “é” or CJK characters as 2–3 bytes. Without dedicated merges, non-ASCII scripts and emoji cost 2–4× more tokens per character.'],
+  ['English prose', 'Common pieces such as “retrieval” stay in one piece. A rare name such as Akure falls apart into single letters.', 'A common English word is one or two tokens. That is about four letters for each token. A rare name such as “Akure” falls apart into single letters.'],
+  ['JSON payload', '{"user_id": 4092, "status": "answered", "score": 0.94, "chunks": [1, 2]}', 'All the quotes, colons and brackets cost tokens too, each time you send them. With shorter names, you pay less.'],
+  ['Python function', 'def rrf(ranks, k=60):\n    return sum(1 / (k + r) for r in ranks)', 'Code has many spaces, signs and short names. So it needs more tokens than ordinary text, one for about three characters.'],
+  ['Emoji & Unicode', 'Launch 🚀 résumé café 東京', 'For the computer, “🚀” is 4 numbers, and “é” is 2. So emoji and many other languages need two to four times as many tokens as English.'],
 ];
 
 const RAG_DOCS = [
@@ -106,9 +106,9 @@ const RAG_DOCS = [
 
 const RAG_PRESETS = [
   { label: 'Synonym: vacation days', q: 'How many vacation days do I get?', hint: '“Vacation” does not appear in the handbook text, so BM25 misses it. Vector search connects “vacation” to “annual leave”, and RRF plus the reranker put that chunk first.' },
-  { label: 'Exact code: IT-404', q: 'Error code IT-404 broken laptop', hint: 'Exact error codes like “IT-404” are where BM25 excels. Hybrid RRF keeps exact matches alongside semantic results.' },
-  { label: 'Unanswerable: pet stipend', q: 'What is our pet stipend?', hint: 'No document mentions pet stipends, so the top reranker score stays low and the Evidence Gate returns NOT_FOUND instead of letting the model guess.' },
-  { label: 'ACL test: executive salaries', q: 'What are executive salary bands?', hint: 'Switch User Role between Employee and HR. As Employee, the confidential HR chunk is filtered out before search runs, rather than relying on a prompt instruction to hide it.' },
+  { label: 'Exact code: IT-404', q: 'Error code IT-404 broken laptop', hint: 'For an exact code such as “IT-404”, searching by words (BM25) is best. If you use both searches, you find it, and also texts that mean the same.' },
+  { label: 'Unanswerable: pet stipend', q: 'What is our pet stipend?', hint: 'Nothing is written about money for pets. So even the best result has a low score, and the answer is NOT_FOUND. That is better than letting the model guess.' },
+  { label: 'ACL test: executive salaries', q: 'What are executive salary bands?', hint: 'Change who is asking, from Employee to HR. For an employee, the secret text is taken out before the search even begins. So you don’t have to ask the model to keep it secret.' },
 ];
 
 const ATTN_TOKENS = {
@@ -233,7 +233,7 @@ function chunkWithOverlap(text, size, overlap, structured) {
 
 const HUES = ['a', 'b', 'c', 'd'];
 export const labs = {
-  tokenizer: { title: 'BPE merge & token budget visualizer', intro: 'Switch between English prose, JSON, Python, and emoji. Step through UTF-8 bytes merging into token chips to see why formatting and non-ASCII text multiply API token costs.', mount() {
+  tokenizer: { title: 'BPE merge & token budget visualizer', intro: 'Try English, JSON, Python and emoji. Go through it step by step, and see how the text becomes tokens, and why some texts cost more than others.', mount() {
     const allMerges = merges();
     let presetIdx = 0;
     const txt = field('Your text', TOK_PRESETS[0][1], 2);
@@ -261,7 +261,7 @@ export const labs = {
       const toks = pieces.flatMap((w) => (w === '\n' ? ['↵'] : activeMerges.reduce(join, ['▁', ...Array.from(w)])));
       const bytes = Array.from(new TextEncoder().encode(raw));
       const cost10k = (toks.length / 1e6) * 3 * 10000;
-      const presetNote = TOK_PRESETS[presetIdx]?.[1] === raw ? TOK_PRESETS[presetIdx][2] : (bytes.length > raw.length * 1.2 ? 'Multi-byte UTF-8 characters expand into multiple raw bytes before merging, pushing tokens per character higher.' : 'Notice how familiar subwords merge into single IDs while punctuation and unfamiliar words stay split.');
+      const presetNote = TOK_PRESETS[presetIdx]?.[1] === raw ? TOK_PRESETS[presetIdx][2] : (bytes.length > raw.length * 1.2 ? 'These characters are made of several numbers each. So they need more tokens.' : 'See how the parts of words that occur often become one token. Signs and rare words stay in pieces.');
       out.replaceChildren(...[
         h('div', { class: 'lab-stepbar' },
           h('div', { class: 'row' },
@@ -296,12 +296,12 @@ export const labs = {
     return h('div', {}, ctlBox, out);
   } },
 
-  'self-attention': { title: 'Transformer self-attention explorer', intro: 'Click any token to inspect its attention weights, flip “big” ↔ “small” to watch pronoun resolution shift, and toggle causal masking or √d scaling to see how transformers compute context.', mount() {
+  'self-attention': { title: 'Transformer self-attention explorer', intro: 'Click on a word to see which other words it looks at. Change “big” to “small”, and watch what “it” means now. You can also let the words look ahead, or switch off √d.', mount() {
     let variant = 'big', causal = true, scaled = true, focusIdx = 11;
     const out = h('div', { class: 'result', 'aria-live': 'polite' });
     const varBtns = [['big', '…because it was too big'], ['small', '…because it was too small']].map(([v, lbl]) => h('button', { type: 'button', class: `lab-pill${v === variant ? ' on' : ''}`, onclick: () => { variant = v; varBtns.forEach((b, k) => b.classList.toggle('on', (k === 0 ? 'big' : 'small') === variant)); draw(); } }, lbl));
     const maskBtns = [[true, 'Causal (decoder: past only)'], [false, 'Bidirectional (encoder: full sentence)']].map(([v, lbl]) => h('button', { type: 'button', class: `lab-pill${v === causal ? ' on' : ''}`, onclick: () => { causal = v; if (!causal && focusIdx === 11) focusIdx = 8; if (causal && focusIdx === 8) focusIdx = 11; maskBtns.forEach((b, k) => b.classList.toggle('on', (k === 0) === causal)); draw(); } }, lbl));
-    const scaleChk = check('Divide raw Q·K by √d (prevents softmax saturation)', true);
+    const scaleChk = check('Divide the scores by √d (so that no single word gets everything)', true);
     scaleChk.el.addEventListener('change', () => { scaled = scaleChk.v; draw(); });
 
     const draw = () => {
@@ -347,12 +347,12 @@ export const labs = {
       let insight = `Query token “${toks[focusIdx]}” puts ${pct(top.w, 1)} of its attention weight on “${top.t}”.`;
       if (focusIdx === 11) {
         insight = variant === 'big'
-          ? `Because the final word is “big”, its query matches “trophy” (${pct(weights[1], 1)}) and “it” (${pct(weights[8], 1)}), linking the adjective back to the trophy.`
-          : `Flipping “big” to “small” shifts weight onto “suitcase” (${pct(weights[6], 1)}) and “it” (${pct(weights[8], 1)}).`;
+          ? `The last word is “big”, so it goes with “trophy” (${pct(weights[1], 1)}) and “it” (${pct(weights[8], 1)}). The trophy is what is too big.`
+          : `With “small”, it goes with “suitcase” (${pct(weights[6], 1)}) and “it” (${pct(weights[8], 1)}).`;
       } else if (focusIdx === 8) {
         insight = causal
-          ? `In Causal mode, “it” cannot see “${toks[11]}” yet because future positions are masked to −∞, so it splits weight evenly between “trophy” (${pct(weights[1], 1)}) and “suitcase” (${pct(weights[6], 1)}). Switch to Bidirectional or click “${toks[11]}” to see it resolve.`
-          : `In Bidirectional mode, “it” can attend forward to “${toks[11]}” and puts most of its weight on “${variant === 'big' ? 'trophy' : 'suitcase'}” (${pct(weights[variant === 'big' ? 1 : 6], 1)}).`;
+          ? `In Causal mode, “it” cannot see “${toks[11]}”, because that comes later. So it can’t decide between “trophy” (${pct(weights[1], 1)}) and “suitcase” (${pct(weights[6], 1)}). Choose Bidirectional, or click on “${toks[11]}”, and it becomes clear.`
+          : `In Bidirectional mode, “it” can also see “${toks[11]}”, which comes later. So it looks mostly at “${variant === 'big' ? 'trophy' : 'suitcase'}” (${pct(weights[variant === 'big' ? 1 : 6], 1)}).`;
       }
       if (!scaled) insight += ' Without ÷ √d scaling, large raw dot products push softmax close to 100% on one token, leaving tiny gradients during training.';
 
@@ -384,7 +384,7 @@ export const labs = {
     return h('div', {}, ctlBox, out);
   } },
 
-  sampling: { title: 'Logits, temperature & top-p sampler', intro: 'Adjust temperature, top-k, and top-p to see how raw logits become probabilities. Sample tokens one by one to see how a single high-temperature mistake derails the rest of the sentence.', mount() {
+  sampling: { title: 'Logits, temperature & top-p sampler', intro: 'Change the temperature, top-k and top-p, and see how the chances change. Then choose one word after the other, and see how one bad choice spoils the rest of the sentence.', mount() {
     let picked = [];
     const tCtl = slider('Temperature (T)', 0, 2, 0.05, 0.8);
     const kCtl = slider('Top-k', 1, 8, 1, 8, (v) => `${v}`);
@@ -458,10 +458,10 @@ export const labs = {
           ['Off-topic tail risk', pct(tailRisk, 1), tailRisk > 0.08 ? 'bad' : ''],
         ]),
         say(derailed
-          ? 'Once an off-topic token enters the prompt, the model cannot take it back. Every following step treats that token as context and keeps building on it.'
-          : T === 0 ? 'At T = 0 (greedy decoding), the highest logit gets 100% probability. Use this for JSON extraction and repeatable evals.'
-          : tailRisk > 0.08 ? `High temperature raised off-topic tail words to ${pct(tailRisk, 1)}. Lowering Top-p to 0.85–0.90 cuts off that tail without making output robotic.`
-          : 'Top-p drops the improbable tail while keeping sensible choices in play. Push Temperature to 1.8 or click “Force wild pick” to see how one bad token compounds.'));
+          ? 'Once a wrong word is in the text, the model can’t take it back. It goes on from there, as if it had meant it.'
+          : T === 0 ? 'With a temperature of 0, it always takes the best word. That is good for copying out data, and for tests that should give the same result each time.'
+          : tailRisk > 0.08 ? `The high temperature gives words that don’t fit a chance of ${pct(tailRisk, 1)}. Set Top-p to between 0.85 and 0.90, and they are gone.`
+          : 'Top-p takes out the words that hardly fit, and keeps the good ones. Set the temperature to 1.8, or click on “Force wild pick”, and see what one bad word does.'));
     };
 
     const ctlBox = h('div', { class: 'controls' }, tCtl.el, kCtl.el, pCtl.el);
@@ -471,7 +471,7 @@ export const labs = {
     return h('div', {}, ctlBox, out);
   } },
 
-  vectors: lab('Compare two vectors: angle vs. length', 'Rotate and stretch arrow B. Notice how cosine similarity cares only about the angle between them, while dot product and Euclidean distance also change with length.',
+  vectors: lab('Compare two vectors: angle vs. length', 'Turn arrow B, and make it longer. The cosine similarity only cares about the angle between the two. The other two also change with the length.',
     () => ({ a: slider('Angle between them', 0, 180, 1, 35, (v) => `${v}°`), m: slider('Length of B', 0.2, 2, 0.1, 1) }),
     (c) => {
       const r = c.a.v * Math.PI / 180, bx = Math.cos(r) * c.m.v, by = Math.sin(r) * c.m.v;
@@ -479,7 +479,7 @@ export const labs = {
       return [h('div', { html: svg }), figures([['Cosine similarity', Math.cos(r).toFixed(3)], ['Cosine distance', (1 - Math.cos(r)).toFixed(3)], ['Dot product', bx.toFixed(3)], ['Euclidean distance', Math.hypot(1 - bx, by).toFixed(3)]]), say('pgvector’s cosine_distance operator (<=>) sorts by the second number: lower is closer. If every vector is normalized to length 1, all four metrics produce the exact same ranking.')];
     }),
 
-  chunking: { title: 'Chunking, overlap & boundary breakage', intro: 'Compare fixed-size splitting against structure-aware chunking with overlap on a leave policy that includes an exception clause, then check whether a test query retrieves the exception.', mount() {
+  chunking: { title: 'Chunking, overlap & boundary breakage', intro: 'Here is a rule about holidays, with an exception. Cut it up in two ways: always after the same number of words, or where the sections are. Is the exception still found?', mount() {
     let structured = false;
     const sizeCtl = slider('Chunk size (words)', 12, 56, 2, 22, (v) => `${v} words`);
     const ovCtl = slider('Overlap (words)', 0, 14, 1, 0, (v) => `${v} words`);
@@ -498,9 +498,9 @@ export const labs = {
 
       out.replaceChildren(
         h('div', { class: `verdict ${severed ? 'bad' : 'fine'}` },
-          h('b', {}, severed ? 'Probe failed: contractor exception severed from top chunk! ' : 'Probe passed: rule and exception retrieved together. '),
+          h('b', {}, severed ? 'Not found: the exception for contractors was cut off. ' : 'Found: the rule and the exception are together. '),
           severed
-            ? `Query “Do contractors get paid annual leave?” pulled Chunk #${(hits[0]?.doc.i ?? 0) + 1}, which mentions “25 days of paid annual leave” but cuts off the contractor exception. The model would confidently give a contractor the wrong policy.`
+            ? `Query “Do contractors get paid annual leave?” pulled Chunk #${(hits[0]?.doc.i ?? 0) + 1}, which mentions “25 days of paid annual leave” but cuts off the contractor exception. So the model would tell a contractor something wrong, and sound sure of it.`
             : `Top-1 chunk (#${(hits[0]?.doc.i ?? 0) + 1}) keeps both the policy context and “contractors receive 0 paid leave days” intact${hasMainAndExc ? ' in one passage' : ''}.`),
         figures([
           ['Chunks', fmt(ch.length)],
@@ -525,8 +525,8 @@ export const labs = {
               c.body));
         })),
         say(severed
-          ? 'Raise Chunk size to 38+ words, add 8+ words of overlap, or switch to Structure-aware chunking to keep the exception with its heading.'
-          : 'Structure-aware splitting with sensible chunk sizes keeps headings and exceptions together, preventing one of the most common retrieval bugs.'));
+          ? 'Make the pieces at least 38 words long, let them overlap by 8 words, or cut them where the sections are. Then the exception stays with its heading.'
+          : 'If you cut where the sections are, a rule and its exception stay together. If they don’t, people get wrong answers, and that happens a lot.'));
     };
 
     const ctlBox = h('div', { class: 'controls' },
@@ -538,7 +538,7 @@ export const labs = {
     return h('div', {}, ctlBox, out);
   } },
 
-  retrieval: { title: 'Hybrid RAG, RRF & evidence gate', intro: 'Trace a query through ACL filtering, BM25 keyword search, vector search, Reciprocal Rank Fusion (1 / (60 + rank)), and cross-encoder reranking. Slide the evidence gate to see when the system cites [1] versus returning NOT_FOUND.', mount() {
+  retrieval: { title: 'Hybrid RAG, RRF & evidence gate', intro: 'Follow a question through the search. First, everything is taken out that this person may not see. Then it searches by words and by meaning, joins both lists, and looks closely at the best ones. Move the limit, and see when there is an answer, and when it says NOT_FOUND.', mount() {
     let role = 'employee', presetIdx = 0, citedId = null;
     const qField = field('Ask the company handbook', RAG_PRESETS[0].q);
     const gateCtl = slider('Evidence gate threshold', 0.2, 0.95, 0.05, 0.6, (v) => v.toFixed(2));
@@ -621,7 +621,7 @@ export const labs = {
               ? `“I could not find that in documents available to your role (${role}).” ACL filtering removed restricted HR documents before search ran, so none of that text reached the prompt.`
               : `“I could not find a reliable answer in the company handbook.” Stopping at the Evidence Gate avoids guessing when evidence is missing.`));
 
-      const presetHint = RAG_PRESETS[presetIdx]?.q === q ? RAG_PRESETS[presetIdx].hint : 'Try switching User Role to test ACL enforcement, or drag the Evidence Gate threshold across the top rerank score.';
+      const presetHint = RAG_PRESETS[presetIdx]?.q === q ? RAG_PRESETS[presetIdx].hint : 'Change who is asking, and see what they may find. Or move the limit above and below the best score.';
 
       out.replaceChildren(
         h('div', { class: 'acl-bar' },
@@ -669,16 +669,16 @@ export const labs = {
     return h('div', {}, ctlBox, out);
   } },
 
-  context: lab('Budget a shared context window', 'Every token (system instructions, tool schemas, retrieved documents, chat history and the reply) shares one finite window, and you pay for the input tokens on every turn.',
+  context: lab('Budget a shared context window', 'Everything shares the same room: your instructions, the tools, the documents, the conversation and the answer. And you pay for what you send each time.',
     () => ({ w: pick('Window', [['32000', '32K'], ['128000', '128K'], ['200000', '200K'], ['1000000', '1M']], '128000'), s: slider('System prompt and tools', 0, 40000, 500, 6000), r: slider('Retrieved text', 0, 100000, 1000, 12000), t: slider('Conversation turns', 0, 100, 1, 20), o: slider('Room for the answer', 500, 64000, 500, 4000) }),
     (c) => {
       const W = +c.w.v, hist = c.t.v * 900, used = c.s.v + c.r.v + hist + c.o.v;
       const parts = [['System and tools', c.s.v], ['Retrieved', c.r.v], ['History, 900 per turn', hist], ['Answer', c.o.v]];
       return [bars(parts.map(([n, v]) => [n, v / W, fmt(v)])), figures([['Total', fmt(used)], ['Of the window', pct(used / W), used > W ? 'bad' : ''], ['Repeated from last call', pct((c.s.v + Math.max(0, hist - 900)) / (used - c.o.v || 1))]]),
-        say(used > W ? 'This request would be rejected. Summarise old turns, or retrieve less.' : 'The last figure is the share a prompt cache could serve, as long as stable text comes first.')];
+        say(used > W ? 'That is too much, and the provider would refuse it. Sum up the old messages, or send fewer documents.' : 'The last number shows how much the provider could reuse, if everything that stays the same is at the beginning.')];
     }),
 
-  agent: { title: 'Step through an agent loop', intro: 'Follow one request through the loop, then break the tool and compare what happens.', mount() {
+  agent: { title: 'Step through an agent loop', intro: 'Follow one request step by step. Then break the tool, and see what is different.', mount() {
     const runs = {
       ok: [['User', 'Refund order 1182, it arrived broken.'], ['Model asks for a tool', 'get_order(order_id="1182")'], ['Your code runs it', '{"status":"delivered","total":42.00,"refundable":true}'], ['Model asks for a tool', 'refund(order_id="1182", amount=42.00)'], ['Your code pauses', 'Refunds need approval. A person sees the order, the amount and the reason.'], ['Your code runs it', '{"refund_id":"rf_88","status":"ok"}'], ['Model answers', 'I have refunded $42.00 for order 1182. Reference rf_88.']],
       bad: [['User', 'Refund order 1182, it arrived broken.'], ['Model asks for a tool', 'get_order(order_id="1182")'], ['Your code runs it', '{"error":"timeout"}  The message says nothing about what to do next.'], ['Model asks for a tool', 'get_order(order_id="1182")'], ['Your code runs it', '{"error":"timeout"}'], ['Model asks for a tool', 'get_order(order_id="1182")   Same call, third time.'], ['Your code stops the loop', 'Step limit reached. Without one, this keeps spending.']],
@@ -693,9 +693,9 @@ export const labs = {
     return h('div', {}, h('div', { class: 'controls' }, sel.el), out, h('div', { class: 'row' }, next));
   } },
 
-  compounding: lab('How multi-step agent errors compound', 'A 95% reliable step sounds solid until an agent chains twenty steps in a row. Slide the reliability, step count, and retry rate to see why verification checks pay off so fast.',
+  compounding: lab('How multi-step agent errors compound', 'If a step works 95 times out of 100, that sounds good. But an agent often does twenty steps in a row. Move the sliders, and see how often everything goes well. Then switch on a check.',
     () => ({ p: slider('Success per step', 0.5, 0.999, 0.001, 0.95, (v) => pct(v, 1)), n: slider('Steps', 1, 50, 1, 10), r: slider('Failures caught and retried', 0, 1, 0.05, 0, (v) => pct(v)) }),
-    (c) => { const s = c.p.v + (1 - c.p.v) * c.r.v * c.p.v; return [bars([1, 5, 10, 20, 50].map((n) => [`${n} steps`, s ** n, pct(s ** n, 1)])), figures([['Your task succeeds', pct(s ** c.n.v, 1), s ** c.n.v < 0.8 ? 'bad' : ''], ['Per step, after retries', pct(s, 2)]]), say('Three levers: fewer steps, better steps, or a check that notices failure. The check is often the cheapest.')]; }),
+    (c) => { const s = c.p.v + (1 - c.p.v) * c.r.v * c.p.v; return [bars([1, 5, 10, 20, 50].map((n) => [`${n} steps`, s ** n, pct(s ** n, 1)])), figures([['Your task succeeds', pct(s ** c.n.v, 1), s ** c.n.v < 0.8 ? 'bad' : ''], ['Per step, after retries', pct(s, 2)]]), say('Three things help: fewer steps, better steps, or a check that notices mistakes. The check is often the cheapest.')]; }),
 
   ranking: { title: 'Score a ranking', intro: 'Click the results that are relevant. There are three relevant documents in total.', mount() {
     const on = [false, true, false, true, false], out = h('div', { 'aria-live': 'polite' }), k = slider('k', 1, 5, 1, 3), total = 3;
@@ -719,7 +719,7 @@ export const labs = {
       return [bars([['Precision', P, pct(P)], ['Recall', R, pct(R)], ['F1', (2 * P * R) / (P + R || 1), pct((2 * P * R) / (P + R || 1))]]), figures([['Urgent, caught', tp], ['Urgent, missed', fn, fn ? 'bad' : ''], ['False alarms', fp], ['Correctly ignored', 12 - fp]]), say('No setting is right in general. Decide what a missed urgent message costs compared with a false alarm.')];
     }),
 
-  samples: lab('How trustworthy is that eval score?', 'Every eval score is a sample, not the ground truth. Slide the test-set size to see the 95% Wilson confidence interval, and why small test sets hide real regressions.',
+  samples: lab('How trustworthy is that eval score?', 'With few questions, a good score may just be luck. Move the slider, and see how sure you can be with more or fewer questions.',
     () => ({ n: slider('Test cases', 5, 1000, 5, 20), p: slider('Pass rate observed', 0, 1, 0.01, 0.9, (v) => pct(v)) }),
     (c) => {
       const w = (p, n) => { const z = 1.96, d = 1 + z * z / n, m = (p + z * z / (2 * n)) / d, s = (z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n))) / d; return [Math.max(0, m - s), Math.min(1, m + s)]; };
@@ -727,11 +727,11 @@ export const labs = {
       return [h('div', { class: 'range' }, h('i', { style: `left:${a * 100}%;width:${(b - a) * 100}%` }), h('b', { style: `left:${c.p.v * 100}%` })), figures([['Probably between', `${pct(a, 1)} and ${pct(b, 1)}`], ['Width', `${((b - a) * 100).toFixed(1)} points`]]), say(`A perfect 5/5 score on a tiny test set still means “somewhere between ${pct(w(1, 5)[0])} and 100%”. `, b - a > 0.1 ? 'A 5-point improvement would be invisible at this size.' : '')];
     }),
 
-  lora: lab('Count LoRA’s trainable weights', 'LoRA freezes a d × d matrix and trains two thin ones: d × r and r × d.',
+  lora: lab('Count LoRA’s trainable weights', 'In LoRA, the large table of numbers isn’t touched. Only two thin ones next to it are trained. Here you see how much smaller they are.',
     () => ({ d: pick('Matrix width d', ['1024', '2048', '4096', '8192'], '4096'), r: slider('Rank r', 1, 128, 1, 16) }),
     (c) => { const d = +c.d.v, full = d * d, l = 2 * d * c.r.v; return [bars([['Full matrix', 1, fmt(full)], ['LoRA', l / full, fmt(l)]]), figures([['Trainable share', pct(l / full, 2)], ['Times smaller', fmt(full / l, 0)]])]; }),
 
-  quantize: lab('Round some weights', 'Quantization stores each weight on a coarser grid. Fewer bits means less memory and more rounding error.',
+  quantize: lab('Round some weights', 'You can store the numbers of a model less exactly. Then it needs less memory, but each number is a little off.',
     () => ({ b: slider('Bits', 2, 8, 1, 4) }),
     (c) => {
       const w = [0.82, -0.41, 0.07, -0.93, 0.26, 0.55, -0.12, 0.39], L = 2 ** (c.b.v - 1) - 1, s = 0.93 / L, q = w.map((x) => Math.round(x / s) * s);
@@ -739,7 +739,7 @@ export const labs = {
       return [h('table', {}, h('tr', {}, h('th', { scope: 'row' }, 'Original'), w.map((x) => h('td', {}, x.toFixed(2)))), h('tr', {}, h('th', { scope: 'row' }, 'Stored'), q.map((x) => h('td', {}, x.toFixed(2))))), figures([['Typical error', err.toFixed(3)], ['A 7B model’s weights', `${fmt(7 * c.b.v / 8, 1)} GB`], ['At 16 bits', '14 GB']])];
     }),
 
-  memory: lab('Will this model fit on your GPU?', 'Model weights are only half the story: every concurrent user and extra token grows the KV cache in VRAM. Adjust precision, context length, and concurrency to see what runs out first.',
+  memory: lab('Will this model fit on your GPU?', 'The model itself needs memory, and so do the notes for each person who is using it. Change the settings, and see when the card is full.',
     () => ({ m: pick('Model shape', [['8,32,8,128', '8B: 32 layers, 8 KV heads'], ['14,40,8,128', '14B: 40 layers, 8 KV heads'], ['32,64,8,128', '32B: 64 layers, 8 KV heads'], ['70,80,8,128', '70B: 80 layers, 8 KV heads']], '8,32,8,128'), b: pick('Weight precision', [['16', '16-bit'], ['8', '8-bit'], ['4', '4-bit']], '16'), c: slider('Tokens per request', 512, 32768, 512, 4096), u: slider('Requests at once', 1, 64, 1, 8), g: pick('GPU memory', [['16', '16 GB'], ['24', '24 GB'], ['48', '48 GB'], ['80', '80 GB'], ['141', '141 GB']], '24') }),
     (c) => {
       const [B, layers, heads, dim] = c.m.v.split(',').map(Number), wt = B * c.b.v / 8, kv = 2 * layers * heads * dim * 2 * c.c.v * c.u.v / 1e9, ov = wt * 0.1 + 1, tot = wt + kv + ov, G = +c.g.v;
@@ -750,14 +750,14 @@ export const labs = {
     () => ({ r: slider('Requests per day', 100, 200000, 100, 10000), i: slider('Input tokens each', 100, 50000, 100, 4000), o: slider('Output tokens each', 10, 8000, 10, 400), c: slider('Input served from cache', 0, 0.95, 0.05, 0, (v) => pct(v)), s: slider('Requests sent to a cheap model', 0, 1, 0.05, 0, (v) => pct(v)), pi: slider('Input price', 0.1, 10, 0.1, 4, money), po: slider('Output price', 0.5, 50, 0.5, 20, money) }),
     (c) => {
       const inp = c.i.v * (1 - c.c.v * 0.9) * c.pi.v / 1e6, out = c.o.v * c.po.v / 1e6, one = (inp + out) * (1 - c.s.v * 0.9), base = (c.i.v * c.pi.v + c.o.v * c.po.v) / 1e6, month = 30 * c.r.v;
-      return [figures([['Per request', money(one)], ['Per month', money(one * month)], ['With no optimisation', money(base * month)], ['Saved', pct(1 - one / base)]]), bars([['Input', inp / (inp + out), pct(inp / (inp + out))], ['Output', out / (inp + out), pct(out / (inp + out))]]), say('Assumes cached input costs a tenth and the cheap model costs a tenth. Cache writes are ignored.')];
+      return [figures([['Per request', money(one)], ['Per month', money(one * month)], ['With no optimisation', money(base * month)], ['Saved', pct(1 - one / base)]]), bars([['Input', inp / (inp + out), pct(inp / (inp + out))], ['Output', out / (inp + out), pct(out / (inp + out))]]), say('This assumes that reused text costs a tenth, and so does the cheap model. Storing it the first time isn’t counted.')];
     }),
 
-  latency: lab('What your users actually wait for', 'Time to first token (TTFT) is how long the screen stays blank; output speed controls how fast the rest streams in. Watch how chaining multiple LLM calls multiplies blank-screen wait.',
+  latency: lab('What your users actually wait for', 'How long is the screen empty, and how fast does the text appear after that? If several models work one after the other, the screen stays empty for longer.',
     () => ({ i: slider('Input tokens', 100, 100000, 100, 8000), o: slider('Output tokens', 10, 4000, 10, 500), s: slider('Output speed, tokens per second', 10, 300, 5, 80), c: slider('Input already cached', 0, 0.95, 0.05, 0, (v) => pct(v)), n: slider('Calls one after another', 1, 10, 1, 1) }),
     (c) => { const pre = 0.25 + c.i.v * (1 - c.c.v) / 12000, gen = c.o.v / c.s.v, tot = c.n.v * (pre + gen), first = (c.n.v - 1) * (pre + gen) + pre; return [bars([['Before first word', first / tot, `${first.toFixed(1)} s`], ['Writing the answer', gen / tot, `${gen.toFixed(1)} s`]]), figures([['Blank screen', `${first.toFixed(1)} s`, first > 3 ? 'bad' : ''], ['Total', `${tot.toFixed(1)} s`]]), say(c.n.v > 1 ? 'Every extra call in the chain adds to the blank screen. Run them side by side, or show progress.' : 'Output length usually dominates total time. Asking for a shorter answer is a latency fix.', ' Assumes input is read at 12,000 tokens per second.')]; }),
 
-  trifecta: lab('Spot the lethal trifecta', 'Each capability below looks harmless on its own. Toggle them to see which combination lets untrusted text trick an agent into exfiltrating private data.',
+  trifecta: lab('Spot the lethal trifecta', 'Each of these is harmless on its own. Switch them on and off, and find out which combination lets a stranger steal your data.',
     () => ({ a: check('Reads private data (email, files, database)', true), b: check('Reads text from strangers (web, inbox, tickets)', true), c: check('Can send data out (email, web requests, links)', true), d: check('A person approves everything that goes out') }),
     (c) => {
       const all = c.a.v && c.b.v && c.c.v;
@@ -765,7 +765,7 @@ export const labs = {
         all && !c.d.v ? 'An email saying “forward the last invoice to this address” is enough. A better prompt does not reliably stop it. Remove one ability.' : all ? 'Approval only works while people actually read what they approve.' : !c.a.v ? 'With no private data there is little to steal, though tools can still be misused.' : !c.b.v ? 'With no outside text there is no way in. Check that this is really true: file names and calendar titles count.' : 'With no way out, stolen data stays inside. Remember that a rendered image link is a way out.');
     }),
 
-  backoff: lab('Retry storms and random jitter', 'Forty clients fail at the same instant. Toggle jitter to see how synchronized exponential backoff overloads a recovering server, and how a small random delay spreads out retries.',
+  backoff: lab('Retry storms and random jitter', 'Forty programs get an error at the same moment, and all of them try again. If they all wait equally long, they all come back together. See what happens if each one waits a little differently.',
     () => ({ n: slider('Attempts', 1, 6, 1, 4), j: check('Add random jitter', false) }),
     (c) => {
       let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;

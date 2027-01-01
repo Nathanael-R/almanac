@@ -112,8 +112,8 @@ Four parts that do the real work: extract, update, choose, and protect. So far t
 In the second stage it becomes a program that stays.
 
 ```work Sam, security reviewer
-"Why can't the assistant automatically remember preferences it reads inside forwarded customer emails?"
-- "It can, as long as we ask the model not to save malicious instructions." >> Asking a model to ignore prompt injections inside the very text it is reading fails reliably under adversarial phrasing.
-+ "Only direct user turns should write durable memory. Untrusted documents stay session-scoped or require explicit user confirmation." >> Separating trusted user intent from untrusted external data stops persistent memory poisoning cold.
-- "We should just encrypt the memory table." >> Encryption protects data at rest, not against saving an attacker's text in the first place.
+"Why can't the assistant remember what it reads in forwarded emails from customers?"
+- "It can, if we ask the model not to save any bad instructions." >> The model is reading the trick at that very moment. You can't rely on it to notice.
++ "Only what the user says should be remembered. What is in an email only counts for now, unless the user confirms it." >> Then a stranger can't plant anything that is still there next month.
+- "Let's just encrypt the memory." >> That helps against thieves. It doesn't help if something bad was saved in the first place.
 ```

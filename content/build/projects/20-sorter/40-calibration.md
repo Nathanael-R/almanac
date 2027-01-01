@@ -107,8 +107,8 @@ A threshold you can defend in a meeting, because you can show the calculation. D
 The parts are finished. What the program still lacks is a way to learn. People correct its mistakes every day, and those corrections are too valuable to throw away.
 
 ```work Nadia, support lead
-"Our fast classifier is 88% accurate at confidence 0.65, so why are we paying to escalate those tickets?"
-- "Good point. 88% sounds solid, let's drop the cutoff to 0.60." >> Without checking the cost of the remaining 12% errors, "sounds solid" can cost far more in rework than the LLM calls it saves.
-+ "Let's check the math: 12% wrong at $25 a miss costs $3.00 per ticket, while escalating costs $0.02." >> Expected value turns gut-feel arguments into clear arithmetic everyone on the team can agree on.
-- "Never escalate. Just retrain the fast model until it hits 100%." >> Ambiguous tickets never hit 100%; a well-calibrated cascade handles the easy 80% cheaply and protects customers on the messy 20%.
+"Our fast model is right 88% of the time when it is 0.65 sure. So why do we pay to send those messages on?"
+- "Good point. 88% sounds fine, let's lower the limit to 0.60." >> Nobody has looked at what the other 12% cost. Putting them right can cost far more than the calls you save.
++ "Let's work it out. 12% wrong, at $25 each, is $3.00 per message. Sending it on costs $0.02." >> Now it is a simple sum, and not a matter of taste.
+- "Never send them on. Just train the fast model until it is always right." >> Some messages are unclear, and no model will always get them right. It is better if the cheap one does the easy ones, and the others get a second look.
 ```

@@ -67,8 +67,10 @@ The loss is lowest (0.184) when the good answer has become more likely and the b
 
 But why compare with the original model at all? Because otherwise the model could run away into strange text that merely scores well. This running away has a name, **reward hacking**. If raters like long answers, the answers grow. If passing tests is the reward, a model may learn to change the tests. The same will happen to every automatic score that you optimise for, including your own evaluation. So read outputs as well as numbers.
 
-```note contexttrace Chat templates, preference pairs, and reasoning outputs
-In **Fine-tuning**, post-training mechanics become concrete Python checks. `dataset.py` (`bucket`, `split_rows`) deduplicates prompts and hashes by customer ID so the same user never leaks across train and test. `chatformat.py` (`training_example`) wraps turns in `<user>` and `<assistant>` markers and masks prompt tokens to `None` so loss scores only assistant replies. `preference.py` pairs `dpo_loss` with `clean_pairs` to filter length-skewed pairs before reward hacking creeps in. In **Prompt lab**, `reasoning.py` (`read_answer`) separates chain-of-thought from the final `Answer:` line.
+```note contexttrace Where you will build this
+In **Fine-tuning**, you prepare examples for training. You make sure that the same customer isn't in the training and in the test (`dataset.py`). You write conversations down in the right form (`chatformat.py`). And you choose pairs of better and worse answers (`preference.py`).
+
+In **Prompt lab**, you separate a model's thinking from its final answer (`reasoning.py`).
 ```
 
 ## Reasoning training
@@ -82,8 +84,10 @@ There are two limits that you should know:
 - **It helps most with problems like those in training**: maths, code, puzzles with one solution. It adds no knowledge. A reasoning model can think for a minute and still invent a source.
 - **The visible reasoning is not a reliable record** of why the model answered as it did. It may have reached the answer in another way, and written a reasonable story. Do not use it as proof towards an auditor.
 
-```note pitfall Unfaithful reasoning traces and silent reasoning bills
-Two production traps hit teams adopting reasoning models. First, storing visible chain-of-thought as a compliance audit trail fails because models can rationalise a biased or wrong decision after the fact rather than reporting its true cause. Second, leaving `high` reasoning effort enabled on simple routing or extraction turns a 40-token answer into 2,500 hidden thinking tokens billed at output rates, multiplying cost 10× and pushing p95 latency from 1.5 seconds to 20 seconds.
+```note pitfall Two traps with models that think first
+**Its reasons may not be the real reasons.** A model can decide something, and then write down a nice explanation for it. So don't treat the explanation as proof.
+
+**Thinking costs money.** If you leave it on "high" for a simple question, a 40-token answer can turn into 2,500 tokens. You pay for them all, and the user waits 20 seconds instead of 1.5.
 ```
 
 ## What each stage explains
@@ -105,12 +109,12 @@ Take the third row. During preference tuning, people compared answers, and on av
 
 For years the best-known advice was to add "think step by step". A reasoning model does that already. You control it with a setting instead, which is often called **effort**.
 
-More effort means more hidden tokens before the answer. You pay for them, and you wait for them. They help most when a task has several steps that depend on each other: a plan, a calculation, a difficult bug. They help little when the answer is simply there to be read, as in "which of these four labels fits?" So use low effort for sorting and extracting, and try higher effort where the model makes mistakes in its thinking.
+If you set it higher, the model thinks for longer before it answers. You pay for that, and you wait. It helps with tasks that have several steps, such as a plan, a calculation or a difficult bug. It hardly helps if the answer is simply there, as in "which of these four labels fits?" So use a low setting for sorting. Try a higher one if you see mistakes in its thinking.
 
 What remains useful in the prompt is a goal and a check: "Before you finish, confirm that the lines add up to the total."
 
-```note dated Knowledge cutoffs and model names
-Anything about a specific model in this book will age. Keep one page in your own notes with the current model, price, context size and cutoff for each provider you use, and check it monthly.
+```note dated Names and dates get old
+Whatever this book says about a certain model will be out of date one day. Keep a page of your own: which model, what it costs, how much it can read, and up to when it knows things. Check it once a month.
 ```
 
 ## Size, data and compute
@@ -136,8 +140,10 @@ Compare the last row with the first. Somebody has 500 questions and answers abou
 
 For knowledge, look the facts up and put them into the prompt. That is retrieval, and it has a part of this book to itself, from [embeddings](#/c/embeddings) onwards.
 
-```note production Prompting and RAG vs fine-tuning in production
-Over 80% of production features stay on hosted frontier models with sharp prompts and retrieval rather than custom fine-tuning. Retrieval updates in seconds when a price or policy changes, whereas fine-tuning freezes facts into weights and requires a retraining pipeline. Reach for SFT, DPO, or LoRA only once you have 1,000+ vetted production examples and a measured need: strict domain formatting, sub-200 ms latency, or distilling a high-volume workflow onto a cheaper 8B–32B model.
+```note production Try the simple things first
+Most AI features at work use a ready-made model, a good prompt, and a search in the company's documents. If a price changes, you update the document, and the next answer is right. If you train facts into a model, you have to train it again.
+
+Training your own is worth it when you have at least 1,000 good examples and a clear reason. For example, it has to be much faster or cheaper, or always use a strict format.
 ```
 
 ## Distilled and small models
@@ -171,7 +177,7 @@ Step 2 needs a set of test cases. If you do not have one, that is the thing to d
 
 ## What to remember
 
-- Pretraining gives knowledge, supervised tuning gives manners, preference tuning gives taste, and reasoning training gives patience.
+- The first training gives a model knowledge. Examples teach it manners. Comparing answers gives it taste. And practising hard problems teaches it patience.
 - A strange behaviour usually has a stage where it was learned.
 - Rare facts are remembered badly, and yours not at all. Look them up instead of training them in.
 - Whatever is rewarded gets exploited. That goes for your own scores as well.

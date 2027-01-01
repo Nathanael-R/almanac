@@ -28,7 +28,7 @@ You have more than half of a real system. This is what the code does today.
 Upload .txt | hash, duplicate check, S3 -> Row in Postgres | status pending -> Index by hand | chunk, embed, store -> Retrieve by cosine distance -> Evaluation script and API
 ```
 
-**Done well**: duplicates caught by hash, clean-up when a commit fails, embedding before deleting on re-index, a unique constraint on chunk position, saved evaluation runs, and a pure module for chunking.
+**Done well**: duplicates are noticed by their fingerprint. If saving fails, everything is tidied up. New embeddings are made before the old ones are deleted. No two chunks can have the same position. The results of tests are saved. And the cutting up of texts is in a file of its own.
 
 **Missing**: generated answers, citations, automatic indexing, tests with assertions, a hard evaluation set, users and permissions.
 

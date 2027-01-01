@@ -96,7 +96,7 @@ export function mediaCard({ title, caption, image, video }) {
     ? h('video', { class: 'visual-video', src: video, poster: image || undefined, controls: true, playsinline: true, preload: 'metadata' })
     : h('button', { class: 'visual-zoom', type: 'button', 'aria-label': `Enlarge illustration: ${title}`, onclick: () => zoomImage(image, title) },
         h('img', { class: 'visual-img', src: image, alt: title, loading: 'lazy', decoding: 'async', width: '1120', height: '630' }),
-        h('span', { class: 'zoom-hint' }, 'Click to enlarge'));
+        h('span', { class: 'zoom-hint' }, 'Enlarge'));
   return h('figure', { class: 'visual-card' },
     h('figcaption', {}, h('span', {}, title), video && image && h('button', { class: 'quiet', type: 'button', onclick: () => zoomImage(image, title) }, 'View diagram')),
     body,
@@ -311,7 +311,7 @@ export function picture(p, { rich = esc, compact = false, media = null } = {}) {
     } else {
       cap.replaceChildren(...[
         h('p', { html: rich(p.claim) }),
-        !compact && h('p', { class: 'muted' }, 'Press Start walkthrough or Play to watch data travel through the system, or click any component card to see its job.'),
+        !compact && h('p', { class: 'muted' }, 'Press Start walkthrough or Play to follow what happens, one step at a time. Or click on a box to see what it does.'),
       ].filter(Boolean));
     }
     next.textContent = at < 0 ? 'Start walkthrough' : at >= ss.length - 1 ? 'Replay' : 'Next';
@@ -351,7 +351,7 @@ export function picture(p, { rich = esc, compact = false, media = null } = {}) {
       stopPlay();
       flowPane.hidden = mode !== 'flow';
       mediaPane.hidden = mode === 'flow';
-      if (mode === 'image') mediaPane.replaceChildren(h('button', { class: 'visual-zoom', type: 'button', 'aria-label': `Enlarge illustration: ${p.title}`, onclick: () => zoomImage(media.image, p.title) }, h('img', { class: 'visual-img', src: media.image, alt: p.title, loading: 'lazy', decoding: 'async', width: '1120', height: '630' }), h('span', { class: 'zoom-hint' }, 'Click to enlarge')), h('p', { class: 'muted', html: rich(p.claim) }));
+      if (mode === 'image') mediaPane.replaceChildren(h('button', { class: 'visual-zoom', type: 'button', 'aria-label': `Enlarge illustration: ${p.title}`, onclick: () => zoomImage(media.image, p.title) }, h('img', { class: 'visual-img', src: media.image, alt: p.title, loading: 'lazy', decoding: 'async', width: '1120', height: '630' }), h('span', { class: 'zoom-hint' }, 'Enlarge')), h('p', { class: 'muted', html: rich(p.claim) }));
       else if (mode === 'video') mediaPane.replaceChildren(h('video', { class: 'visual-video', src: media.video, poster: media.image || undefined, controls: true, playsinline: true, preload: 'metadata' }), h('p', { class: 'muted', html: rich(p.claim) }));
     };
     modeBar = h('fieldset', { class: 'seg pic-modes' }, h('legend', { class: 'sr' }, 'View'), h('div', {}, tabs.map(([m, label], i) => h('label', {}, h('input', { type: 'radio', name: `${id}-m`, checked: !i, onchange: () => setMode(m) }), h('span', {}, label)))));

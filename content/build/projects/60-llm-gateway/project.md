@@ -1,7 +1,7 @@
 ---
 title: An LLM gateway
 level: Large
-summary: Build the one door that all AI traffic of a company goes through. It switches to another provider when one is down, stops runaway costs before the invoice arrives, never pays twice for the same request, and runs as a real HTTP service.
+summary: Build the one door that all the AI requests of a company go through. If a provider is down, it takes another one. It stops before the bill gets too high, and never pays twice for the same request. And it runs as a real service.
 teaches: Adapters, retries, circuit breakers, fallback, budgets, rate limits, idempotency, caching, streaming, logs, metrics, safe reloads
 milestones: One door :: Any team can send a request with its own key, and gets an answer or a clear error | Stays up :: A provider goes down for five minutes and every request is still answered | Nobody spends it all :: A loop in one team's code costs that team its budget, and nobody else a cent | Fast and cheap :: Repeated questions are free, and long answers arrive word by word | Run it for real :: It speaks HTTP, reports its health, changes settings while running, and has survived a drill
 run: python serve.py

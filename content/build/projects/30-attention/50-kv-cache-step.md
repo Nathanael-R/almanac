@@ -118,7 +118,7 @@ def cache_bytes(layers: int, kv_heads: int, head_size: int, tokens: int, bytes_e
 
 ## What you have now
 
-The same results with a fraction of the work, and an explanation for several things you may have wondered about: why the first word takes longest, why long conversations fill a graphics card, and why providers charge less when many requests begin with the same text.
+You get the same results with a fraction of the work. And you can now explain three things: why the first word takes longest, why long conversations fill up a graphics card, and why it is cheaper if many requests begin with the same text.
 
 All parts are ready. What is missing are the numbers that a model **learns**. The next lesson adds them.
 

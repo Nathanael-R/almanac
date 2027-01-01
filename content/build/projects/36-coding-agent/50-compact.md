@@ -6,7 +6,7 @@ gives: Long tasks that stay affordable
 prod: You'll see this called **context editing** or **compaction**. Changing old messages means the provider can't reuse its cache from that point on, so do it once in a while and cut a lot at a time.
 deep: context-engineering#Tool results are context too | agent-loop#What it costs
 ---
-An agent reads ten files, runs the tests five times, and has the solution after twenty steps. Remember that the model forgets everything after each answer, so every call sends the whole conversation again. The first file it read is therefore sent, and paid for, nineteen more times, although nobody needs it now.
+An agent reads ten files, runs the tests five times, and is finished after twenty steps. Remember that the model forgets everything after each answer. So the whole conversation is sent again at each step. The first file is sent, and paid for, nineteen more times, although nobody needs it any more.
 
 ```python
 one_file = 3000

@@ -43,7 +43,7 @@ Lists like this age within months. The skill that stays is the one from [Choosin
 
 **OpenAI-compatible** means that a server accepts the same request format as OpenAI's older chat API. Many providers and nearly all servers for open models do. You change the address and the model name, and most things work. *Most* is the word: tool calls, caching and reasoning settings differ, so test them.
 
-```note dated Old interfaces go away
+```note dated Old ways get switched off
 OpenAI switched off its Assistants API on 26 August 2026 and [points to the Responses API](https://developers.openai.com/api/docs/assistants/migration). If a tutorial creates "assistants" and "threads" at OpenAI, it is out of date.
 ```
 
@@ -89,12 +89,14 @@ Microsoft's framework [reached version 1.0 in April 2026](https://devblogs.micro
 
 Start without. A loop with three tools is forty lines, and you can read them. Reach for a framework when you need something that is hard to build well: saved state across restarts, many connectors, a visual trace. Then keep your prompts, tools and tests in plain functions of your own, so that the framework can be replaced.
 
-```note production Plain SDKs vs heavyweight orchestration frameworks
-All-in-one agent frameworks speed up week-one prototypes with pre-built loaders, yet teams routinely strip them out months later when upgrades silently alter prompt wrappers, swallow streaming errors, or block custom prompt caching. In production, official provider SDKs (`anthropic`, `openai`, `@google/genai`) or thin typed wrappers (`Pydantic AI`, `Vercel AI SDK`) plus OpenTelemetry tracing cover most apps cleanly. Add `LangGraph` or `Temporal` only when you genuinely need durable multi-step state machines.
+```note production Kit or plain code?
+Large kits for agents help a lot in the first week. Later, they can get in the way. After an update, your prompt suddenly looks different, or an error disappears without a word.
+
+For most apps, the provider's library is enough, plus something to record what happens. Take a large kit if you need what it does, for example jobs that run for days.
 ```
 
-```note pitfall The demo that nobody can debug
-With a framework, ten lines give you a working demo. When it answers wrongly, look at the exact text sent to the model. If you cannot print it within a minute, you do not control the system.
+```note pitfall The demo that nobody can repair
+With a kit, ten lines make a working demo. Then it gives a wrong answer. Can you see the exact text that was sent to the model? If you can't find it within a minute, you aren't in control of your system.
 ```
 
 ## Places for vectors
@@ -121,11 +123,11 @@ Whatever you use, you want to see what it does and whether it is any good. These
 - **Standard format**: OpenTelemetry. If a tool speaks it, you can change the tool later.
 
 ```note dated Tools change hands
-Langfuse was bought by ClickHouse in January 2026 and stays open source. Helicone [was bought by Mintlify](https://www.helicone.ai/blog/joining-mintlify) and only gets maintenance. This is why you ask what happens to you if a tool disappears.
+ClickHouse bought Langfuse in January 2026, and it is still open source. [Mintlify bought Helicone](https://www.helicone.ai/blog/joining-mintlify), and it only gets repairs now. So always ask what you would do if a tool disappeared.
 ```
 
-```note contexttrace How every category maps to an Almanac project
-Whenever a new vendor or framework makes headlines, you can map it back to a system you build yourself: serving engines like vLLM map to **A model server** (`gpumemory.py`, `batching.py`), gateways like LiteLLM map to **An LLM gateway** (`routing.py`), agent frameworks map to **Coding agent** and **Agent harness** (`hooks.py`, `toolbox.py`), and observability stacks map to **Production monitoring** (`tail.py`, `bisect_change.py`).
+```note contexttrace You will know these things from the inside
+There is a new tool every week. But most of them do something that you build yourself in this book. vLLM does what your **Inference server** does. LiteLLM does what your **LLM gateway** does. Kits for agents do what **Coding agent** and **Agent harness** do. Tools that watch over systems do what **Monitoring** does.
 ```
 
 ## Coding agents

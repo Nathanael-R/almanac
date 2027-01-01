@@ -201,7 +201,7 @@ def main(argv: list[str]) -> int:
 
 ## What you have built
 
-A watchman for AI systems: it measures what the unlucky ones feel, recognises when the world changes, calls only when it matters, and leads you from the alarm to the cause.
+You have built a watchman for AI systems. It measures what the unlucky ones feel. It notices when the world changes. It only calls when it matters. And it leads you from the alarm to the cause.
 
 Download the project. Run `demo`, then `report` for hour 200 and for hour 240, and then `cause`.
 

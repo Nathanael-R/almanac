@@ -27,12 +27,12 @@ A model can do the same. It is useful only if it **generalises**, which means th
 - **Validation data**: what you use to choose between versions. "Is a larger model better here?"
 - **Test data**: what you look at once, at the end, to report an honest number.
 
-Why three parts and not two? Because choosing is learning as well. If you try fifty versions and keep the best one on the validation data, you have partly picked the version that was lucky on exactly those cases. The test data has not been part of any choice, so it cannot flatter you.
+Why three parts, and not two? Because choosing is a kind of learning too. If you try fifty versions and keep the best one, it may just have been lucky with these examples. The test data was never used for choosing. So it tells you the truth.
 
 This applies to prompts too. If you tune a prompt against 30 examples until all of them pass, you have fitted the prompt to 30 examples. Keep a set that you never look at while tuning.
 
-```note pitfall Tuning on the test set
-Every time you look at the test score and change something, the test set becomes a validation set. Teams do this for weeks and then wonder why production is worse.
+```note pitfall Peeking at the test
+Each time you look at the test score and then change something, you learn a little about the test. After some weeks, your system fits the test, and not real life. Then it looks great on paper, and worse with users. Keep some questions that you look at only once, at the very end.
 ```
 
 ## Bias, variance, and reading two numbers
@@ -167,8 +167,10 @@ A large language model can answer almost any question, and so it is tempting to 
 
 The two kinds also work well together. Let a large model label a few thousand examples, check a sample by hand, and train a small classifier on them. The large model does the slow, expensive work once, and the small one does the daily work.
 
-```note production Classic ML vs LLM cascades in production
-Start with an LLM when shipping a brand-new classifier: it gets you live in a day and helps label 1,000–3,000 real examples. Once volume crosses tens of thousands of calls a day or latency must stay under 100 ms, train a small specialist (LightGBM/XGBoost for tabular features, or `scikit-learn` logistic regression / DeBERTa on text embeddings) running in ~1 ms at negligible cost. Keep the LLM as the escalation tier for borderline scores, giving you 80%+ cost savings without sacrificing accuracy on hard cases.
+```note production First the large model, then a small one
+If you need to sort something and have no examples yet, start with a large language model. It works on the first day, and it helps you to collect a few thousand sorted examples.
+
+If you then have tens of thousands of cases a day, train a small model with these examples. It needs about a thousandth of a second, and costs almost nothing. Only the cases in which it isn't sure still go to the large one.
 ```
 
 ## A classifier on embeddings
@@ -204,8 +206,10 @@ The first line is the comparison with a baseline: 90.5% against 51.5% for guessi
 
 The last line is the more useful one. In 65% of the cases the model is sure, and there it is right 98.5% of the time. So let it decide those, and send the rest to a large model. This is called a **cascade**, and many systems save most of their cost with it.
 
-```note contexttrace Embedding classifiers, cascades, and live feedback
-In **Sorter**, `neighbours.py` classifies support tickets with `classify`, a weighted k-NN vote over embeddings that returns both a label and a confidence score. `cascade.py` (`cascade`) lets that cheap classifier settle confident tickets and escalates only scores below `line` to a stronger model, tracking combined spend. When agents correct a routing mistake, `feedback.py` (`Examples.add`) appends the labelled text to JSONL so the next call improves immediately without retraining. **Recommender** applies the same vector geometry in `nearest.py`, `variety.py` (`mix`), and `suggest.py`.
+```note contexttrace Where you will build this
+In **Sorter**, you sort messages by asking which old ones are most like the new one (`neighbours.py`). If the small model isn't sure, a larger one takes over (`cascade.py`). And if a person corrects a mistake, it is saved as a new example (`feedback.py`), so the next message is sorted better at once.
+
+**Recommender** uses the same idea to suggest things to read.
 ```
 
 ## Calibration: can you believe the score?

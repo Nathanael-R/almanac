@@ -49,7 +49,7 @@ Whenever you see a new AI feature, ask three questions. Can it see private data?
 
 ## In production
 
-For personal data, many teams use Microsoft Presidio, and for suspicious input small models such as Llama Guard. The fixed rules, which addresses are allowed and which tools need a yes, stay in ordinary code.
+Many teams use Microsoft Presidio to find private data, and small models such as Llama Guard for suspicious messages. But the fixed rules stay in ordinary code: which addresses are allowed, and which tools need a yes.
 
 What goes wrong most often:
 

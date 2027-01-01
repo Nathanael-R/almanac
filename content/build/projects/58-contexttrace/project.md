@@ -20,7 +20,7 @@ view.message("Answer", r["answer"], "good" if r["state"] == "answered" else "")
 
 An employee asks: "How many days of leave do I get?" The answer is on page 12 of a handbook that no language model has ever read. Your system finds the right paragraph, gives it to a model, and shows the answer together with its source. This is [[rag|retrieval-augmented generation]], or RAG for short.
 
-The first version of such a system can be written in an afternoon. The other 90% of the work is what happens after that: a file is uploaded twice, a server crashes in the middle, a second customer must not see anything of the first, and somebody asks a question that no document answers. That is why this project has 40 lessons.
+You can write the first version of such a system in an afternoon. The other 90% of the work comes afterwards. A file is uploaded twice. A server crashes in the middle. A second customer must not see anything of the first. Somebody asks a question that no document answers. That is why this project has 40 lessons.
 
 The two outside services, the embedding model and the language model, are small stand-ins in `toolkit.py`. So everything runs in your browser. At the end you replace two functions, and it is real.
 

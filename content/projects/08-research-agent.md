@@ -20,7 +20,7 @@ Build [An MCP server](#/b/mcp-server) and [A team of research agents](#/b/resear
 
 ## What you are building
 
-You ask: "Compare the three main ways to store vectors in Postgres." The system plans, sends out researchers that work at the same time, reads sources, and writes a report in which every claim leads to a passage.
+You ask, "Compare the three main ways to store vectors in Postgres." The system makes a plan, and sends out several helpers at the same time. They read sources. Then it writes a report, and for each statement, you can see the place where it came from.
 
 ```flow
 Question -> Plan | you may edit it -> Researchers in parallel | own context each -> Notes with quotes -> Write -> Check every citation -> Report

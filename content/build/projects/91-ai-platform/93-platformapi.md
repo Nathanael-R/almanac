@@ -195,7 +195,7 @@ def respond(platform, keys: Keys, method: str, path: str, headers: dict, raw: by
 
 ## What you have built
 
-A platform for a hundred companies: each with its own settings and rights, protected from loud neighbours, with a diary that cannot be falsified, and with a way out that really leaves nothing behind.
+You have a platform for a hundred companies. Each has its own settings and rights, and is protected from noisy neighbours. There is a diary that nobody can change in secret. And if somebody leaves, nothing is left behind.
 
 Download the project, start it, and be the customer yourself. Ask something. Try to see the data of somebody else. Then read what the diary says about you.
 

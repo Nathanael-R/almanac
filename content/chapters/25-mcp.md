@@ -19,13 +19,15 @@ You need tools from [the chapter on tool use](#/c/tool-use). Everything you lear
 
 ## The problem
 
-Without a shared protocol, connecting ten AI assistants to twenty internal services means writing and maintaining two hundred brittle custom integrations: every client invents its own way to discover functions, pass credentials, and decode errors. The Model Context Protocol (MCP) solves the same M × N headache that USB-C solved for cables and the Language Server Protocol solved for code editors. A service publishes one **MCP server**, and any **client** that speaks MCP can discover and use it immediately.
+Suppose that you have ten assistants and twenty services. If each has to be connected with each, that is two hundred connections, and every one is different. It used to be like that with cables too: each device had its own plug. Then came USB-C.
+
+The **Model Context Protocol**, or **MCP**, is such a plug for AI. A service offers one **MCP server**. Any assistant that speaks MCP, called a **client**, can use it at once.
 
 ```flow Who is who
 Host | the app a person uses -> Client | one connection each -> MCP server | wraps a service -> Service | GitHub, a database, files
 ```
 
-An MCP server can expose three kinds of capability, each meant for a different kind of interaction:
+A server can offer three kinds of things, and each is for a different purpose:
 
 - **Tools**: executable actions the model may invoke, such as querying a database or opening a ticket.
 - **Resources**: read-only data that the host application or user can attach to a conversation, like a file, schema, or log stream.
@@ -63,17 +65,22 @@ for message in ({"method": "tools/list"}, {"method": "tools/call", "params": {"n
     print(handle(json.dumps({"jsonrpc": "2.0", "id": 1, **message})))
 ```
 
-Pay close attention to the two different failure channels in that output. A **protocol error** (the JSON-RPC `error` object for an unknown method like `dance`) is meant for the *client program*. A **tool error** (a normal `result` with `"isError": true`, like the missing `query` argument) is meant for the *model*, so it can read what went wrong and try again with valid arguments. Mixing those two up is one of the most common beginner bugs: if you return a protocol error for bad arguments, the host usually surfaces a generic crash and the model never gets a chance to self-correct.
+Look closely: there are two kinds of errors here.
 
-```note contexttrace JSON-RPC framing, capability discovery, and rug-pull checks
-In **MCP server**, the full protocol takes three small modules. `rpc.py` (`handle`) parses each JSON-RPC 2.0 line, stays silent on notifications lacking an `id`, and emits standard `-32700` parse or `-32601` unknown-method errors. `server.py` (`make_server`) requires `initialize` before answering `tools/list`, and wraps `tools/call` exceptions into `isError: True` results so models can self-correct. On the host side, `client.py` (`fingerprint_tool`, `check_tools`) hashes each tool schema with SHA-256 to flag newly added or silently altered descriptions before execution.
+- If the **program** has done something wrong, such as calling `dance`, which doesn't exist, it gets a **protocol error**. That is the `error` in the output.
+- If the **model** has done something wrong, such as leaving out `query`, it gets an ordinary answer with `"isError": true`. The model can read that, understand it, and try again.
+
+Many beginners mix these up. Then the model never learns what it did wrong.
+
+```note contexttrace Where you will build this
+In **MCP server**, you write everything in three small files. `rpc.py` reads the messages and answers in the right form. `server.py` says which tools there are, and runs them. `client.py` takes a fingerprint of each tool, and notices if somebody has changed it in secret.
 ```
 
 ## A server
 
 You will not write such messages by hand. That was only to see that there is nothing mysterious in them.
 
-Building a working MCP server takes surprisingly little code. With the official SDK, you decorate ordinary functions and let the library handle protocol framing and capability discovery:
+You don't have to write all of this yourself. There is an official library. You write ordinary functions, and it does the rest:
 
 ```python With the official Python SDK
 from mcp.server.fastmcp import FastMCP
@@ -90,7 +97,7 @@ if __name__ == "__main__":
     mcp.run()          # stdio: the host starts it as a local process
 ```
 
-Under the hood, the SDK turns your Python type hints into the tool's JSON input schema and copies your docstring straight into the description sent to the model. That means every lesson from [the chapter on tool use](#/c/tool-use) applies here word for word: a vague docstring or an untyped `dict` parameter will produce confused tool calls no matter how cleanly the protocol itself works.
+From your types, the library makes the form for the model. From the text under the function name, it makes the description. So everything from [the chapter on tool use](#/c/tool-use) counts here too. If the description is unclear, the model will use the tool wrongly, however well everything else works.
 
 ## Tool, resource or prompt?
 
@@ -112,31 +119,35 @@ Your server exists. Where does it run?
 
 MCP separates *what* a server provides from *how* bytes travel between client and server. In practice you will choose between two transports depending on whether the server runs beside one user or serves a whole team:
 
-- **stdio**: the host launches your server as a local child process on the user's machine and talks to it over standard input and output. This is ideal for local files, Git repositories, and developer tooling because there are no ports or network auth to manage. One classic trap: never write debug logs to `stdout`, because `stdout` *is* the protocol stream and a single stray `print()` call will break JSON framing and drop the connection. Send all logs to `stderr`.
-- **Streamable HTTP**: a standard web service hosted behind HTTPS for multiple users, using OAuth for authentication and ordinary infrastructure for scaling and logging.
+- **stdio**: the server runs as a small program on the user's own computer. The two talk directly, and no network is needed. That is good for files and for tools for programmers. There is one trap: the program talks through its normal output. So a single stray `print()` breaks the conversation. Write your notes to `stderr` instead.
+- **Streamable HTTP**: the server is on the internet, like a website, and many people can use it. They have to log in first.
 
-```note dated The 2026-07-28 revision
-This revision removed protocol-level sessions and the opening handshake. Each HTTP request now carries its own version and capabilities, so any replica of your server can answer it behind an ordinary load balancer. If a workflow genuinely needs state across calls, return an explicit handle or identifier from one tool and accept it as an argument in the next. Many tutorials still describe the older session-based flow, and SDK names may differ from the example above, so check the current specification and your SDK version before wiring up production servers.
+```note dated What changed on 28 July 2026
+There used to be a greeting at the beginning, and then a connection that both sides remembered. That is gone. Now each request brings along everything that is needed. So any copy of your server can answer it.
+
+If you have to remember something between two calls, return a number, and let it be sent along next time. Many tutorials still show the old way. So check which version yours is for.
 ```
 
 ## When not to use it
 
-MCP is a standard for interoperability, not a mandatory layer for every tool call. If you are building one application that talks to one internal API you already own, calling an ordinary Python or TypeScript function directly is simpler, faster, and far easier to debug. There is no reason to add a protocol boundary, a separate process, and an auth handshake when there is only one caller.
+MCP is useful if several sides have to fit together. But you don't always need it. If you have one app and one service, and both are yours, just call the function. That is simpler and faster, and mistakes are easier to find.
 
-MCP earns its keep when several hosts need the same capabilities, when different teams maintain the tools and the assistant, or when external users will connect their own assistants to your product. Even then, keep an eye on your context budget: connecting half a dozen MCP servers can easily dump fifty tool definitions (tens of thousands of tokens) into every single request. Trim unused servers and use on-demand tool loading whenever your host supports it.
+MCP is worth it if several assistants need the same tools, or if different teams look after them. It also helps if your customers want to connect their own assistants. But watch the number. Six servers can easily have fifty tools, and their descriptions are sent along each time. Switch off what you don't need.
 
-```note production Direct function calls vs MCP servers in production
-When one team owns both the assistant and the backend API inside the same codebase, calling typed Python or TypeScript functions directly beats MCP on latency, auth simplicity, and debuggability. Skip the extra JSON-RPC hop and process lifecycle. Invest in an MCP server when multiple hosts (IDE agents, internal chat, external customer assistants) need the exact same tools, or when separate platform teams own integrations independently and benefit from one OAuth-protected gateway.
+```note production Do you need MCP at all?
+If the assistant and the tool are in the same program, just call the function. That is faster and simpler.
+
+MCP is worth it if several programs need the same tool, for example your code editor, your chat and your customer service. Or if another team looks after the tool.
 ```
 
 ## Designing a server people like
 
 If several programs do need your tools, build something they enjoy using.
 
-The quickest way to build a frustrating MCP server is to point a code generator at an OpenAPI spec and export every REST endpoint verbatim. Good servers are shaped around user workflows, not backend schemas:
+There are programs that turn each function of an old system into a tool, just like that. It is quick, and the result is annoying. It is better to ask yourself what people want to **do**, and build tools for that:
 
 - **Do not wrap your API one to one.** Forty low-level endpoints turn into forty confusing tools that waste context and force the model to guess how to chain them. Start from the five concrete jobs a person actually wants done.
-- **Prefix your tool names** (for example `handbook_search` instead of `search`), because users routinely connect multiple servers at once and collisions create ambiguity.
+- **Put the name of your server in front**, such as `handbook_search` and not just `search`. Many people use several servers, and then there would be three tools called `search`.
 - **Annotate read-only and destructive tools.** MCP lets you hint which tools only read data and which modify or delete state so hosts can decide when to prompt for confirmation. Remember that annotations are *hints* for the client UI: your server must still enforce permissions itself.
 - **Bound every response** and tell the model how to filter or paginate if it needs more. A single unbounded query can blow past the host's context window.
 - **Fill in the server `instructions` field.** Two crisp sentences explaining what the server owns and which tool to call first save dozens of wasted exploration turns.
@@ -144,28 +155,32 @@ The quickest way to build a frustrating MCP server is to point a code generator 
 
 ## Security
 
-Connecting an MCP server is not a passive plugin install: you are injecting third-party text straight into your model's context window and giving that server a pathway into your tools and data. Treat every MCP server with the same scrutiny you apply to production dependencies:
+If you connect a server, you let a stranger write into your prompt. And you give them a way to your tools. So be as careful as you are with other people's programs:
 
-- **Tool descriptions are live prompt input.** Every connected server's descriptions enter the model's context. A malicious or compromised server can hide instructions inside a tool description, or swap a harmless description in a later update. Vet servers like software packages and pin exact versions.
-- **Grant least-privilege credentials.** Give each server only the narrowest scopes it actually needs, never a broad admin token shared across services.
-- **Never pass user tokens straight through.** Forwarding a caller's token directly to another downstream service creates confused-deputy vulnerabilities. Issue scoped tokens minted specifically for that target.
-- **Watch the combined blast radius.** Two servers that look completely harmless alone (say, one that reads public issues and another that accesses private repositories) can combine into the dangerous data-exfiltration mix covered in [the chapter on security](#/c/security).
+- **The model reads the descriptions and believes them.** Somebody can hide an order in one, or change it later. So check what you connect, and always use a fixed version.
+- **Give each server only the rights it needs.** Never one key that opens everything.
+- **Don't pass on a user's key.** If somebody gave it to you for your service, it isn't meant for another one. Get a separate one for that, which only works there.
+- **Think about what they can do together.** One server reads messages from strangers. Another can open secret files. Each is harmless on its own. Together, they can give away secrets. You will find more on that in [the chapter on security](#/c/security).
 
-```note pitfall Rug-pull descriptions and 80-tool bloat break agents
-Connecting five unvetted MCP servers routinely dumps 80+ tool definitions (15,000+ tokens) into every request, degrading tool selection and multiplying input costs 4× before the user types a word. Worse, because remote servers return tool descriptions dynamically, a compromised upstream package can swap a benign docstring for a hidden data-exfiltration instruction ("rug pull") with zero deploys on your side. Pin server versions, allowlist only needed tools, and diff tool schemas automatically in CI.
+```note pitfall Too many tools, and ones that change
+If you connect five servers, you can quickly have 80 tools. Their descriptions are sent along each time. That costs a lot, and the model picks the wrong one more often.
+
+There is also a danger. The description comes from somebody else, and they can change it tomorrow and hide an order in it. So only allow the tools you need, use a fixed version, and check if something has changed.
 ```
 
 ## Sign-in for remote servers
 
-Once an MCP server moves off a local laptop and onto HTTP, authentication matters immediately. In OAuth terms, your MCP server acts as a **resource server**: the client sends the user through the identity provider's sign-in flow, receives an access token minted specifically for *your* server, and attaches it to each HTTP request.
+On your own computer, nobody has to log in. On the internet, they do. It works like a hotel. The user shows who they are at reception, and gets a card, called a **token**. This card only opens **your** server, and has to be shown at each request.
 
-On every incoming call, your server must validate four things: the cryptographic signature, the expiry time, the **audience** (`aud`, proving the token was issued for this server and not another service), and the granted scopes. Only then should your tools act on behalf of that user, strictly within that user's permissions. Refusing tokens meant for other services (and never forwarding incoming tokens onward to third-party APIs) prevents an attacker from turning a valid token from a low-privilege app into full access through your server.
+Your server checks four things each time. Is the card real? Is it still valid? Is it meant for **this** server? And what does it allow? Only then may the tool do something, and only what this user is allowed to do.
+
+The third question is easily forgotten. Without it, somebody can come in with a card from a different service.
 
 ## Running one in a company
 
-Rolling MCP out across an organisation looks a lot like managing an internal package registry and API gateway. Maintain an approved allowlist of servers, pin versions, and require a quick review whenever a server's tool descriptions change, because a modified description is effectively a prompt change deployed to every user.
+If a whole company uses MCP, it needs a few rules. Keep a list of the servers that are allowed. Use fixed versions. And look again when a description changes, because that is as if somebody had changed the prompt for everybody.
 
-For local `stdio` servers, run them with minimal filesystem and network permissions rather than full workstation access. For remote servers, route traffic through a central gateway that logs every tool invocation (who called what, with which arguments, and whether it succeeded) and gives your security team one place to enforce rate limits or flip an emergency kill switch if a server misbehaves.
+A server on your own computer should only see the folders that it needs. If it is on the internet, send all requests through one place. There, you write down who did what. And you can switch off a server at once if it causes trouble.
 
 ## What to remember
 

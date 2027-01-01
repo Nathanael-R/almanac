@@ -20,72 +20,72 @@ for (const l of P.places.split(/\r?\n/)) { const m = l.match(/^(\w+)(?: (.*?))?:
 export const drawing = (name, compact) => (pictures.has(name) ? picture(pictures.get(name), { rich: richInline, compact, media: P.media?.[name] || null }) : explainer(name));
 const CHAPTER_MEDIA = {
   // Foundations
-  'the-job': { slug: 'ai-app', title: 'How a modern AI application fits together', caption: 'The layers an AI engineer builds and operates: prompts, retrieval, tools, guardrails, evaluation, and observability.' },
-  'python-and-services': { slug: 'ship-map', title: 'Services, containers, and production AI rollout', caption: 'Reliable AI features stand on standard backend engineering: health probes, safe migrations, canary rollouts, and tenant isolation.' },
-  'maths-you-use': { slug: 'learning-loop', title: 'Vectors, dot products, loss, and gradients', caption: 'Linear algebra and derivatives power every forward pass, loss computation, and gradient update.' },
-  'machine-learning': { slug: 'learning-loop', title: 'Training, loss, and overfitting', caption: 'Models improve by minimizing loss on training data while checking generalization on held-out validation splits.' },
-  'neural-networks': { slug: 'learning-loop', title: 'Neural network forward pass, loss, and backpropagation', caption: 'Inputs flow forward through layers to a prediction; loss gradients flow backward via the chain rule to update every weight.' },
-  tokens: { slug: 'tokenizer-map', title: 'Tokens & context window budget', caption: 'Text breaks into subword token IDs and shares one fixed context window with instructions, retrieved docs, history, and the answer.' },
-  transformers: { slug: 'transformer', title: 'Attention & KV cache', caption: 'In a causal decoder, each token attends only to earlier positions. Caching past keys and values avoids recomputing the whole prefix for every new word.' },
-  'how-models-are-made': { slug: 'how-models-made', title: 'How foundation models are made', caption: 'Pretraining builds world knowledge; SFT, preference tuning (DPO/RLHF), and verifiable-reward RL turn raw predictors into capable assistants.' },
-  sampling: { slug: 'next-word', title: 'How a language model picks its next token', caption: 'Logits are scaled by temperature, turned into probabilities by softmax, and pruned by top-p before sampling.' },
+  'the-job': { slug: 'ai-app', title: 'What is inside an AI app', caption: 'The model is only one part. Around it, there are instructions, your documents, tools, safety checks and tests. Building these is the job.' },
+  'python-and-services': { slug: 'ship-map', title: 'From your computer to real users', caption: 'An AI feature is an ordinary program too. It has to start reliably, show that it is alive, and go to a few people first.' },
+  'maths-you-use': { slug: 'learning-loop', title: 'How numbers learn', caption: 'Make a guess, measure how wrong it was, and change the numbers a little. This is where the maths in this chapter is used.' },
+  'machine-learning': { slug: 'learning-loop', title: 'How a model learns from examples', caption: 'It makes fewer and fewer mistakes with the examples it practises on. With examples it has never seen, you check if it really understands.' },
+  'neural-networks': { slug: 'learning-loop', title: 'There and back again', caption: 'The numbers go forward through the layers, and a guess comes out. Then the mistake goes back, and each weight is changed a little.' },
+  tokens: { slug: 'tokenizer-map', title: 'Text becomes numbers', caption: 'Your text is cut into small pieces, called tokens. Instructions, documents, conversation and answer all share the same room.' },
+  transformers: { slug: 'transformer', title: 'How words look at each other', caption: 'Each word looks at those before it. The model keeps notes on what it has read, so that it doesn’t have to start over for each word.' },
+  'how-models-are-made': { slug: 'how-models-made', title: 'How a model is made', caption: 'First it reads a huge amount of text. Then it learns from good examples how to be helpful.' },
+  sampling: { slug: 'next-word', title: 'How a model picks the next word', caption: 'Each word gets a chance. The temperature decides how daring the choice is.' },
 
   // Working with models
-  'model-apis': { slug: 'extract-map', title: 'Calling models reliably with schemas & retries', caption: 'Constrained decoding, strict schema validation, and bounded repair loops prevent malformed outputs from breaking downstream code.' },
-  'choosing-a-model': { slug: 'finetune-map', title: 'Choosing between prompting, RAG, and fine-tuning', caption: 'Start with prompting, add RAG for live or private knowledge, and fine-tune only when speed, cost, or narrow style hits a ceiling.' },
-  prompting: { slug: 'next-word', title: 'How prompts steer next-token probabilities', caption: 'Clear instructions, examples, and low temperature sharpen the token distribution toward reliable answers.' },
-  'structured-output': { slug: 'extract-map', title: 'Structured output, validation, and bounded repair', caption: 'Grammar-constrained JSON guarantees valid syntax; Pydantic/Zod validation and repair loops enforce real business rules.' },
-  'context-engineering': { slug: 'tokenizer-map', title: 'One shared context window budget', caption: 'Keep stable instructions and tools at the front so prompt caching works, and budget room for retrieved text, history, and the answer.' },
-  multimodal: { slug: 'imagemaker-map', title: 'Multimodal vision, audio, and cross-modal embeddings', caption: 'Vision encoders convert image patches into tokens and shared embeddings alongside text.' },
-  'image-generation': { slug: 'imagemaker-map', title: 'Diffusion generation & cross-modal understanding', caption: 'Diffusion models iteratively denoise random latents guided by text prompts, then decode to pixels with provenance metadata.' },
-  landscape: { slug: 'ship-map', title: 'The modern AI engineering stack', caption: 'How model APIs, retrieval databases, agent frameworks, eval suites, and serving engines fit into one production stack.' },
+  'model-apis': { slug: 'extract-map', title: 'Calling a model safely', caption: 'What comes back is checked first. If something is wrong, the model gets another try, but not for ever.' },
+  'choosing-a-model': { slug: 'choose-approach', title: 'Prompt, search or training?', caption: 'Start with a good prompt. If knowledge is missing, add a search. Only train a model when neither is enough.' },
+  prompting: { slug: 'next-word', title: 'What a prompt changes', caption: 'Clear instructions and good examples make the right words more likely.' },
+  'structured-output': { slug: 'extract-map', title: 'Answers in a fixed form', caption: 'A fixed form makes sure that your program can read the answer. Your own checks make sure that it can be right.' },
+  'context-engineering': { slug: 'tokenizer-map', title: 'Everything shares the same room', caption: 'Put what stays the same at the top, so that it can be reused. And leave enough room for the answer.' },
+  multimodal: { slug: 'picture-words', title: 'Pictures and words together', caption: 'A picture is cut into small squares. Then a model can work with them as it does with words.' },
+  'image-generation': { slug: 'imagemaker-map', title: 'From noise to a picture', caption: 'The model starts with pure noise, and cleans it up a little at a time, until it fits your words.' },
+  landscape: { slug: 'app-stack', title: 'What you need around a model', caption: 'Models, databases, kits for agents, tests and servers: this is how they fit together.' },
 
   // Retrieval
-  embeddings: { slug: 'vectordb-map', title: 'Ingestion, chunking, embeddings, and HNSW vector search', caption: 'Chunking with metadata feeds an embedding model whose normalized vectors power fast nearest-neighbor lookup.' },
-  chunking: { slug: 'vectordb-map', title: 'Chunking & metadata before vector indexing', caption: 'Good chunk boundaries and attached tenant/heading metadata determine retrieval quality long before the LLM runs.' },
-  'vector-databases': { slug: 'vectordb-map', title: 'Inside HNSW vector indexes and metadata filtering', caption: 'Layered HNSW graphs find nearest neighbors in O(log n) while pre-filtering protects multi-tenant accuracy.' },
-  'hybrid-and-reranking': { slug: 'rrf', title: 'Hybrid search (BM25 + Vectors), RRF fusion, and reranking', caption: 'Combine exact keyword search with semantic vectors via Reciprocal Rank Fusion, then score top candidates with a cross-encoder.' },
-  rag: { slug: 'contexttrace-map', title: 'How RAG works: grounded answers vs abstention', caption: 'Hybrid search and reranking feed an evidence check. Strong matches produce cited answers; weak matches abstain instead of hallucinating.' },
-  'advanced-retrieval': { slug: 'rrf', title: 'Two-stage retrieval, fusion, and precision reranking', caption: 'Fast recall widens the candidate net; cross-encoder reranking and abstention gates protect final answer faithfulness.' },
+  embeddings: { slug: 'vectordb-map', title: 'Searching by meaning', caption: 'Each text gets a place on a map. Texts that mean something similar are close together.' },
+  chunking: { slug: 'chunking', title: 'Good pieces are easy to find', caption: 'How you cut up your documents decides what can be found later.' },
+  'vector-databases': { slug: 'vectordb-map', title: 'Finding the nearest quickly', caption: 'The search jumps from neighbour to neighbour, and doesn’t have to compare everything. And everybody only finds what they may see.' },
+  'hybrid-and-reranking': { slug: 'rrf', title: 'Two searches are better than one', caption: 'One looks for the exact words, and the other for the meaning. Then both lists are joined, and the best are put in order.' },
+  rag: { slug: 'contexttrace-map', title: 'Answers with sources', caption: 'First the right passages are found. If they are good enough, there is an answer with sources. If not, it says so.' },
+  'advanced-retrieval': { slug: 'rrf', title: 'First many, then the best', caption: 'First collect a lot, and then look closely. If nothing fits well, it is better to say nothing.' },
 
   // Agents
-  'tool-use': { slug: 'agent-map', title: 'Tool calling inside a bounded agent loop', caption: 'Models emit structured tool arguments; your runtime validates schemas, enforces permissions, executes safely, and returns observations.' },
-  'agent-loop': { slug: 'agent-map', title: 'The ReAct agent loop (Reason → Act → Observe)', caption: 'A bounded loop alternates model reasoning and verified tool execution while compacting context and capping spend.' },
-  memory: { slug: 'memory-map', title: 'Agent memory architecture and poisoning defense', caption: 'Separate short-term working context from semantic, episodic, and procedural stores, and sanitize every write.' },
-  mcp: { slug: 'mcp-map', title: 'Model Context Protocol (MCP) architecture', caption: 'Hosts and clients talk JSON-RPC to local stdio and remote OAuth MCP servers while pinning tool schemas against rug-pull edits.' },
-  orchestration: { slug: 'research-map', title: 'Multi-agent orchestration and durable execution', caption: 'An orchestrator fans out isolated parallel workers, checkpoints state for safe crash replay, and verifies claims before synthesis.' },
-  'coding-agents': { slug: 'agent-map', title: 'How coding agents plan, edit, test, and recover', caption: 'Coding agents run tight edit-test-observe loops with sandboxed shell permissions and automatic context compaction.' },
-  harness: { slug: 'harness-map', title: 'The agent harness', caption: 'The model decides the next move; the harness brings skills, tools on demand, code-enforced hooks, file offloading, and human steering.' },
+  'tool-use': { slug: 'agent-map', title: 'The model asks, your code acts', caption: 'The model says which tool it would like to use. Your program checks if that is allowed, and does it.' },
+  'agent-loop': { slug: 'agent-map', title: 'Think, act, look', caption: 'The agent thinks, does something, looks at what happened, and begins again. There are limits on steps and money.' },
+  memory: { slug: 'memory-map', title: 'What an assistant remembers', caption: 'What is important right now is kept apart from what should last. And not everything may go in.' },
+  mcp: { slug: 'mcp-map', title: 'One plug for all tools', caption: 'Apps and tools speak the same language. So you only have to connect them once.' },
+  orchestration: { slug: 'research-map', title: 'Several helpers at once', caption: 'One agent divides up the work, and the others do their parts at the same time. If something crashes, it carries on from there.' },
+  'coding-agents': { slug: 'agent-map', title: 'How an agent writes code', caption: 'It changes something, runs the tests, looks at the result and tries again. And it has to ask before it does anything risky.' },
+  harness: { slug: 'harness-map', title: 'Everything around the model', caption: 'The model decides what comes next. The harness gives it tools and instructions, and makes sure that the rules are kept.' },
 
   // Evaluation
-  evaluation: { slug: 'eval-map', title: 'Evaluation pipeline and CI eval gates', caption: 'Run every prompt or model change against a golden set with deterministic graders and calibrated judges before shipping.' },
-  'retrieval-evaluation': { slug: 'eval-map', title: 'Evaluating retrieval recall, ranking, and end-to-end RAG', caption: 'Separate retrieval metrics (Recall@k, MRR) from generation faithfulness across domain slices.' },
-  'llm-judges': { slug: 'eval-map', title: 'Calibrating LLM-as-a-Judge against human labels', caption: 'Pair deterministic code checks with rubric judges calibrated to human agreement (Cohen’s kappa) to prevent drift and bias.' },
-  'agents-and-experiments': { slug: 'monitor-map', title: 'Evaluating agents and testing live traffic in shadow mode', caption: 'Combine offline trajectory evals with async shadow testing and slice monitoring on live traffic.' },
+  evaluation: { slug: 'eval-map', title: 'Is the new version better?', caption: 'Each change gets the same questions. Only if the result is good enough may it go out.' },
+  'retrieval-evaluation': { slug: 'eval-map', title: 'Was the right text found?', caption: 'First check if the search found the right thing. Only then ask if the answer is good.' },
+  'llm-judges': { slug: 'eval-map', title: 'Can you trust an AI judge?', caption: 'First compare its marks with those of people. Only if they agree may it judge alone.' },
+  'agents-and-experiments': { slug: 'monitor-map', title: 'Trying things out with real users', caption: 'First test without users. Then let the new version work along in secret, and compare.' },
 
   // Adapting models
-  datasets: { slug: 'how-models-made', title: 'Where curated datasets power post-training', caption: 'Clean, deduplicated SFT demonstrations and preference pairs drive far bigger gains than raw dataset size.' },
-  'fine-tuning': { slug: 'finetune-map', title: 'LoRA fine-tuning and when to adapt weights', caption: 'Freeze base weights and train tiny low-rank adapter matrices (A × B) once prompting and RAG hit a speed, cost, or style ceiling.' },
-  'distillation-and-preferences': { slug: 'how-models-made', title: 'Distillation, DPO preference tuning, and reasoning RL', caption: 'Distill frontier traces into compact models and align outputs using preferred-vs-rejected preference pairs.' },
+  datasets: { slug: 'how-models-made', title: 'Good examples make good models', caption: 'A few hundred clean examples often help more than a huge, messy pile.' },
+  'fine-tuning': { slug: 'finetune-map', title: 'Teaching a model your style', caption: 'The large model stays as it is. You only train a thin layer on top of it.' },
+  'distillation-and-preferences': { slug: 'how-models-made', title: 'Learning from a better model', caption: 'A small model learns from the answers of a large one, or from pairs of better and worse answers.' },
 
   // Serving models
-  inference: { slug: 'transformer', title: 'Prefill, decode, and why the KV cache grows GPU memory', caption: 'Reading the prompt happens once; generating each new token reuses cached keys and values at the cost of linear GPU memory growth.' },
-  'self-hosting': { slug: 'gateway-map', title: 'Routing between self-hosted vLLM and hosted APIs', caption: 'Combine self-hosted open models for high-volume tasks with frontier API fallbacks behind a unified gateway.' },
-  'cost-and-latency': { slug: 'gateway-map', title: 'Cutting AI cost and latency with caching and model routing', caption: 'Prompt caches, semantic caching, and complexity routing slash token burn and p95 latency.' },
-  'inference-at-scale': { slug: 'serving-map', title: 'Continuous batching vs static batching', caption: 'Static batching leaves GPU seats idle waiting for the slowest reply; continuous batching refills each seat the moment a request finishes.' },
+  inference: { slug: 'transformer', title: 'Why writing takes longer than reading', caption: 'The question is read in one go. The answer comes word by word, and the notes for it need memory.' },
+  'self-hosting': { slug: 'gateway-map', title: 'Your own model, or somebody else’s?', caption: 'Your own model can do the many easy jobs. For the difficult ones, or if yours is down, there is a provider.' },
+  'cost-and-latency': { slug: 'gateway-map', title: 'Faster and cheaper', caption: 'Don’t pay twice for the same question, and only use the expensive model when it is necessary.' },
+  'inference-at-scale': { slug: 'serving-map', title: 'No empty places', caption: 'As soon as somebody is finished, the next one takes their place. So the expensive graphics card always has something to do.' },
 
   // Production
-  architecture: { slug: 'gateway-map', title: 'Architecture of a production LLM gateway and AI service', caption: 'Auth, token buckets, caching, routing, circuit breakers, and multi-provider failover protect product apps.' },
-  reliability: { slug: 'gateway-map', title: 'Reliability: retries, backoff, circuit breakers, and fallbacks', caption: 'Isolate provider outages with circuit breakers, jittered retries, idempotency keys, and secondary fallbacks.' },
-  observability: { slug: 'monitor-map', title: 'Observability traces, drift detection, and shadow mode', caption: 'Trace every prompt, retrieval, and tool span to catch silent quality regressions, cost spikes, and latency drift.' },
-  security: { slug: 'guard-map', title: 'AI security defense-in-depth and breaking the Lethal Trifecta', caption: 'Tag untrusted inputs with taint, enforce least-privilege tool policies in code, and scrub exfiltration channels.' },
-  'privacy-and-governance': { slug: 'guard-map', title: 'PII redaction, data governance, and audit trails', caption: 'Redact sensitive fields before external API calls, enforce tenant boundaries, and maintain complete deletion maps.' },
-  deployment: { slug: 'ship-map', title: 'LLMOps deployment: eval gates, canary waves, and instant rollback', caption: 'Ship model and prompt changes through automated eval gates and progressive canary rollouts.' },
-  'ai-ux': { slug: 'voice-map', title: 'Designing low-latency streaming and voice UX', caption: 'Stream early tokens, keep end-to-end latency tight, and let users interrupt or steer mid-response.' },
-  incidents: { slug: 'monitor-map', title: 'Detecting silent AI incidents and isolating the culprit', caption: 'Use traces, drift alerts, and binary-search bisecting across prompts, models, and indexes, then add every bug to the Golden Set.' },
-  responsible: { slug: 'guard-map', title: 'Safety guardrails, moderation, and accountability', caption: 'Layer input/output checks, red-teaming, and immutable audit logs around high-impact AI actions.' },
-  'with-customers': { slug: 'ship-map', title: 'Shipping multi-tenant AI safely to real customers', caption: 'Isolate tenants, enforce entitlements and quotas, and roll out changes gradually with clear SLOs.' },
-  career: { slug: 'ship-map', title: 'The full AI engineering landscape you are building toward', caption: 'From foundations and RAG to agents, evals, serving, and production operations.' },
+  architecture: { slug: 'gateway-map', title: 'One door for all requests', caption: 'Who is asking, may they do that, which model is free? All of this is decided in one place.' },
+  reliability: { slug: 'gateway-map', title: 'When a provider fails', caption: 'Try again, but not too often. And have a second one ready.' },
+  observability: { slug: 'monitor-map', title: 'Seeing what happens', caption: 'Each step is written down. So you can find out later why an answer was wrong.' },
+  security: { slug: 'guard-map', title: 'Keeping attackers out', caption: 'Don’t trust texts from strangers. And let your code decide what is allowed, and not the model.' },
+  'privacy-and-governance': { slug: 'guard-map', title: 'Looking after private data', caption: 'Cover up what is private before it goes out. And know where everything is, so that you can delete it.' },
+  deployment: { slug: 'ship-map', title: 'New versions in small steps', caption: 'First the tests, then a few users, then everybody. And you can go back at any time.' },
+  'ai-ux': { slug: 'voice-map', title: 'Talking without long silences', caption: 'The first words come quickly, and you can interrupt at any time.' },
+  incidents: { slug: 'monitor-map', title: 'Finding out what broke', caption: 'First you notice that something has changed. Then you look for the one change that was to blame.' },
+  responsible: { slug: 'guard-map', title: 'Checking in both directions', caption: 'What comes in is checked, and so is what goes out. And it is written down who decided what.' },
+  'with-customers': { slug: 'ship-map', title: 'From a trial to everyday use', caption: 'Start with a few people, watch what happens, and then let in more.' },
+  career: { slug: 'app-stack', title: 'What you can do now', caption: 'You know the whole way, from an idea to an app that real people use.' },
 };
 export const chapterMedia = (slug) => {
   const spec = CHAPTER_MEDIA[slug], m = spec && P.media?.[spec.slug];
@@ -132,16 +132,16 @@ const paintCode = (html) => html.replace(/<pre><code class="language-(python|out
 const rich = (s) => paintCode(md(linkTerms(s)));
 export const richInline = (s) => mdInline(linkTerms(s));
 const TERM_GROUPS = [
-  { id: 'foundations', label: 'Model Foundations & Architecture', short: 'Foundations', desc: 'How language models work under the hood: tokens, neural nets, transformers, attention, sampling, and pretraining.' },
-  { id: 'prompting', label: 'Prompting, Context & Multimodal', short: 'Prompting & Voice', desc: 'Shaping model behavior with instructions, context windows, structured output, reasoning, images, and audio.' },
-  { id: 'rag', label: 'Search, Embeddings & RAG', short: 'Search & RAG', desc: 'Turning documents into vectors, retrieving the right passages, reranking, grounding answers, and preventing hallucinations.' },
-  { id: 'agents', label: 'Agents, Tools & Orchestration', short: 'Agents & Tools', desc: 'Connecting models to tools, MCP servers, memory, harnesses, multi-step workflows, and human approvals.' },
-  { id: 'eval', label: 'Evaluation & Quality', short: 'Evaluation', desc: 'Measuring whether changes actually help: golden sets, LLM judges, retrieval metrics, calibration, and drift.' },
-  { id: 'training', label: 'Fine-Tuning & Adaptation', short: 'Fine-Tuning', desc: 'Adapting weights with SFT, LoRA, DPO, distillation, and clean datasets when prompting is not enough.' },
-  { id: 'serving', label: 'Inference, Speed & Serving', short: 'Inference & Speed', desc: 'Running models fast and affordably: KV caches, quantization, FlashAttention, batching, latency, and routing.' },
-  { id: 'security', label: 'Security, Safety & Governance', short: 'Security & Safety', desc: 'Defending against prompt injection, data exfiltration, poisoned memory, unsafe tool calls, and access bugs.' },
-  { id: 'reliability', label: 'Reliability & Distributed Systems', short: 'Reliability', desc: 'Keeping AI services upright under real traffic: idempotency, retries, queues, circuit breakers, and rate limits.' },
-  { id: 'ops', label: 'Shipping, Operations & Product', short: 'Shipping & Ops', desc: 'Deploying safely and running production systems: canaries, rollbacks, SLOs, migrations, and runbooks.' },
+  { id: 'foundations', label: 'How models work', short: 'Foundations', desc: 'What goes on inside a language model: tokens, layers, attention, and how it learns.' },
+  { id: 'prompting', label: 'Prompts, pictures & sound', short: 'Prompting & Voice', desc: 'How to tell a model what you want, and how it deals with pictures and speech.' },
+  { id: 'rag', label: 'Searching your documents', short: 'Search & RAG', desc: 'How to find the right passage, and get answers that you can check.' },
+  { id: 'agents', label: 'Agents & tools', short: 'Agents & Tools', desc: 'How a model gets things done: with tools, a memory, several steps, and people who say yes or no.' },
+  { id: 'eval', label: 'Testing', short: 'Evaluation', desc: 'How to find out if a change really helped.' },
+  { id: 'training', label: 'Training your own model', short: 'Fine-Tuning', desc: 'How to teach a model your style, if a good prompt is not enough.' },
+  { id: 'serving', label: 'Speed & servers', short: 'Inference & Speed', desc: 'How to run models fast, and without spending too much.' },
+  { id: 'security', label: 'Safety & rules', short: 'Security & Safety', desc: 'How to keep attackers out, and private data in.' },
+  { id: 'reliability', label: 'When things break', short: 'Reliability', desc: 'How to keep a service running, even if parts of it fail.' },
+  { id: 'ops', label: 'Giving it to real users', short: 'Shipping & Ops', desc: 'How to release new versions carefully, and what to do when something goes wrong.' },
 ];
 const GROUP_MAP = new Map(TERM_GROUPS.map((g) => [g.id, g]));
 const groupOf = (t) => GROUP_MAP.get(t.group) || GROUP_MAP.get(t.kind === 'ops' ? 'ops' : t.kind === 'software' ? 'reliability' : 'foundations');
@@ -209,18 +209,19 @@ export function termCard(t, { from, plain } = {}) {
     h('h2', {}, t.name),
     h('p', { class: 'def', html: richInline(t.what) }),
     t.explain && h('div', { class: 'tc-explain' },
-      h('span', { class: 'tc-sec-lbl' }, 'How it works (in plain English)'),
+      h('span', { class: 'tc-sec-lbl' }, 'Explained simply'),
       h('p', { html: richInline(t.explain) })),
     t.example && h('div', { class: 'tc-example' },
-      h('span', { class: 'tc-sec-lbl' }, 'Concrete example'),
+      h('span', { class: 'tc-sec-lbl' }, 'For example'),
       h('p', { html: richInline(t.example) })),
     !plain && (places.term[t.slug] || []).map((n) => drawing(n, true)),
     !plain && later(async () => { const q = await termQuote(t, bookMap); return q && quoteBox(q); }),
-    h('dl', {}, row('Why it matters', t.use), row('In production & what blows up', t.prod), row('Where you build it', t.here), row('Don’t confuse with', t.not)),
-    t.heard && h('div', { class: 'heard' }, h('p', { class: 'say-it' }, `“${t.heard}”`), h('p', { html: `<b>Meaning:</b> ${richInline(t.means)}` })),
+    h('details', { class: 'tc-more' }, h('summary', {}, 'More about this word'),
+      h('dl', {}, row('What it is good for', t.use), row('A tip for work', t.prod), row('Where you build it', t.here), row('Don’t mix it up with', t.not)),
+      t.heard && h('div', { class: 'heard' }, h('p', { class: 'say-it' }, `“${t.heard}”`), h('p', { html: `<b>That means:</b> ${richInline(t.means)}` }))),
     (chs.length > 0 || where.length > 0) && h('div', { class: 'tc-links' },
-      chs.length > 0 && h('p', { class: 'muted' }, 'Full explanation in Theory: ', chs.map((c, i) => [i ? ', ' : '', h('a', { href: `#/c/${c.slug}` }, c.title)])),
-      where.length > 0 && h('p', { class: 'muted' }, 'Build it hands-on: ', where.slice(0, 3).map((s, i) => [i ? ', ' : '', h('a', { href: link(s) }, s.title), ` (${projectOf(s).title})`] ))));
+      chs.length > 0 && h('p', { class: 'muted' }, 'Read more in Theory: ', chs.map((c, i) => [i ? ', ' : '', h('a', { href: `#/c/${c.slug}` }, c.title)])),
+      where.length > 0 && h('p', { class: 'muted' }, 'Build it yourself: ', where.slice(0, 3).map((s, i) => [i ? ', ' : '', h('a', { href: link(s) }, s.title), ` (${projectOf(s).title})`] ))));
 }
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-term]'); if (b) { const t = terms.get(b.dataset.term); if (t) { document.querySelector('dialog.checkpoint[open]')?.close(); dock.show(termCard(t, { from: location.hash.split('/')[2] }), t.name); } } });
 // Finds every known term in a piece of text, longest names first.
@@ -315,14 +316,14 @@ export function termsPage(main, slug, hubTabs = null) {
     h('header', { class: 'hub-head' },
       h('div', {},
         h('h1', {}, 'Theory'),
-        h('p', { class: 'muted' }, `Beginner-friendly explanations, examples, and production trade-offs for ${P.terms.length} concepts across ${TERM_GROUPS.length} domains.${metTotal ? ` ${metTotal} explored.` : ''}`)),
+        h('p', { class: 'muted' }, `${P.terms.length} words from the world of AI, each explained simply and with an example.${metTotal ? ` ${metTotal} explored.` : ''}`)),
       hubTabs),
     h('div', { class: 'terms-controls' },
       h('div', { class: 'row find' }, h('label', { for: 'find', class: 'sr' }, `Search ${P.terms.length} terms`), q),
       tabs),
     list,
     h('details', { class: 'bn-arch decoder-wrap' },
-      h('summary', {}, 'Jargon decoder: paste a Slack message, job post, or doc snippet'),
+      h('summary', {}, 'Paste a message you don’t understand, and get the words in it explained'),
       h('div', { class: 'decoder' }, box, out))));
   const t = terms.get(slug);
   if (t) dock.show(termCard(t), t.name); else dock.clear();
@@ -417,7 +418,7 @@ function openStepCheckpoint(s, next, home) {
       h('button', { class: 'quiet', type: 'button', onclick: () => dlg.close() }, 'Close')),
     tabBar, bodyEl,
     h('div', { class: 'cp-foot' },
-      h('span', { class: 'muted' }, 'Everything you rate updates your spaced-repetition schedule.'),
+      h('span', { class: 'muted' }, 'What you find hard comes back sooner in Review.'),
       next
         ? h('button', { class: 'primary', type: 'button', onclick: () => { dlg.close(); location.hash = link(next); } }, `Next: ${next.title}`, icon('right', 'end'))
         : h('button', { class: 'primary', type: 'button', onclick: () => { dlg.close(); location.hash = `${home}/scratch`; } }, 'Rebuild from scratch', icon('right', 'end')))].filter(Boolean));
@@ -494,7 +495,7 @@ function codebaseExplorer(b, hereFile = null, { compact = false } = {}) {
       s && h('p', { class: 'muted cb-gives' }, s.gives),
       (g.uses[f]?.length || g.usedBy[f]?.length) && h('div', { class: 'cb-deps' }, ...[deps('Uses', g.uses[f]), deps('Used by', g.usedBy[f])].filter(Boolean)),
       isSpoiler
-        ? h('details', { class: 'cb-peek' }, h('summary', {}, 'This is your active step. Expand to see the reference solution'), codeBlock)
+        ? h('details', { class: 'cb-peek' }, h('summary', {}, 'You are working on this one. Open it if you want to see the solution'), codeBlock)
         : codeBlock,
     ].filter(Boolean));
   };
@@ -589,7 +590,7 @@ function workbenchIDE(b, s, state, { onPass, onInspectFile, onCheckpoint, hasChe
       onLine: (k, t) => stream.append(h('div', { class: k }, t || ' ')),
       onState: (t) => {
         status.textContent = t;
-        banner.lastChild.textContent = t.startsWith('Starting') ? 'Starting Python runtime… (first run takes a few seconds)' : t;
+        banner.lastChild.textContent = t.startsWith('Starting') ? 'Starting Python. The first time takes a few seconds.' : t;
       },
     });
     const ms = Math.max(1, Math.round(performance.now() - t0));
@@ -825,7 +826,7 @@ export async function stepPage(main, x, text) {
     h('span', { class: 'fc-kind' }, `Your task · ${s.file}`),
     h('div', { html: rich(asList(b.task)) }),
     h('button', { type: 'button', class: 'primary wb-mob-go', onclick: () => { setMobView('code', true); scrollTo({ top: 0, behavior: glide() }); } }, icon('code'), 'Open code editor'));
-  const prodExtra = s.prod && h('details', { class: 'wb-extra prod-extra', open: true }, h('summary', {}, icon('server'), 'In production'), h('div', { html: rich(s.prod) }));
+  const prodExtra = s.prod && h('details', { class: 'wb-extra prod-extra' }, h('summary', {}, icon('server'), 'How it is done at work'), h('div', { html: rich(s.prod) }));
   const deepItems = deeper(s);
   const furtherEl = further((l) => l.kind === 'project' && l.steps.includes(s.slug));
   const furtherExtra = furtherEl && h('details', { class: 'wb-extra' }, h('summary', {}, 'Go further'), furtherEl);
@@ -1070,7 +1071,7 @@ function fileCard(b, file) {
   const list = (label, fs) => fs.length > 0 && h('p', { class: 'wires' }, label, ' ', fs.map((f) => fileButton(b, f)));
   const show = h('pre', { class: 'code', tabindex: '0' }, h('code', { html: highlight(text, 'python') }));
   const closed = s && !yours;
-  return h('div', { class: 'filecard' }, h('h2', {}, file), h('p', { class: 'muted' }, !s ? 'Support file provided for you (simulates external data or APIs).' : yours ? 'Built by you and passing all checks.' : 'Not built yet. Using the reference version until you complete this step.'),
+  return h('div', { class: 'filecard' }, h('h2', {}, file), h('p', { class: 'muted' }, !s ? 'This file is given to you. It stands in for data or a service from outside.' : yours ? 'Built by you and passing all checks.' : 'You haven’t built this yet. Until you do, the app uses its own version.'),
     s && h('p', {}, `${s.gives}. `, h('a', { href: link(s) }, yours ? 'Revisit this lesson' : 'Open this lesson')), list('Uses', g.uses[file]), list('Used by', g.usedBy[file]),
     closed ? h('details', {}, h('summary', {}, 'Peek at the reference file'), show) : show);
 }
@@ -1124,7 +1125,7 @@ function wholeCode(b) {
   const get = (empty) => download(`${b.slug}${empty ? '-empty' : ''}.zip`, zip(projectFiles(b, empty)), 'application/zip');
   const totalFiles = b.steps.length + Object.keys(P.projects[b.slug].lib).length;
   return h('section', { class: 'whole' }, h('h2', {}, 'Run it on your computer'),
-    h('p', { class: 'muted' }, `Download a standalone folder that runs with plain Python. ${b.run ? `“${b.run}” starts it, and “python check.py” tests` : '“python check.py” tests'} every file.`),
+    h('p', { class: 'muted' }, `Download the project as a folder that runs on your own computer with Python. ${b.run ? `“${b.run}” starts it, and “python check.py” tests` : '“python check.py” tests'} every file.`),
     h('div', { class: 'row' }, h('button', { class: 'quiet', onclick: () => get(false) }, 'Download finished code'), h('button', { class: 'quiet', onclick: () => get(true) }, 'Download empty starter')),
     h('details', {}, h('summary', {}, `Inspect all ${totalFiles} files`), codebase(b)));
 }
@@ -1203,16 +1204,16 @@ export function projectPage(main, x, text) {
     h('div', { class: 'hub-grid' },
       projTerms.length > 0 && h('div', { class: 'hub-card' },
         h('div', { class: 'hub-meta' }, h('b', {}, icon('cards'), 'Flashcards'), h('span', { class: 'muted' }, `${familiarTerms} of ${projTerms.length} familiar`)),
-        h('p', {}, 'Drill the terms and real-world jargon from this project on a spaced schedule.'),
+        h('p', {}, 'Practise the words from this project. They come back later, so that you remember them.'),
         h('div', { class: 'prog', 'aria-hidden': 'true' }, h('i', { style: `width:${Math.round((familiarTerms / Math.max(1, projTerms.length)) * 100)}%` })),
         fcBtn),
       h('div', { class: 'hub-card' },
         h('div', { class: 'hub-meta' }, h('b', {}, icon('target'), 'Quick quiz'), h('span', { class: 'muted' }, 'Scenario mix')),
-        h('p', {}, 'A fast mix of real-world decision questions pulled from across every lesson in this project.'),
+        h('p', {}, 'Short questions from all the lessons of this project: what would you do?'),
         h('a', { class: 'quiet', href: `#/b/${b.slug}/quiz` }, 'Take the quiz', icon('right', 'end'))),
       h('div', { class: 'hub-card' },
         h('div', { class: 'hub-meta' }, h('b', {}, icon('reset'), 'Rebuild from scratch'), won && h('span', { class: 'ok' }, 'Completed')),
-        h('p', {}, won ? 'You have already passed this once. Try it again in a week to see what stuck.' : 'Just the function signatures and the full test suite. Write the whole project by hand.'),
+        h('p', {}, won ? 'You have done this once already. Try it again in a week, and see what you still know.' : 'You only get the names of the functions and the tests. You write everything else yourself.'),
         h('a', { class: 'quiet', href: `#/b/${b.slug}/scratch` }, won ? 'Rebuild again' : 'Start with an empty file', icon('right', 'end')))),
     deckHost,
     briefs.length > 0 && h('div', { class: 'hub-briefs' }, h('h3', {}, 'Related real-world briefs'), h('ul', {}, briefs.map((p) => h('li', {}, h('a', { href: `#/p/${p.slug}` }, p.title), `: ${p.summary}`)))));
@@ -1317,7 +1318,7 @@ export async function scratchPage(main, x) {
       h('section', { class: 'snippet buildit' }, h('figcaption', {}, h('span', { class: 'file' }, 'everything.py')), ed.el, h('div', { class: 'row pad' }, btn), out));
   };
   draw();
-  main.replaceChildren(h('article', { class: 'page project scratch' }, h('header', {}, h('p', { class: 'where' }, h('a', { href: `#/b/${b.slug}` }, b.title)), h('h1', {}, 'Rebuild from an empty file'), h('p', { class: 'lede' }, 'Put everything together in a single file without starter code. Expand any signature below if you need a quick reminder of what it should do. Coming back a week later to do this again is the best way to see what truly stuck.')), host));
+  main.replaceChildren(h('article', { class: 'page project scratch' }, h('header', {}, h('p', { class: 'where' }, h('a', { href: `#/b/${b.slug}` }, b.title)), h('h1', {}, 'Rebuild from an empty file'), h('p', { class: 'lede' }, 'Write the whole project again in one file, without any help. If you don’t remember what a function should do, open it below. It is best to do this a week later, because then you see what you really remember.')), host));
   return live;
 }
 
@@ -1331,11 +1332,11 @@ export function buildNav(nav, cur) {
   nav.scrollTop = top;
 }
 const LEVELS = [
-  ['Start here', 'Brand new to coding? Start with this project. It is only Python, with no AI terms yet. Already comfortable with Python? Jump straight to Small.'],
-  ['Small', 'The core building blocks inside almost every AI product: tokenizers, language models, neural nets, chat clients, extractors, and prompt labs.'],
-  ['Medium', 'Complete, practical tools you can use at work: vector search, evaluation harnesses, coding agents, MCP servers, SQL analysts, and multimodal pipelines.'],
-  ['Large', 'Production-shaped systems with real users, budgets, guardrails, voice latency, and browser automation. ContextTrace (40 parts) and LLM gateway (23 parts) are full multi-stage capstones; the others focus tightly on one subsystem.'],
-  ['Expert', 'Focused systems-engineering modules (7–8 dense parts each): fine-tuning, GPU serving, silent-drift monitoring, and multi-tenant isolation. They cover infrastructure and skip the app code you have already written.'],
+  ['Start here', 'Have you never written any code? Then begin here. It is only Python, and nothing about AI yet. If you already know some Python, begin with Small.'],
+  ['Small', 'The parts that nearly every AI product is made of. You build a tokenizer, a small language model, a chat and more, one at a time.'],
+  ['Medium', 'Whole tools that you could use at work, such as a search by meaning, an agent that writes code, or an assistant for databases.'],
+  ['Large', 'Large systems, as real companies use them, with limits on cost and safety rules. ContextTrace (40 parts) and LLM gateway (23 parts) are the largest. The others each look at one thing.'],
+  ['Expert', 'Short but difficult, with 7 or 8 parts each. You train a model, share a graphics card, watch over a system and keep customers apart. You should have done some of the others first.'],
 ];
 function thrown() {
   const out = h('div', { 'aria-live': 'polite' });
@@ -1420,7 +1421,7 @@ export function projectsCatalog(main) {
     h('header', { class: 'hub-head' },
       h('div', {},
         h('h1', {}, 'Projects'),
-        h('p', { class: 'muted' }, `${builds.length} runnable Python projects (${steps.length} interactive steps) with full codebases.${completedCount ? ` ${completedCount} completed.` : ''}`)),
+        h('p', { class: 'muted' }, `${builds.length} projects in Python, with ${steps.length} short lessons. You write the code yourself, and can run it here.${completedCount ? ` ${completedCount} completed.` : ''}`)),
       h('nav', { class: 'hub-tabs', 'aria-label': 'Projects sections' },
         h('a', { href: '#/projects', class: 'hub-tab on', 'aria-current': 'page' }, icon('folder'), `Catalog (${builds.length})`),
         h('a', { href: '#/playground', class: 'hub-tab' }, icon('terminal'), 'Playground'))),
@@ -1726,7 +1727,7 @@ export function home(main) {
 
   // ---------- Quiet bottom disclosure for System Architecture ----------
   const archFooter = h('details', { class: 'bn-arch' },
-    h('summary', {}, 'Explore system architecture & how 9 real AI products fit together'),
+    h('summary', {}, 'See what 9 real AI products are made of'),
     h('div', { class: 'bn-arch-body' },
       h('div', { class: 'home-diag' }, drawings(places.home)),
       thrown()));

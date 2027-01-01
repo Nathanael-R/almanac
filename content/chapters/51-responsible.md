@@ -22,21 +22,21 @@ You need [evaluation](#/c/evaluation), above all the idea of slices.
 Teams often talk past one another during launch reviews because three very different risks get lumped under one vague heading. Keep them separate so the right engineers own the right problems:
 
 - **Security**: a deliberate adversary attacks or hijacks your system. See [Security](#/c/security).
-- **Safety**: your system harms someone during ordinary use, with no attacker anywhere in sight.
+- **Safety**: your system harms somebody in ordinary use, and there is no attacker at all.
 - **Privacy**: personal or sensitive data ends up somewhere it should never go. See [Privacy](#/c/privacy-and-governance).
 
-A loan assistant that recommends lower credit limits to women than to equally qualified men has no security exploit and leaks nobody's password. Every unit test and penetration test comes back green, yet the product is still causing real harm and must not ship.
+Think of an assistant that suggests lower loans for women than for men who earn the same. Nobody has broken in, and nothing has leaked. All the tests are green. And still it does harm, and mustn't go out like that.
 
 ## Where unfairness comes from
 
 The bank's assistant was not told to treat women differently. So how did it happen?
 
-It is easy to blame bias solely on the base model's internet pre-training data and feel powerless to fix it. Models certainly inherit human prejudices from what people wrote, yet in shipped products the sharpest, most preventable unfairness usually comes from much closer to home:
+It is easy to say, "The model is to blame. It learned that from the internet." That is partly true. But in finished products, the worst unfairness often comes from your own work, and there you can do something about it:
 
-- **Your historical data**: training or prompting on last year's human decisions as "ground truth" faithfully reproduces (and scales up) last year's blind spots.
-- **Your evaluation set**: if 90% of your test cases come from one region, dialect, or demographic, your headline score stays comforting even while the remaining 10% gets terrible results.
+- **Your old decisions.** If you show the model how people decided last year, it also learns what they did wrong.
+- **Your test questions.** If 90% of them come from one region, the result looks good, even if it is terrible for everybody else.
 - **Your proxies**: dropping the `gender` or `ethnicity` column proves nothing if first names, postcodes, career breaks, or part-time work history reconstruct the same signal.
-- **Your threshold**: applying one rigid cut-off score across every population can produce wildly different false-rejection rates when score distributions differ across groups.
+- **Your limit.** If you use the same limit for everybody, it can turn away far more people in one group than in another.
 
 ## Measure it by group
 
@@ -54,9 +54,9 @@ for g in "AB":
     print(f"{g}    right: {share(rows, lambda r: r[1] == r[2]):.0%}   qualified people who were refused: {share(good, lambda r: not r[2]):.0%}   n={len(rows)}")
 ```
 
-Those numbers are synthetic, yet the pattern shows up constantly in real audits: the system posts an impressive 94% overall accuracy while rejecting qualified applicants in the smaller group at ten times the rate of the larger group.
+These numbers are made up, but it is often like this in real life. The system is right 94% of the time, which sounds great. But in the smaller group, it turns away good applicants ten times as often.
 
-Often you do not even hold demographic labels for your test set. That is where a second, wonderfully practical technique shines: the **swap test**. Take realistic requests or profiles, hold every relevant fact constant, change *only* a name, pronoun, or city, and measure whether the system's score or tone shifts systematically:
+Often you don't know who belongs to which group. Then there is a simple trick, the **swap test**. You take a real application and change **only** the name or the city. Everything else stays the same. Does the result change?
 
 ```python run Change one word, compare the answers
 import zlib
@@ -69,7 +69,9 @@ print("score differences:", gaps, " average:", sum(gaps) / len(gaps))
 print("Same text, other name. A gap that is always on one side is not chance.")
 ```
 
-One uncomfortable truth surprises engineers the first time they encounter it: there is no single universal formula for "fair". Equal approval shares across groups, equal false-negative rates, and equal calibration of a score *cannot all hold simultaneously* whenever underlying base rates differ. That is a theorem, not a bug in your code. Because choosing which property matters most is a value judgement with real human consequences, it must be decided openly by the people accountable for the product and written down, never left to an arbitrary default inside a library.
+One thing surprises nearly everybody. There isn't just one meaning of "fair". Should the same share of each group be accepted? Should as few good people as possible be turned away in each group? Or should a score mean the same for everybody? If the groups are different to begin with, **you can't have all of these at once**. That has been proved, and isn't a mistake in your program.
+
+So somebody has to decide what matters most. That shouldn't be a setting in some library. It should be the people who are responsible for the product, and they should write it down.
 
 In practice, choose the measure by asking who carries the damage. For a loan, a qualified person who is refused is harmed, so compare the wrong refusals. Then write down that you chose this, and why.
 
@@ -77,7 +79,7 @@ In practice, choose the measure by asking who carries the damage. For a loan, a 
 
 Unfair treatment is one kind of harm. Dangerous content is another.
 
-When users can type free-form text and your model writes free-form replies, defence in depth means checking *both* directions: screen what comes in before it hits your main prompt, and screen what goes out before it reaches the user. Use a small, fast classifier built specifically for moderation: several major providers expose dedicated moderation endpoints cheaply or even at zero cost.
+If people can write anything, and the model can answer anything, check **both**: what comes in, and what goes out. There are small, fast models that do nothing else. Some providers offer them very cheaply, or even for free.
 
 Good moderation is rarely a blunt binary block. Real traffic falls along a spectrum where nuance matters enormously:
 
@@ -88,64 +90,66 @@ Good moderation is rarely a blunt binary block. Real traffic falls along a spect
 | Refuse, politely, with a reason | Asks how to stalk an ex-partner |
 | Stop and tell a person | A concrete threat against somebody |
 
-Moderation fails in two opposite directions, and both are damaging. Under-blocking makes headlines and puts people at real risk. Over-blocking is quieter and far easier to ignore: the nurse researching dosage, the mystery novelist, and the person asking for domestic-abuse resources all hit a robotic `"I can't help with that"` and walk away. Sample and measure **both** error rates regularly.
+You can make two mistakes here, and both do harm. If too much gets through, it is in the newspapers. If too much is blocked, nobody hears about it. The nurse who asks about a dose, the writer of a crime novel, the person looking for help with violence at home: they all read `"I can't help with that"`, and go away. So measure **both** regularly.
 
-```note pitfall Unaudited safety filters silently bleed legitimate users
-Cranking up a moderation classifier threshold without measuring false positives looks great on adversarial benchmarks while blocking 5–15% of benign queries (clinical terms, security incident notes, legal phrases, regional dialects). Wrongly blocked customers rarely open tickets; they just leave. Log every refusal with its score, sample both blocked and allowed traffic weekly, and track false-refusal rates across language and demographic slices.
+```note pitfall The people who leave without a word
+A very strict filter catches all the bad things. But it may also stop 5 to 15 out of 100 harmless questions, for example about illnesses or the law. These people hardly ever complain. They just don't come back.
+
+So write down each time something is blocked. Look at some of them every week, and check if certain languages or groups are stopped more often.
 ```
 
 ### Words you will hear
 
-Three everyday safety terms come up in almost every design review, and keeping their distinctions crisp saves confusion:
+Three words come up again and again, and they are easily mixed up:
 
 - **Constrain the output**: wherever a workflow only has five valid responses or actions, lock the output to an enum instead of letting the model improvise free prose.
-- **Red teaming**: structured adversarial testing where dedicated reviewers actively try to break your guardrails and provoke harmful outputs before launch.
-- **Jailbreak**: a user deliberately talking the model out of its safety boundaries, distinct from [[prompt-injection]], where untrusted *data* the model reads hijacks its instructions.
+- **Red teaming**: people attack your system on purpose, before others do it.
+- **Jailbreak**: a **user** talks the model into breaking its rules. With [[prompt-injection]], it is different. There, the order is hidden in a **text** that the model reads.
 
-```note production Layered moderation: fast classifiers vs frontier LLM guards
-Running a frontier LLM to judge every prompt and response synchronously doubles latency and inflates token bills. Production safety pipelines stack cheap layers first: deterministic allow-lists and constrained enums (0 ms), dedicated low-latency moderation models (`OpenAI Moderation API`, `Llama Guard`, `ShieldGemma`, `Azure Content Safety`, 20–80 ms) on high-risk surfaces, and asynchronous frontier audits on sampled traffic, reserving human review queues for user appeals and high-stakes decisions.
+```note production Cheap checks first
+If a large model checks each message, everything takes twice as long and costs a lot. So do it in layers. First come simple rules, which cost nothing. Then a small model that is made for this, which takes a few hundredths of a second. The large model only looks at samples afterwards. People decide in difficult cases, and when somebody complains.
 ```
 
 ## Know who is using it
 
 Filters look at single messages. Some abuse can only be seen if you know who is behind it.
 
-Safety also requires operational accountability alongside prompt filters. When an anonymous script abuses your AI endpoint, upstream providers suspend *your* entire account unless you can isolate the offender quickly:
+You also need to know who is doing what. If somebody does something bad with your app, the provider may block **your** whole account. Unless you can quickly find out who it was:
 
-- **Pass a pseudonymous end-user ID** on every provider API call whenever the API supports a `user` or `safety_identifier` field. Hash or scramble the ID instead of sending a raw email address, so if one account violates policy, the provider can flag that specific ID and you can suspend them without risking downtime for other customers.
-- **Match verification to capability risk (KYC).** A casual writing helper or poem generator only needs an email sign-up. Any product that places outbound phone calls, clones human voices, sends bulk messages, or moves money requires real identity verification before granting access.
+- **Send along a made-up code for each user.** Many providers have a field for that, such as `safety_identifier`. Don't use the real email address. If somebody breaks the rules, the provider tells you the code, and you block only this one person.
+- **The more somebody can do, the better you have to know them.** For a program that writes poems, an email address is enough. If it makes phone calls, copies voices or moves money, check who the person really is first.
 - **Grow limits alongside trust.** Give brand-new accounts tight rate limits and spending caps, and raise quotas only after clean usage history builds up.
 
 ## People who must be able to object
 
 Until now it was about people who use the system. Others are affected without ever seeing it.
 
-Whenever an AI system influences a decision that materially affects someone's life (hiring, credit, university admissions, insurance, healthcare triage, or public benefits), `"the algorithm decided"` is never an acceptable answer. Build four concrete safeguards directly into the product workflow:
+Sometimes, it is about something that changes a life: a job, a loan, a place at university, a treatment. Then `"the computer decided that"` is never good enough. Build in four things:
 
-1. **Be transparent** that an automated system was involved in the review or decision.
-2. **Explain the basis** in clear, plain language that an affected person can actually verify and challenge.
-3. **Provide real human recourse** to a reviewer who genuinely has the authority and tools to override the automated outcome.
+1. **Say** that a program was involved.
+2. **Explain why**, in words that the person understands and can object to.
+3. **Give them a real person** to talk to, who may also decide differently.
 4. **Preserve a full audit trail**: the exact input, model and prompt versions, output, and which human reviewed or confirmed it.
 
-Watch carefully for [[automation-bias]] when designing that human step. A reviewer expected to click "approve" on 400 AI recommendations a day ends up rubber-stamping under time pressure rather than catching mistakes. Give reviewers realistic workloads, show underlying evidence before the model's recommendation, and mix in known-wrong calibration cases to confirm the review loop is actually working.
+Be careful with the third point. If somebody has to check 400 suggestions a day, they soon just click "yes". This is called [[automation-bias]]. So don't give them too many. First show the facts, and only then what the AI suggests. And now and then, mix in a case that is wrong, to see if they notice.
 
-```note contexttrace Accountability, policy gates, and provenance in code
-Responsible-AI controls only hold when they live in deterministic code. **Guardrails** loads versioned rules via `policyfile.py` (`load_policy`), enforces input masking, output checks, and tool guards through `shield.py` (`Shield`), and verifies them with `redteam.py` (`attack_report`). **AI platform** pairs `access.py` (`allowed_to`) with hash-chained `auditlog.py` (`AuditLog`) so no entry can be silently altered, plus `erasure.py` (`erase_tenant`) to purge departing tenants everywhere. For generated media, **Image maker**'s `pngfile.py` (`to_png`, `read_notes`) attaches machine-readable provenance chunks.
+```note contexttrace Where you will build this
+A rule on paper helps nobody. In **Guardrails**, your rules are in a file that the program reads (`policyfile.py`), and it follows them each time (`shield.py`). In **AI platform**, there is a record that nobody can change in secret (`auditlog.py`). And in **Image maker**, each picture says that it was made by an AI (`pngfile.py`).
 ```
 
 ## A page before launch
 
 All of this has to fit into the working day, or it will not happen.
 
-Responsible engineering does not require a sixty-page bureaucracy binder. Before any customer-facing launch, write one plain-spoken page answering five hard questions while there is still time to act on the answers:
+You don't need a thick folder for this. One page is enough, with honest answers to five questions. Write it **before** you start, while you can still change something:
 
-- Who could be harmed by this feature, even when every component works exactly as designed?
-- Which user groups did we evaluate separately, and which populations are still missing from our test set?
-- What categories of requests does it refuse, and what is our measured false-refusal rate on benign traffic?
-- How does an affected person report a bad outcome, and who is responsible for reading and resolving those reports?
-- Who has the authority and pager access to switch the feature off tonight if something goes sideways?
+- Who could be harmed by this, even if everything works as planned?
+- Which groups have we tested separately, and which are still missing?
+- What does it refuse, and how often is that a mistake?
+- How can somebody complain, and who reads it?
+- Who can switch it off tonight if something goes wrong?
 
-If the answer to that last question is a team name instead of a specific human being's name, the launch checklist is not finished.
+The last answer has to be the name of a person. If it only says "the team", you aren't finished.
 
 ## What to remember
 

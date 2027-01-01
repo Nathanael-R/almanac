@@ -112,7 +112,7 @@ You have four locks. Do they hold? There is only one way to find out.
 
 ```work Elena, product security
 "We planted a canary in our system prompt, so now it's safe to put our internal Stripe API key in there too, right?"
-- "Yes. If the canary fires, we block the response before the key gets out." >> An attacker can encode the key in Base64 or ask only for the key without repeating the canary.
-+ "No. Never put real secrets in a prompt. A canary detects prompt extraction; real secrets stay in server-side tools." >> Detection is a backup alarm, never a substitute for keeping credentials out of the model's context entirely.
-- "Only if we rotate the canary every hour." >> Rotating the canary helps attribution, not secret isolation.
+- "Yes. If the marker turns up, we stop the answer before the key gets out." >> Somebody can ask only for the key, or have it written backwards. Then the marker never turns up.
++ "No. Real secrets never belong in a prompt. The marker only shows that somebody has read it." >> An alarm is good. But it is better if there is nothing to steal.
+- "Only if we change the marker every hour." >> That helps you to find out when it happened. It doesn't protect the key.
 ```

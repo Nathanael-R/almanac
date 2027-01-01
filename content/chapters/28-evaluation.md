@@ -52,8 +52,10 @@ Do not collect only the questions that your product likes. You need easy ones an
 
 Start with 30 cases. That is enough to notice something large. Later you will want a few hundred. The set grows almost by itself if you keep one habit: **every fault that a user reports becomes a new case.** Then the same fault cannot return without being noticed.
 
-```note contexttrace When an eval set stops teaching you anything
-A five-case smoke test hits 100% fast, whether you are extracting clean PDFs in an **Invoice extractor**, comparing variants in **Prompt lab**, or running **ContextTrace** with `top_k=5` over five short policies where retrieval returns almost the entire corpus. Once a suite saturates at 100%, it can no longer tell a real improvement from a regression. Grow the set in **Eval lab** with harder slices (hundreds of near-duplicate handbook pages, skewed multi-page invoices, ambiguous edge cases, and unanswerable prompts) so failures stay visible and measurable.
+```note contexttrace When a test is too easy
+With five easy questions, you soon get 100%. That feels good, but from then on, the test tells you nothing. It can't show you if something has got better.
+
+So add harder questions: documents that are nearly the same, strange cases, and questions that have no answer. In **Eval lab**, you will build such a set.
 ```
 
 ## Three kinds of grader
@@ -143,8 +145,10 @@ Even within one set, a single number can hide a disaster. So give each case a fe
 
 It also works the other way round. An improvement on average may be a step back for one group, and that group may be your most important customer:
 
-```note pitfall Top-line averages hide tenant regressions
-If your release gate checks only one aggregate pass rate, a prompt rewrite that lifts short English queries from 84% to 91% can crater multi-document enterprise questions or non-English tickets from 80% to 48% while the overall average still ticks up. Ship that change and your highest-value customer segment breaks silently until churn hits. Gate releases on per-slice floors and keep a held-out split you never tune on.
+```note pitfall The average hides the problem
+A new prompt makes short English questions better, from 84% to 91%. But in other languages, it falls from 80% to 48%. Because most questions are in English, the average still goes up. You are pleased, and some of your customers are furious.
+
+So look at each group separately, and set a lowest score for each. And keep some questions that you never use for adjusting.
 ```
 
 ## Compare properly
@@ -203,14 +207,16 @@ Write the size of this noise into every report, next to the result.
 
 ## Record enough to repeat it
 
-In three months somebody will ask: "Why did we have 91% in March?" You can only answer if you wrote down what was running then. For each run, store the version of the cases, the version of the prompt, the model with its settings, the state of the code, and *every single answer* with its verdict.
+In three months, somebody will ask, "Why did we have 91% in March?" You only know that if you wrote it down. So for each run, save which questions, which prompt, which model and which code you used. And save **every single answer** with its mark.
 
 Let the program do this. People forget it on exactly the day it matters.
 
 The stored answers are more useful than they seem. If you improve a grader next month, you can mark the old answers again, without calling the model once more.
 
-```note production Bespoke scripts vs dedicated eval platforms
-A lightweight Python runner writing JSONL files to Git works well up to a few hundred cases and a small team: zero vendor lock-in, trivial CI integration, and full control over custom graders. Once product managers, domain experts, and multiple engineers need trace diffs, dataset versioning, and human review queues, tools like Braintrust, Promptfoo, Langfuse, or Arize Phoenix pay for themselves quickly. Pick self-hosted open-source options if sensitive transcripts cannot leave your VPC.
+```note production A small script is enough to begin with
+A short Python program that writes its results to a file is fine for a few hundred questions. You understand it, and it costs nothing.
+
+If many people want to look at the answers and judge them, a ready-made tool such as Promptfoo or Langfuse is worth it. If the texts are secret, take one that you can run yourself.
 ```
 
 ## Common ways to fool yourself

@@ -105,8 +105,10 @@ print(kappa(human, lazy))
 
 If kappa is low, first let a second *person* mark the same answers. If two people cannot agree, the rule is not clear, and no model will repair that.
 
-```note contexttrace Deterministic graders, confidence intervals, and judge stability
-In **Eval lab**, you layer automated grading with statistical discipline rather than trusting one headline average. `graders.py` handles deterministic checks first (word-boundary matching in `contains_answer` and tolerance checks in `number_close`), leaving subjective rubrics for model judges. `interval.py` (`wilson`, `cases_needed`) computes 95% confidence bounds and required sample sizes before you declare a win, while `report.py` (`by_tag`, `changed`) and `gatekeeper.py` (`judge`) catch per-slice regressions. When a single judge call is noisy, **Prompt lab**'s `vote.py` (`vote`) aggregates repeated judgements by majority with early stopping.
+```note contexttrace Where you will build this
+In **Eval lab**, you start with the simple checks: is the right word in there, is the number right (`graders.py`)? Then you work out how sure you can be of the result (`interval.py`). You look at each group separately (`report.py`), and decide if the new version may go out (`gatekeeper.py`).
+
+If a judge is undecided, you can ask several times. You will build that in **Prompt lab** (`vote.py`).
 ```
 
 ## Build a judge in six steps
@@ -211,14 +213,16 @@ A judge is also useful after the release. Let it look at a sample of the real an
 
 If the judge must stop bad answers *before* they are shown, it has another job. It is then a **guardrail**. It must be fast, and every false alarm hits a real person who gets no answer. A judge that is good enough for a report may not be good enough for this.
 
-```note production Frontier LLM judges vs distilled classifiers
-Frontier models (Claude Sonnet, GPT-4o, Gemini Pro) make fast-to-build offline judges, but scoring 100k live traces a day can easily rival your main inference bill. Most production teams use frontier judges for release gates and a 1–5% live audit sample, then distil high-volume checks (faithfulness, PII leakage, refusal) into small open models or fine-tuned DeBERTa/ModernBERT classifiers that run in under 20 ms at a tenth of the cost.
+```note production A strong judge is expensive
+A large model is a good judge, and quickly set up. But if it checks each of 100,000 answers a day, it can cost as much as the answers themselves.
+
+So let it judge before each new version, and otherwise only 1 to 5 answers out of 100. If you want to check everything, train a small model for it. It costs about a tenth.
 ```
 
 One danger remains. If you improve your prompt against the same judge for months, it learns to please the judge, and not your customers:
 
-```note pitfall Teaching to the judge
-Optimise a prompt against a judge for long enough and it will learn to please the judge. Keep reading real outputs yourself, every week.
+```note pitfall Learning to please the judge
+If you adjust a prompt long enough to get good marks from a judge, in the end it will be good at exactly that: pleasing the judge. That isn't the same as helping people. So read some real answers yourself, every week.
 ```
 
 ## What to remember

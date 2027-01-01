@@ -155,8 +155,8 @@ But the loss is only a hint. It says how well the model predicts the words of yo
 
 If a first training goes wrong for no visible reason, look here first:
 
-```note pitfall The chat template
-Most failed first runs trace back to format: training text built differently from the text used when serving. Print one fully formatted training example and one real request, and compare them character by character.
+```note pitfall Small differences in the form
+If a first training doesn't work, it is usually because of the form. In training, the text looked slightly different from what it looks like in use. Perhaps a space or a marker is missing. Print one example of each, and compare them letter by letter.
 ```
 
 ## Your first run, as a checklist
@@ -176,8 +176,10 @@ Step 3 surprises people. Learning 20 examples by heart is of no use in itself. B
 
 And step 8 is where most of the progress lies: look at the failures, and add or repair examples of this kind. This helps far more often than another learning rate.
 
-```note contexttrace Split discipline, LoRA deltas, and honest verdicts
-In **Fine-tuning**, `dataset.py` (`bucket` and `split_rows`) hashes each customer ID into a fixed side so new rows never leak past test customers into training, and `trainfile.py` (`inspect_rows`) flags overlap or PII before upload. `lora.py` (`new_adapter` and `train_adapter`) learns only thin low-rank corrections beside frozen weights, while **Neural net**'s `stopping.py` (`best_step`) stops once validation loss climbs past its patience window. Finally, `verdict.py` (`tuning_verdict`) blocks shipping unless the tuned model clears the prompted baseline without regressing general tasks.
+```note contexttrace Where you will build this
+In **Fine-tuning**, you make sure that no customer is in both the training and the test (`dataset.py`), and check the examples for mistakes (`trainfile.py`). You train only a thin extra layer, and leave the big model as it is (`lora.py`). In the end, you decide if it was really worth it (`verdict.py`).
+
+In **Neural net**, you build the part that stops in time (`stopping.py`).
 ```
 
 ## How much data?
@@ -202,8 +204,10 @@ Finally, where do you train? There are two ways.
 
 Many teams try things out on a rented card, and later use a service.
 
-```note production Managed tuning APIs vs open-weights LoRA stacks
-Hosted fine-tuning (OpenAI, Together, Fireworks, Bedrock) gets a first checkpoint live in an hour with zero GPU ops, and serverless multi-LoRA endpoints bill strictly per token instead of charging for idle GPUs. Self-managed pipelines (`Unsloth`, `Axolotl`, or `TRL` served via `vLLM` on Modal, RunPod, or SkyPilot) give full weight ownership, custom loss masking, and lower unit costs, worth the engineering overhead once monthly volume reaches tens of millions of tokens.
+```note production Let others do the training, or do it yourself?
+Some providers train for you. You upload your examples, and an hour later you have a model. You don't have to look after any graphics cards.
+
+If you do it yourself, the result belongs to you, and you can change everything. But it is a lot more work. It is only worth it if you use the model a great deal.
 ```
 
 Whichever you choose, write down beforehand **when you will stop**. For example: "If we are not 5 points better than the prompt after three attempts, we keep the prompt." Otherwise there will always be one more attempt.
@@ -212,7 +216,7 @@ Whichever you choose, write down beforehand **when you will stop**. For example:
 
 - Training teaches behaviour, not facts. For facts, use a search.
 - Measure your best prompt first. That is the score to beat.
-- LoRA learns a small correction beside the frozen model, a file of some megabytes.
+- LoRA learns a small correction next to the finished model. It is a file of only a few megabytes.
 - Print a finished example with all its marks and compare it with a real request.
 - After the first run, improve the examples, not the settings.
 

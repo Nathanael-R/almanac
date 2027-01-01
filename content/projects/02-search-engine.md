@@ -83,7 +83,7 @@ Without an index, every question reads every page. That is fine for ten pages an
 
 You can now find the chunks with the right words. But there may be 200 of them, and the person looks at five. You need an order.
 
-BM25 is the classic way to score them. A rare word counts for more than a common one, the tenth occurrence adds less than the second, and a long page gets no advantage for its length. The formula is explained step by step in [hybrid search and reranking](#/c/hybrid-and-reranking).
+BM25 is the usual way to do that. A rare word counts for more than a common one. If a word is there ten times, that is hardly better than nine times. And a long page gets no advantage for being long. [Hybrid search and reranking](#/c/hybrid-and-reranking) explains the formula step by step.
 
 1. Store what it needs: the length of each chunk, the average length, and in how many chunks each word occurs.
 2. Implement the score on top of your index.

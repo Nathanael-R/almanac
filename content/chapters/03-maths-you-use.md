@@ -6,7 +6,7 @@ summary: Vectors, probabilities, logs and slopes, each tied to the place you wil
 book: 3:118-125
 terms: entropy cross entropy perplexity probability embedding similarity
 ---
-"Do I need maths for this?" A little, and less than most people fear. You need to know what a handful of ideas mean, and to recognise them when they turn up in a search engine, a training log or a test report. This chapter goes through them one at a time, always with a program you can run.
+"Do I need maths for this?" A little, and less than most people fear. You should know what a few ideas mean, and recognise them when you meet them. We will take them one at a time, and there is always a program that you can run.
 
 After this chapter you can:
 
@@ -21,7 +21,9 @@ You need addition, multiplication and division. Where a formula appears, the tex
 
 A **vector** is a list of numbers. Two numbers can be drawn as an arrow on paper: so far to the right, so far up. With a thousand numbers nobody can draw it, but the arithmetic is the same.
 
-Why would you want that? Because an **embedding** turns a piece of text into such a list, often 1,536 of them, arranged so that texts with similar meanings point in roughly the same direction in space. When you want to ask "how close are these two passages in meaning?", you measure the angle between their arrows rather than how long the arrows happen to be. Cosine similarity is that measurement: `1.0` means pointing the exact same way, `0.0` means unrelated at a right angle, and `-1.0` means opposite. Drag the arrows in the lab below until you can predict the number.
+What is that good for? A model can turn a text into such a list of numbers, often 1,536 of them. That is called an **embedding**. Texts that mean something similar get arrows that point in a similar direction.
+
+So if you want to know how close two texts are, you look at the angle between their arrows. How long the arrows are doesn't matter. This is called **cosine similarity**. `1.0` means the same direction, `0.0` means that they have nothing to do with each other, and `-1.0` means opposite directions. Move the arrows in the lab until you can guess the number.
 
 ```lab vectors
 ```
@@ -44,9 +46,9 @@ The top of the fraction multiplies the two lists place by place and adds up the 
 
 ## Matrices: many comparisons at once
 
-Doing cosine similarity on two vectors is tidy, but in real retrieval you need to compare one question against thousands or millions of stored chunks. Writing a Python `for` loop works for demos, yet computers and GPUs are built to do all of those dot products in a single sweeping operation.
+Comparing two lists is easy. But in a real search, you compare one question with thousands or millions of texts. You could do that one after the other, in a loop. Computers have a much faster way: they do them all in one go.
 
-Stack all of your chunk vectors as rows in a **matrix** (a two-dimensional table of numbers). When you multiply that matrix by a single question vector, hardware computes the dot product with every row at once. That exact same matrix multiplication is both a full brute-force vector search and the core computation inside every layer of a neural network.
+For that, you put all the lists below each other, like rows in a table. Such a table of numbers is called a **matrix**. Then you multiply the whole table by your question, and get one number for each row: how well does it fit? The same calculation is at work in every layer of a neural network.
 
 ```python run Search is one multiplication
 import numpy as np
@@ -66,19 +68,23 @@ Get into the habit of reading shapes aloud: `(1000, 64) @ (64,) → (1000,)`. Th
 
 Look at the second-best score in the output too. It is the luckiest of 999 unrelated random vectors, and it still sits far behind the real match. In 1,536 dimensions, random vectors sit even closer to a right angle near `0`. Real text embedding models behave differently: their vectors tend to cluster inside a narrower cone of space, so completely unrelated sentences can easily score `0.3` or `0.6`. **A raw cosine score has no universal meaning.** Always judge scores relative to the same model on your own data, never against a magical "above 0.8 means relevant" rule copied from a blog post.
 
-```note pitfall Hardcoded similarity cutoffs fail silently
-If you copy a threshold like `if score < 0.80: return "No match"` from a tutorial, you can silently break retrieval with zero exceptions in your logs. Many modern embedding models place genuine matches between `0.45` and `0.65`, especially on short user queries. Worse, swapping embedding models shifts the entire score range overnight, suddenly dropping half of valid answers to fallback. Always calibrate cutoffs on your own labelled queries, and re-calibrate every time the embedding model changes.
+```note pitfall Don't copy a limit from a tutorial
+You will often see a line like this: `if score < 0.80: return "No match"`. With your model, good matches may score only 0.45 to 0.65. Then this line throws away nearly everything, and there is no error message.
+
+Every embedding model has its own range. So take some of your own questions, look at what good and bad matches score, and set the limit in between. Do it again whenever you change the model.
 ```
 
 ## Softmax: scores into probabilities
 
 Search compares meanings. The second place where numbers meet language is the moment a model chooses its next word.
 
-Inside a language model, the final layer does not output probabilities directly. It outputs one raw score, called a **logit**, for every token in the vocabulary. Logits can be negative, huge, or tightly bunched together, so they cannot be used as chances on their own.
+At the end, a language model gives a number to each token it knows. This number is called a **logit**. The higher it is, the better the token fits. But they aren't percentages yet. They can be negative or very large.
 
-**Softmax** converts that list of raw scores into a clean probability distribution where every number is positive and the whole list sums to 1. Because it exponentiates each score, even a modest lead in raw score turns into a commanding lead in probability. Dividing the logits by `temperature` first acts like a contrast dial: a low temperature exaggerates the leader until it takes nearly all the probability mass, while a high temperature flattens the field and gives runners-up a real shot.
+**Softmax** turns them into percentages. Afterwards, each number is above zero, and together they make 1. A small lead becomes a big one.
 
-One numerical detail trips up almost everyone who writes softmax the first time: `math.exp(1000)` overflows floating-point limits and crashes. Subtracting the largest logit from every entry before exponentiating changes the final ratios not at all, while keeping every exponent safely at or below zero.
+You can adjust how big with the **temperature**. Think of the contrast on a screen. If it is low, the first one takes nearly everything. If it is high, they get closer together, and the others have a chance too.
+
+There is one trap in the code. `math.exp(1000)` is such a huge number that Python gives up. So you subtract the largest number from all of them first. The result stays exactly the same, and the numbers stay small.
 
 ```exercise Softmax with temperature
 Write `softmax(logits, temperature)`. Subtract the largest logit before `exp`, otherwise large scores overflow.
@@ -112,9 +118,11 @@ print(softmax([1000.0, 999.0]))
 
 ## Logs: surprise
 
-Once a model assigns probabilities to every possible next token, we need a way to score how well it predicted the token that actually came next. That score is `-log(p)`, and the easiest way to think of it is **surprise**. If the model gave the right token a probability of `0.95`, surprise is near zero; if it gave the right token `0.05`, surprise spikes sharply because the model was caught completely off guard.
+The model has given each token a chance. Now we see which one really came. How good was the guess? You measure that by its **surprise**, and the formula is `-log(p)`. If the model gave the right token 95%, it is hardly surprised. If it gave it only 5%, it is very surprised.
 
-Averaging that surprise across a whole passage gives **cross-entropy loss**, which is the exact number language-model training tries to push down. Raising *e* to that average gives **perplexity**, a friendlier number you can read in plain English: a perplexity of 8 means the model is roughly as uncertain as if it were picking uniformly among 8 equally likely choices at each step.
+If you take the average over a whole text, you get the **cross-entropy loss**. This is the number that training tries to make smaller.
+
+There is a version that is easier to understand, called **perplexity**. A perplexity of 8 means that the model is as unsure as if it had to choose between 8 equally good words each time.
 
 ```python run Loss and perplexity by hand
 import math
@@ -125,9 +133,9 @@ print([round(x, 2) for x in losses])
 print("loss", round(loss, 3), " perplexity", round(math.exp(loss), 2))
 ```
 
-Notice how that single `0.05` token dominates the entire average. In production, that sensitivity works in your favour: inspecting per-token surprise (via log-probabilities) can highlight corrupted OCR, odd phrasing, or a suspicious value in an extracted answer.
+See how this one token with `0.05` pushes up the whole average. That can be useful. If the model is very surprised at one place, something may be wrong there, such as a misread letter or a strange number on a bill.
 
-Working in logarithms also solves a practical computing headache. The probability of a whole paragraph is the product of hundreds of tiny numbers, which quickly underflows to `0.0` in floating-point arithmetic. Taking logs turns multiplication into addition, so you can sum thousands of log-probabilities without ever losing precision.
+The logarithm has another advantage. The chance of a whole text is hundreds of small numbers multiplied together. That soon gets so tiny that the computer makes `0.0` of it. With logarithms, you add instead of multiplying, and nothing gets lost.
 
 ## Slopes: how learning happens
 
@@ -135,42 +143,55 @@ The loss says how wrong a model is. The next question is what to change so that 
 
 Training a neural network sounds mysterious until you see how simple the core step is. Imagine standing on a foggy hillside where your altitude is the loss and your coordinates are the model's weights. You cannot see the whole valley, but you can feel which way the ground slopes beneath your feet.
 
-That local slope is the **gradient**: it tells you both which direction lowers the loss and how steeply. Training repeats one straightforward update millions of times: `weight = weight - learning_rate * gradient`. The `learning_rate` controls your stride length. Too small and training crawls forever; too large and you leap straight across the valley and bounce out of control. The next two chapters build directly on this loop.
+This slope is called the **gradient**. It tells you which way is down, and how steep it is. In training, one small step is repeated millions of times: `weight = weight - learning_rate * gradient`.
+
+The `learning_rate` is the length of your steps. If they are too small, you will never arrive. If they are too big, you jump right over the valley to the other side. The next two chapters build on this.
 
 ## Statistics: is that better, or luck?
 
 That was the mathematics inside a model. From here on, it is the mathematics of judging one.
 
-Out of all the maths in this chapter, the piece you will reach for most often is simple sampling statistics. Every week you will tweak a prompt, swap a model, or change a chunking rule and ask, "Did that actually help, or did I just get lucky on my test cases?"
+Of all the maths here, you will need this part most often. Each week, you will change a prompt or a model and ask yourself, "Is it really better now? Or was I just lucky with my test questions?"
 
 On a small test set, pass rates swing much further by pure chance than human intuition expects. Seeing 88% turn into 92% on 40 cases feels like a solid win, yet it is easily within random noise. Play with the interactive lab below to see how wide the uncertainty stays until your sample size grows.
 
 ```lab samples
 ```
 
-```note contexttrace Where you write every one of these formulas
-Every formula in this chapter becomes working code across Almanac's projects: you implement temperature-scaled softmax and perplexity in **A tiny language model** (`softmax.py`, `perplexity.py`), gradients and backprop in **A neural network that learns** (`backward.py`), confidence intervals in **An evaluation lab** (`interval.py`), and p95/p99 tail latency in **Production monitoring** (`tail.py`).
+```note contexttrace Where you will write these formulas yourself
+Each formula in this chapter turns into a few lines of code in a project:
+
+- softmax, and how surprised a model is: **A tiny language model**
+- slopes, and learning from mistakes: **A neural network that learns**
+- how sure you can be of a score: **An evaluation lab**
+- the slowest 5% of answers: **Production monitoring**
 ```
 
 ## Interval by hand
 
 The lab shows the uncertainty. You can also work it out on the back of an envelope.
 
-You do not need to open a notebook every time someone shares an evaluation score in a meeting. For a pass rate `p` measured across `n` independent cases, the 95% margin of error is roughly `± 2 × √(p(1 − p) / n)`. At a 90% pass rate on 100 cases, that works out to `± 6` percentage points; on 400 cases, it shrinks to `± 3`. Because `n` sits inside a square root, **halving your uncertainty takes four times as many test cases.**
+You can estimate it in your head too. Say `n` is the number of questions and `p` is the share of right ones. Then the result can be off by about `± 2 × √(p(1 − p) / n)`. With 90% right out of 100 questions, that is `± 6` points. With 400 questions, it is `± 3`.
 
-Keep one edge case in mind: near 0% or 100%, that formula breaks down and fools you into thinking uncertainty is zero. If you run `n` cases and see zero failures, the handy "rule of three" says the true failure rate could still easily be up to `3 / n`. Fifty clean runs do not prove your feature is bug-free; they only give you reasonable confidence that failures happen less than about 6% of the time.
+So remember: **to be twice as sure, you need four times as many questions.**
 
-```note production Fast libraries and paired tests over hand maths
-Never run vector math in pure Python loops in production: NumPy (backed by BLAS) scores 100,000 vectors in milliseconds, and beyond that `pgvector` or FAISS handles indexing. For comparing two prompts on the same evaluation set, prefer a paired check (McNemar's test or paired bootstrap resampling in `scipy.stats`) over comparing two separate confidence intervals. Because both prompts see the exact same hard and easy cases, paired tests detect real gains with three to four times fewer examples.
+Near 0% and 100%, this formula doesn't work. Suppose you have asked 50 questions, and not one went wrong. Is your system perfect? No. There is an easy rule for that, the "rule of three": up to `3 / n` can still go wrong. With 50 questions, that is up to 6%.
+
+```note production Don't do this maths by hand at work
+Here you write the loops yourself, so that you see what happens. At work, you use NumPy. It compares 100,000 lists of numbers in a few milliseconds.
+
+And if you compare two prompts, give both the same questions, and look at the cases in which they differ. Then you need far fewer questions to see which is better. The maths for it is ready to use in `scipy`.
 ```
 
 ## Averages lie about speed
 
 Quality is one thing you measure, and speed is the other. Here a different mistake is common.
 
-When someone says "our assistant responds in 1.4 seconds on average," ask for the percentiles instead. Network calls and token generation have a long right tail: most requests finish quickly, while a stubborn minority stall on long generations, retries, or noisy neighbours. An arithmetic mean hides those painful waits and ends up describing nobody's real experience.
+Somebody says, "Our assistant answers in 1.4 seconds on average." That doesn't tell you much. Most answers are fast, and a few take very long. The average lies somewhere in between, and hardly anybody really experiences it.
 
-Use **percentiles** instead. **p50** (the median) is what a typical request feels like; **p95** is the wait endured by one user in twenty, and in a busy app that is a lot of frustrated users. Things get even more surprising when a single user action kicks off several calls in parallel.
+It is better to line up all the waiting times, from short to long. The one in the middle is called **p50**. That is how it feels to an ordinary user. **p95** is further back: 95 out of 100 are faster, and 5 are slower. In a busy app, those 5 are a lot of annoyed people.
+
+It gets worse when one click starts several requests at once, as you will see now.
 
 ```python run Slow steps add up faster than you expect
 import random
@@ -199,15 +220,17 @@ print(f"{caught:.0f} real, {false_alarms:.0f} false")
 print(f"an alarm is real {caught / (caught + false_alarms):.1%} of the time")
 ```
 
-Counting concrete people instead of juggling percentages makes the answer unmistakable: out of roughly 2,100 alarms, fewer than a hundred are real, meaning over 95% of blocked users were completely innocent. Whenever the event you are looking for is rare, even a very accurate detector produces mostly false alarms. That is why high-recall classifiers should usually trigger a smarter second check or a soft review step rather than hard-blocking users outright.
+Count people instead of percentages, and it gets clear. There are about 2,100 alarms, and fewer than 100 of them are real. So more than 95% of the people who are blocked have done nothing. If something is rare, even a very good detector gives mostly false alarms. So don't block anybody at once. Let something or somebody take a second look.
 
 ## Expected value: deciding under doubt
 
 You can now measure how often something goes wrong. The last idea turns that into a decision.
 
-Because AI outputs are probabilistic, you will constantly make trade-offs under uncertainty: should we retry a shaky extraction, route hard tickets to a pricier model, or send borderline cases to a human reviewer? Expected value turns those gut-feel arguments into clean arithmetic.
+With AI, you can never be quite sure. So you have to weigh things up all the time. Is it worth asking again? Should a person look at it? You can argue about it, or you can work it out. This is called the **expected value**.
 
-The rule is simple: multiply every possible outcome by its probability and add them up. Suppose a second repair call costs $0.01 and fixes an extraction error 60% of the time, while letting an error reach the customer costs $0.50. Running the repair call saves `0.6 × $0.50 = $0.30` whenever there really is an error, so it pays for itself as soon as the chance of an error crosses `0.01 / 0.30`, roughly 3%. Whenever a team cannot agree on a confidence threshold or review policy, writing out the expected value usually settles the debate in five minutes.
+You multiply what something brings by how likely it is. An example: a second try costs $0.01, and repairs a mistake in 60% of cases. A mistake that gets through costs $0.50. So if there is a mistake, a second try saves you `0.6 × $0.50 = $0.30` on average.
+
+So when is it worth it? As soon as more than `0.01 / 0.30` of the answers are wrong, which is about 3%. If a team is arguing about a limit, a sum like this often settles it in five minutes.
 
 ## What to remember
 

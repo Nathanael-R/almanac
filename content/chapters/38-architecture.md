@@ -67,14 +67,18 @@ The first row is the web as you know it. In the second, the answer arrives piece
 
 Streams work wonderfully on your own computer and break on the way to the user. Between your server and the browser there are machines that collect the pieces, or close a connection that is silent for a minute. So send a small sign of life every 15 seconds, and save the answer on the server, so that a reloaded page can continue.
 
-```note pitfall Proxy buffering turns live streams into 504 timeouts
-An SSE endpoint that streams smoothly on `localhost` often breaks on its first production deploy because Nginx, Envoy, or a cloud WAF buffers responses by default or kills idle connections after 60 seconds. Users stare at a blank spinner for a minute and hit a `504 Gateway Timeout` while your backend keeps paying tokens for a finished reply nobody sees. Send `X-Accel-Buffering: no`, emit keep-alive heartbeats every 15 seconds, and persist partial output server-side.
+```note pitfall It streams on your computer, but not for your users
+On your own computer, the answer appears word by word. On the real server, the user sees nothing for a minute, and then an error. There is often another program in between that collects everything first, or hangs up if it is quiet for too long.
+
+Tell it not to collect, with `X-Accel-Buffering: no`. Send a small sign of life every 15 seconds. And save what has already been written.
 ```
 
 For the third row you need workers that fetch their tasks from a list:
 
-```note contexttrace Turning slow work into a background worker
-In a **Document pipeline** ingesting multi-page PDFs, a **Support desk** generating post-ticket summaries, or a multi-tenant **AI platform**, long-running tasks should never block a web request or wait for someone to trigger a script by hand. Return `202 Accepted` with a job ID, write a `"pending"` row, and let dedicated workers claim rows using Postgres's `SELECT ... FOR UPDATE SKIP LOCKED`. Several worker processes can drain the queue safely in parallel without introducing a separate message broker until volume actually demands one.
+```note contexttrace Slow work belongs in the background
+If somebody uploads a long PDF, don't let them wait. Say "Got it" at once, and give them a number with which they can ask later. Write the job on a list. Separate programs, called **workers**, take one job after another from it.
+
+You can use this in **Document pipeline**, **Support desk** and **AI platform**. Postgres is good enough for the list, even with several workers.
 ```
 
 ## The gateway
@@ -111,7 +115,7 @@ print(f"at 50,000 requests a day that is {50000 * (1 - good):,.0f} annoyed peopl
 
 7.3%. With 50,000 requests a day, this is more than 3,600 people who did nothing wrong and got no answer. No single filter looked harmful.
 
-So know four numbers for each: how many bad cases it catches, how many good ones it blocks, how much time it costs, and what happens if the filter itself is down. Without them it is decoration.
+So you should know four numbers about each filter. How many bad things does it catch? How many good ones does it stop? How much time does it take? And what happens if it breaks down? If you don't know that, it is only there for show.
 
 It is better to make bad outcomes *impossible*. If the program has no right to delete, you need no filter against deleting. Use filters for what then remains, and let them run beside the model instead of in front of it, so that nobody waits.
 
@@ -179,8 +183,8 @@ The rule behind it: buy what is the same for everybody, and build what makes you
 
 For everything you buy, write one sentence about how you would get rid of it again.
 
-```note production Boring Postgres stacks vs specialised orchestration
-Early and mid-scale AI products run cleanly on Postgres (`pgvector` plus `FOR UPDATE SKIP LOCKED` or `pgmq`), Redis/Valkey for rate limits, and a thin internal model wrapper: one operational surface to monitor and back up. Add specialised vector databases (`Qdrant`, `Turbopuffer`, `Elasticsearch`), durable workflow engines (`Temporal`, `Inngest`, `Trigger.dev`), or standalone gateways only when measured limits (like 10M+ chunks or multi-hour resumable agents) justify the extra moving parts.
+```note production As few parts as possible
+One Postgres database, one place for counting requests, and a thin layer of your own in front of the model. That is enough for many AI products for a long time. Add something special only when you have measured that you need it. Each new part has to be watched and looked after.
 ```
 
 ## Decision records

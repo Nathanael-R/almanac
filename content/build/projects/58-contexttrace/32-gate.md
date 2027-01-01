@@ -7,7 +7,7 @@ gives: A change that makes answers worse cannot be merged
 prod: Teams make this a required check on the pull request, like unit tests. You can't merge a prompt change until the eval has run.
 deep: deployment#Evaluation in CI | deployment#A build that tests AI | evaluation#Record enough to repeat it | coding-agents#Reading a diff in the right order
 ---
-You change one word in the prompt. All the tests of your code are green, because the code is fine. But the answers are worse, and nobody notices until customers complain. With AI systems, a prompt, the name of a model or the size of a chunk is as much a change as a line of code.
+You change one word in the prompt. All the tests of your code are green, because the code is fine. But the answers are worse, and nobody notices until customers complain. So treat a prompt, the name of a model and the size of a chunk like code. If you change them, test them.
 
 You already have the numbers from stage 6. Now they become a barrier. After each change, the tests run automatically, and if the numbers are bad, the change cannot be released. This is an [[eval-gate]].
 

@@ -1,7 +1,7 @@
 ---
 title: Fine-tune a model
 level: Expert
-summary: Instead of writing longer and longer instructions, you change the model itself. Starting the training is one line. Whether it helps is decided by everything around it, such as clean data, the right labels, a small adapter, and an honest comparison before and after.
+summary: You don't write longer and longer instructions, but change the model itself. Starting the training takes one line. Whether it helps depends on everything else: clean data, the right labels, a small extra layer, and a fair comparison before and after.
 teaches: Data leakage, chat templates, masked labels, LoRA, preference training, comparing before and after
 milestones: The parts that do the work :: You can prepare data, train and judge | The working program :: Every model is registered, and going back takes one command
 run: python run.py

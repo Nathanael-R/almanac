@@ -269,7 +269,7 @@ class Pipeline:
 
 The heart of ContextTrace, in a function you can read from top to bottom. In the experiment, follow a known question and an unknown one. How far does each of them get?
 
-Libraries such as LangChain offer something like this ready-made. Many teams write their own in the end, because every line affects quality, cost or safety, and they want to be able to change it.
+There are ready-made kits for this, such as LangChain. Many teams still write their own in the end. Each line affects the quality, the cost or the safety, and they want to be able to change it.
 
 Does the complete system do what its parts promise?
 

@@ -20,7 +20,7 @@ Build [Ask the database](#/b/sql-analyst) in the app first. Here you use a large
 
 ## What you are building
 
-You are building a tool for questions such as "Which products lost the most revenue in Lagos last quarter?" It writes the SQL, runs it safely, shows a table and a chart, and admits when a question is unclear.
+You are building a tool for questions such as "Which products lost the most revenue in Lagos last quarter?" It writes the database query, runs it safely, and shows a table and a chart. If a question isn't clear, it says so.
 
 ```flow
 Question -> Clear enough? | or ask back -> Choose tables -> Write SQL -> Check -> Run read-only -> Explain with the query visible

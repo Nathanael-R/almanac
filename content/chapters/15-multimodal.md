@@ -86,7 +86,7 @@ Page 1 has clean text, page 2 is a scan, and page 3 has a table on a bad scan, s
 About the misread digit, one more thing:
 
 ```note pitfall The silent digit
-A vision model that reads 8,150 as 3,150 sounds just as sure. For numbers that matter, extract twice by different routes and compare, or check them against a total.
+A model that reads 3,150 instead of 8,150 sounds just as sure of itself. So read important numbers twice, in two different ways, and compare them. Or check if they add up to the total.
 ```
 
 ## A document pipeline, decision by decision
@@ -106,8 +106,10 @@ Take the second row as an example. A page has two columns. A simple tool reads s
 
 Whatever you extract, **store the page and the position with it.** Without them you cannot show a source, mark a field for the person who checks, or find out what went wrong.
 
-```note production Tiered document parsing vs vision LLMs for every page
-Sending every PDF page as an image to a frontier vision LLM costs $0.005–$0.02 per page and burns seconds per document, unnecessary when 80% of corporate PDFs already have clean digital text. Production pipelines tier by difficulty: fast local extractors (`pymupdf`/`pypdf`) for clean text layers, layout-aware OCR parsers (Docling, Marker, Azure Document Intelligence, AWS Textract) for multi-column forms and tables, and vision LLMs only for pages with handwriting, dense charts, or failed parser quality checks.
+```note production Don't show every page to an expensive model
+You could send each page of a PDF to the model as a picture. That costs a cent or so a page, and takes seconds. But in most PDFs from companies, the text is already in there, and a simple program can read it at once.
+
+So go step by step. First try the simple program. For tables and columns, use one that is made for them. Only send handwriting, charts and whatever went wrong to the large model.
 ```
 
 ## Searching pictures and mixed documents
@@ -120,8 +122,10 @@ You have ten thousand product photos and want to find "red shoes on a beach". Th
 
 How vectors and similarity work is the subject of [the next part](#/c/embeddings).
 
-```note contexttrace Image patches, shared spaces, and streaming voice turns
-In **Image search**, `patches.py` (`patches`) slices a 2D pixel grid into padded square patches, `imagecost.py` (`shrink`, `image_tokens`) caps the longest side at 1,568 px and estimates token cost from scaled area, and `contrast.py` (`train_maps`, `similarity_table`) aligns text and image vectors into one shared cosine space. On the audio side, **Voice agent** turns streaming latency into three small modules: `listening.py` (`speech_parts`) merges pauses inside speech, `sentences.py` (`sentences`) flushes each complete sentence to TTS early, and `bargein.py` (`Speaker.interrupted`) cuts playback when the caller speaks.
+```note contexttrace Where you will build this
+In **Image search**, you cut pictures into squares (`patches.py`) and work out what they cost (`imagecost.py`). You also teach a model which picture goes with which words (`contrast.py`).
+
+In **Voice agent**, you notice when somebody is speaking (`listening.py`). You read out the first sentence before the rest is finished (`sentences.py`). And you stop when somebody interrupts you (`bargein.py`).
 ```
 
 ## Images can carry instructions

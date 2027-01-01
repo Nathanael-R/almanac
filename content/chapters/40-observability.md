@@ -19,7 +19,7 @@ You need [the path of a RAG request](#/c/rag): rewrite, search, rank, generate.
 
 ## Trace the whole request
 
-Traditional web logs show a single HTTP endpoint returning `200 OK` in 6.8 seconds, which tells you almost nothing when one user question sets off query rewriting, vector search, reranking, prompt assembly, tool calls, and model generation. To understand what actually happened, capture a **trace** for every user request, broken down into nested **spans** for each step inside it:
+An ordinary record says, "Request answered, 6.8 seconds." But so much happened in that time: a question was rewritten, something was searched for, a tool was called, a model wrote. What took so long? To see that, you record a **trace** for each request. Each step in it is called a **span**:
 
 ```text One slow answer, explained
 answer_question                     6.8 s   $0.021
@@ -30,13 +30,20 @@ answer_question                     6.8 s   $0.021
 └─ check_citations    code          0.0 s   pass
 ```
 
-That single tree turns a vague bug report ("the app feels sluggish") into an immediate engineering diagnosis: generation accounts for 80% of the latency, cache hits are healthy, and retrieval is already fast. Without traces, teams routinely spend a week optimising a 100 ms database query while a 5.5-second model call goes untouched.
+Somebody says, "The app is so slow." Now you can see why. 80% of the time is for the writing, and the search is already quick. Without this picture, people often spend a week speeding up a search that takes 0.1 seconds, while the model takes 5.5.
 
 ## What to record on a model span
 
 A tree like this is only as useful as what is written on its branches.
 
-A trace is only as useful as the context stamped onto each span. On every model call, record the exact model name and snapshot version, your prompt template version, key generation settings, the actual input and output (appropriately scrubbed), token counts split into input, cached input, and output, estimated dollar cost, time to first token, total latency, stop reason, tool calls, retry count, and the user, tenant, and feature IDs. Leave a hook to attach asynchronous user feedback and judge scores to that same trace ID later.
+So that it helps you later, write down enough for each call to the model:
+
+- **what was used**: the exact model, the version of the prompt and the settings
+- **what happened**: the question, the answer, the tools, why it stopped, and how often it tried again
+- **what it cost**: tokens, money and time
+- **who it was for**: the user, the customer and the feature
+
+And give it a number, so that you can add a thumbs-up or a mark later.
 
 Where possible, emit those fields using OpenTelemetry's shared GenAI semantic conventions. Sticking to standard attribute names means you can swap tracing backends later without rewriting instrumentation across your whole codebase. Here is the basic structure of a span tree in twenty lines of Python. The part with `with span(...)` at the bottom is what your own code would look like. Each `with` opens a branch and closes it when the block ends:
 
@@ -71,16 +78,16 @@ The output is a small tree: `answer_question` on the outside, and `retrieve` and
 
 With this you can do what was impossible at the beginning of the chapter.
 
-When a support manager messages you saying `"The assistant told a customer the wrong notice period yesterday"`, finding the exact root cause should feel routine rather than like archaeology. Practise this six-step path until anyone on call can run it in five minutes:
+Somebody writes, `"Yesterday, the assistant told a customer the wrong notice period."` You should be able to find out why in five minutes. Practise these six steps until everybody can do them:
 
 1. **Locate the exact run.** Search by customer ID and timestamp, or even better, print a short reference code under every answer (`"ref 7F3K"`). Adding that tiny code takes an hour to build and saves hundreds of hours of support back-and-forth.
 2. **Inspect the final answer and its citations.** You see it cited `"HR handbook, section 4"`.
-3. **Open the `retrieve` span.** Section 4 came from an archived 2024 handbook; the updated 2026 version ranked eighth.
+3. **Look at the search.** Section 4 was from an old handbook from 2024. The new one from 2026 was only in eighth place.
 4. **Open the `generate` span.** Only the top five chunks were passed to the model, so the correct 2026 text was never even in the prompt.
 5. **Measure the blast radius.** Run one ad-hoc query across the last 30 days: how many runs cited a document that already had a newer version? Answer: 212.
-6. **Fix and follow through.** Filter superseded versions out of retrieval, add this exact query to your regression eval set, and proactively reach out to affected customers if the impact warrants it.
+6. **Repair it.** Leave out old versions when searching. Add this question to your tests. And write to the customers who got a wrong answer, if it matters.
 
-Step 5 is the real difference between plain logging and genuine observability: you can answer a brand-new question about past production traffic that you never anticipated when you wrote the code.
+Step 5 is what makes the difference. You can answer a question about the past that you hadn't even thought of when you wrote the program.
 
 ## Questions your traces must answer
 
@@ -106,7 +113,7 @@ ask("average time", "SELECT release, tenant, CAST(AVG(ms) AS INT) || ' ms' FROM 
 ask("answers cut off", "SELECT feature, SUM(stop = 'max_tokens') FROM runs GROUP BY 1")
 ```
 
-The culprit jumps right out: one tenant (`globex`) on one release (`r14`) is hitting empty retrievals 30% of the time and dragging latency up with it. Inside a single blended average, that regression would barely register. Tag every span with every cheap dimension you can (release, tenant, feature, model, language, and input-size bucket) so you can slice any anomaly in seconds.
+Now you can see it at once. One customer (`globex`) with one version (`r14`) finds nothing in 30% of cases. In the average of everybody, you would hardly have noticed. So write down with each step which version, customer, feature, model and language it was. Then you can sort by that later.
 
 ## Three dashboards
 
@@ -118,65 +125,71 @@ Conventional web services get away with watching latency, error rates, and CPU. 
 2. **Money**: spend broken down by feature, tenant, and model, and, most revealingly, cost per *successful* user task rather than just cost per API call.
 3. **Quality**: sampled judge pass rates, refusal rate, empty-retrieval rate, user edits or thumbs-down feedback, and tool error rates.
 
-The third dashboard is the one teams forget until it bites them. In AI systems, quality can collapse completely while every infrastructure monitor stays bright green: a broken retrieval filter still returns HTTP 200 in half a second, paired with a polite, confident, entirely wrong answer.
+The third one is often forgotten. With AI, everything can look fine, and the answers can still be wrong. If the search is broken, the server still answers in half a second, politely and sure of itself. Only it is wrong.
 
 ## Alerts worth waking up for
 
 Nobody looks at a screen at night. For that there are alarms.
 
-Keep your pager strictly reserved for sudden, high-confidence breakage: error-rate spikes, p95 latency jumps, runaway hourly spend (the classic sign of a stuck agent loop), and abrupt shifts in proxy quality signals such as average answer length, refusal rate, or empty-retrieval rate. That final group catches silent failures within minutes instead of days.
+Only wake somebody at night if something has clearly broken: many errors, suddenly slow, or suddenly expensive. Or if something else jumps: the answers are suddenly much shorter, it refuses much more often, or it finds nothing. That way, you notice silent failures in minutes, and not after days.
 
-Resist paging engineers over gradual quality drift. Slow week-over-week declines belong in a calm weekly review where you have the focus to read transcripts and diagnose root causes properly.
+If something gets worse slowly, nobody has to get out of bed. Look at that once a week, when you have time to read and think.
 
 ## Quality as a time series
 
 Slow changes need another view: the same number, day after day.
 
-Each day, run your calibrated LLM judge over a random sample of around 200 production answers and plot the pass rate over time with its confidence band. At 200 samples, a single day's wobble of three or four percentage points is ordinary statistical noise. Do not scramble the team over one dip. Three consecutive low days, or a sharp step change on the exact afternoon of a deployment, is a real signal worth investigating immediately.
+Let your AI judge mark about 200 random answers every day, and draw a line of the results. It will go up and down a little. Three or four points are just chance, so don't panic about one bad day. But if it is low for three days in a row, or drops right after a change, look into it at once.
 
-Right beside that judge chart, plot cheap deterministic metrics that require zero model calls: answer length, refusal share, empty-search rate, tool failure rate, and rapid follow-up rephrasing. They cost nothing to compute across 100% of traffic and almost always twitch hours before a sampled judge metric notices.
+Next to that, draw a few simple things that cost nothing. How long are the answers? How often does it refuse? How often does the search find nothing? How often do people ask the same thing again? You can count that for **every** answer. And it often shows a problem hours before the judge does.
 
 ## Drift
 
 When that line falls although you have changed nothing, the reason lies outside your code.
 
-Even if you freeze your codebase for three months, an AI system does not stand still. Users discover new ways to phrase questions, your knowledge base ages out of sync with company policy, and model providers update behaviour behind unpinned aliases. To catch drift before customers notice and churn, run your fixed offline evaluation set nightly against your live production stack, and compare this week's incoming question topics against last month's baseline.
+Even if you don't change anything for three months, something changes. People ask in new ways. Your documents get old. And the provider may change the model. So run your fixed test questions every night. And compare what people ask this week with what they asked last month.
 
-```note pitfall Traces hold private data
-Every raw prompt contains whatever your users happened to paste into the box: customer names, contracts, passwords, or private notes. Mask sensitive data before storing traces, lock down who on the team can read raw payloads, enforce strict retention windows, and make sure your trace store is wired into user data-deletion workflows.
+```note pitfall There are private things in your records
+People write anything into a chat: names, contracts, even passwords. If you record everything, all of that is in there too. So cover up private things before you save them. Decide who may look at them, and delete them after some time. And if somebody wants their data deleted, don't forget the records.
 ```
 
 ## Detecting drift in questions
 
 The first of those reasons, new questions, can be measured.
 
-Not every drop in quality comes from your code; sometimes the questions themselves change. Embed each day's incoming user queries and compare them against the clusters from last month. Two lightweight metrics tell you a lot: the average distance to the nearest *known* topic cluster, and the share of queries landing far outside every established cluster.
+Sometimes it isn't your program that has changed, but the questions. To see that, turn each day's questions into embeddings, and compare them with last month's topics. Look at two numbers. How far are the questions from the nearest **known** topic? And how many don't fit any of them?
 
-Whenever that outlier share ticks upward, sit down and read 30 of the strangest queries. Almost every time, you will uncover something concrete: a newly launched product your knowledge base does not cover yet, a fresh customer segment using the assistant in an unexpected way, or someone probing your prompts for weaknesses.
+If there are more and more that don't fit, read 30 of them. Nearly always, there is a reason. There is a new product that your documents don't mention. Or there are new customers. Or somebody is trying to trick your system.
 
-```note contexttrace Tail percentiles, drift scores, and change bisection
-In **LLM gateway**, `logs.py` (`with_logs`) emits one structured JSON line per request while `metrics.py` (`Metrics.quantile`) tracks p95 and p99 latency cheaply in memory. **Invoice extractor**'s `fieldscore.py` (`by_field` and `all_right`) breaks accuracy down per field so one broken total parser never hides behind a healthy average. When production degrades, **Monitoring**'s `tail.py` (`percentile`) flags tail spikes, `drift.py` (`psi` and `biggest_shift`) spots topic shifts, and `bisect_change.py` (`find_culprit`) pinpoints the offending prompt or config change in logarithmic runs.
+```note contexttrace Where you will build this
+In **LLM gateway**, each request writes one line (`logs.py`), and you can see how long the slowest ones take (`metrics.py`). In **Invoice extractor**, you look at each field separately (`fieldscore.py`).
+
+In **Monitoring**, you notice slow answers (`tail.py`) and new topics (`drift.py`). And if something has got worse, you find out quickly which change was to blame (`bisect_change.py`).
 ```
 
 ## Sampling
 
 All this produces a great deal of data. Must you keep everything?
 
-At real production volume, storing the full text of every prompt and retrieved document gets expensive quickly, while numeric telemetry stays tiny. Split the two: keep 100% of the *numbers* (latency, token counts, cost, stop reason, error codes, chunk counts), and sample full *texts* selectively. Always retain full payloads for every error, every user thumbs-down, every unusually slow or expensive run, every run hitting a brand-new release, and a random 5% slice of normal traffic.
+If you save every text in full, that gets expensive. Numbers hardly take up any room. So keep **all** the numbers, and only **some** of the texts. Always keep the text if there was an error or a thumbs-down. Keep it too if it was very slow or expensive, or came from a new version. And keep 5% of all the others, picked at random.
 
-Do not skip that random 5%. If you only ever save broken or complained-about traces, you lose your baseline and can no longer tell whether an odd pattern in a failed trace is truly the cause or happens on every healthy run too. Make the retention decision at the *end* of the request (**tail sampling**), because you cannot know a run was slow or threw an error until it finishes.
+Don't leave out these 5%. If you only keep the bad ones, you don't know what normal looks like. Then something looks strange to you, and it is like that in the good ones too.
 
-```note production OpenTelemetry with tail sampling vs logging everything
-Shipping 100% of raw prompts and retrieved chunks to a hosted observability vendor (`Datadog`, `LangSmith`, `Braintrust`) can quickly push your telemetry bill close to your model spend while multiplying your PII footprint. Production teams typically instrument once with OpenTelemetry GenAI conventions and route through an OTel Collector using tail sampling, keeping 100% of numeric metrics, errors, and slow runs plus a 5% random payload sample in a self-hosted viewer (`Langfuse`, `Arize Phoenix`) or ClickHouse inside their own VPC.
+Decide at the **end** if you keep something. Only then do you know if it was slow or went wrong. This is called **tail sampling**.
+
+```note production You don't have to keep everything
+If you save every question and every answer in full, that soon costs nearly as much as the model. And you collect a lot of private things.
+
+It is better to keep **all** the numbers, **all** the errors and everything that was unusually slow. Of the rest, a small sample is enough, for example 5 out of 100.
 ```
 
 ## What not to log
 
 There is one more reason to keep less: what is not stored cannot be stolen.
 
-Treat telemetry pipelines as untrusted by default for raw secrets: never log API keys, full card numbers, pasted passwords, or sensitive health and financial records. Run masking *inside your application process* before spans ever leave the host, rather than relying on the observability vendor to scrub them downstream.
+Some things must never be in there: keys, passwords, card numbers, or anything about somebody's health. Remove them **in your own program**, before anything is sent on. Don't rely on somebody else to do it later.
 
-Give raw prompt and response texts a much shorter retention life (say, 30 days) than aggregated metrics (a year), maintain an audit log of which internal staff open raw customer conversations, and verify your deletion path periodically by searching the trace store for a deleted test user's ID to confirm nothing lingered behind.
+Delete the texts after a short time, for example after 30 days. You can keep the numbers for a year. Write down who in the company has read conversations. And now and then, test if deleting works: delete a made-up user, and then look for them.
 
 ## What to remember
 

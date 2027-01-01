@@ -49,7 +49,7 @@ Take the smallest possible network: one input `x`, one weight `w`, and no bend. 
 
 Did it help? The new prediction is `2.24 × 3 = 6.72`, and the loss falls from 16 to 10.8. Do that a few dozen times and the prediction is 10.
 
-Multiplying reactions along the way is called the **chain rule**. A network with many layers does the same with a longer chain: from the loss back to the last layer, from there to the one before, and so on to the front. That is **backpropagation**. Each layer reuses the result of the layer behind it, so the whole sweep costs only a few times more than one prediction, even with billions of weights.
+You multiply the reactions along the way. This is called the **chain rule**. If there are many layers, the chain is longer: from the mistake back to the last layer, then to the one before, and so on to the front. This is called **backpropagation**. Each layer uses what the one behind it has already worked out. So going back takes only a few times as long as going forward, even with billions of weights.
 
 ## Train one
 
@@ -145,8 +145,8 @@ It is −24, as you calculated by hand. The last line checks it in another way: 
 
 Look at the `+=` in each `back`. `error` is used twice in `error * error`, so its slope arrives in two parts, and they must be added. Remember this for the next section.
 
-```note contexttrace From scalar autograd to early stopping
-In **Neural net**, you build this entire engine across five focused modules. `value.py` implements `Value` (including `tanh`) to record parents and local slopes, while `backward.py` (`backward`) walks the graph in reverse topological order and accumulates gradients with `+=`. `network.py` (`Net`) wires `Value` weights into layers, `training.py` (`train`) zeroes gradients before each update, and `stopping.py` (`best_step`) halts once validation loss stops improving for `patience` steps, the exact early-stopping rule wired into mini-batch `fit` in `fitting.py`.
+```note contexttrace Where you will build this
+In **Neural net**, you build everything in this chapter, in five small files. `value.py` makes numbers that remember where they came from. `backward.py` goes back and works out who is to blame for the mistake. `network.py` joins them into a network. `training.py` lets it learn. And `stopping.py` stops before it starts to learn by heart.
 ```
 
 ## The same thing in PyTorch
@@ -185,7 +185,10 @@ You have now met everything in a training run. Here are the names under which it
 | Optimiser (AdamW) | Update rule that adapts the step per weight |
 | Checkpoint | Saved weights, so a crash does not cost a week |
 
-**Loss**, **gradient** and **layer** you already know. Two pairs are often confused. An *epoch* is one pass over all the data, and a *batch* is the small group of examples used for one update, so there are many batches in an epoch. And *parameters* are learned, while settings that you choose, such as the learning rate, are called **hyperparameters**.
+You already know **loss**, **gradient** and **layer**. Two pairs are easily mixed up:
+
+- A **batch** is a small group of examples for one step. An **epoch** is once through all the examples. So there are many batches in one epoch.
+- **Parameters** are what the network learns by itself. **Hyperparameters** are what you set, such as the learning rate.
 
 ## Mini-batches
 
@@ -201,7 +204,7 @@ In practice, memory sets the limit. If a recipe asks for a batch of 32 and only 
 
 The learning rate is the size of a step. If you change only one setting in a training run, change this one.
 
-It usually does not stay the same. At the beginning the weights are random and the slopes are wild, so most recipes start near zero and increase the rate over the first few percent of the steps. That is called **warm-up**. Towards the end it goes down again, so that the model settles instead of jumping around the best point.
+The learning rate usually doesn't stay the same. At the beginning, everything is still random. So you start with tiny steps and make them bigger, as if you were warming up before a run. It is even called that: **warm-up**. Towards the end, the steps get smaller again, so that the network doesn't jump past the best place.
 
 How do you know whether you chose well? By looking at the loss curve. Learn these five shapes, and you can diagnose most runs at a glance:
 
@@ -226,8 +229,10 @@ Stacking many layers creates a new problem. The slope is multiplied at every lay
 
 One more trick has another purpose. **Dropout** switches off random neurons during training, so that the network cannot rely on a few of them. It discourages memorising. In use it must be off, and `model.eval()` does that. Forgetting it is a classic mistake:
 
-```note pitfall Serving in training mode causes jitter and OOM crashes
-If you deploy a PyTorch encoder or classifier without calling `model.eval()` and wrapping inference in `torch.no_grad()`, two things break at once. Active dropout randomly zeroes activations, so identical requests return different scores and silently ruin caching or evals. Meanwhile, autograd stores every intermediate activation tensor for a backward pass that never arrives; a brief burst of 20 concurrent requests exhausts GPU memory and crashes the worker with CUDA OOM.
+```note pitfall Two lines that people forget
+In training, some parts of a network are switched off at random. That is good for learning, and bad for answering. If you forget `model.eval()`, the same question gives a different answer each time.
+
+In training, PyTorch also keeps all the steps in between, because it needs them to learn. If you forget `torch.no_grad()`, it goes on doing that. With 20 users at once, the memory is full and the program crashes.
 ```
 
 ## Why training needs far more memory than using
@@ -257,8 +262,11 @@ From this follows a sum you will do often: **memory in GB ≈ billions of parame
 
 Fewer digits mean less memory and more speed, and some loss of quality. Storing a finished model with fewer digits is called **quantization**. It works surprisingly well, because a network does not depend on any one weight being exact.
 
-```note production Eager PyTorch vs compiled and quantised serving
-PyTorch eager mode is ideal for training and debugging, yet rarely the fastest way to serve models in production. For small encoders and classifiers, exporting to ONNX Runtime or enabling `torch.compile` typically cuts CPU/GPU latency by 2–5× with minimal effort. For large language models, avoid hand-rolled generation loops altogether: hand `bfloat16`, FP8, or INT4/AWQ weights to a dedicated engine like vLLM or SGLang for continuous batching and 3–8× higher throughput per GPU.
+```note production Learning and serving need different tools
+PyTorch is great for building and training. For answering real users, there are faster ways:
+
+- **Small models:** `torch.compile` or ONNX Runtime often make them 2 to 5 times as fast, with little work.
+- **Large language models:** use a ready-made server such as vLLM. It serves many people at once, and is far faster than a loop you have written yourself.
 ```
 
 ## What to remember

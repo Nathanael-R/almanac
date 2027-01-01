@@ -6,7 +6,7 @@ gives: From six numbers on a web page to gigabytes
 prod: Every open model has a `config.json` with these numbers in it. If someone asks whether a model fits on your GPU, you can work it out from that file without downloading 16 GB first.
 deep: transformers | self-hosting | inference
 ---
-"Will this model run on our card?" That is a question teams ask all the time, and many answer it by downloading 16 gigabytes and trying. You can work it out with a few multiplications, because you know every table in the model.
+"Will this model run on our card?" Teams ask that all the time, and many find out by downloading 16 gigabytes and trying. You can work it out with a few multiplications, because you know every table in the model.
 
 ## Six numbers from the data sheet
 

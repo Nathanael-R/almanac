@@ -6,7 +6,7 @@ gives: One object that encodes, decodes, saves and loads
 prod: Every open model comes with a `tokenizer.json` like this one. If you load the wrong one you won't get an error. The model just answers with nonsense.
 deep: tokens | security
 ---
-To tokenize a text at the moment, someone needs your rules, the vocabulary, the splitting pattern and the special tokens, and has to use them in the right order. This lesson puts all of that into one class, `Tokenizer`.
+At the moment, somebody who wants to use your tokenizer needs four things: your rules, the vocabulary, the splitting pattern and the special tokens. And they have to use them in the right order. This lesson puts it all into one class, `Tokenizer`.
 
 ## What the object contains
 

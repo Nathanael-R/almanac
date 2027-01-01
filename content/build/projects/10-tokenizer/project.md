@@ -1,7 +1,7 @@
 ---
 title: Tokenizer from scratch
 level: Small
-summary: A language model never sees letters or words. It sees numbers called tokens. Build the program that makes them, the same way GPT and Llama do it, and use it to predict what a request costs and whether it fits.
+summary: A language model never sees letters or words. It only sees numbers, called tokens. You build the program that makes them, as it is done for GPT and Llama. Then you use it to work out what a request costs, and if it fits.
 teaches: Tokens, UTF-8, byte pair encoding, special tokens, token budgets
 milestones: The parts that do the work :: You can turn any text into numbers and back | The working program :: You train, save and use your own tokenizer from the command line
 run: python run.py

@@ -13,7 +13,7 @@ Q: How do I ask for vacation?
 A: Ask in the HR portal.
 ```
 
-This lesson turns such a text into the list of dictionaries that the rest of the program already understands.
+This lesson reads such a text, and turns it into the list of dictionaries that your program already knows.
 
 ## From one long text to lines
 

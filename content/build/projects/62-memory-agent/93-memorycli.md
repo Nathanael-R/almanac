@@ -35,7 +35,7 @@ for line in ["/why city", "/memory", "I live in Accra"]:
 
 ## Do not guess with typing mistakes
 
-What happens with `/forgte all`? If you send everything that is not a known command to the model, it answers something friendly like "Good to know." The person believes that everything has been deleted. So say clearly that this command does not exist, and name those that do.
+What happens with `/forgte all`? If you send everything unknown to the model, it says something friendly, such as "Good to know." The person believes that everything has been deleted. So say clearly that there is no such command, and list those that exist.
 
 And say something when it works, too. If a normal message has led to a new memory, add a line, such as `(remembered: city)`. Then a mistake is noticed at once:
 

@@ -1,7 +1,7 @@
 ---
 title: From your laptop to real users
 level: Large
-summary: It works on your laptop. Now a hundred people are to use it, without you sitting beside it. You connect a real model, check settings, stop without losing an answer, and release new versions in small steps that undo themselves if something is wrong.
+summary: It works on your laptop. Now a hundred people are to use it, without you sitting beside them. You connect a real model and check the settings. You stop the program without losing an answer. And you release new versions in small steps, and go back if something is wrong.
 teaches: A real model API, settings and secrets, health checks, graceful shutdown, database migrations, containers, CI/CD, canary releases, rollback
 milestones: Fit for a server :: The service starts only when it can work, and stops without losing an answer | Out to the users :: A release is one command, and a bad one undoes itself before most people notice
 run: python run.py demo

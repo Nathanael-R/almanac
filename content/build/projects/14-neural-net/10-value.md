@@ -6,7 +6,7 @@ gives: Arithmetic that records how each result was made
 prod: In PyTorch this is a tensor with `requires_grad=True`. The history it keeps is the **computation graph**. Storing that history is why training a model takes several times more memory than using one.
 deep: neural-networks#One neuron | neural-networks#Why training needs far more memory than using
 ---
-**What is a [[neural-network]]?** A formula with many adjustable numbers, called weights or [[parameters]]. You put in some numbers, such as "how many links does this message have?", and you get a number out, such as "how much does it look like spam?". At first the weights are random and the answers are wrong. Training changes the weights step by step until the answers are right.
+**What is a [[neural-network]]?** A formula with many numbers that you can adjust, called weights or [[parameters]]. You put something in, such as "how many links are in this message?" Out comes a number, such as "how much does it look like spam?" At first, the weights are random and the answers are wrong. Training changes them step by step, until the answers are right.
 
 To change a weight in the right direction, you must know how it influences the result. So this lesson builds numbers that remember where they came from.
 

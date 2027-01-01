@@ -130,8 +130,8 @@ With several servers, these lists would be in a shared place such as Redis. The 
 Your customers can now work in peace. But can they also trust you?
 
 ```work Jordan, enterprise SRE
-"Why can't we just buy a higher rate limit tier from our model provider instead of building per-tenant quotas?"
-- "Good idea. A higher tier solves noisy neighbours without extra code." >> A single runaway script or infinite loop from one customer can burn any tier in minutes unless each tenant has its own ceiling.
-+ "Higher tiers raise total headroom, yet per-tenant quotas are what stop one customer's bug or burst from taking down every other tenant." >> Isolation protects your SLA for all paying customers and gives you clear `Retry-After` signals for the bursting tenant.
-- "Just slow down every request by 500ms globally." >> Artificial global delays punish well-behaved customers while still letting a heavy tenant monopolise concurrency.
+"Why don't we just buy a higher limit from the provider, instead of a limit for each customer?"
+- "Good idea. Then there is enough for everybody, and we don't have to build anything." >> A faulty program at one customer can use up any limit in minutes.
++ "A higher limit gives us more room. But only a limit for each customer stops one of them from using it all." >> Then the noisy one is told to wait, and the others notice nothing.
+- "Let's make every request half a second slower." >> That punishes everybody, and the noisy one still takes the most.
 ```

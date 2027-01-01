@@ -1,66 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 630" width="1120" height="630" role="img" aria-label="Ingestion, Embeddings &amp; HNSW Vector Index">
-  <defs>
-    <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
-      <circle cx="2" cy="2" r="1.15" fill="#d8dae0"/>
-    </pattern>
-    <marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#6b7280"/>
-    </marker>
-    <marker id="arr-b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#2046f0"/>
-    </marker>
-    <marker id="arr-g" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#18794e"/>
-    </marker>
-    <marker id="arr-r" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#c23b22"/>
-    </marker>
-    <filter id="sh" x="-4%" y="-6%" width="108%" height="118%">
-      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#141416" flood-opacity="0.06"/>
-    </filter>
-    <style>
-      .t-h{font:650 26px system-ui,-apple-system,Segoe UI,sans-serif;fill:#141416;letter-spacing:-0.4px}
-      .t-sub{font:450 15px system-ui,-apple-system,Segoe UI,sans-serif;fill:#63666f}
-      .b-t{font:640 16px system-ui,-apple-system,Segoe UI,sans-serif;fill:#141416}
-      .b-s{font:450 13px system-ui,-apple-system,Segoe UI,sans-serif;fill:#5f636d}
-      .b-m{font:600 12.5px ui-monospace,Consolas,monospace;fill:#2046f0}
-      .b-tag{font:600 12px system-ui,-apple-system,Segoe UI,sans-serif}
-      .lbl{font:600 13px system-ui,-apple-system,Segoe UI,sans-serif;fill:#4b5563}
-    </style>
-  </defs>
-  <rect width="1120" height="630" rx="18" fill="#fafafa"/>
-  <rect x="20" y="96" width="1080" height="514" rx="14" fill="url(#dots)" opacity="0.65"/>
-  <text x="44" y="50" class="t-h">Ingestion, Embeddings &amp; HNSW Vector Index</text>
-  <text x="44" y="75" class="t-sub">How raw documents turn into searchable meaning vectors and fast approximate nearest-neighbor lookup</text>
-  <g filter="url(#sh)">
-    <rect x="44" y="150" width="200" height="165" rx="14" fill="#ffffff" stroke="#e2e4e9" stroke-width="1.5"/>
-    
-    <text x="62" y="180" class="b-t" fill="#141416">1. Documents</text>
-    <text x="62" y="204" class="b-s" fill="#5b5f69">PDFs, wikis, tickets</text><text x="62" y="223" class="b-s" fill="#5b5f69">Extract text &amp;</text><text x="62" y="242" class="b-s" fill="#5b5f69">preserve</text><text x="62" y="261" class="b-s" fill="#5b5f69">headings, tables, ACLs</text>
-  </g><g filter="url(#sh)">
-    <rect x="282" y="150" width="210" height="165" rx="14" fill="#f3f4f6" stroke="#d8dbe2" stroke-width="1.5"/>
-    
-    <text x="300" y="180" class="b-t" fill="#141416">2. Chunk + Metadata</text>
-    <text x="300" y="204" class="b-s" fill="#5b5f69">300–500 token chunks</text><text x="300" y="223" class="b-s" fill="#5b5f69">Prepend section titles</text><text x="300" y="242" class="b-s" fill="#5b5f69">Attach tenant_id, date,</text><text x="300" y="261" class="b-s" fill="#5b5f69">source URL &amp; ACLs</text>
-  </g><g filter="url(#sh)">
-    <rect x="530" y="150" width="205" height="165" rx="14" fill="#eef2ff" stroke="#b9c8fc" stroke-width="1.5"/>
-    <rect x="649.8" y="283" width="73.19999999999999" height="22" rx="11" fill="#dbe4ff"/><text x="686.4" y="298" text-anchor="middle" class="b-tag" fill="#2046f0">Vectors</text>
-    <text x="548" y="180" class="b-t" fill="#1736c4">3. Embedding Model</text>
-    <text x="548" y="204" class="b-s" fill="#5b5f69">Maps each chunk to a</text><text x="548" y="223" class="b-s" fill="#5b5f69">normalized dense vector</text><text x="548" y="242" class="b-s" fill="#5b5f69">(e.g. 1,536 floats)</text><text x="548" y="261" class="b-s" fill="#5b5f69">Related meaning = close</text>
-  </g><g filter="url(#sh)">
-    <rect x="773" y="150" width="303" height="165" rx="14" fill="#eaf7f0" stroke="#a6dfc1" stroke-width="1.5"/>
-    
-    <text x="791" y="180" class="b-t" fill="#146340">4. Vector DB (pgvector /</text><text x="791" y="200" class="b-t" fill="#146340">Qdrant)</text>
-    <text x="791" y="224" class="b-s" fill="#5b5f69">Stores vectors + metadata indexes</text><text x="791" y="243" class="b-s" fill="#5b5f69">Pre-filter by tenant_id BEFORE ANN</text><text x="791" y="262" class="b-s" fill="#5b5f69">Handles tombstones on delete</text>
-  </g><path d="M 244 232 L 278 232" fill="none" stroke="#2046f0" stroke-width="2.2" marker-end="url(#arr-b)"/><path d="M 492 232 L 526 232" fill="none" stroke="#2046f0" stroke-width="2.2" marker-end="url(#arr-b)"/><path d="M 735 232 L 769 232" fill="none" stroke="#18794e" stroke-width="2.2" marker-end="url(#arr-g)"/><g filter="url(#sh)">
-    <rect x="44" y="355" width="650" height="220" rx="14" fill="#ffffff" stroke="#e2e4e9" stroke-width="1.5"/>
-    
-    <text x="62" y="385" class="b-t" fill="#141416">Inside HNSW (Hierarchical Navigable Small World Graph)</text>
-    <text x="62" y="409" class="b-s" fill="#5b5f69">Layer 2 (Express):    ● ───────────────→ ●   (long hops across corpus)</text><text x="62" y="428" class="b-s" fill="#5b5f69">Layer 1 (Regional):   ● ────→ ● ────→ ●     (zoom into topic cluster)</text><text x="62" y="447" class="b-s" fill="#5b5f69">Layer 0 (All chunks): ● → ● → ● → ★ Best matches (dense local neighbors)</text><text x="62" y="466" class="b-s" fill="#5b5f69">O(log n) lookup instead of scanning millions of vectors one by one.</text>
-  </g><g filter="url(#sh)">
-    <rect x="720" y="355" width="356" height="220" rx="14" fill="#fdf0ed" stroke="#f2bdb2" stroke-width="1.5"/>
-    
-    <text x="738" y="385" class="b-t" fill="#a62e18">What breaks in production</text>
-    <text x="738" y="409" class="b-s" fill="#5b5f69">• Post-filtering after top-k returns</text><text x="738" y="428" class="b-s" fill="#5b5f69">  fewer than k results for small tenants.</text><text x="738" y="447" class="b-s" fill="#5b5f69">• Mixing vectors from two embedding</text><text x="738" y="466" class="b-s" fill="#5b5f69">  models silently ruins ranking: dual-</text><text x="738" y="485" class="b-s" fill="#5b5f69">  write &amp; backfill on model upgrades.</text><text x="738" y="504" class="b-s" fill="#5b5f69">• Splitting tables mid-row breaks facts.</text>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 630" width="1120" height="630" role="img" aria-label="Searching by meaning" font-family="system-ui,-apple-system,Segoe UI,sans-serif">
+<defs><marker id="a-plain" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1.500L8.5 5L1 8.500z" fill="#6b7280"/></marker><marker id="a-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1.500L8.5 5L1 8.500z" fill="#2046f0"/></marker><marker id="a-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1.500L8.5 5L1 8.500z" fill="#18794e"/></marker><marker id="a-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1.500L8.5 5L1 8.500z" fill="#c23b22"/></marker><marker id="a-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M1 1.500L8.5 5L1 8.500z" fill="#b26a00"/></marker><marker id="a-green-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="2.6" markerHeight="2.6" orient="auto"><path d="M1 1.500L8.5 5L1 8.500z" fill="#18794e"/></marker><marker id="a-blue-s" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M1 1.500L8.5 5L1 8.500z" fill="#9db0f5"/></marker></defs>
+<rect width="1120" height="630" rx="18" fill="#fafafa"/>
+<text x="44" y="74" font-size="38" font-weight="700" fill="#141416" text-anchor="start">Searching by meaning</text>
+<rect x="44" y="130" width="640" height="390" rx="14" fill="#ffffff" stroke="#d9dce3" stroke-width="2"/><circle cx="125" cy="243" r="7" fill="#b26a00" opacity=".45"/><circle cx="168" cy="194" r="7" fill="#b26a00" opacity=".45"/><circle cx="234" cy="216" r="7" fill="#b26a00" opacity=".45"/><circle cx="174" cy="232" r="7" fill="#b26a00" opacity=".45"/><circle cx="238" cy="217" r="7" fill="#b26a00" opacity=".45"/><circle cx="228" cy="224" r="7" fill="#b26a00" opacity=".45"/><circle cx="248" cy="196" r="7" fill="#b26a00" opacity=".45"/><circle cx="181" cy="229" r="7" fill="#b26a00" opacity=".45"/><circle cx="230" cy="183" r="7" fill="#b26a00" opacity=".45"/><text x="205" y="306" font-size="21" font-weight="600" fill="#7a4a06" text-anchor="middle">holidays</text><circle cx="558" cy="222" r="7" fill="#18794e" opacity=".45"/><circle cx="593" cy="246" r="7" fill="#18794e" opacity=".45"/><circle cx="473" cy="225" r="7" fill="#18794e" opacity=".45"/><circle cx="593" cy="237" r="7" fill="#18794e" opacity=".45"/><circle cx="552" cy="229" r="7" fill="#18794e" opacity=".45"/><circle cx="592" cy="253" r="7" fill="#18794e" opacity=".45"/><circle cx="511" cy="212" r="7" fill="#18794e" opacity=".45"/><circle cx="581" cy="212" r="7" fill="#18794e" opacity=".45"/><circle cx="478" cy="210" r="7" fill="#18794e" opacity=".45"/><text x="530" y="292" font-size="21" font-weight="600" fill="#146340" text-anchor="middle">invoices</text><circle cx="359" cy="402" r="7" fill="#2046f0" opacity=".45"/><circle cx="436" cy="420" r="7" fill="#2046f0" opacity=".45"/><circle cx="404" cy="442" r="7" fill="#2046f0" opacity=".45"/><circle cx="304" cy="400" r="7" fill="#2046f0" opacity=".45"/><circle cx="379" cy="417" r="7" fill="#2046f0" opacity=".45"/><circle cx="358" cy="395" r="7" fill="#2046f0" opacity=".45"/><circle cx="431" cy="385" r="7" fill="#2046f0" opacity=".45"/><circle cx="350" cy="405" r="7" fill="#2046f0" opacity=".45"/><circle cx="395" cy="446" r="7" fill="#2046f0" opacity=".45"/><text x="370" y="490" font-size="21" font-weight="600" fill="#1736c4" text-anchor="middle">passwords</text><circle cx="214" cy="212" r="62" fill="none" stroke="#c23b22" stroke-width="3" stroke-dasharray="7 7"/><g transform="translate(197 195) scale(1.4166666666666667)" fill="none" stroke="#c23b22" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.500L21 21"/></g><text x="890" y="168" font-size="21" font-weight="600" fill="#141416" text-anchor="middle">You ask:</text><text x="890" y="200" font-size="22" font-weight="600" fill="#9c2c17" text-anchor="middle">“When can I take time off?”</text><text x="890" y="282" font-size="20" font-weight="450" fill="#50545e" text-anchor="middle">This lands close to “holidays”,</text><text x="890" y="308.4" font-size="20" font-weight="450" fill="#50545e" text-anchor="middle">although that word is not in the</text><text x="890" y="334.8" font-size="20" font-weight="450" fill="#50545e" text-anchor="middle">question.</text><text x="890" y="406" font-size="20" font-weight="450" fill="#50545e" text-anchor="middle">The search jumps from neighbour</text><text x="890" y="432.4" font-size="20" font-weight="450" fill="#50545e" text-anchor="middle">to neighbour. So it does not have</text><text x="890" y="458.8" font-size="20" font-weight="450" fill="#50545e" text-anchor="middle">to look at everything.</text>
+<rect x="44" y="546" width="1032" height="56" rx="14" fill="#141416"/><text x="560" y="581" font-size="21" font-weight="600" fill="#ffffff" text-anchor="middle">Texts that mean something similar are close together.</text>
 </svg>

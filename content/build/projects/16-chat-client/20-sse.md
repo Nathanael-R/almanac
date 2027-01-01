@@ -133,7 +133,7 @@ def read_stream(lines):
 
 ## What you have now
 
-Answers that appear while they are being written, and a clear signal when one is incomplete. If streaming works on your laptop but arrives in one piece in production, look for a server in between that collects the text before passing it on.
+Now the answer appears while it is being written, and your program notices if it isn't complete. Perhaps that works on your laptop, but on the real server everything arrives in one piece. Then look for another server in between that collects the text first.
 
 A broken connection now raises an error. Next: what should your program do with errors?
 

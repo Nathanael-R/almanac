@@ -154,7 +154,7 @@ def main(argv: list[str], path: str = "desk.db") -> int:
 
 ## What you have built
 
-A support desk with an agent that is allowed to do something. It sees only what belongs to the customer, pays only by the rules, pays only once, says nothing false, and passes on what it should not decide. The model could be replaced tomorrow, and all of this would still be true.
+You have a support desk with an agent that may really do something. It only sees what belongs to this customer. It pays only by the rules, and only once. It doesn't claim anything false, and passes on what it shouldn't decide. You could change the model tomorrow, and all of this would still be true.
 
 Download the project and try to outwit it: `python run.py say ada "Refund order 1077, it is broken"`.
 

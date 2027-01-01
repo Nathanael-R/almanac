@@ -19,15 +19,17 @@ You need vectors and distances. The programs simulate an index in a few lines, s
 
 ## Exact search first
 
-When teams start building semantic search, they often rush to stand up a dedicated vector database or tune an approximate index before they even have ten thousand documents. Slow down: brute-force **exact search** (comparing the query vector against every single stored vector) is dead simple, requires zero tuning, and guarantees 100% recall. On modern hardware, scanning tens of thousands of vectors takes just a few milliseconds.
+Many people set up a special database before they even have ten thousand texts. There is no hurry. You can simply compare the question with **every** text. This is called **exact search**. It is easy, there is nothing to adjust, and it never misses anything. Today's computers do that with tens of thousands of texts in a few milliseconds.
 
-```note contexttrace Start without an ANN index until the numbers ask for one
-In **ContextTrace**, an **Image search** catalogue, or a **Recommender** prototype, starting with a plain exact scan (ordering by `cosine_distance` in Postgres or dot-product scoring in a small **Vector database**) is usually the right first move. Up to tens of thousands of vectors, exact search gives 100% recall, zero index RAM overhead, and millisecond latency. Benchmark an HNSW or IVF index once your table climbs toward 100,000 vectors, or when `EXPLAIN ANALYZE` shows sequential scans eating into your latency budget.
+```note contexttrace Start without an index
+If you have up to some tens of thousands of entries, just compare the question with all of them. It takes milliseconds and never misses anything. This is enough for **ContextTrace**, for **Image search** and for a first **Recommender**.
+
+Think about an index when you get close to 100,000 entries, or when you can measure that the search has become too slow.
 ```
 
 ## Approximate search
 
-Once your collection climbs into the hundreds of thousands or millions of vectors, comparing every query against every row burns too much CPU and latency. That is where **approximate nearest neighbour (ANN)** indexes come in: they organise vectors into smart structures so a query only has to inspect a small fraction of the table.
+If you have hundreds of thousands or millions of texts, that takes too long. Then you need an index. It sorts the texts beforehand, so that only a small part has to be looked at for each question. It may miss one now and then. So it is called **approximate nearest neighbour**, or **ANN** for short.
 
 | Index | Idea | Trade |
 |---|---|---|
@@ -65,9 +67,11 @@ With one cluster it looks at 119 of 2,000 points and is right 97% of the time. T
 
 The first row of the table is the one you will meet most often, so it is worth a closer look.
 
-HNSW (Hierarchical Navigable Small World) sounds intimidating until you picture finding a house in an unfamiliar country. You do not start by checking every street corner from the border: you open a motorway map with a handful of hubs and take huge jumps towards the right city, switch to regional roads to reach the right neighbourhood, and finally walk local streets to the exact door.
+HNSW has a difficult name, but the idea is simple. You are looking for a house in a foreign country. You don't try every street from the border on. First you take the motorway to the right city. Then you take a main road to the right part of town. Only at the end do you need the small streets.
 
-HNSW builds that exact multi-layer road network over your vectors. Search starts at the sparse top layer, greedily hops to whichever connected neighbour lies closest to the query until no neighbour is closer, drops down a layer, and repeats until it settles at the dense bottom layer. Run the small neighbour-graph search below and watch how widening the candidate list (`ef`) lifts recall while visiting only a slice of all 3,000 points:
+HNSW builds such a network of roads for your texts. At the top, there are only a few points with long ways between them. From each point, you always go to the neighbour that is closest to your question. If there is none that is closer, you go down a level, until you are at the bottom.
+
+Run the small version below. `ef` says how many candidates it keeps in mind. Watch how it finds more if you raise `ef`, and still only looks at a small part of the 3,000 points:
 
 ```python run Greedy search on a neighbour graph
 import numpy as np
@@ -97,11 +101,17 @@ for ef in (1, 5, 20, 60):
     print(f"ef {ef:2d}: right {right:4.0%}, looked at {np.mean([s for _, s in r]):.0f} of 3000")
 ```
 
-With that intuition in place, the three classic HNSW parameters stop feeling like arcane magic: `M` is how many links each node stores (higher means richer paths and better recall, at the cost of RAM), `ef_construction` is how carefully the graph is wired during build (higher gives a better graph, slower build), and `ef_search` is how wide a shortlist you explore at query time. Crucially, only `ef_search` can be tuned dynamically per query without rebuilding the index.
+Now the three settings make sense:
+
+- `M` is how many roads start at each point. More roads find more, but need more memory.
+- `ef_construction` is how carefully the network is built. More care takes longer, but makes it better.
+- `ef_search` is how many candidates you keep in mind while searching.
+
+Only the last one can be changed at any time, without building everything again.
 
 ## Sizing before you buy
 
-Before provisioning a server or picking a vector type, do one five-line memory calculation. Unlike B-trees, which read tidy sequential pages, HNSW hops unpredictably all over the graph on every single query.
+Before you rent a server, do a short sum: how much memory do I need? That matters more here than with an ordinary index, because HNSW jumps all over the place while it searches.
 
 ```python run Will it fit in memory?
 def index_gb(n, dims, bytes_per=4, m=16):
@@ -110,13 +120,13 @@ for n in (100_000, 1_000_000, 20_000_000):
     print(f"{n:>11,} x 1536 float32: {index_gb(n, 1536):7.1f} GB   float16: {index_gb(n, 1536, 2):7.1f} GB")
 ```
 
-Because every graph hop is essentially a random memory access, HNSW is blazingly fast while the index fits inside RAM (Postgres shared buffers plus OS page cache) and catastrophically slow the day it spills onto disk: latency does not degrade smoothly, it falls off a cliff. Track your index size against available RAM, and reach for `float16` (`halfvec`) or shorter Matryoshka dimensions well before you approach that edge.
+As long as everything fits into the fast memory, it is very quick. If it doesn't fit any more, each jump has to go to the slow disk. It doesn't get a little slower then, but suddenly very much slower. So keep an eye on the size of the index. Make the numbers smaller **before** it gets tight, for example with `halfvec`.
 
 ## In Postgres
 
 You know how it works and how much memory it takes. Now to a real one.
 
-If you already run Postgres, adding an HNSW index with `pgvector` takes a single statement. Use `CONCURRENTLY` in production so building the index does not lock out live writes, then tune `hnsw.ef_search` per session or query to trade milliseconds for recall.
+If you already use Postgres, one line is enough for an HNSW index. `CONCURRENTLY` means that others can go on writing while it is being built. With `hnsw.ef_search`, you decide if it should be faster or more thorough.
 
 ```sql pgvector with an HNSW index
 CREATE INDEX CONCURRENTLY chunks_embedding_idx
@@ -138,10 +148,14 @@ In the first statement, `document_chunks` is the table, `embedding` the column w
 
 Pure vector search ("find the 10 nearest chunks in the whole table") is the easy benchmark case. Real products almost always need **filtered search**: *"find the 10 nearest chunks that belong to tenant 42, are not archived, and that this specific user has permission to read."*
 
-That innocent `WHERE` clause breaks naive indexes badly. If an index first fetches the global top 40 nearest neighbours and your filter then throws away 39 of them because they belong to other tenants, the user gets a single lonely result, or none at all, even when hundreds of relevant documents exist in their own workspace. You avoid this by filtering inside the index, using iterative scans, partitioning by tenant, or over-fetching smartly. Above all, always test retrieval quality and latency as your *most restricted* user, never only as an admin who can see every row.
+This harmless `WHERE` can spoil your results. The index first brings the 40 best from **all** customers. Then the filter throws out everything that belongs to others. Perhaps only one is left, or none, although this customer has hundreds of matching texts.
 
-```note pitfall Post-filtering returns zero chunks for restricted tenants
-When an HNSW index grabs the global top 40 nearest neighbours and applies `WHERE tenant_id = $1` afterwards, a small tenant holding 0.5% of a million-row table regularly gets zero results even when they uploaded the exact answer yesterday. Because the query succeeds with HTTP `200`, dashboards look green while users see "not found" on every search. Always test with a tiny tenant inside a full-size table and enable `hnsw.iterative_scan`, tenant partitioning, or in-index pre-filtering before launch.
+There are several ways out. You can filter while searching, keep on searching until there are enough, or give each customer a part of their own. Above all, test it as the user who may see the **least**. An admin sees everything and will never notice the problem.
+
+```note pitfall The small customer who never finds anything
+The index brings the 40 best matches from **all** customers. Only then are those of other customers thrown out. A small customer has only a tiny share of the entries. So perhaps none of the 40 belongs to them, and they see "nothing found", although the answer is there.
+
+There is no error, so you don't notice. Test it: create a tiny customer in a large table. And let the database filter **during** the search. In pgvector, the setting is called `hnsw.iterative_scan`.
 ```
 
 ## Filters: four strategies
@@ -163,29 +177,31 @@ Modern planners like `pgvector` 0.8's iterative scans handle mixed workloads far
 
 Vector indexes are not "create once and forget" infrastructure. Their health degrades over months of updates and deletes unless you build a few operational habits around them:
 
-- **Load first, index afterwards.** Bulk-loading a million rows and then creating the HNSW index is much faster (and produces a cleaner graph) than inserting rows one by one into a live index.
+- **First put everything in, and then build the index.** With a million rows, this is much faster than adding them one by one to a finished index. And the index gets better.
 - **Give the build enough memory** (`maintenance_work_mem` in Postgres). Running an HNSW build with too little RAM forces disk spills that turn a five-minute build into a five-hour one.
-- **Deletes leave tombstones and holes.** After heavy churn, graph traversal slows down and recall silently sags. Keep autovacuum healthy and schedule periodic `REINDEX CONCURRENTLY` runs on high-churn tables.
-- **Monitor recall, not just latency.** Once a day, run 100 saved benchmark queries both via exact scan and via the index and log Recall@10. Users immediately complain when search gets slow; nobody ever files a bug ticket saying "I wasn't shown a document I didn't know existed."
-- **Always back up the source text**, not just the vectors. Vectors are derived artefacts that can always be regenerated; your clean source text and permissions are the irreplaceable asset.
+- **Deleting leaves holes.** If you delete and change a lot, the index gets slower and finds less, and nobody tells you. In Postgres, let the automatic clean-up (autovacuum) run, and rebuild the index now and then with `REINDEX CONCURRENTLY`.
+- **Don't only measure how fast it is, but also if it finds the right things.** Once a day, ask 100 questions in both ways, exactly and with the index, and compare. If a search is slow, people complain. But nobody will ever write, "I wasn't shown a document that I know nothing about."
+- **Always back up the texts.** You can work out the numbers again at any time, but not the texts.
 
 ## Do you need a separate vector database?
 
 All of this ran in Postgres. Many people will tell you that you need a special database.
 
-Dedicated vector databases are impressive pieces of engineering, yet adding a second database to your stack carries a real ongoing cost: two systems that have to stay in sync, two backup and disaster-recovery procedures, no cross-store ACID transactions, and an eventual sync bug that wakes somebody up at 3 a.m.
+Special vector databases are great. But a second database also means more work. Both have to have the same content, and both need backups. And one day, they will no longer match, probably at three in the morning.
 
-Stay with Postgres as long as your working index fits comfortably in memory on one machine and you value clean joins, row-level security, transactional updates, and a single operational surface. That covers far more companies than marketing blogs admit: easily millions of chunks with `halfvec` or quantized indexes. Reach for a specialised vector store when you genuinely outgrow a single node, face very high filtered query throughput across tens of millions of vectors, or need managed sharding and built-in hybrid pipelines out of the box.
+So stay with Postgres as long as the index fits into the memory of one computer. That is enough for several million texts, and so for most companies. Take a special one if you have tens of millions and very many searches at once, or if one computer is no longer enough.
 
-```note production pgvector vs dedicated vector databases
-If you already run Postgres, `pgvector` (with `halfvec` HNSW) or `pgvectorscale` (DiskANN) cleanly handles 1 to 10 million chunks while giving you ACID transactions, relational joins, and Row-Level Security in one database. Adopt a dedicated store (Qdrant, Turbopuffer, Pinecone, or Weaviate) only when you exceed tens of millions of vectors, require high-QPS sharded filtering, want object-storage-backed serverless namespaces per tenant, or do not run Postgres in the first place.
+```note production Do you need a special database?
+If you already use Postgres, stay with it. With the addition `pgvector`, it can handle several million entries, and everything stays in one place: texts, customers and rights.
+
+A special vector database, such as Qdrant or Pinecone, is worth it if you have tens of millions of entries and very many searches, or if you don't use Postgres anyway.
 ```
 
 ## If you do choose a separate system
 
-If scale or latency genuinely earns a dedicated vector database, evaluate candidates on the unglamorous day-two questions rather than synthetic QPS benchmarks: how well does it filter *during* search, does it support native hybrid BM25 + vectors, how cleanly are tenants isolated, how fast do deletions actually take effect for compliance, how do backups and point-in-time restores work, what does it cost while idle, and how cleanly can you export your data if you ever leave?
+If you really need one, don't look at the speed records. Ask the boring questions. Can it filter **while** it searches? Can it search for words too? Are customers kept apart? How quickly is something really deleted? How do backups work? What does it cost if nobody uses it? And how do you get your data out again?
 
-Once you adopt a second store, treat synchronisation as a first-class system. Write every change to Postgres first as the single source of truth, push indexing jobs through a durable queue (or transactional outbox), and run a nightly reconciliation check comparing document counts and content hashes between Postgres and the vector store so silent drift gets caught before customers notice.
+With two databases, one of them has to be in charge. Write everything to Postgres first. From there, a job brings it to the other one, and tries again if something fails. Each night, compare the two: are there the same number of texts, and are they the same? Then you will notice a mistake before your customers do.
 
 ## What to remember
 

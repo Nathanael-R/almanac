@@ -27,7 +27,7 @@ view.figures([("Your code reads", got, "good" if got == right else "bad"), ("Rig
 
 ## What you will build
 
-A small laboratory for prompts. A [[prompt]] is the text you send to a language model. You build the well-known techniques, and a program that asks the same questions with each of them, counts the right answers, and tells you which prompt to use.
+You build a small laboratory for prompts. A [[prompt]] is the text you send to a language model. You try out the best-known techniques. And you write a program that asks the same questions with each prompt, counts the right answers, and tells you which one to use.
 
 The model is a stand-in, `pupil.py`. It reacts to prompts in the way studies describe for real models, for example by calculating better when it may write down the steps. That makes every result repeatable, and free.
 
