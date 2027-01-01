@@ -335,7 +335,7 @@ export function snippet(code, lang, title, runnable, chapter) {
     h('figcaption', {}, h('span', { class: 'snip-title' }, title || names[lang] || lang), h('span', { class: 'row snip-tools' },
       typeBtn, copyBtn,
       runnable && h('button', { class: 'quiet', type: 'button', onclick: () => { ed.value = code; if (r) r.out.hidden = true; } }, 'Reset'),
-      runnable && h('button', { class: 'quiet', type: 'button', onclick: () => { sessionStorage.setItem('pad', JSON.stringify({ code: ed.value, lang, from: chapter })); location.hash = '#/playground'; } }, 'Playground'))),
+      runnable && h('button', { class: 'quiet', type: 'button', onclick: () => { try { localStorage.setItem('almanac-pad', JSON.stringify({ code: ed.value, lang, from: chapter })); } catch { /* quota or private mode */ } location.hash = '#/playground'; } }, 'Playground'))),
     body, foot, r?.out);
 }
 

@@ -1325,3 +1325,6 @@ html:not(.at-step){scrollbar-gutter:stable}
 .talk pre{background:var(--code);border:1px solid var(--line);border-radius:8px;overflow-x:auto;padding:.8rem .95rem;font:400 .86rem/1.55 Mono,MonoFallback,Consolas,monospace}.talk pre code{font:inherit;background:none;border:0;padding:0}.talk pre:has(+pre.printed){margin-bottom:0;border-radius:8px 8px 0 0}.talk pre+pre.printed{border-top:0;border-radius:0 0 8px 8px;background:transparent}.talk pre.printed::before{content:'Prints';display:block;font:600 .72rem/1.2 var(--sans,inherit);font-family:inherit;color:var(--soft);margin-bottom:.45rem}
 .step .talk h2{font-size:1.22rem;line-height:1.3;margin:1.9rem 0 .6rem}.step .talk h2:first-child{margin-top:0}.step .talk table{font-size:.93rem}.recap{border-top:1px solid var(--line);padding-top:1.2rem;margin-top:1.6rem}
 .tc-more{margin:1rem 0}.tc-more>summary{cursor:pointer;font-weight:620;padding:.35rem 0}
+
+.save-warning{position:fixed;z-index:60;left:50%;transform:translateX(-50%);bottom:max(1rem,env(safe-area-inset-bottom));width:min(30rem,calc(100vw - 2rem));padding:.9rem 1rem;background:var(--card);color:var(--ink);border:1px solid var(--line2);border-radius:10px;box-shadow:0 8px 30px #0005}
+.save-warning p{margin:0 0 .7rem}
