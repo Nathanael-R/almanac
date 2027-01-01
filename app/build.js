@@ -105,6 +105,21 @@ const openIn = (b) => b.steps.find((s) => !isBuilt(s));
 const doneIn = (b) => b.steps.filter(isBuilt).length;
 // The step you were on, else the next one in that project, else the first open one anywhere.
 export const nextStep = () => { const last = steps.find((s) => s.slug === store.get().lastStep); return (last && (isBuilt(last) ? openIn(projectOf(last)) : last)) || steps.find((s) => !isBuilt(s)); };
+// Where "Continue" goes: the page you had open last, or what comes after it when that page is finished.
+export function resumePoint() {
+  const st = store.get(), [, kind, slug, extra] = (st.lastPage || (st.lastStep ? `#/s/${st.lastStep}` : st.last ? `#/c/${st.last}` : '')).split('/');
+  if (kind === 'c' || kind === 'p') {
+    const list = [...M.chapters.map((c) => ({ ...c, kind: 'c' })), ...M.projects.map((p) => ({ ...p, kind: 'p' }))], i = list.findIndex((c) => c.slug === slug);
+    const c = i < 0 ? null : st.read[slug] ? list.slice(i + 1).find((y) => !st.read[y.slug]) : list[i];
+    if (c) return { kind: c.kind, x: c, title: c.title, href: `#/${c.kind}/${c.slug}`, same: c.slug === slug };
+  }
+  if (kind === 'b' && extra === 'scratch') {
+    const b = builds.find((y) => y.slug === slug);
+    if (b && !st.scratch[slug]?.done) return { kind: 'b', x: b, title: `Rebuild ${b.title}`, href: `#/b/${slug}/scratch`, same: true };
+  }
+  const s = nextStep();
+  return s ? { kind: 's', x: s, title: s.title, href: link(s), same: s.slug === st.lastStep } : null;
+}
 
 // ---------- running your project ----------
 // Your finished files, and the book's finished version of any file you have not built yet.
@@ -816,6 +831,7 @@ export async function stepPage(main, x, text) {
   const mobBtns = {};
   const wbGrid = h('div', { class: 'wb-grid', 'data-mob': 'lesson' });
   const setMobView = (v, focusEditor = false) => {
+    dispatchEvent(new CustomEvent('mobview', { detail: v })); // before the switch, so the reading place can still be measured
     mobView = v;
     wbGrid.dataset.mob = v;
     for (const [k, btn] of Object.entries(mobBtns)) { btn.classList.toggle('on', k === v); btn.setAttribute('aria-pressed', String(k === v)); }
@@ -996,7 +1012,7 @@ export async function stepPage(main, x, text) {
     demoSheetBg,
     demoSheet));
   dock.project(s);
-  return { get code() { return state.code(); }, get last() { return state.last; }, checks: b.checks, watch: () => state.watch() };
+  return { get code() { return state.code(); }, get last() { return state.last; }, checks: b.checks, watch: () => state.watch(), setView: setMobView };
 }
 
 // ---------- the system, alive ----------
@@ -1459,11 +1475,11 @@ export function home(main) {
   const knowCount = Object.values(st.know || {}).filter(Boolean).length;
   const inProgress = builds.filter((x) => { const d = doneIn(x); return d > 0 && d < x.steps.length; });
   const completed = builds.filter((x) => doneIn(x) === x.steps.length);
-  const rawNext = nextStep();
-  const next = (rawNext && doneIn(projectOf(rawNext)) > 0) ? rawNext : (inProgress[0] ? openIn(inProgress[0]) : rawNext);
+  const next = nextStep();
   const curProj = next && projectOf(next);
-  const nextChapter = M.chapters.find((c) => !st.read?.[c.slug]) || M.chapters[0];
-  const isReturning = builtCount > 0 || readChapters.length > 0;
+  const resume = resumePoint();
+  const nextChapter = resume?.kind === 'c' ? resume.x : M.chapters.find((c) => !st.read?.[c.slug]) || M.chapters[0];
+  const isReturning = builtCount > 0 || readChapters.length > 0 || Boolean(st.lastPage || st.lastStep || st.last);
 
   const totalUnits = steps.length + M.chapters.length;
   const doneUnits = builtCount + readChapters.length;
@@ -1478,9 +1494,9 @@ export function home(main) {
   });
 
   // ---------- Card 1 (Top Left): Progress and topic counts ----------
-  const nextGoalHref = isReturning && next ? link(next) : '#/b/tokenizer';
-  const nextGoalText = isReturning && next && curProj
-    ? `Up next: ${next.title}`
+  const nextGoalHref = isReturning && resume ? resume.href : '#/b/tokenizer';
+  const nextGoalText = isReturning && resume
+    ? `${resume.same ? 'Continue' : 'Up next'}: ${resume.title}`
     : 'Start Tokenizer from scratch';
 
   const overviewCard = h('section', { class: 'bn-card bn-overview' },

@@ -75,10 +75,10 @@ export function icon(name, side = '') {
 export const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const KEY = 'almanac', LEGACY_KEY = 'fieldbook';
-const OBJ_KEYS = ['built', 'drafts', 'scratch', 'guesses', 'read', 'stages', 'cards', 'solved', 'notes', 'met', 'know', 'activity'];
+const OBJ_KEYS = ['built', 'drafts', 'scratch', 'guesses', 'read', 'stages', 'cards', 'solved', 'notes', 'met', 'know', 'activity', 'spots'];
 const ARR_KEYS = ['snippets', 'pins'];
 const isPlain = (x) => Boolean(x) && typeof x === 'object' && !Array.isArray(x);
-const blank = () => ({ built: {}, drafts: {}, scratch: {}, guesses: {}, read: {}, stages: {}, cards: {}, solved: {}, notes: {}, activity: {}, snippets: [], pins: [], last: null });
+const blank = () => ({ built: {}, drafts: {}, scratch: {}, guesses: {}, read: {}, stages: {}, cards: {}, solved: {}, notes: {}, activity: {}, spots: {}, snippets: [], pins: [], last: null });
 export function sanitizeState(raw) {
   const out = blank();
   if (!isPlain(raw)) return out;
@@ -86,16 +86,49 @@ export function sanitizeState(raw) {
   for (const k of ARR_KEYS) if (Array.isArray(raw[k])) out[k] = raw[k].filter((x) => isPlain(x));
   if (typeof raw.last === 'string' || raw.last === null) out.last = raw.last;
   if (typeof raw.lastStep === 'string') out.lastStep = raw.lastStep;
+  if (typeof raw.lastPage === 'string' && /^#\/[a-z]\/[\w./-]+$/.test(raw.lastPage)) out.lastPage = raw.lastPage;
   if (typeof raw.theme === 'string' && ['', 'light', 'dark'].includes(raw.theme)) out.theme = raw.theme;
   if (typeof raw.system === 'number' && Number.isInteger(raw.system)) out.system = raw.system;
   return out;
 }
-let state;
-try { state = sanitizeState(JSON.parse(typeof localStorage !== 'undefined' ? (localStorage.getItem(KEY) || localStorage.getItem(LEGACY_KEY) || '{}') : '{}')); } catch { state = blank(); }
+const SPOTS = 80; // how many reading places to remember
+const readRaw = () => { try { return typeof localStorage !== 'undefined' ? localStorage.getItem(KEY) : null; } catch { return null; } };
+const announce = (name) => { if (typeof dispatchEvent === 'function') dispatchEvent(new Event(name)); };
+// `seen` is the saved text this tab last read or wrote. If the saved text is different, another tab has saved since.
+let state, seen = readRaw(), saveFailed = false;
+try { state = sanitizeState(JSON.parse(seen || (typeof localStorage !== 'undefined' && localStorage.getItem(LEGACY_KEY)) || '{}')); } catch { state = blank(); }
+function takeNewer() {
+  const raw = readRaw();
+  if (!raw || raw === seen) return false;
+  try { state = sanitizeState(JSON.parse(raw)); } catch { return false; }
+  seen = raw;
+  return true;
+}
 export const store = {
   get: () => state,
-  save(fn) { fn(state); try { if (typeof localStorage !== 'undefined') localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* quota or private mode */ } if (typeof dispatchEvent === 'function') dispatchEvent(new Event('progress')); },
-  replace(next) { state = sanitizeState(next); this.save(() => {}); },
+  get failed() { return saveFailed; },
+  // Starts from the newest saved copy, so two open tabs do not erase each other's work.
+  save(fn, { quiet = false } = {}) {
+    takeNewer();
+    fn(state);
+    const was = saveFailed;
+    try {
+      if (typeof localStorage !== 'undefined') { const raw = JSON.stringify(state); localStorage.setItem(KEY, raw); seen = raw; }
+      saveFailed = false;
+    } catch { saveFailed = true; } // storage is full or blocked
+    if (was !== saveFailed) announce('savestate');
+    if (!quiet) announce('progress');
+  },
+  sync() { if (takeNewer()) announce('progress'); },
+  replace(next) { seen = readRaw(); state = sanitizeState(next); this.save(() => {}); },
+  // Where you were on a page: the paragraph at the top of the screen, and on a phone, Lesson or Code.
+  keepSpot(hash, spot) {
+    this.save((s) => {
+      s.spots[hash] = { ...s.spots[hash], ...spot, at: Date.now() };
+      const old = Object.entries(s.spots).sort((a, b) => (b[1]?.at || 0) - (a[1]?.at || 0)).slice(SPOTS);
+      for (const [k] of old) delete s.spots[k];
+    }, { quiet: true });
+  },
 };
 
 // Local YYYY-MM-DD key so evening study counts on the user's actual calendar day.

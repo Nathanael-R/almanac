@@ -377,7 +377,7 @@ async function chapter(x) {
 function playground() {
   setTitle('Playground');
   let from = null;
-  try { from = JSON.parse(sessionStorage.getItem('pad')); } catch { /* start fresh */ }
+  try { from = JSON.parse(localStorage.getItem('almanac-pad')); } catch { /* start fresh */ }
   let lang = from?.lang === 'js' ? 'javascript' : from?.lang || 'python';
   const first = { python: '# Ctrl+Enter runs this. numpy and pandas also work the first time you are online.\nprompt = "Summarise this ticket: {ticket}"\nprint(prompt.format(ticket="The export button does nothing"))\n', javascript: '// Ctrl+Enter runs this. await works at the top level.\nconst reply = await Promise.resolve("streamed text");\nconsole.log(reply.split(" "));\n' };
   const host = h('div', { class: 'snippet pad-big' });
@@ -386,7 +386,7 @@ function playground() {
   const mount = (code) => {
     ed = editor(code, lang, 'Playground');
     const r = runner(() => ed.value, { lang, onErrorLine: (n) => ed.setErrorLine(n) });
-    ed.area.addEventListener('input', () => { try { sessionStorage.setItem('pad', JSON.stringify({ code: ed.value, lang, from: from?.from })); } catch { /* quota or private mode */ } });
+    ed.area.addEventListener('input', () => { try { localStorage.setItem('almanac-pad', JSON.stringify({ code: ed.value, lang, from: from?.from })); } catch { /* quota or private mode */ } });
     const name = h('input', { type: 'text', id: 'name', placeholder: 'Name this snippet' });
     host.replaceChildren(h('figcaption', {}, h('span', {}, h('label', { for: 'lang' }, 'Language '), h('select', { id: 'lang', onchange: (e) => { lang = e.target.value; mount(first[lang]); } }, [['python', 'Python'], ['javascript', 'JavaScript']].map(([v, t]) => h('option', { value: v, selected: v === lang }, t))))),
       ed.el, h('div', { class: 'row pad' }, r.btn, r.status, h('span', { class: 'grow' }), h('label', { for: 'name', class: 'sr' }, 'Snippet name'), name,
@@ -546,6 +546,8 @@ async function library() {
     restore.value = '';
   } });
   const backup = h('p', { class: 'muted', role: 'status' });
+  const kept = h('p', { class: 'muted' });
+  navigator.storage?.persisted?.().then((yes) => { kept.textContent = yes ? 'This browser has agreed not to clear your progress by itself.' : 'This browser may clear your progress if the device runs low on space, or if you don’t visit for a while. Download a backup now and then.'; }).catch(() => {});
   const theme = h('select', { id: 'theme', onchange: () => applyTheme(theme.value) }, [['', 'Match my computer'], ['light', 'Light'], ['dark', 'Dark']].map(([v, t]) => h('option', { value: v, selected: v === (store.get().theme || '') }, t)));
   main.replaceChildren(h('div', { class: 'page plain library' }, h('header', {}, h('h1', {}, 'Library'), h('p', { class: 'lede' }, 'Add your own books, save everything for when you have no internet, and keep a copy of your progress.')),
     h('section', {}, h('h2', {}, icon('library'), 'Your reference books'), h('p', {}, 'Add a book as a PDF, EPUB or text file. Almanac will then show you passages from it that fit what you are reading. Your book stays on your computer. Nothing is uploaded.'), shelf, h('label', { for: 'file' }, 'Add a PDF, EPUB, or text file'), input, status),
@@ -553,7 +555,7 @@ async function library() {
     h('section', {}, h('h2', {}, icon('bookmark'), 'Saved passages'), store.get().pins.length ? store.get().pins.map(quoteBox) : h('p', { class: 'muted' }, 'No passages saved yet. Click Save on any book quote to collect it here.')),
     h('section', {}, h('h2', {}, icon('offline'), 'Offline access'), off, saveAll),
     h('section', {}, h('h2', {}, icon('file'), 'Save it as one file'), h('p', {}, 'Download everything as one file that you can read anywhere, even on a plane. You can’t run code in it, but you can read it all.'), h('div', { class: 'row' }, h('label', { for: 'which' }, 'Include'), which, h('button', { class: 'quiet', onclick: async () => { const v = which.value, list = v === '*' ? [...build, ...all] : v === 'build' ? build : v === 'projects' ? M.projects : v.startsWith('b:') ? [...builds, ...steps].filter((x) => `b:${x.project || x.slug}` === v) : M.chapters.filter((c) => c.part === v); download('almanac.html', exportHtml(await getAll(list), v === '*' ? 'Almanac' : v === 'build' ? 'Almanac projects' : v === 'projects' ? 'Real-world briefs' : v.startsWith('b:') ? builds.find((b) => `b:${b.slug}` === v).title : v), 'text/html'); } }, 'Download HTML'))),
-    h('section', {}, h('h2', {}, icon('archive'), 'Back up your progress'), h('p', {}, 'Your finished lessons, notes and cards are only in this browser. Download a copy to keep them safe, or to take them to another computer.'), h('div', { class: 'row' }, h('button', { class: 'quiet', onclick: () => download('almanac-progress.json', JSON.stringify(store.get(), null, 2), 'application/json') }, icon('download'), 'Download backup'), h('label', { for: 'restore' }, 'Restore from backup'), restore), backup),
+    h('section', {}, h('h2', {}, icon('archive'), 'Back up your progress'), h('p', {}, 'Your finished lessons, notes and cards are only in this browser. Download a copy to keep them safe, or to take them to another phone or computer.'), kept, h('div', { class: 'row' }, h('button', { class: 'quiet', onclick: downloadBackup }, icon('download'), 'Download backup'), h('label', { for: 'restore' }, 'Restore from backup'), restore), backup),
     h('section', {}, h('h2', {}, icon('theme'), 'Appearance'), h('label', { for: 'theme' }, 'Theme '), theme)));
 }
 
@@ -749,9 +751,96 @@ function drawTutor() {
   list.append(...log.map((m) => m.el).filter(Boolean));
 }
 
+// ---------- your place on a page ----------
+// Phones close pages in the background without warning, so the place is saved while you read, not when you leave.
+const keepsSpot = (hash) => /^#\/[scp]\//.test(hash);
+const pageDone = (x) => Boolean(x && (x.kind === 's' ? store.get().built[x.slug] : store.get().read[x.slug]));
+const wide = matchMedia('(min-width: 1024px)');
+const blocksOf = () => {
+  const root = page?.x.kind === 's' ? main.querySelector('.wb-left > .wb-pane') : main;
+  return root ? [...root.querySelectorAll('h1,h2,h3,p,li,pre,tr,figure')].filter((n) => n.offsetParent) : [];
+};
+const words40 = (n) => n.textContent.trim().slice(0, 40);
+// The line that counts as the top of the reading area, below the bars that stay on screen.
+const topLine = () => {
+  const bars = [document.querySelector('.bar'), main.querySelector(wide.matches ? '.wb-tabs' : '.wb-mob-bar')];
+  return Math.max(0, ...bars.filter((n) => n?.offsetParent !== null).map((n) => n?.getBoundingClientRect().bottom || 0).filter((y) => y < innerHeight / 2));
+};
+const scroller = () => (page?.x.kind === 's' && wide.matches ? main.querySelector('.wb-left') : null);
+let spotHash = '', spotTimer = 0, settling = false;
+function keepSpot() {
+  clearTimeout(spotTimer); spotTimer = 0;
+  if (!spotHash || settling || location.hash !== spotHash) return;
+  const el = scroller(), line = topLine(), list = blocksOf();
+  if (!list.length) return; // the code side is showing
+  if ((el ? el.scrollTop : scrollY) < 40) { if (store.get().spots[spotHash]?.text) store.keepSpot(spotHash, { i: 0, text: '', dy: 0 }); return; }
+  const i = list.findIndex((n) => n.getBoundingClientRect().bottom > line + 1);
+  if (i >= 0) store.keepSpot(spotHash, { i, text: words40(list[i]), dy: Math.round(list[i].getBoundingClientRect().top - line) });
+}
+function goToSpot() {
+  const spot = store.get().spots[spotHash];
+  if (!spot?.text) return false;
+  const list = blocksOf();
+  // The same paragraph, even if something was added above it since.
+  const n = list.map((el, i) => [el, Math.abs(i - spot.i)]).filter(([el]) => words40(el) === spot.text).sort((a, b) => a[1] - b[1])[0]?.[0];
+  if (!n) return false;
+  const el = scroller();
+  // Twice, because the bar on top moves until it sticks, and that changes where the reading area starts.
+  for (let k = 0; k < 2; k++) { const by = n.getBoundingClientRect().top - topLine() - spot.dy; if (el) el.scrollTop += by; else scrollBy(0, by); }
+  return true;
+}
+// Fonts and pictures that arrive late move the text. Stay on the place until they are in, or until you scroll yourself.
+async function holdSpot() {
+  const hash = spotHash, quit = new AbortController();
+  settling = true;
+  for (const ev of ['touchstart', 'wheel', 'keydown', 'pointerdown']) addEventListener(ev, () => quit.abort(), { passive: true, once: true, signal: quit.signal });
+  await document.fonts?.ready;
+  for (const ms of [0, 150, 400, 900]) {
+    await new Promise((r) => setTimeout(r, ms));
+    if (quit.signal.aborted || hash !== spotHash || location.hash !== hash) break;
+    goToSpot();
+  }
+  quit.abort();
+  if (hash === spotHash) settling = false;
+}
+document.addEventListener('scroll', () => { if (spotHash && !spotTimer) spotTimer = setTimeout(keepSpot, 400); }, { passive: true, capture: true });
+addEventListener('mobview', (e) => {
+  if (!spotHash || settling) return;
+  keepSpot();
+  store.keepSpot(spotHash, { view: e.detail });
+  if (e.detail === 'lesson') queueMicrotask(goToSpot); // right after the switch, before a scroll can record the top of the page
+});
+addEventListener('pagehide', keepSpot);
+document.addEventListener('visibilitychange', () => { if (document.hidden) keepSpot(); else store.sync(); });
+addEventListener('pageshow', (e) => { if (e.persisted) store.sync(); });
+addEventListener('storage', () => store.sync());
+
+// ---------- keeping saved work safe ----------
+function drawSaveWarning() {
+  $('#save-warning')?.remove();
+  if (!store.failed) return;
+  document.body.append(h('div', { id: 'save-warning', class: 'save-warning', role: 'alert' },
+    h('p', {}, h('b', {}, 'Your progress is not being saved. '), 'This browser’s storage is full or blocked. Download a backup before you close this page.'),
+    h('div', { class: 'row' },
+      h('button', { class: 'primary', type: 'button', onclick: downloadBackup }, 'Download backup'),
+      h('button', { class: 'quiet', type: 'button', onclick: () => $('#save-warning').remove() }, 'Hide'))));
+}
+const downloadBackup = () => download('almanac-progress.json', JSON.stringify(store.get(), null, 2), 'application/json');
+addEventListener('savestate', drawSaveWarning);
+// Ask the browser not to clear this site when the phone runs low on space. Only once there is work to lose.
+let asked = false;
+async function askToKeep() {
+  const s = store.get();
+  if (asked || !navigator.storage?.persist || ![s.built, s.drafts, s.read, s.notes].some((o) => Object.keys(o).length)) return;
+  asked = true;
+  try { if (!(await navigator.storage.persisted())) await navigator.storage.persist(); } catch { /* not supported */ }
+}
+addEventListener('progress', askToKeep);
+
 // ---------- routing ----------
 let jump = null, first = true;
 async function route() {
+  clearTimeout(spotTimer); spotTimer = 0; spotHash = ''; settling = false;
   const [, kind, slug, extra] = (location.hash || '#/').split('/');
   const x = everything.find((y) => y.kind === kind && y.slug === slug);
   page = null;
@@ -790,6 +879,17 @@ async function route() {
   const target = jump && [...main.querySelectorAll('h2')].find((n) => n.textContent.trim() === jump.replace(/[`*]/g, '').trim());
   jump = null;
   if (target) target.scrollIntoView(); else scrollTo(0, 0);
+  const here = location.hash;
+  if (page && (keepsSpot(here) || (x?.kind === 'b' && extra === 'scratch')) && store.get().lastPage !== here) store.save((s) => { s.lastPage = here; }, { quiet: true });
+  if (page && keepsSpot(here)) {
+    spotHash = here;
+    // A finished page opens at the top when you come back to it. A reload always returns to your place.
+    if (!target && (first || !pageDone(x))) {
+      const spot = store.get().spots[here];
+      if (spot?.view === 'code' && !wide.matches) { settling = true; page.live?.setView?.('code'); settling = false; }
+      else if (goToSpot()) holdSpot();
+    }
+  }
   if (!first && !dock.term) main.focus({ preventScroll: true });
   first = false;
 }
@@ -863,5 +963,6 @@ addEventListener('keydown', (e) => {
   else if (e.key === 'Escape' && dock.term && !$('#finder').open) dock.back();
 });
 drawDue();
+askToKeep();
 await route();
 navigator.serviceWorker?.register('/sw.js').catch(() => {});

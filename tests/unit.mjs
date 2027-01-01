@@ -168,6 +168,38 @@ test('byok stores keys isolated from progress store and validates providers', ()
   }
 });
 
+test('store keeps work from two tabs, reports failed saves and keeps places', async () => {
+  const mem = new Map(); let full = false;
+  globalThis.localStorage = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => { if (full) throw new Error('QuotaExceededError'); mem.set(k, String(v)); },
+    removeItem: (k) => mem.delete(k),
+  };
+  try {
+    const a = (await import('../app/util.js?tab=a')).store, b = (await import('../app/util.js?tab=b')).store;
+    a.save((s) => { s.notes.a = 'from a'; });
+    b.save((s) => { s.notes.b = 'from b'; });
+    assert.deepEqual(JSON.parse(mem.get('almanac')).notes, { a: 'from a', b: 'from b' });
+    full = true;
+    a.sync();
+    a.save((s) => { s.drafts.x = 'kept in memory'; });
+    assert.equal(a.failed, true);
+    full = false;
+    a.save(() => {});
+    assert.equal(a.failed, false);
+    assert.equal(JSON.parse(mem.get('almanac')).drafts.x, 'kept in memory');
+    for (let i = 0; i < 100; i++) a.keepSpot(`#/c/${i}`, { i, text: 't', dy: 0 });
+    assert.equal(Object.keys(a.get().spots).length, 80);
+    b.save((s) => { s.notes.b = 'newer'; });
+    a.replace({ read: {}, lastPage: '#/c/rag' });
+    assert.deepEqual(JSON.parse(mem.get('almanac')).notes, {}); // a restored backup wins over what was there
+    assert.equal(a.get().lastPage, '#/c/rag');
+    assert.equal(sanitizeState({ lastPage: 'javascript:alert(1)' }).lastPage, undefined);
+  } finally {
+    delete globalThis.localStorage;
+  }
+});
+
 test('activity tracker logs daily counts, backfills history without double counting, and computes streaks', () => {
   const now = new Date(2026, 11, 27, 15, 0, 0).getTime();
   const d0 = now;
