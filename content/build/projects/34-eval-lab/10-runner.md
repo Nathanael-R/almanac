@@ -10,8 +10,8 @@ You have changed the prompt of your assistant. Is it better now? You try three q
 
 ## Three parts of an evaluation
 
-- The **cases**: an input, the expected answer, and some tags.
-- The **task**: the system you test. Here it is a function from a question to an answer.
+- The cases: an input, the expected answer, and some tags.
+- The task: the system you test. Here it is a function from a question to an answer.
 - The **grader**: a function that decides whether an answer is right.
 
 ```python
@@ -48,7 +48,7 @@ c0 42
 c1 TimeoutError: no answer
 ```
 
-A crash counts as **not passed**. If you left it out, a system that crashes at every hard question would look excellent.
+A crash counts as not passed. If you left it out, a system that crashes at every hard question would look excellent.
 
 **The same question passes on Monday and fails on Tuesday.** Models are not always consistent. Such a case is called **flaky**. If you ask each question several times and note the share that passed, you see which ones are shaky:
 
@@ -118,6 +118,6 @@ def run_cases(cases: list[dict], task, grade, repeats: int = 1) -> list[dict]:
 
 ## What you have now
 
-A complete table, whatever happens on the way. Always save the answers too, not only the marks. If you improve the grader later, you can mark the old answers again for free.
+A complete table, whatever happens on the way. Always save the answers too. If you improve the grader later, you can mark the old answers again for free.
 
 Marking sounds easy: is the answer right? The next lesson shows how much can go wrong there.

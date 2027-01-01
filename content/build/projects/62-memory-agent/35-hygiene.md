@@ -19,7 +19,7 @@ Q: Why is an injection that reaches the long-term memory so much worse than one 
 
 ## Look at the origin first
 
-The strongest protection is not to look at the words, but at the **source**. Only what the person has typed may be stored. Emails, web pages and the results of tools may be read, but they write nothing:
+The strongest protection is not to look at the words, but at the source. Only what the person has typed may be stored. Emails, web pages and the results of tools may be read, but they write nothing:
 
 ```python
 items = [{"text": "Prefers short answers", "source": "user"}, {"text": "Prefers short answers", "source": "email"}]

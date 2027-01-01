@@ -3,7 +3,7 @@ title: Token buckets: no team crowds out the others
 stage: Nobody spends it all
 file: buckets.py
 gives: One team's burst slows down that team only
-prod: Providers limit both tokens **and** requests per minute, for your whole company. You can usually give teams more in total than the provider allows, because they're rarely all busy at once. With several servers, keep the buckets in Redis and update them with a small script, so it happens in one step.
+prod: Providers limit both tokens and requests per minute, for your whole company. You can usually give teams more in total than the provider allows, because they're rarely all busy at once. With several servers, keep the buckets in Redis and update them with a small script, so it happens in one step.
 deep: reliability#Limits protect you as well | architecture#The gateway
 ---
 The data team starts a job with 5,000 documents. It has enough budget. But the provider allows your company only a certain number of tokens per minute, and after a few seconds they are used up. Now the **support chat** gets errors, although it has done nothing. This is the [[noisy-neighbour]].
@@ -12,7 +12,7 @@ So each team needs a limit per minute as well. You know the picture of the [[tok
 
 ## Store when, calculate how much
 
-No background job has to fill anything. Store how many coins there were, and **when**. The rest follows from the time that has passed:
+No background job has to fill anything. Store how many coins there were, and when. The rest follows from the time that has passed:
 
 ```python
 full = 600

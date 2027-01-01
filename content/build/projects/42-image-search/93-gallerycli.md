@@ -219,4 +219,4 @@ def main(argv: list[str]) -> int:
 
 A picture search for any folder, which finds copies and speaks openly about files it could not read. And you know what happens inside the large models: tiles instead of words, and one common map for text and images.
 
-You have learned how a model **reads** pictures. The next project, **Image maker**, goes the other way, and it starts with something unexpected: pure noise.
+You have learned how a model reads pictures. The next project, **Image maker**, goes the other way, and it starts with something unexpected: pure noise.

@@ -25,7 +25,7 @@ A model can do the same. It is useful only if it **generalises**, which means th
 
 - **Training data**: what the model learns from.
 - **Validation data**: what you use to choose between versions. "Is a larger model better here?"
-- **Test data**: what you look at once, at the end, to report an honest number.
+- **Test data**: what you look at once, at the end, to report the real score.
 
 Why three parts, and not two? Because choosing is a kind of learning too. If you try fifty versions and keep the best one, it may just have been lucky with these examples. The test data was never used for choosing. So it tells you the truth.
 
@@ -81,7 +81,7 @@ It is called silent because nothing breaks. These are the forms you will meet mo
 | Test questions written by reading the retrieved chunk | Write questions first, from user logs |
 | Your eval set was on the public web | Assume the model has seen it. Make private cases |
 
-A good habit follows: **when a score is surprisingly high, look for leakage before you celebrate.** Ask for every piece of input: would I have known this at the moment of the decision?
+A good habit follows: **when a score is unusually high, look for leakage before you celebrate.** Ask for every piece of input: would I have known this at the moment of the decision?
 
 ## Metrics match costs
 
@@ -222,7 +222,7 @@ It is tempting to ask a language model: "How confident are you, from 0 to 100?" 
 
 ## Drift
 
-Suppose you did everything right. The split is honest, the metric fits, the score is good. A year later the quality has sunk, and nobody has touched the model.
+Suppose you did everything right. The split is right, the metric fits, the score is good. A year later the quality has sunk, and nobody has touched the model.
 
 The world has moved. That is called **drift**, and it comes in two kinds:
 
@@ -237,7 +237,7 @@ Prompts drift as well. They were tuned on last spring's users.
 
 - A score on cases the model has seen says nothing. Hold data back, and look at the test set once.
 - High error on both parts means the model is too simple. A gap between them means that it has memorised.
-- If a score is surprisingly high, look for leakage.
+- If a score is unusually high, look for leakage.
 - Choose the metric by what a mistake costs, and always compare with a baseline.
 - Small trained models are cheap, quick and good at narrow tasks. Use a large one for what remains.
 

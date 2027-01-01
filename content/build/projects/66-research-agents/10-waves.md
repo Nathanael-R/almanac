@@ -29,7 +29,7 @@ Such a plan is called a [[dag|DAG]], a directed graph without circles. You use s
 
 ## In waves
 
-Take all the tasks that do not have to wait for anything. That is the first **wave**, and they can all run at once. When they are finished, others become free. That is the second wave, and so on.
+Take all the tasks that do not have to wait for anything. That is the first wave, and they can all run at once. When they are finished, others become free. That is the second wave, and so on.
 
 Whether a task is ready can be checked with sets. `<=` means "is contained in":
 

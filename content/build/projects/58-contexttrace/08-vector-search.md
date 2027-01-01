@@ -43,7 +43,7 @@ print(round(r["score"], 2), "|", r["content"].replace("\n", ": ")[:60])
 0.25 | ERROR CODES: Error E-4012 means the receipt photo could not
 ```
 
-You get a result anyway, and it has nothing to do with the question. Look at the score: it is even a little **higher** than that of the right answer above. The nearest is not necessarily near.
+You get a result anyway, and it has nothing to do with the question. Look at the score: it is even a little higher than that of the right answer above. The nearest is not necessarily near.
 
 So return the score with every result, and be careful with it. On its own, it is not a reliable sign. In lesson 11 you get a better one, and in lesson 17 that one decides whether there is an answer at all.
 

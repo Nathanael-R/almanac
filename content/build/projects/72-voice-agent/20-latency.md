@@ -13,7 +13,7 @@ Between "the caller has finished" and "the agent speaks", four stages have to be
 3. **The model**: think of an answer.
 4. **Text to speech**: turn it into sound.
 
-If each stage waits until the one before is completely finished, it takes several seconds. But each of them can pass on its **first piece** at once, while it is still working on the rest. This is [[streaming]] through a chain. Then only the first pieces add up:
+If each stage waits until the one before is completely finished, it takes several seconds. But each of them can pass on its first piece at once, while it is still working on the rest. This is [[streaming]] through a chain. Then only the first pieces add up:
 
 ```python
 stages = {"silence": (600, 0), "speech to text": (200, 300), "model": (400, 2500), "text to speech": (150, 1200)}

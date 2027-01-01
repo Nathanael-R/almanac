@@ -27,7 +27,7 @@ if steps: view.table(["Tool", "The model asked for", "Your code answered"], step
 
 "My lamp arrived broken." The agent looks up the order, sees that it is ten days old and cost 39 €, pays the money back, and says so. This takes seconds, at any time of the day.
 
-"My laptop is broken, I want my 900 €." Now the same agent must **not** pay. It has to pass the case to a colleague, with everything they need to know.
+"My laptop is broken, I want my 900 €." Now the same agent must not pay. It has to pass the case to a colleague, with everything they need to know.
 
 The difference between the two is not made by the model. Models want to help, and they believe what they are told. It is made by the code around it, and that is what you write here.
 
@@ -45,7 +45,7 @@ You should know the loop of an agent, for example from **A coding agent**. Here 
 
 ## Why this matters at work
 
-In customer service, agents have been doing real work for some time. Products such as Intercom Fin, Zendesk AI and Sierra work like this, and many banks and shops have built their own. Every other agent that **does** something, such as booking, cancelling or changing an address, has the same skeleton.
+In customer service, agents have been doing real work for some time. Products such as Intercom Fin, Zendesk AI and Sierra work like this, and many banks and shops have built their own. Every other agent that does something, such as booking, cancelling or changing an address, has the same skeleton.
 
 If you join such a team, ask three questions. What may the agent do without a person? (Look in the code for the answer, not in the prompt.) What happens if the same payment is requested twice? And how is "solved" measured? Often it only means that the customer did not write again.
 

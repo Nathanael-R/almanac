@@ -39,7 +39,7 @@ A turn is one thing the caller says and the answer to it. In this one the caller
 3. "on Tuesday morning?" and a pause. This sounds complete. State: `thinking`.
 4. The model starts. It wants to call `find_slots("Tuesday", "morning")`. A fixed sentence, "Let me check Tuesday", plays at once.
 5. The tool returns 9:30 and 11:00. The first sentence goes to the voice before the second is written. State: `speaking`.
-6. At "I have nine thirty, or el—" the caller says "Nine thirty". The sound stops, and the model is cancelled.
+6. At "I have nine thirty, or el..." the caller says "Nine thirty". The sound stops, and the model is cancelled.
 7. The history gets `I have nine thirty, or [interrupted]`. The model knows that 11:00 was never offered.
 8. The agent holds the slot, reads back the name and time, waits for "yes", and only then confirms.
 
@@ -86,7 +86,7 @@ Build the obvious version first, with one step after another. It will feel terri
 1. Record until the person presses a key.
 2. Turn the recording into text, send the text to the model, turn the whole answer into sound, and play it.
 3. Write down the time at the beginning and end of each step.
-4. Do this for 20 questions. Look at the slow cases, and not only at the middle.
+4. Do this for 20 questions. Look at the slow cases.
 
 **Finished when** you have a chart of where several seconds go.
 
@@ -171,7 +171,7 @@ Build this into your agent. Three things must happen almost at once.
 
 1. Stop the sound immediately, and empty everything that is waiting to be played.
 2. Cancel the model and the voice. Otherwise they go on working, and you go on paying.
-3. Put into the history **only what was actually heard**, as in the program above.
+3. Put into the history only what was actually heard, as in the program above.
 
 Then decide what counts as an interruption. A cough does not, and neither does "mm-hm", which means "go on". A good start is to ignore very short sounds.
 
@@ -186,7 +186,7 @@ The conversation flows. Now the agent should do something, and bookings take a m
 1. Say a fixed sentence, such as "Let me check Tuesday", while the tool runs.
 2. Hold the slot for a minute before you ask for confirmation. Otherwise another caller can take it while this one is thinking.
 3. Read back the name, the date and the numbers, and wait for a clear "yes". "Fifteen" and "fifty" sound alike.
-4. Let the database make sure that a slot is booked only once, with a unique rule, and not the model.
+4. Let the database make sure that a slot is booked only once, with a unique rule.
 
 **Finished when** a double booking is impossible, even with two calls at the same moment.
 

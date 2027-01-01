@@ -12,7 +12,7 @@ So use both. The small one looks at every message. If it is sure, its answer cou
 
 ## What does it cost?
 
-One detail is easily forgotten: the small model **always** runs. A message that is passed on costs both.
+One detail is easily forgotten: the small model always runs. A message that is passed on costs both.
 
 ```python
 cheap, strong = 1, 100

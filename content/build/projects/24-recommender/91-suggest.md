@@ -6,13 +6,13 @@ gives: Suggestions for anybody, new or old
 prod: Real recommenders also have business rules, such as hiding items that are out of stock or not showing the same author five times. Keep them together in one step at the end, so the product and legal teams can see what they do.
 deep: hybrid-and-reranking#Combine by rank, not by score | embeddings#Other uses
 ---
-You have three sources of suggestions: articles close to the reader's taste, articles that others read together with the latest one, and favourites for newcomers. A reader wants to see **one** list. How do you combine them?
+You have three sources of suggestions: articles close to the reader's taste, articles that others read together with the latest one, and favourites for newcomers. A reader wants to see one list. How do you combine them?
 
 ## Scores cannot be added
 
 The first list has similarities, such as 0.93. The second has scores from counting, such as 0.31. They measure different things. If you add them, the list with the larger numbers simply wins.
 
-But every list has an order. So forget the scores and use the **places**. An article gets points from each list it appears in: `1 / (10 + place)`. This is called [[rrf|reciprocal rank fusion]]:
+But every list has an order. So forget the scores and use the places. An article gets points from each list it appears in: `1 / (10 + place)`. This is called [[rrf|reciprocal rank fusion]]:
 
 ```python
 close = ["f2", "f3", "f4"]

@@ -28,7 +28,7 @@ print("\n".join(rows[:3] + [note, rows[-1]]))
 TOTAL week 50: 7560 dollars, 120 orders
 ```
 
-The **beginning** shows what the data looks like. The **note** says how much there is, and where the rest is. The **end** is there because totals and error messages often stand in the last line.
+The beginning shows what the data looks like. The note says how much there is, and where the rest is. The end is there because totals and error messages often stand in the last line.
 
 The note is the most important part. If you cut a text without saying so, the agent believes that there were only three orders that week.
 

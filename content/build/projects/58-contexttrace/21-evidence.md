@@ -9,7 +9,7 @@ deep: evaluation#A case is a small contract | evaluation#Slices | retrieval-eval
 repo: retrieval_eval.py
 probe: expected_facts :: This function reads `expected_facts`, but your cases are written with `expected_answer`. That is the `KeyError` you would hit.
 ---
-"How much leave do I get, and how early must I ask?" People like to ask two things at once. The answer needs two facts, "25 days" and "14 days", and they may be in two different chunks. If your test is happy as soon as **one** of them is found, it says "solved". But the person got only half an answer.
+"How much leave do I get, and how early must I ask?" People like to ask two things at once. The answer needs two facts, "25 days" and "14 days", and they may be in two different chunks. If your test is happy as soon as one of them is found, it says "solved". But the person got only half an answer.
 
 So write down for each question which facts are needed, and check every one of them.
 
@@ -34,7 +34,7 @@ you get 25 days. tell your manager.
 missing: ['14 days'] | covered: 0.5
 ```
 
-Return what is missing, too, and not only the number. "0.5, missing: 14 days" leads you directly to the problem.
+Return what is missing, too. "0.5, missing: 14 days" leads you directly to the problem.
 
 ## Test data has mistakes too
 
@@ -51,7 +51,7 @@ print("facts:", facts, "| missing:", missing, "| looks perfect:", not missing)
 facts: [] | missing: [] | looks perfect: True
 ```
 
-There is no error, and a test case that checks nothing counts as passed. So check **all** cases when they are loaded, before a single one is used, and name the broken one.
+There is no error, and a test case that checks nothing counts as passed. So check all cases when they are loaded, before a single one is used, and name the broken one.
 
 ```predict
 Q: Reading `case["expected_facts"]` fails with a `KeyError`. A colleague replaces it with `case.get("expected_facts", [])`, and the error is gone. Is that good?

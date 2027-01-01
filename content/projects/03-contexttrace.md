@@ -39,7 +39,7 @@ So you can already find a passage. What is missing is everything that turns this
 What should happen when somebody uploads a file? In the finished system, it goes like this.
 
 1. The API checks size and type, and calculates the hash of the content. Same owner and same hash means: return the document that already exists.
-2. It stores the file, and then writes `documents` and `jobs` in **one** transaction, so either both exist or neither. If that fails after the file was stored, you have a file without an owner, and a weekly clean-up removes it. The other order would be worse: a document that points at nothing.
+2. It stores the file, and then writes `documents` and `jobs` in one transaction, so either both exist or neither. If that fails after the file was stored, you have a file without an owner, and a weekly clean-up removes it. The other order would be worse: a document that points at nothing.
 3. It answers `202`, which means "accepted, not finished", with the id. The browser asks for the status.
 4. A worker claims the job, commits `processing`, reads the file, splits it and embeds it in batches.
 5. In one transaction it deletes that document's old chunks for this strategy, inserts the new ones, and sets `ready`. So a reader never sees half a document.
@@ -130,7 +130,7 @@ For each fact it notes the rank of the first passage that contains it, or `None`
 
 ## Stage 2: Make it hard
 
-Your measurements are honest now, and your score is probably close to 100%. That sounds good and is useless: if everything is right already, no change can make it better. Five easy questions about one short handbook are not a test.
+Your measurements are correct now, and your score is probably close to 100%. That sounds good and is useless: if everything is right already, no change can make it better. Five easy questions about one short handbook are not a test.
 
 1. Run `scripts/fetch_handbook.py` and index 200 or more pages. This will be tedious by hand, and that is the reason for the next stage.
 2. Write 60 questions: some with a single fact, some with two, some in different words, and some about policies that are easy to confuse.

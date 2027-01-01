@@ -120,7 +120,7 @@ def find_exact(question: str, faq: list[dict]):
 
 ## What you can do now
 
-You have a knowledge base and an exact lookup. Try the demo and change one letter of the question: the lookup fails. People never type a question exactly as you stored it. So the next lesson combines this list with the score you wrote before, and looks for the **closest** question instead of the identical one.
+You have a knowledge base and an exact lookup. Try the demo and change one letter of the question: the lookup fails. People never type a question exactly as you stored it. So the next lesson combines this list with the score you wrote before, and looks for the closest question instead of the identical one.
 
 ```play How strict is an exact lookup?
 text words = Where is the canteen :: Your question

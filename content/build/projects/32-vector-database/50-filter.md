@@ -48,7 +48,7 @@ print(allowed, "-> position 2 of this list is number", allowed[2])
 
 ## So choose
 
-Few allowed documents: filter **before**. Many: filter **after**, because then the best ten contain enough allowed ones anyway. Real databases have a **query planner** that decides this. Yours is a single `if`.
+Few allowed documents: filter before. Many: filter after, because then the best ten contain enough allowed ones anyway. Real databases have a **query planner** that decides this. Yours is a single `if`.
 
 ```predict
 Q: Large customers are happy with the search. Small ones report that it often finds nothing. Where do you look first?

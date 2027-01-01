@@ -6,7 +6,7 @@ gives: The page as a short text with numbers the model can point at
 prod: A shop page can be 200,000 tokens of HTML, but only 2,000 as a snapshot. The agent looks at a new page after every click, so you'd notice the difference on your bill.
 deep: context-engineering#Tool results are context too
 ---
-How does a model say **which** button it means? It could look at a picture of the page and give a position. This works, but it is easy to miss by a little. A number is simple and exact:
+How does a model say which button it means? It could look at a picture of the page and give a position. This works, but it is easy to miss by a little. A number is simple and exact:
 
 `[3] button "Search"`
 

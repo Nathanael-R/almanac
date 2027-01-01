@@ -27,7 +27,7 @@ read -> ['three', 'small', 'words']
 count -> 3
 ```
 
-For skipping, the note "done" is not enough. The next step needs the **result**, so store that.
+For skipping, the note "done" is not enough. The next step needs the result, so store that.
 
 ## First the work, then the note
 

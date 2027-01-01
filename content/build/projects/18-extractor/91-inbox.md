@@ -16,7 +16,7 @@ After writing, `f.flush()` pushes the line out at once. Without it, Python may k
 
 ## Recognise content, not names
 
-People rename files, or send the same invoice again under a different name. If you compare names, the invoice counts as new and is paid twice. So you compare the **content**. A **hash** makes this practical. It turns any content into a short code, and the same content always gives the same code:
+People rename files, or send the same invoice again under a different name. If you compare names, the invoice counts as new and is paid twice. So you compare the content. A **hash** makes this practical. It turns any content into a short code, and the same content always gives the same code:
 
 ```python
 import hashlib
@@ -39,7 +39,7 @@ One changed character gives a completely different code. (The full code has 64 c
 
 ## One bad file must not stop the rest
 
-If reading a file raises an error, count it as failed and go on. Here it is right to catch `Exception`, which means nearly every error, because the program must get through the night. Do **not** write the file into the ledger, though. Then it will be tried again tomorrow.
+If reading a file raises an error, count it as failed and go on. Here it is right to catch `Exception`, which means nearly every error, because the program must get through the night. Do not write the file into the ledger, though. Then it will be tried again tomorrow.
 
 ```predict
 Q: The program crashes at file 700 of 1,000. You start it again. What happens?

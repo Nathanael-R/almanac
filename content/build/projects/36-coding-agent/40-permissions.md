@@ -8,7 +8,7 @@ deep: orchestration#Approvals that people really read | ai-ux#Asking for permiss
 ---
 Reading a file cannot break anything. Changing one can, and sending a mail cannot be undone. So a person should agree to risky actions. Many people write into the prompt: "Always ask before you change a file." But a prompt is a request, not a lock. A cleverly worded text in a file can persuade the model to forget it.
 
-A real check stands in the **code**, between the model and the tool. The model cannot get past it.
+A real check stands in the code, between the model and the tool. The model cannot get past it.
 
 ## Wrap the tool
 
@@ -59,7 +59,7 @@ print([f() for f in functions.values()])
 ['read', 'edit', 'test']
 ```
 
-In the first version, all three functions look at the **same** variable `name`, and after the loop it contains the last value. A default argument solves this, because its value is stored at the moment the function is created. With tools, the trap is not funny: `read_file` would run the tests.
+In the first version, all three functions look at the same variable `name`, and after the loop it contains the last value. A default argument solves this, because its value is stored at the moment the function is created. With tools, the trap is not funny: `read_file` would run the tests.
 
 ## Say no in a helpful way
 

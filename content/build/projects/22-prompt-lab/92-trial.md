@@ -135,7 +135,7 @@ def choose(rows: list[dict], margin: float = 0.05) -> dict:
 
 ## What you have now
 
-A decision that nobody has to argue about. In the experiment you can see how little flattery and drama achieve. The test cases are the valuable part. The best ones come from things that went wrong for real users.
+A decision that nobody has to argue about. In the experiment you can see how little flattery and drama achieve. The test cases are the useful part. The best ones come from things that went wrong for real users.
 
 This comparison should not depend on somebody remembering to run it. The last lesson turns it into a command that can stop a bad prompt.
 

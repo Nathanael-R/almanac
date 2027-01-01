@@ -6,7 +6,7 @@ gives: The tool people really use: edit a part of a picture
 prod: This is **inpainting**. Most companies want to edit a picture they already have: change the background, remove a cable, extend an edge. The customer's product mustn't change at all, so compare those pixels one by one.
 deep: image-generation#Editing | multimodal#Generating media
 ---
-A shop has a good photo of a shoe, but the background is ugly. Nobody wants a **new** shoe. The product has to stay exactly as it is, and only the rest should change. This is called **inpainting**.
+A shop has a good photo of a shoe, but the background is ugly. Nobody wants a new shoe. The product has to stay exactly as it is, and only the rest should change. This is called **inpainting**.
 
 A **mask** says what stays: 1 for keep, and 0 for new. The question is how the new part can fit the old one. If you simply cut and paste, you see the seam.
 
@@ -23,7 +23,7 @@ print([known[i] if mask[i] else new[i] for i in range(3)])
 [9, 0.2, 9]
 ```
 
-There is a subtle point here. In the middle of the process, the whole picture is still noisy. If you put in the **clean** original, a sharp half stands next to a noisy one, and that confuses the model. So first add as much noise to the original as the rest has at this moment. At the last step this is zero, so in the end the kept dots are exactly the original ones.
+There is a subtle point here. In the middle of the process, the whole picture is still noisy. If you put in the clean original, a sharp half stands next to a noisy one, and that confuses the model. So first add as much noise to the original as the rest has at this moment. At the last step this is zero, so in the end the kept dots are exactly the original ones.
 
 ## Go back and try again
 

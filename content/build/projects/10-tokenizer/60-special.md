@@ -32,7 +32,7 @@ print(whole.count("<|start|>"), "messages found")
 
 There was one message, and it was written by a user. The code now sees two, and the second one seems to come from the assistant. The model reads a conversation in which it has already approved a refund.
 
-You cannot repair this afterwards, because in the finished string your markers and the user's look the same. The safe way is never to build that string. Build the **list of numbers** directly: your code adds the special numbers, and everything a person wrote goes through `encode`, which can only produce ordinary tokens.
+You cannot repair this afterwards, because in the finished string your markers and the user's look the same. The safe way is never to build that string. Build the list of numbers directly: your code adds the special numbers, and everything a person wrote goes through `encode`, which can only produce ordinary tokens.
 
 ```python
 START, END = 100_000, 100_001
@@ -98,6 +98,6 @@ def chat_to_ids(messages: list[dict], encode=to_bytes) -> list[int]:
 
 ## What you have now
 
-You can prepare a whole conversation for a model, and nobody can fake a message from inside their own. You will meet the same principle again in the projects about security: keep what **you** say and what **others** wrote strictly apart.
+You can prepare a whole conversation for a model, and nobody can fake a message from inside their own. You will meet the same principle again in the projects about security: keep what you say and what others wrote strictly apart.
 
 Now the request is ready to be sent. Before you do that, find out what it costs and whether it fits.

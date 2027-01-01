@@ -46,7 +46,7 @@ Four tests for 16 changes. For 1,000 it would be ten.
 
 ## First ask whether it is on the list at all
 
-Perhaps none of your changes was to blame. The provider may have replaced the model, or people are asking something new. Then your search would point to some innocent change. So first test **all** of them together. If it is good, the cause is somewhere else, and you know this after a single measurement.
+Perhaps none of your changes was to blame. The provider may have replaced the model, or people are asking something new. Then your search would point to some innocent change. So first test all of them together. If it is good, the cause is somewhere else, and you know this after a single measurement.
 
 ```python
 from history import CHANGES, quality
@@ -111,7 +111,7 @@ def find_culprit(changes: list, good) -> tuple:
 
 ## What you have now
 
-The culprit among 32 changes, in six tests. You can do this with code using `git bisect`. With AI, it is just as often a prompt, an index or a setting. So write **every** change into one list, with the time. Without it there is nothing to search.
+The culprit among 32 changes, in six tests. You can do this with code using `git bisect`. With AI, it is just as often a prompt, an index or a setting. So write every change into one list, with the time. Without it there is nothing to search.
 
 It would be even better if the bad change had never reached anybody.
 

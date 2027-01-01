@@ -30,7 +30,7 @@ view.say(f"The new version looked better in {wins / 6:.0f}% of them." + (" It is
 
 ## Look only at the differences
 
-Both versions answer the **same** questions. Most of them are answered correctly by both, or wrongly by both. These say nothing about the difference. Only the questions where the result **changed** are interesting:
+Both versions answer the same questions. Most of them are answered correctly by both, or wrongly by both. These say nothing about the difference. Only the questions where the result changed are interesting:
 
 ```python
 old = [True, True, False, False, True]
@@ -123,7 +123,7 @@ def compare(old: list[bool], new: list[bool]) -> dict:
 
 Protection against your own hope. Many "improvements" disappear with this check, and with them the work of putting them into production.
 
-Remember that `p` does not say how **large** the improvement is, or whether it is worth its price. That is a separate question.
+Remember that `p` does not say how large the improvement is, or whether it is worth its price. That is a separate question.
 
 So far, facts have been compared as text. What about answers whose meaning is right, but whose words are different?
 

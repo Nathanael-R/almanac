@@ -10,7 +10,7 @@ Suppose your classifier is right 80% of the time. Is that good? It depends on th
 
 ## Count every combination
 
-For each message you know two things: the **truth** and the **guess**. Count each pair of them, and you get a [[confusion-matrix]]:
+For each message you know two things: the truth and the guess. Count each pair of them, and you get a [[confusion-matrix]]:
 
 | Truth | guessed bug | guessed billing |
 |---|---|---|
@@ -36,9 +36,9 @@ print(table[("bug", "billing")], table[("billing", "bug")])
 
 ## Two questions about one team
 
-**Precision:** of the messages you **called** bug, how many really were bugs? That is the column: 6 of 7. The bug team cares about this, because it says how much wrong mail they get.
+**Precision:** of the messages you called bug, how many really were bugs? That is the column: 6 of 7. The bug team cares about this, because it says how much wrong mail they get.
 
-**Recall:** of the messages that really **are** bugs, how many did you find? That is the row: 6 of 10. The customers care about this.
+**Recall:** of the messages that really are bugs, how many did you find? That is the row: 6 of 10. The customers care about this.
 
 ```python
 hit = 6

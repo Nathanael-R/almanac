@@ -8,7 +8,7 @@ deep: evaluation | multimodal
 ---
 How do you test a voice agent? You could call it. Then you change something and call again. But you never pause for exactly the same time twice, and after the fifth call you are tired of it.
 
-So play a **recording** through it. It is the same every time, and a whole call is finished in a fraction of a second, since nobody has to wait for real time.
+So play a recording through it. It is the same every time, and a whole call is finished in a fraction of a second, since nobody has to wait for real time.
 
 | Command | What it does |
 |---|---|

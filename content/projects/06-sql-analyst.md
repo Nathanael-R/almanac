@@ -66,7 +66,7 @@ First you make the data understandable, then you let a model use it, then you fi
 2. **Descriptions.** The words and tables have a fixed meaning.
 3. **Generate and check.** Questions become queries that run.
 4. **Safety.** No query can do damage.
-5. **Scores.** You know how many answers are *right*, not only how many ran.
+5. **Scores.** You know how many answers are *right*.
 6. **Visible mistakes.** Users can catch the rest.
 
 Between stage 3 and stage 5 lies the most important difference in this brief. A query that runs has proved only that its grammar is fine.
@@ -161,7 +161,7 @@ The last lines show a cheap way to notice it: four joined rows for only two orde
 Since a wrong query can look perfect, you need questions with known answers.
 
 1. Write 80 questions, each with a reference query that you have checked by hand.
-2. Run both queries and compare the **result tables**, not the SQL. Many different queries are correct.
+2. Run both queries and compare the result tables, not the SQL. Many different queries are correct.
 3. Ignore the order of the rows, unless the question asks for one.
 4. Include unclear questions. The right reaction there is to ask back, or to state the assumption.
 5. Sort every error into one group: wrong table, wrong join, wrong filter, wrong definition, wrong interpretation.

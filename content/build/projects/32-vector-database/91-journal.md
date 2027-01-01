@@ -40,7 +40,7 @@ After `flush` alone, the data survives a crash of your program, but not a power 
 
 ## Half a line
 
-If the power fails during writing, the last line is incomplete. That change was never confirmed, so you may drop it. But you must also **cut it off the file**. Otherwise the next line is attached to the broken half:
+If the power fails during writing, the last line is incomplete. That change was never confirmed, so you may drop it. But you must also cut it off the file. Otherwise the next line is attached to the broken half:
 
 ```python
 good, torn = b'{"n": 1}\n', b'{"n":'

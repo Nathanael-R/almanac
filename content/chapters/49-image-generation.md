@@ -94,7 +94,7 @@ Running an open model such as Flux yourself is worth it if you need tens of thou
 
 Most paid work with such models is not a new picture but a change to an old one: another background, a wider edge, one stain less. For this you give the model the picture and a **mask**, which marks the part that may change.
 
-Two habits will save you trouble. First, compare the part that should have stayed the same with the original, **dot by dot**, in code. Models like to improve a face a little while they are at it. Second, always keep the original.
+Two habits will save you trouble. First, compare the part that should have stayed the same with the original, dot by dot, in code. Models like to improve a face a little while they are at it. Second, always keep the original.
 
 ## Judging pictures
 

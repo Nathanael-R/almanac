@@ -136,7 +136,7 @@ These numbers are only orders of magnitude, but they explain a common disappoint
 | Supervised examples | Thousands to millions of conversations |
 | Your fine-tuning set | Hundreds to thousands |
 
-Compare the last row with the first. Somebody has 500 questions and answers about their company, and hopes that fine-tuning will teach them to the model. Against trillions of tokens, 500 examples change **behaviour** well: the tone, the format, when to ask back. They change **knowledge** badly. The model learns to sound like someone who knows your company, and goes on inventing the facts.
+Compare the last row with the first. Somebody has 500 questions and answers about their company, and hopes that fine-tuning will teach them to the model. Against trillions of tokens, 500 examples change **behaviour** well: the tone, the format, when to ask back. They change knowledge badly. The model learns to sound like someone who knows your company, and goes on inventing the facts.
 
 For knowledge, look the facts up and put them into the prompt. That is retrieval, and it has a part of this book to itself, from [embeddings](#/c/embeddings) onwards.
 
@@ -150,14 +150,14 @@ Training your own is worth it when you have at least 1,000 good examples and a c
 
 Training from the beginning is not the only way to a good small model. You can also let a large model answer many questions, and train a small one to give the same answers. This is called **distillation**, and many models with "mini" in the name are made like that.
 
-For a narrow task the small one can come surprisingly close, at a fraction of the price. What it loses first are rare facts and odd cases. An average hides precisely that: the small model has 94% instead of 95%, and the missing percent are all your difficult customers. So compare the two on your hard cases before you switch, and not only on the average.
+For a narrow task the small one can come close, at a fraction of the price. What it loses first are rare facts and odd cases. An average hides precisely that: the small model has 94% instead of 95%, and the missing percent are all your difficult customers. So compare the two on your hard cases before you switch.
 
 ## Open weights, open source
 
 Some models you can only use over the internet, and others you can download. The word "open" is used for several different things:
 
 - The **weights** can be downloaded, and nothing more. This is the most common case.
-- The **code and the data** are published as well, so that somebody else could repeat the training.
+- The code and the data are published as well, so that somebody else could repeat the training.
 - Either of the two, but under a **licence** that forbids what you want to do.
 
 So read the licence before you build on a model. Some limit the size of the company, some forbid certain uses, and some do not allow you to train another model on the output. [Choosing a model](#/c/choosing-a-model) has a list of what to look for.

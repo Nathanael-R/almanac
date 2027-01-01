@@ -6,7 +6,7 @@ gives: One number that says how well two sentences match
 prod: You just built a simple keyword search. At work you'd use BM25 in Elasticsearch or OpenSearch, or Postgres `tsvector`, usually alongside embeddings. Word overlap can't tell that "vacation" and "annual leave" mean the same thing, and embeddings tend to miss error codes and part numbers.
 deep: hybrid-and-reranking#Keyword search is not obsolete
 ---
-You can turn any sentence into a list of clean words. The program still does not understand what they mean, but it does not have to. A simple idea works surprisingly well: the more words two sentences share, the more likely they are about the same thing.
+You can turn any sentence into a list of clean words. The program still does not understand what they mean, but it does not have to. A simple idea works well: the more words two sentences share, the more likely they are about the same thing.
 
 ## Is this word in that list?
 

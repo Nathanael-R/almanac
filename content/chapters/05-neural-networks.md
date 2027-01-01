@@ -260,7 +260,7 @@ The calculation above said "2 bytes each". Where does that come from? A weight i
 
 From this follows a sum you will do often: **memory in GB ≈ billions of parameters × bytes for each.** A model with 70 billion parameters in bfloat16 takes about 140 GB, before a single user arrives. With int4 it takes about 35 GB.
 
-Fewer digits mean less memory and more speed, and some loss of quality. Storing a finished model with fewer digits is called **quantization**. It works surprisingly well, because a network does not depend on any one weight being exact.
+Fewer digits mean less memory and more speed, and some loss of quality. Storing a finished model with fewer digits is called **quantization**. It works well, because a network does not depend on any one weight being exact.
 
 ```note production Learning and serving need different tools
 PyTorch is great for building and training. For answering real users, there are faster ways:

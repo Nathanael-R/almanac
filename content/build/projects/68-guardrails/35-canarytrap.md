@@ -47,7 +47,7 @@ x19-yrnc
 cnry91x cnry91x
 ```
 
-`[::-1]` turns a text round. The pattern `[^a-z0-9]` means "everything that is **not** a letter or a digit", and removes it.
+`[::-1]` turns a text round. The pattern `[^a-z0-9]` means "everything that is not a letter or a digit", and removes it.
 
 ```predict
 Q: A colleague says: "Now that we have a canary, we can put the password for the database into the instructions." What do you say?
@@ -106,7 +106,7 @@ def check_leak(text: str, canary: str) -> dict:
 
 ## What you have now
 
-A tripwire. In production, each conversation gets a canary of its own. Then you even know **which** one it was.
+A tripwire. In production, each conversation gets a canary of its own. Then you even know which one it was.
 
 You have four locks. Do they hold? There is only one way to find out.
 

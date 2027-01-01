@@ -6,7 +6,7 @@ gives: A sensible page for people you know nothing about
 prod: You'll need this whenever you sort by an average: restaurants, sellers, prompt versions, support agents. Otherwise something with a single five-star vote goes to the top.
 deep: maths-you-use | machine-learning
 ---
-Somebody came to the magazine a minute ago. There is no history, so there is no profile, and nothing to compare. This is called the [[cold-start]] problem. The honest solution is simple: show what most people like. Readers give up to five stars, so take the articles with the best average.
+Somebody came to the magazine a minute ago. There is no history, so there is no profile, and nothing to compare. This is called the [[cold-start]] problem. The solution is simple: show what most people like. Readers give up to five stars, so take the articles with the best average.
 
 And there "Soup from leftovers" stands at the top, with a perfect 5.0. From one vote. Perhaps it was the author's sister.
 

@@ -15,7 +15,7 @@ What if the server crashes between the two? Then there is a file, but no row tha
 
 ## The obvious repair is dangerous
 
-"If saving the row fails, delete the file again." That sounds right. But the fingerprint is the name of the file, so two people who upload the same handbook share **one** file. Look at what can happen when both do it at the same moment:
+"If saving the row fails, delete the file again." That sounds right. But the fingerprint is the name of the file, so two people who upload the same handbook share one file. Look at what can happen when both do it at the same moment:
 
 ```play Two people upload the same file at the same moment
 select fix = delete at once, nightly sweep :: When a commit fails

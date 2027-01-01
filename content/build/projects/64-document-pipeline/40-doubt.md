@@ -6,7 +6,7 @@ gives: People who check the doubtful tenth, not everything
 prod: The share of documents that needs nobody is the **straight-through rate**. Have someone check a random 2% of the confident ones as well, or you'll never find out when the model is sure and wrong.
 deep: ai-ux#Calculate whether checking pays | privacy-and-governance#Oversight that is real
 ---
-An invoice for 120 € from a supplier you know, clearly readable: nobody needs to look at it. An invoice for 9,800 €, or one whose sender is a smudge: somebody should. If people check **everything**, you save nothing. If nobody checks anything, mistakes get into the books. The skill is in telling the two apart. This is called [[human-in-the-loop]].
+An invoice for 120 € from a supplier you know, clearly readable: nobody needs to look at it. An invoice for 9,800 €, or one whose sender is a smudge: somebody should. If people check everything, you save nothing. If nobody checks anything, mistakes get into the books. The skill is in telling the two apart. This is called [[human-in-the-loop]].
 
 ## The model says how sure it is
 
@@ -109,7 +109,7 @@ def decide(kind: str, fields: dict[str, tuple[str, float]], bar: float = 0.8) ->
 
 ## What you have now
 
-People see the doubtful tenth, and with a reason. The rest goes through. But have a random 2% of the clear ones checked as well. Otherwise you will never learn when the model is sure **and** wrong.
+People see the doubtful tenth, and with a reason. The rest goes through. But have a random 2% of the clear ones checked as well. Otherwise you will never learn when the model is sure and wrong.
 
 These are all the parts of the night shift. In the second stage, they become a program.
 

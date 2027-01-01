@@ -26,7 +26,7 @@ view.message("Added to the prompt", memory_note(recall(m.current("amara"), ask, 
 
 ## What you will build
 
-In January, Amara tells her assistant that she is allergic to peanuts. In March she asks for an idea for a snack, and gets: "How about a peanut bar?" The assistant is not careless. It has simply never heard of the allergy, because a language model remembers **nothing** between two conversations.
+In January, Amara tells her assistant that she is allergic to peanuts. In March she asks for an idea for a snack, and gets: "How about a peanut bar?" The assistant is not careless. It has simply never heard of the allergy, because a language model remembers nothing between two conversations.
 
 You build what is missing: a [[memory]]. At the end you have a small chat program that remembers across days and restarts. Its owner can look inside, ask where a fact comes from, and delete it.
 
@@ -48,7 +48,7 @@ You need dictionaries, classes and list comprehensions. In lesson 5 a small data
 
 The assistants of the big providers remember people in this way. Agents that work on a task for days need the same thing, to know tomorrow what they found out today. There are finished products for it, such as Mem0, Zep and Letta. Inside, all of them do these steps: extract, store, choose.
 
-If you join a team that has such a memory, ask to see the stored memories of **one** person as a table. If nobody can show them, nobody can say why the assistant claims something strange.
+If you join a team that has such a memory, ask to see the stored memories of one person as a table. If nobody can show them, nobody can say why the assistant claims something strange.
 
 ## In production
 

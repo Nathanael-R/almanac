@@ -6,7 +6,7 @@ gives: The commands that you, the pipeline and the platform all use
 prod: If you and GitHub Actions run the same commands for migrations, checks and evals, you'll hear "it works on my laptop" a lot less. It also means nobody forgets a step.
 deep: deployment#Evaluation in CI
 ---
-Three different users need the same functions: you on your laptop, the pipeline at GitHub, and the platform. If each of them has its own scripts, they drift apart, and you hear "but it worked on my computer" again. So there is **one** program with a command for each job:
+Three different users need the same functions: you on your laptop, the pipeline at GitHub, and the platform. If each of them has its own scripts, they drift apart, and you hear "but it worked on my computer" again. So there is one program with a command for each job:
 
 | Command | Who uses it |
 |---|---|

@@ -14,7 +14,7 @@ The article most similar to what you just read is the one you just read. So leav
 
 ## Detail 2: sorting in two directions
 
-You want the highest score first. If two scores are equal, sort by id, so that the list is always the same. Otherwise a test may pass today and fail tomorrow. But one goes from high to low, and the other from a to z. The trick is to sort by the **negative** score:
+You want the highest score first. If two scores are equal, sort by id, so that the list is always the same. Otherwise a test may pass today and fail tomorrow. But one goes from high to low, and the other from a to z. The trick is to sort by the negative score:
 
 ```python
 pairs = [("c", 0.5), ("a", 0.9), ("b", 0.9)]

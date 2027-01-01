@@ -6,7 +6,7 @@ gives: A clear yes or no, with reasons, that nobody has to argue about
 prod: This is an [[eval-gate]]. Agree on the rules before release day. Once everyone is in a hurry, there's always a reason to make an exception.
 deep: evaluation | agents-and-experiments | deployment
 ---
-It is Friday, and the new version is ready. One group got a little worse, but the customer is waiting. In this situation there is always a reason to make an exception. So write the rules down **before**, as code. Such an automatic decision is called an [[eval-gate]].
+It is Friday, and the new version is ready. One group got a little worse, but the customer is waiting. In this situation there is always a reason to make an exception. So write the rules down before, as code. Such an automatic decision is called an [[eval-gate]].
 
 ## Three rules that can block
 
@@ -28,7 +28,7 @@ print({r["id"] for r in before} - {r["id"] for r in after})
 
 ## What you may claim
 
-"It may go out" and "it is better" are two different statements. For the second, use the ranges from lesson 3. Only if they do **not overlap** may you speak of a difference:
+"It may go out" and "it is better" are two different statements. For the second, use the ranges from lesson 3. Only if they do not overlap may you speak of a difference:
 
 ```python
 from interval import wilson
@@ -135,6 +135,6 @@ def judge(before: list[dict], after: list[dict], drop: float = 0.2) -> dict:
 
 ## What you have now
 
-A decision with reasons, the same on a quiet Monday as on a hectic Friday. The rules can be changed, of course, but in an open discussion, and not in the hour before a release.
+A decision with reasons, the same on a quiet Monday as on a hectic Friday. The rules can be changed. But discuss it openly, long before a release.
 
 It only helps if it runs every time, and that is the last lesson.

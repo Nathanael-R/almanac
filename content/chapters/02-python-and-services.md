@@ -128,7 +128,7 @@ Keep one rule tattooed on the back of your mind: inside `async def`, never call 
 
 ## Three kinds of waiting
 
-Slow code can be slow for two reasons. Either it is **waiting** for something, or it is **working** hard. Each needs a different tool. So what do you do with code that can't `await`? First ask yourself which of the two it is.
+Slow code can be slow for two reasons. Either it is waiting for something, or it is working hard. Each needs a different tool. So what do you do with code that can't `await`? First ask yourself which of the two it is.
 
 | Work | Example | Tool |
 |---|---|---|
@@ -264,7 +264,7 @@ Building the prompt, cutting up texts, checking, trying again and counting are a
 | Quality of the model's answers | An evaluation set with a pass rate, covered in Part 5 |
 
 ```note contexttrace Keep the thinking apart from the talking
-Some of your code only **thinks**: it cuts up a text, or works out how long to wait. Some of it **talks** to others: the database, a file, a model. Keep the two in separate files.
+Some of your code only thinks: it cuts up a text, or works out how long to wait. Some of it talks to others: the database, a file, a model. Keep the two in separate files.
 
 Then you can test the thinking part in milliseconds, after each change, without a network. In the **Document pipeline** and the **Chat client**, you will do just that. For the talking part, a few tests are enough.
 ```

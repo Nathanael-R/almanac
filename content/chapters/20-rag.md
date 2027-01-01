@@ -68,7 +68,7 @@ Let's follow a real question from beginning to end. Somebody has just asked abou
 4. **Rerank** (140 ms): score all 83 against the rewritten question. The top five scores come back as `0.91`, `0.88`, `0.41`, `0.12`, `0.09`.
 5. **Choose**: after the second text, the scores drop sharply. So send only the best two or three. Don't fill up with weak ones just to have five.
 6. **Generate** (first word after 700 ms): *"Part-time employees receive leave in proportion to their hours [2]. Someone working 60% gets 15 days [1][2]."*
-7. **Check**: do sources 1 and 2 exist? Yes. But `"15 days"` isn't in either of them. The model has **worked it out**: `25 × 0.6`. Is it allowed to do that? You have to decide, and write it in the prompt.
+7. **Check**: do sources 1 and 2 exist? Yes. But `"15 days"` isn't in either of them. The model has worked it out: `25 × 0.6`. Is it allowed to do that? You have to decide, and write it in the prompt.
 8. **Store** the full trace: rewritten query, retrieved chunk IDs, rerank scores, prompt version, and final answer.
 
 You can decide step 7 either way. "Only say what is written there" is a good rule. "You may do simple sums if you show them" is also a good rule. What isn't good is leaving it open, because then everybody expects something different.
@@ -107,13 +107,13 @@ def bad_citations(answer, n):
 print(bad_citations("You get 25 days [1], and 30 after five years [4].", 2))
 ```
 
-Now you know that the source **exists**. You don't know if it really says that. The model can write `[1]` after a sentence that source 1 contradicts. To find that out, you need a second check (see below), or people who look at some answers regularly. Some providers can also show the exact place in the text. Switch that on if you can.
+Now you know that the source exists. You don't know if it really says that. The model can write `[1]` after a sentence that source 1 contradicts. To find that out, you need a second check (see below), or people who look at some answers regularly. Some providers can also show the exact place in the text. Switch that on if you can.
 
 ## Checking that a citation supports the claim
 
 If it is about money, law or health, check more carefully. Divide the answer into single statements. For each one, ask a small, fast model: *"Does this text support this statement? Answer yes, partly or no, and quote the exact words."* Then check with ordinary Python if these words really are in the text.
 
-For risky questions, do this **before** you show the answer. For all the others, it is enough to check a sample afterwards. Watch how often the result is `"partly"`. This number often goes up weeks before people start to complain.
+For risky questions, do this before you show the answer. For all the others, it is enough to check a sample afterwards. Watch how often the result is `"partly"`. This number often goes up weeks before people start to complain.
 
 ## Knowing when not to answer
 
@@ -121,7 +121,7 @@ You can now check what the model said. Sometimes it should have said nothing.
 
 You lose people's trust fastest if you make up an answer. "I couldn't find anything about that" is forgotten in two seconds. An invented rule about holidays is remembered for a year.
 
-So test that from the beginning. At least one in five of your test questions should have **no** answer in the documents. Count how often your system answers anyway. If it always has an answer, it is guessing.
+So test that from the beginning. At least one in five of your test questions should have no answer in the documents. Count how often your system answers anyway. If it always has an answer, it is guessing.
 
 ## Should it answer at all?
 
@@ -161,7 +161,7 @@ An answer can also be correct, well supported, and still a disaster, because thi
 
 Never rely on a sentence like *"Only mention documents that this user is allowed to see."* If a secret text is in the prompt, it can get out. The model may quote it, or repeat it in other words. Or somebody tricks it.
 
-So check it **before** that, in the search itself. Who is asking is something you know from the login. What this person may not open must not be found either. Postgres can do that by itself, with **Row-Level Security**. Then nobody can forget it:
+So check it before that, in the search itself. Who is asking is something you know from the login. What this person may not open must not be found either. Postgres can do that by itself, with **Row-Level Security**. Then nobody can forget it:
 
 ```sql Let the database enforce it
 ALTER TABLE document_chunks ENABLE ROW LEVEL SECURITY;
@@ -172,7 +172,7 @@ CREATE POLICY tenant_only ON document_chunks
 ```note pitfall Yesterday's permissions
 Some systems copy the permissions into the search index, and update them once a night. Somebody leaves the company in the morning, and can still find secret files until the evening.
 
-It doesn't help to ask the model in the prompt to keep quiet. Somebody will ask in a different way, and get an answer. So check at each search what this person may see **now**.
+It doesn't help to ask the model in the prompt to keep quiet. Somebody will ask in a different way, and get an answer. So check at each search what this person may see now.
 ```
 
 ## Injection through documents
@@ -208,7 +208,7 @@ But you can't look inside. You can't easily change how tables are read, who may 
 
 Suppose you have built one, and it gives a wrong answer.
 
-When someone pastes a bad RAG answer into Slack, almost everyone's first reflex is to start tweaking the system prompt. Resist that urge and debug **backwards through the pipeline** instead. Ask five binary questions in order:
+When someone pastes a bad RAG answer into Slack, almost everyone's first reflex is to start tweaking the system prompt. Resist that urge and debug backwards through the pipeline instead. Ask five binary questions in order:
 
 1. Was the true fact actually in the source documents?
 2. Did it survive parsing and land intact inside a chunk?

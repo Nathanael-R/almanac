@@ -9,7 +9,7 @@ deep: hybrid-and-reranking#What a reranker sees that an embedder cannot | hybrid
 ---
 Imagine you are hiring somebody. You get 500 applications. You skim all of them quickly and put 8 on a small pile. Those you read carefully. Reading all 500 carefully would take too long, and deciding by skimming alone would be careless.
 
-Search works in the same way. The vectors of the chunks were calculated long before anybody asked the question. They are a summary, made without knowing what it would be needed for. A [[reranker]] reads the question and a chunk **together**, and judges whether the one answers the other. That is much more exact, and much too slow for a million chunks. For eight, it is just right.
+Search works in the same way. The vectors of the chunks were calculated long before anybody asked the question. They are a summary, made without knowing what it would be needed for. A [[reranker]] reads the question and a chunk together, and judges whether the one answers the other. That is much more exact, and much too slow for a million chunks. For eight, it is just right.
 
 ```python
 from toolkit import read_pair

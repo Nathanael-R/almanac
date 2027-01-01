@@ -12,7 +12,7 @@ In a library, you do not look at every book to find one about cooking. You go to
 
 Nobody has labelled the vectors, so the groups have to be found automatically. The best-known method is **k-means**:
 
-1. Choose some vectors as the first **centres**.
+1. Choose some vectors as the first centres.
 2. Put every vector into the group of its nearest centre.
 3. Move each centre to the middle of its group.
 4. Repeat steps 2 and 3 a few times.
@@ -39,7 +39,7 @@ for round_number in range(3):
 
 The first centres were badly chosen, right next to each other. After three rounds the groups are what you would have drawn by hand.
 
-`min(range(2), key=...)` returns the **number** of the nearest centre. For vectors you need the highest dot product, so it becomes `max`.
+`min(range(2), key=...)` returns the number of the nearest centre. For vectors you need the highest dot product, so it becomes `max`.
 
 ## The middle of several vectors
 

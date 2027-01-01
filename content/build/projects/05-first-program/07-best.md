@@ -6,7 +6,7 @@ gives: The one entry that fits the question best, and its score
 prod: You'll write this loop all the time: go through everything, keep the best one. AI systems use it to pick the next word, the nearest document, or the best of five answers.
 deep: hybrid-and-reranking#Rerank the shortlist
 ---
-Two pieces are ready and waiting for each other. `score` says how well two sentences match, and the knowledge base holds questions with answers. Now you combine them: compare what the person typed with **every** stored question and keep the closest one.
+Two pieces are ready and waiting for each other. `score` says how well two sentences match, and the knowledge base holds questions with answers. Now you combine them: compare what the person typed with every stored question and keep the closest one.
 
 ## Using functions from your other files
 

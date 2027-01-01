@@ -9,7 +9,7 @@ deep: rag#When an answer is wrong | datasets#From raw logs to a training file | 
 ---
 It is Monday morning, and there are 30 bad answers from last week. A colleague says: "We need a better model." That is what nearly everybody says first, and it is usually wrong. A better model does not help if the document is missing, or if the search has not found it.
 
-Your traces know better. In each case the chain broke at **one** particular place. Go through it from the front, and stop at the first break. Whatever came after it never had a chance.
+Your traces know better. In each case the chain broke at one particular place. Go through it from the front, and stop at the first break. Whatever came after it never had a chance.
 
 | Question, in this order | If not, the cause is |
 |---|---|
@@ -113,7 +113,7 @@ def priorities(traces: list[dict]) -> list[tuple[str, int]]:
 
 A method instead of a feeling. Each of these failures also becomes a new test question for stage 6, so it cannot return unnoticed. Your system gets better with each mistake, and this cycle is called a [[data-flywheel]].
 
-Take a moment. You have written 34 parts, and each does one thing well. In the last stage they become **one** program: a service with a database, a worker and a web page.
+Take a moment. You have written 34 parts, and each does one thing well. In the last stage they become one program: a service with a database, a worker and a web page.
 
 ```play A week of thumbs down
 look :: The most frequent cause decides next week. Is it really the model?

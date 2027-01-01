@@ -53,7 +53,7 @@ You could take everything from the first `{` to the last `}`. That works until t
 - `Use {curly} like this: {"a": 1}` has a bracket too early.
 - `{"note": "a } inside"}` has one inside a value.
 
-The JSON reader knows these rules already. Let it do the work. `raw_decode` starts at a position you choose, reads **one** complete value, and ignores what follows. It returns the value and the position where it ended:
+The JSON reader knows these rules already. Let it do the work. `raw_decode` starts at a position you choose, reads one complete value, and ignores what follows. It returns the value and the position where it ended:
 
 ```python
 import json

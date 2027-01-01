@@ -49,7 +49,7 @@ If a tool fails, do not stop. Write the error into the conversation as its resul
 
 ## A limit, always
 
-A confused model may go round in circles, and every round costs money. So the loop needs a highest number of steps. If it is reached, the result must say so honestly: not done.
+A confused model may go round in circles, and every round costs money. So the loop needs a highest number of steps. If it is reached, the result must say so: not done.
 
 ```predict
 Q: A tool raises an exception because the model mistyped a file name. What should the loop do?

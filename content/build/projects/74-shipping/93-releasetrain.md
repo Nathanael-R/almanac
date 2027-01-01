@@ -14,7 +14,7 @@ A release now goes through several stops, like a train. At each one, it can turn
 
 ## Going back must be boring
 
-A [[rollback]] is the most important ability of all. It is easy here because the old version **is still running**. You only send the users back to it. Nothing has to be built, and nobody has to discuss anything.
+A [[rollback]] is the most important ability of all. It is easy here because the old version is still running. You only send the users back to it. Nothing has to be built, and nobody has to discuss anything.
 
 ```predict
 Q: At 5%, the new version clearly has more errors. A colleague says: "I know what it is, I will fix it in ten minutes." What do you do?

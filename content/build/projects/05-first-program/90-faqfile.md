@@ -57,7 +57,7 @@ one?
 
 A question and its answer are on different lines, so the loop has to remember the question until the answer arrives. After it has stored the pair, it forgets the question again.
 
-Files written by people contain mistakes, for example an answer without a question. `raise` stops the program with an error of your own. A helpful message says **where** the mistake is:
+Files written by people contain mistakes, for example an answer without a question. `raise` stops the program with an error of your own. A helpful message says where the mistake is:
 
 ```python
 def check_age(age):

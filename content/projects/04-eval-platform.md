@@ -39,7 +39,7 @@ What will this look like on an ordinary day, when it is finished?
 5. It compares case by case: fixed, broken or unchanged. These pairs matter more than the two averages.
 6. A comment on the pull request lists the broken cases, with links. The gate blocks only if a case that must pass has failed, or if the drop is clear.
 
-Nobody had to remember to test. That is the whole purpose.
+Nobody had to remember to test.
 
 ## Every part, and why it exists
 
@@ -55,7 +55,7 @@ To make step 5 possible, the tool has to remember exactly what was run. These ar
 | Score | Result + grader version + value + reason | A new grader makes new scores, not new outputs |
 | Label | A person's verdict on a result | What the judge is measured against |
 
-Look at the difference between a **result** and a **score**. A result is what the task produced. A score is somebody's opinion of it. Keeping them apart is the decision that pays most: generating is slow and costs money, while grading rules change every week. With stored results, a new grader can go over last month's outputs for free.
+Look at the difference between a result and a **score**. A result is what the task produced. A score is somebody's opinion of it. Keeping them apart is the decision that pays most: generating is slow and costs money, while grading rules change every week. With stored results, a new grader can go over last month's outputs for free.
 
 ## How the stages connect
 
@@ -84,7 +84,7 @@ CREATE TABLE results (
   PRIMARY KEY (run_id, case_id, trial));
 ```
 
-A **run** is one version, tested on one set of cases. `git_sha` and `config` say exactly which version. A **result** is one output. The `trial` number is part of its key, because the same case may run several times with different outputs.
+A run is one version, tested on one set of cases. `git_sha` and `config` say exactly which version. A result is one output. The `trial` number is part of its key, because the same case may run several times with different outputs.
 
 To keep the start small, this puts the `scores` beside the output. When your second grader arrives in stage 3, move them to a table of their own, as in the list of parts above.
 

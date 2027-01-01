@@ -2,7 +2,7 @@
 title: Health checks: alive is not ready
 stage: Fit for a server
 file: health.py
-gives: Two honest answers for the system that runs your servers
+gives: Two clear answers for the system that runs your servers
 prod: People mix these two up, and it has caused some big outages. The database has trouble for ten seconds, and the platform restarts every healthy server at once.
 deep: deployment#A small, good production setup
 ---
@@ -44,7 +44,7 @@ disk failed
 database failed with TimeoutError
 ```
 
-Catch **every** kind of error here. You cannot know in advance how something will break, and a health check that crashes itself helps nobody.
+Catch every kind of error here. You cannot know in advance how something will break, and a health check that crashes itself helps nobody.
 
 ## The answer is a number
 
@@ -121,7 +121,7 @@ def ready(checks: dict, stopping: bool) -> tuple[int, dict]:
 
 ## What you have now
 
-Two honest answers for the platform. In the experiment, the database is gone for 20 seconds. Look at what happens in each case.
+Two clear answers for the platform. In the experiment, the database is gone for 20 seconds. Look at what happens in each case.
 
 Stopping has been mentioned. It is harder than it sounds.
 

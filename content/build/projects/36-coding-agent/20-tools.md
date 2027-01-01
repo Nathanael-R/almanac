@@ -6,7 +6,7 @@ gives: Reading, editing and testing, inside one folder only
 prod: Using `../` to get out of a folder is called **path traversal**, and people were doing it long before AI. Real coding agents also run in a container or VM (a [[sandbox]]), because `run_tests` runs code the model has only just written.
 deep: coding-agents#The working loop | tool-use#Shape the result | security#Sandboxes for generated code
 ---
-A coding agent needs only three tools: read a file, change a file, and run the tests. The hard part is not what they can do, but what they must **not** do. The model makes mistakes, and it may also be tricked by a text it reads. So the safety has to be in the tools.
+A coding agent needs only three tools: read a file, change a file, and run the tests. The hard part is not what they can do, but what they must not do. The model makes mistakes, and it may also be tricked by a text it reads. So the safety has to be in the tools.
 
 ## Danger 1: a path that leads out
 
@@ -46,7 +46,7 @@ print(code.count("c = 1"), code.count("= 1"))
 0 2
 ```
 
-In the first case, nothing happened, and the model would believe that it did. In the second, two places were changed instead of one. So count first. Only if the text occurs **exactly once** is it clear what is meant.
+In the first case, nothing happened, and the model would believe that it did. In the second, two places were changed instead of one. So count first. Only if the text occurs exactly once is it clear what is meant.
 
 ## Errors are written for the model
 

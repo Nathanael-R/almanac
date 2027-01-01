@@ -8,7 +8,7 @@ deep: inference#Batching | inference#Latency against throughput
 ---
 A graphics card can calculate one step for eight people in almost the same time as for one. So serving one after the other would be a waste. You serve them in a group, a [[batch]].
 
-But answers have different lengths. One person asks for the time, another for a poem. If you start as a group and wait until **all** have finished, the short one's place stays empty for a long time. It is like a taxi for four that only takes new passengers when the last one has got out.
+But answers have different lengths. One person asks for the time, another for a poem. If you start as a group and wait until all have finished, the short one's place stays empty for a long time. It is like a taxi for four that only takes new passengers when the last one has got out.
 
 It is better to be like a ski lift: as soon as a seat is free, the next one sits down. This is called [[continuous-batching]].
 
@@ -53,7 +53,7 @@ time 2 -> free places: [1]
 time 5 -> free places: [0, 1]
 ```
 
-`free[p]` is the time at which place `p` becomes free. For the group version, the additional rule is: go on only if **all** places are free.
+`free[p]` is the time at which place `p` becomes free. For the group version, the additional rule is: go on only if all places are free.
 
 ```predict
 Q: Continuous batching is up to ten times faster. When does it bring nothing at all?

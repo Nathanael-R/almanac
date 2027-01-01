@@ -40,11 +40,11 @@ except ShopError as e:
 sold_out | There are no tickets left
 ```
 
-The **code** is for programs, and never changes. The **message** is for people, and may be reworded at any time. If you send only the message, somebody will write `if "no tickets" in text`, and your next correction of the wording breaks their program.
+The code is for programs, and never changes. The message is for people, and may be reworded at any time. If you send only the message, somebody will write `if "no tickets" in text`, and your next correction of the wording breaks their program.
 
 ## Translate, do not pass on
 
-The provider has error codes as well. But they are the answer to **your** request, not to that of the team. Some have to be translated.
+The provider has error codes as well. But they are the answer to your request, not to that of the team. Some have to be translated.
 
 ```predict
 Q: The provider answers 401: our provider key has expired. What do we tell the calling team?
@@ -130,6 +130,6 @@ def can_retry(error: GatewayError) -> bool:
 
 ## What you have now
 
-One list of everything that can go wrong, in words a caller can act on. Notice what you did **not** pass on: the raw reply of the provider. It can contain account names or parts of a prompt. That belongs in your log.
+One list of everything that can go wrong, in words a caller can act on. Notice what you did not pass on: the raw reply of the provider. It can contain account names or parts of a prompt. That belongs in your log.
 
 Now that you can say no properly, look at what comes in.

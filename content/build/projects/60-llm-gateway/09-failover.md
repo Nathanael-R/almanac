@@ -20,7 +20,7 @@ This decision is the heart of the lesson:
 | our key does not work there | yes, the other key may be fine | failure |
 | the request is wrong | **no**, raise it | healthy: it answered |
 
-If you move on for **every** error, "your text is too long" is sent to every provider in turn.
+If you move on for every error, "your text is too long" is sent to every provider in turn.
 
 ## One deadline for all of them
 

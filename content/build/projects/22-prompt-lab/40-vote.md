@@ -22,7 +22,7 @@ print("right:", PROBLEMS[2][2])
 right: 45
 ```
 
-There are many ways to make a mistake and only one to be right. So wrong answers tend to **scatter**, and the right one keeps coming back. If you take the most frequent answer, you are right more often than with a single try. This is called [[self-consistency]].
+There are many ways to make a mistake and only one to be right. So wrong answers tend to scatter, and the right one keeps coming back. If you take the most frequent answer, you are right more often than with a single try. This is called [[self-consistency]].
 
 ## It costs five times as much
 
@@ -112,7 +112,7 @@ def vote(ask, n: int = 5, enough: int = 3) -> dict:
 
 ## What you have now
 
-A steadier answer and a warning sign for doubtful cases. Use it for questions where a mistake is expensive, not for every request. And note its limit: voting only helps if the model is right more often than it makes any **particular** mistake.
+A steadier answer and a warning sign for doubtful cases. Use it for questions where a mistake is expensive, not for every request. And note its limit: voting only helps if the model is right more often than it makes any particular mistake.
 
 Up to now each question was a single task. Many real jobs contain several.
 

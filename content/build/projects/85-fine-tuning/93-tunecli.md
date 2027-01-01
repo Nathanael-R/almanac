@@ -190,7 +190,7 @@ def main(argv: list[str]) -> int:
 
 ## What you have built
 
-The complete life of a fine-tuned model: honest data, the right labels, a small correction, a strict verdict, and a way back. With a real provider, only the step `train` changes. You upload the file and wait for an hour.
+The complete life of a fine-tuned model: clean data, the right labels, a small correction, a strict verdict, and a way back. With a real provider, only the step `train` changes. You upload the file and wait for an hour.
 
 Download the project. Train one model with rank 1 and one with rank 4, and try to make both of them live.
 

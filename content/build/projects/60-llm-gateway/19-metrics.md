@@ -47,7 +47,7 @@ p50 is at most 500
 
 Each number contains the smaller ones: up to 500 there were three. The first limit that covers half of the requests is the answer for p50. It is not exact, but four numbers are enough, no matter whether there were five requests or five million.
 
-There is a second advantage. You may add up such counts from ten servers. You may **not** take the average of ten p95 values, because the result means nothing.
+There is a second advantage. You may add up such counts from ten servers. You may not take the average of ten p95 values, because the result means nothing.
 
 ```predict
 Q: Somebody adds the request id to each metric, so that single requests can be found. What happens?

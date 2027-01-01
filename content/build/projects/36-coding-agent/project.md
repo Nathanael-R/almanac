@@ -1,7 +1,7 @@
 ---
 title: A coding agent
 level: Medium
-summary: Claude Code and Cursor are built around a surprisingly simple idea: a model in a loop that can read files, change them and run tests. You build that loop, and everything that keeps it from doing damage.
+summary: Claude Code and Cursor are built around a simple idea: a model in a loop that can read files, change them and run tests. You build that loop, and everything that keeps it from doing damage.
 teaches: Tool schemas, the agent loop, sandboxed paths, safe edits, permissions, compaction
 milestones: The parts that do the work :: The loop fixes a bug in memory | The working program :: It works on a real folder, shows the change and asks first
 run: python run.py

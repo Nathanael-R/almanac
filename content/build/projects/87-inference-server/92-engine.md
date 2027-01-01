@@ -35,7 +35,7 @@ tick 4 | running: [] | waiting: []
 {'a': (1, 2), 'b': (1, 4), 'c': (3, 3)}
 ```
 
-The list shows who is left **after** each round. `c` waits until a has finished, gets its token in round 3, and is gone at once. The numbers at the end are the rounds of the first and the last token.
+The list shows who is left after each round. `c` waits until a has finished, gets its token in round 3, and is gone at once. The numbers at the end are the rounds of the first and the last token.
 
 ## If the memory runs out in the middle
 

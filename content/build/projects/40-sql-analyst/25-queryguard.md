@@ -6,7 +6,7 @@ gives: A check that stops runaway queries before they start
 prod: A query doesn't have to delete anything to cause trouble. An accidental `CROSS JOIN` can read 50 million rows and slow the database down for everyone. Teams use a parser such as `sqlglot` to refuse those and to add a `LIMIT`, on top of a read-only user and a `statement_timeout`.
 deep: tool-use#Validate, then dispatch | security#Design for a fooled model
 ---
-"Show me all orders and all events." The model writes a query that is allowed, since it only reads. But it connects **every** order with **every** event, and the database starts to calculate:
+"Show me all orders and all events." The model writes a query that is allowed, since it only reads. But it connects every order with every event, and the database starts to calculate:
 
 ```python
 orders, events = 50_000, 200_000
@@ -17,7 +17,7 @@ print(f"{orders * events:,} rows")
 10,000,000,000 rows
 ```
 
-For the next minutes, nobody else gets an answer. So a second check looks at the query **before** it runs. It looks for three things.
+For the next minutes, nobody else gets an answer. So a second check looks at the query before it runs. It looks for three things.
 
 | Problem | Why | What to do |
 |---|---|---|
@@ -122,7 +122,7 @@ def harden_sql(sql: str, max_rows: int = 100) -> dict:
 
 A second wall in front of the database. Text patterns do have limits, as you saw in the last lesson, so this one is for accidents, not for attackers. In real systems a proper SQL parser does this work, together with a time limit in the database itself.
 
-The queries are safe now. Whether they are also **right** is another question.
+The queries are safe now. Whether they are also right is another question.
 
 ```work Devon, database engineer
 "The AI analyst has just run a query for 45 seconds, without a limit, on our database. In the middle of the board meeting."

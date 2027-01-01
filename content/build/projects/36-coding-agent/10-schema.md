@@ -6,13 +6,13 @@ gives: Any Python function, turned into something a model can call
 prod: SDKs do this for you with a `@tool` decorator. Take care over the description, because the model reads it to decide which tool to use. When a model picks the wrong one, a vague description is often why.
 deep: tool-use#The model asks, your code acts | tool-use#Write tools for a reader, not a compiler
 ---
-A language model can only write text. It cannot open a file or run a program. But it can **say** that it would like to: "please call `read_file` with this path". Your code reads that wish, does the work, and gives back the result. This is [[tool-calling]].
+A language model can only write text. It cannot open a file or run a program. But it can say that it would like to: "please call `read_file` with this path". Your code reads that wish, does the work, and gives back the result. This is [[tool-calling]].
 
 For this, the model has to know which tools there are. It needs three things about each: a name, what it is good for, and which arguments it takes. The last part is written as a JSON Schema, a standard way to describe data.
 
 ## Python already knows most of it
 
-You could write these descriptions by hand. Then one day somebody renames an argument and forgets the description. It is better to create the description **from the function itself**. The module `inspect` looks into a function:
+You could write these descriptions by hand. Then one day somebody renames an argument and forgets the description. It is better to create the description from the function itself. The module `inspect` looks into a function:
 
 ```python
 import inspect
@@ -34,7 +34,7 @@ copies <class 'int'> | required: False
 
 - The **docstring**, the text in three quotes under the first line, explains what the function does.
 - The **annotation**, `: str`, says which type is expected.
-- An argument **without a default** is required.
+- An argument without a default is required.
 
 ## Translate the types
 

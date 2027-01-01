@@ -36,7 +36,7 @@ True
 False
 ```
 
-The 8 is a part of 18, so the first check says yes. So first take **whole** numbers out of both texts, and compare those. The pattern means: some digits, and perhaps a dot with more digits. (The 4 from "Q4" is also found. That does no harm, if it is in both.)
+The 8 is a part of 18, so the first check says yes. So first take whole numbers out of both texts, and compare those. The pattern means: some digits, and perhaps a dot with more digits. (The 4 from "Q4" is also found. That does no harm, if it is in both.)
 
 ## Three questions, in this order
 

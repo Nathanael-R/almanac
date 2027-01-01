@@ -33,7 +33,7 @@ This format is open and is called **Agent Skills**. Many tools can read it, so i
 
 ## Take the file apart
 
-A regular expression separates the top from the rest. Then you split each line at the colon. `partition` cuts only at the **first** one, so a description may contain more of them:
+A regular expression separates the top from the rest. Then you split each line at the colon. `partition` cuts only at the first one, so a description may contain more of them:
 
 ```python
 line = "description: Use for: receipts"
@@ -47,7 +47,7 @@ print(repr(key), repr(value), repr(value.strip()))
 
 Notice the space at the beginning of the value. Without `strip`, it would be part of the name, and no search would ever find the skill.
 
-To check the name, `re.fullmatch` requires that the **whole** text fits the pattern:
+To check the name, `re.fullmatch` requires that the whole text fits the pattern:
 
 ```python
 import re

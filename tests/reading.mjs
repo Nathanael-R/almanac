@@ -4,7 +4,9 @@ import fs from 'node:fs';
 import { PICTURES, draw } from '../draw-media.mjs';
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(`${d}/${e.name}`) : e.name.endsWith('.md') && e.name !== 'LESSONS.md' ? [`${d}/${e.name}`] : []));
 const LONGEST = 32, HARDEST = 7;
-const STOCK = /\b(delve|seamless(ly)?|leverag(e|es|ing)|game.chang\w+|cutting.edge|effortless(ly)?|crucial(ly)?|pivotal|genuinely|holistic|razor-sharp|supercharg\w+|it is worth noting|in essence|when it comes to|in today's)\b/i;
+const STOCK = /\b(delve|seamless(ly)?|leverag(e|es|ing)|game.chang\w+|cutting.edge|effortless(ly)?|crucial(ly)?|pivotal|genuinely|holistic|razor-sharp|supercharg\w+|it is worth noting|in essence|when it comes to|in today's|additionally|showcas\w+|underscor(e|es|ed|ing) (the|how|that)|foster(s|ing)|garner\w*|bolster\w*|tapestry|testament|meticulous\w*|interplay|intricate|vibrant|myriad|plethora|multifaceted|empower\w*|transformative|groundbreaking|ever-evolving|deep dive|at its core|simply put,|surprisingly (?!high)|not only \w+[^.]{0,60} but also)\b|[^`]—[^`]/i;
+// Signs of AI writing that are fine once, but not all the time. At most this many for every 10,000 words.
+const HABITS = [['"X, and not Y" contrasts', /, (and )?not (just|only|simply|merely|the|a|an|by|from|in|on|with|for) /g, 5], ['bold inside sentences', /(?<=[a-z,] )\*\*[^*]+\*\*/g, 40]];
 const read = (f) => fs.readFileSync(f, 'utf8').replace(/\r/g, '').split('\n');
 const groups = new Map(), bad = [];
 const add = (group, file, line, text) => { if (/[a-z]{2}/i.test(text || '')) { if (!groups.has(group)) groups.set(group, []); groups.get(group).push({ file, line, text }); } };
@@ -47,6 +49,10 @@ for (const [group, items] of groups) {
       if (w.length > LONGEST && group !== 'pictures') bad.push(`${file}:${line} has a sentence of ${w.length} words: ${w.slice(0, 8).join(' ')}…`);
       S++; W += w.length; Y += w.reduce((n, x) => n + syllables(x), 0);
     }
+  }
+  for (const [name, re, most] of HABITS) {
+    const n = items.reduce((sum, x) => sum + (x.text.match(re) || []).length, 0) / W * 10000;
+    if (W > 5000 && n > most && !(group === 'side notes' && name.startsWith('bold'))) bad.push(`${group}: ${name}, ${n.toFixed(1)} for every 10,000 words, more than ${most}`);
   }
   const grade = 0.39 * W / S + 11.8 * Y / W - 15.59;  // the Flesch-Kincaid school grade
   console.log(`${group.padEnd(11)} ${String(W).padStart(7)} words, ${(W / S).toFixed(1)} per sentence, school grade ${grade.toFixed(1)}`);

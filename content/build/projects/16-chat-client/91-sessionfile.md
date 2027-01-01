@@ -29,15 +29,15 @@ with open("chat.jsonl", encoding="utf-8") as f:
 {"role": "assistant", "content": "hello"}
 ```
 
-The second argument of `open` is the **mode**. `"a"` means *append*, so it adds at the end. `"w"` means *write* and empties the file first.
+The second argument of `open` is the mode. `"a"` means *append*, so it adds at the end. `"w"` means *write* and empties the file first.
 
 A line break inside a message is no problem. JSON writes it as `\n`, so each message stays on one line.
 
 ## Two kinds of damage
 
-If the program dies while writing, the **last** line may be incomplete. That can happen, and it should not cost the whole conversation. So you ignore that line and write the good ones back. Otherwise the next message would be attached to the broken half.
+If the program dies while writing, the last line may be incomplete. That can happen, and it should not cost the whole conversation. So you ignore that line and write the good ones back. Otherwise the next message would be attached to the broken half.
 
-A broken line in the **middle** cannot come from a crash like that. Something else has damaged the file. If you skipped it silently, the conversation would have a hole that nobody knows about. So here you report an error.
+A broken line in the middle cannot come from a crash like that. Something else has damaged the file. If you skipped it silently, the conversation would have a hole that nobody knows about. So here you report an error.
 
 ```predict
 Q: Why does `load` treat a missing file as an empty conversation and not as an error?

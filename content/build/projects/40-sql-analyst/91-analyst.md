@@ -46,7 +46,7 @@ print(run_query(db, "select sum(cents) from orders where day = 'never'")["rows"]
 [(None,)]
 ```
 
-The second one surprises many people. `sum` over nothing gives **one row with an empty value**, in Python `(None,)`. People tend to read this as zero. But perhaps the model has only misspelled a city. So add a note: nothing matched, please check the query.
+The second one surprises many people. `sum` over nothing gives one row with an empty value, in Python `(None,)`. People tend to read this as zero. But perhaps the model has only misspelled a city. So add a note: nothing matched, please check the query.
 
 ## Always show the query
 

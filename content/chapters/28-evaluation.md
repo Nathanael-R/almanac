@@ -13,7 +13,7 @@ After this chapter you can:
 - find out from real outputs what goes wrong most often
 - build a set of test cases that checks itself
 - tell a real improvement from a lucky run
-- report the quality of a product in three honest lines
+- report the quality of a product in three short lines
 
 You need some output of a language model to look at, and a little Python. The idea of [a test set](#/c/machine-learning) comes from the chapter on machine learning.
 
@@ -207,7 +207,7 @@ Write the size of this noise into every report, next to the result.
 
 ## Record enough to repeat it
 
-In three months, somebody will ask, "Why did we have 91% in March?" You only know that if you wrote it down. So for each run, save which questions, which prompt, which model and which code you used. And save **every single answer** with its mark.
+In three months, somebody will ask, "Why did we have 91% in March?" You only know that if you wrote it down. So for each run, save which questions, which prompt, which model and which code you used. And save every single answer with its mark.
 
 Let the program do this. People forget it on exactly the day it matters.
 

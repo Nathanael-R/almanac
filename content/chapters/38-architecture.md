@@ -155,7 +155,7 @@ A question to the assistant is one row in the first table. Searching, calling th
 
 ## Following a request with failures in mind
 
-You have a drawing with boxes and arrows. How do you find out whether it is any good? Ask four questions of every *arrow*: What if it is **slow**? What if it **fails**? What if it happens **twice**? What if the answer is **wrong but looks fine**?
+You have a drawing with boxes and arrows. How do you find out whether it is any good? Ask four questions of every *arrow*: What if it is **slow**? What if it fails? What if it happens twice? What if the answer is wrong but looks fine?
 
 | Arrow | Slow | Fails | Twice | Wrong but fine-looking |
 |---|---|---|---|---|
@@ -193,7 +193,7 @@ While you build, you decide many things, and in a year nobody remembers why. For
 
 An example: "We use Postgres for the vectors, because we already run it and have 200,000 chunks. We will look again when we have more than 5 million, or when a search with filters takes longer than 200 ms."
 
-The last sentence is the most valuable one. It turns an argument about taste into a number that somebody can check. In a year someone will ask why it is done this way, and it will probably be you.
+The last sentence is the most useful one. It turns an argument about taste into a number that somebody can check. In a year someone will ask why it is done this way, and it will probably be you.
 
 ## What to remember
 

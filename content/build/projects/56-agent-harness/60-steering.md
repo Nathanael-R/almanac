@@ -10,7 +10,7 @@ The agent is on step six, and you notice that the report should be in French. Wi
 
 ## An inbox
 
-You write at any moment, but the agent can only listen between two steps. So the messages wait in an inbox until the agent collects them. Collecting must also **empty** the inbox:
+You write at any moment, but the agent can only listen between two steps. So the messages wait in an inbox until the agent collects them. Collecting must also empty the inbox:
 
 ```python
 inbox = ["in French, please"]
@@ -51,7 +51,7 @@ without an answer: [1]
 
 Most providers refuse a conversation like that. So you stop the agent, write "please go on", and get an error that nobody understands.
 
-The solution is to **mend** the conversation. After each request without an answer, insert one that tells the truth: "Stopped by the user before it finished."
+The solution is to mend the conversation. After each request without an answer, insert one that tells the truth: "Stopped by the user before it finished."
 
 ```predict
 Q: Why should the inserted answer say that the user stopped it, and not simply "ok"?

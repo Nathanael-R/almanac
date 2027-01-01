@@ -31,7 +31,7 @@ day 5:  [('billing', '3%'), ('returns', '2%'), ('account', '1%'), ('delivery', '
 day 11: [('app crash', '95%'), ('account', '77%'), ('returns', '73%'), ('delivery', '72%'), ('billing', '68%')]
 ```
 
-Now you see two things at once: there is a new topic, "app crash", for which nearly every answer is bad, **and** all the other topics have become worse as well. So there are two causes. With one single number you would have fixed one of them, and wondered.
+Now you see two things at once: there is a new topic, "app crash", for which nearly every answer is bad, and all the other topics have become worse as well. So there are two causes. With one single number you would have fixed one of them, and wondered.
 
 ## Put those not checked at the end
 

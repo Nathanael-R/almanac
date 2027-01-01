@@ -41,7 +41,7 @@ answer: 42
 
 ## Known is not the same as allowed
 
-The host has two lists: all tools that the server offers, and those the user has approved. The check before a call must use the **second** one:
+The host has two lists: all tools that the server offers, and those the user has approved. The check before a call must use the second one:
 
 ```python
 offered = {"get_weather": {}, "send_mail": {}}

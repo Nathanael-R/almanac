@@ -131,7 +131,7 @@ The third one is often forgotten. With AI, everything can look fine, and the ans
 
 Nobody looks at a screen at night. For that there are alarms.
 
-Only wake somebody at night if something has clearly broken: many errors, suddenly slow, or suddenly expensive. Or if something else jumps: the answers are suddenly much shorter, it refuses much more often, or it finds nothing. That way, you notice silent failures in minutes, and not after days.
+Only wake somebody at night if something has clearly broken: many errors, suddenly slow, or suddenly expensive. Or if something else jumps: the answers are suddenly much shorter, it refuses much more often, or it finds nothing. That way, you notice silent failures in minutes.
 
 If something gets worse slowly, nobody has to get out of bed. Look at that once a week, when you have time to read and think.
 
@@ -141,7 +141,7 @@ Slow changes need another view: the same number, day after day.
 
 Let your AI judge mark about 200 random answers every day, and draw a line of the results. It will go up and down a little. Three or four points are just chance, so don't panic about one bad day. But if it is low for three days in a row, or drops right after a change, look into it at once.
 
-Next to that, draw a few simple things that cost nothing. How long are the answers? How often does it refuse? How often does the search find nothing? How often do people ask the same thing again? You can count that for **every** answer. And it often shows a problem hours before the judge does.
+Next to that, draw a few simple things that cost nothing. How long are the answers? How often does it refuse? How often does the search find nothing? How often do people ask the same thing again? You can count that for every answer. And it often shows a problem hours before the judge does.
 
 ## Drift
 
@@ -157,7 +157,7 @@ People write anything into a chat: names, contracts, even passwords. If you reco
 
 The first of those reasons, new questions, can be measured.
 
-Sometimes it isn't your program that has changed, but the questions. To see that, turn each day's questions into embeddings, and compare them with last month's topics. Look at two numbers. How far are the questions from the nearest **known** topic? And how many don't fit any of them?
+Sometimes it isn't your program that has changed, but the questions. To see that, turn each day's questions into embeddings, and compare them with last month's topics. Look at two numbers. How far are the questions from the nearest known topic? And how many don't fit any of them?
 
 If there are more and more that don't fit, read 30 of them. Nearly always, there is a reason. There is a new product that your documents don't mention. Or there are new customers. Or somebody is trying to trick your system.
 
@@ -171,23 +171,23 @@ In **Monitoring**, you notice slow answers (`tail.py`) and new topics (`drift.py
 
 All this produces a great deal of data. Must you keep everything?
 
-If you save every text in full, that gets expensive. Numbers hardly take up any room. So keep **all** the numbers, and only **some** of the texts. Always keep the text if there was an error or a thumbs-down. Keep it too if it was very slow or expensive, or came from a new version. And keep 5% of all the others, picked at random.
+If you save every text in full, that gets expensive. Numbers hardly take up any room. So keep all the numbers, and only some of the texts. Always keep the text if there was an error or a thumbs-down. Keep it too if it was very slow or expensive, or came from a new version. And keep 5% of all the others, picked at random.
 
 Don't leave out these 5%. If you only keep the bad ones, you don't know what normal looks like. Then something looks strange to you, and it is like that in the good ones too.
 
-Decide at the **end** if you keep something. Only then do you know if it was slow or went wrong. This is called **tail sampling**.
+Decide at the end if you keep something. Only then do you know if it was slow or went wrong. This is called **tail sampling**.
 
 ```note production You don't have to keep everything
 If you save every question and every answer in full, that soon costs nearly as much as the model. And you collect a lot of private things.
 
-It is better to keep **all** the numbers, **all** the errors and everything that was unusually slow. Of the rest, a small sample is enough, for example 5 out of 100.
+It is better to keep all the numbers, all the errors and everything that was unusually slow. Of the rest, a small sample is enough, for example 5 out of 100.
 ```
 
 ## What not to log
 
 There is one more reason to keep less: what is not stored cannot be stolen.
 
-Some things must never be in there: keys, passwords, card numbers, or anything about somebody's health. Remove them **in your own program**, before anything is sent on. Don't rely on somebody else to do it later.
+Some things must never be in there: keys, passwords, card numbers, or anything about somebody's health. Remove them in your own program, before anything is sent on. Don't rely on somebody else to do it later.
 
 Delete the texts after a short time, for example after 30 days. You can keep the numbers for a year. Write down who in the company has read conversations. And now and then, test if deleting works: delete a made-up user, and then look for them.
 

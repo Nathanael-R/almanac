@@ -54,7 +54,7 @@ print([{"name": n, "description": t["description"]} for n, t in TOOLS.items()])
 This is the most important distinction in this lesson. Who can do something about the error?
 
 - **A mistake by the client**: an unknown tool, or no greeting. The program is wrong, so it gets a protocol error. Raise a `ValueError`, and `handle` does the rest.
-- **The tool ran and failed**: "No weather for Paris. Known cities: Lagos, Oslo, Lima". This is useful for the **model**, which can try another city. So it goes into a normal result, with `isError` set to true.
+- **The tool ran and failed**: "No weather for Paris. Known cities: Lagos, Oslo, Lima". This is useful for the model, which can try another city. So it goes into a normal result, with `isError` set to true.
 
 If you send the second kind as a protocol error, the model often never sees it.
 

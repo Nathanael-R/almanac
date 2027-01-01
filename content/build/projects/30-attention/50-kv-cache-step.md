@@ -24,7 +24,7 @@ for n in [10, 100, 1000]:
 
 ## Remember them
 
-An earlier word never changes, because of the mask: it cannot see what comes later. So its key and value stay the same as well. Calculate them **once** and keep them. That is the [[kv-cache]]:
+An earlier word never changes, because of the mask: it cannot see what comes later. So its key and value stay the same as well. Calculate them once and keep them. That is the [[kv-cache]]:
 
 ```python
 keys = []
@@ -120,7 +120,7 @@ def cache_bytes(layers: int, kv_heads: int, head_size: int, tokens: int, bytes_e
 
 You get the same results with a fraction of the work. And you can now explain three things: why the first word takes longest, why long conversations fill up a graphics card, and why it is cheaper if many requests begin with the same text.
 
-All parts are ready. What is missing are the numbers that a model **learns**. The next lesson adds them.
+All parts are ready. What is missing are the numbers that a model learns. The next lesson adds them.
 
 ```play How many people fit on one GPU?
 look :: Long conversations fill the card long before the model does.

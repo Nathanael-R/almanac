@@ -1,8 +1,8 @@
 ---
-title: Train it on your own text, and score it honestly
+title: Train it on your own text, and score it fairly
 stage: The working program
 file: cli.py
-gives: A language model for any text file, with an honest score
+gives: A language model for any text file, with a fair score
 prod: Put some text aside before you train, and don't let the model see it. Training runs report a loss for both parts, and the one on the held-back text tells you how the model will do on something new.
 deep: machine-learning | evaluation
 ---
@@ -12,7 +12,7 @@ The built-in sample has about 80 words. With a whole book the model becomes much
 
 Suppose you train on a complete book and then measure the perplexity on the same book. The result will be excellent and worthless, because the model has already seen every sentence. A mistake of this kind is called [[data-leakage]].
 
-So you split the text **before** training. The first nine tenths are for learning, and the last tenth is only for measuring:
+So you split the text before training. The first nine tenths are for learning, and the last tenth is only for measuring:
 
 ```python
 words = list(range(20))

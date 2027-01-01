@@ -36,7 +36,7 @@ at hour 203: {'silence': 'wake someone'}
 
 The trouble goes on for six hours. If the watchman reports it every five minutes, that makes 72 messages. After the third, nobody reads them any more, and the fourth might have been about something else. This is called **alert fatigue**, and it is the most common reason why real alarms are overlooked.
 
-So he has a memory. He compares what is wrong now with what was wrong before, and reports only the **changes**:
+So he has a memory. He compares what is wrong now with what was wrong before, and reports only the changes:
 
 ```python
 before = {"slow": "ticket", "drift": "ticket"}

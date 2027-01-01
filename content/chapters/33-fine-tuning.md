@@ -6,7 +6,7 @@ summary: When training beats prompting, what it costs, and how to run a first jo
 book: 7:307-361
 terms: finetuning LoRA parameter-efficient adapter when to finetune memory
 ---
-"Can't we simply train the model on our documents?" Somebody will ask you this in your first month. The honest answer is usually no, and sometimes a clear yes. This chapter is about telling the two apart. After that you will see how training works today, and why it costs less than most people think.
+"Can't we simply train the model on our documents?" Somebody will ask you this in your first month. The answer is usually no, and sometimes a clear yes. This chapter is about telling the two apart. After that you will see how training works today, and why it costs less than most people think.
 
 After this chapter you can:
 
@@ -30,7 +30,7 @@ You need [clean data](#/c/datasets), [an evaluation](#/c/evaluation), and a roug
 | A small cheap model must match a large one on one narrow task | **Fine-tune** |
 | The prompt has 8,000 tokens of examples on every call | **Fine-tune** |
 
-The pattern behind the table: fine-tuning teaches **behaviour** well, and **facts** badly. A tone, a format, a way of sorting things can be learned from a few hundred examples. "The notice period is now 14 days" cannot, at least not reliably. And if it becomes 21 days next month, you would have to train again. For facts, use [RAG](#/c/rag).
+The pattern behind the table: fine-tuning teaches **behaviour** well, and facts badly. A tone, a format, a way of sorting things can be learned from a few hundred examples. "The notice period is now 14 days" cannot, at least not reliably. And if it becomes 21 days next month, you would have to train again. For facts, use [RAG](#/c/rag).
 
 Remember as well that a trained model is a duty. Every time a better model appears, you have to decide whether to do it all again.
 
@@ -167,7 +167,7 @@ Here is everything in the right order. Each step prevents a particular kind of w
 2. Print three finished examples *with* the special marks, and read them.
 3. Train on only 20 examples, until the loss is almost zero. If that does not succeed, something is broken. Look for it now.
 4. Train on everything, with the default settings. Note time and cost.
-5. Let the model answer 20 validation cases, and **read** the answers.
+5. Let the model answer 20 validation cases, and read the answers.
 6. Run your real evaluation, and a small one with general tasks. Can it still write a normal letter?
 7. Compare with the prompt: quality, price and speed.
 8. Only now change something. One thing at a time, and usually the data.
@@ -210,7 +210,7 @@ Some providers train for you. You upload your examples, and an hour later you ha
 If you do it yourself, the result belongs to you, and you can change everything. But it is a lot more work. It is only worth it if you use the model a great deal.
 ```
 
-Whichever you choose, write down beforehand **when you will stop**. For example: "If we are not 5 points better than the prompt after three attempts, we keep the prompt." Otherwise there will always be one more attempt.
+Whichever you choose, write down beforehand when you will stop. For example: "If we are not 5 points better than the prompt after three attempts, we keep the prompt." Otherwise there will always be one more attempt.
 
 ## What to remember
 

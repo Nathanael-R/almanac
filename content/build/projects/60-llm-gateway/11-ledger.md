@@ -3,10 +3,10 @@ title: Budgets: reserve first, then settle
 stage: Nobody spends it all
 file: ledger.py
 gives: A budget that holds, even with a hundred requests at the same time
-prod: Hotels do this when they hold money on your card. The line to look at is `UPDATE ... WHERE`, because it checks and changes in **one** step. If you `SELECT` first and `UPDATE` after, two servers can both spend the last dollar, and you'll never see it happen on your laptop.
+prod: Hotels do this when they hold money on your card. The line to look at is `UPDATE ... WHERE`, because it checks and changes in one step. If you `SELECT` first and `UPDATE` after, two servers can both spend the last dollar, and you'll never see it happen on your laptop.
 deep: cost-and-latency#Budgets that act | reliability#Do it once
 ---
-You know what a request has cost only at the **end**, when the answer is written. If you ask "is there any money left?" at the beginning and book the amount at the end, there is a gap. A hundred requests running at the same time all see the same free dollar.
+You know what a request has cost only at the end, when the answer is written. If you ask "is there any money left?" at the beginning and book the amount at the end, there is a gap. A hundred requests running at the same time all see the same free dollar.
 
 Hotels solve this in a simple way. On arrival, they block an amount on your card. On departure, they charge what it really cost, and release the rest.
 

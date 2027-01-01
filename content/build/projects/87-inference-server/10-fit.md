@@ -52,7 +52,7 @@ Q: A card has 24 GB. The model takes 16, and each conversation 1.05. How many pe
 + 5, that is (21.6 - 16) / 1.05, rounded down >> A card for thousands of euros, and five people. That is why all the tricks in this project exist.
 ```
 
-Always round **down**. If one conversation too many is let in, the memory overflows, and not only this one stops, but **all** of them.
+Always round down. If one conversation too many is let in, the memory overflows, and not only this one stops, but all of them.
 
 ```build
 === task

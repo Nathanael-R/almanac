@@ -7,7 +7,7 @@ gives: A web page and an API that anyone with a token can use
 prod: FastAPI would handle the routing and write the docs for you. You'd still have to decide who the caller is, what they're allowed to see, and how much an error message gives away.
 deep: deployment | security | python-and-services
 ---
-This is the last file. It turns your functions into a service that other people can reach over the network. An interface of this kind is called an **API**. Everything behind it trusts what this file says about **who is asking**. So there is one rule above all others: the customer is determined by the token, and never by the request.
+This is the last file. It turns your functions into a service that other people can reach over the network. An interface of this kind is called an **API**. Everything behind it trusts what this file says about who is asking. So there is one rule above all others: the customer is determined by the token, and never by the request.
 
 ## What can be asked
 
@@ -37,7 +37,7 @@ print("/documents/12".rsplit("/", 1)[1])
 
 ## Who is it?
 
-The token is in a header, as `Bearer t-acme`. If it is missing or unknown, the answer is 401. There must be **no default**:
+The token is in a header, as `Bearer t-acme`. If it is missing or unknown, the answer is 401. There must be no default:
 
 ```python
 tokens = {"t-acme": "acme"}
@@ -217,4 +217,4 @@ To make it real, replace two functions in `toolkit.py`: `embed` with an embeddin
 
 If somebody asks you in an interview about a project, you now have a story: what went wrong, what you measured, and what you changed.
 
-This service asks **one** provider for its answers. In a company with twenty such services, everyone would build their own retries, budgets and keys. The next project, **An LLM gateway**, does that once for all of them.
+This service asks one provider for its answers. In a company with twenty such services, everyone would build their own retries, budgets and keys. The next project, **An LLM gateway**, does that once for all of them.

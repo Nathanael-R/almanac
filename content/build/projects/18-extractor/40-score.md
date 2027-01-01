@@ -6,7 +6,7 @@ gives: A number per field, so you know what may run without a person
 prod: The finance team will ask how many invoices go through without anyone touching them. That's the [[straight-through-rate|straight-through rate]], and you can only work it out if you score whole documents.
 deep: evaluation#Three kinds of grader | machine-learning#Metrics match costs
 ---
-You have tried the program on three invoices, and they look right. Is that enough to pay invoices automatically? To answer this, you need examples for which you **know** the right answer, and a way to count.
+You have tried the program on three invoices, and they look right. Is that enough to pay invoices automatically? To answer this, you need examples for which you know the right answer, and a way to count.
 
 ## Two different questions
 
@@ -44,7 +44,7 @@ print(checks, sum(checks), all(checks))
 [True, False] 1 False
 ```
 
-One subtle point: if the right answer is `None` and the program says `None`, that is **correct**. Saying honestly that something is missing counts as much as finding it.
+One subtle point: if the right answer is `None` and the program says `None`, that is correct. Saying that something is missing counts as much as finding it.
 
 ```predict
 Q: Program A has 98% per field, with its mistakes spread over many documents. Program B has 96% per field, but all its mistakes are in a few unreadable scans. Which one causes less work?

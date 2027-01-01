@@ -42,7 +42,7 @@ True True False
 
 ## A loop also works on text
 
-You used `for` on a list. It works on a string as well, and then it goes through the text one character at a time. Together with `if` and `else` you can treat each character differently. `else` is the path for when the condition is **not** true:
+You used `for` on a list. It works on a string as well, and then it goes through the text one character at a time. Together with `if` and `else` you can treat each character differently. `else` is the path for when the condition is not true:
 
 ```python
 kept = ""

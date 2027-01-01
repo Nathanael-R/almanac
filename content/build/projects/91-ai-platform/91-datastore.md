@@ -27,7 +27,7 @@ There is no error, only a number. Acme gets the bill for Globex.
 
 ## Make the mistake impossible
 
-You could tell everybody to take better care. That helps until next Friday. It is better if one **cannot** forget it. Nobody gets the database itself. They get a door that leads into only one room:
+You could tell everybody to take better care. That helps until next Friday. It is better if one cannot forget it. Nobody gets the database itself. They get a door that leads into only one room:
 
 ```python
 from datastore import Store

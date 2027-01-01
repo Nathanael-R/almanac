@@ -10,7 +10,7 @@ After 20 steps, there are 20 pages in the conversation. The model has to read al
 
 So keep only the newest page. For the others, a short line is enough: "(an earlier page, 12 lines)".
 
-But the **actions** must stay. They are the memory: what have I tried already? And the goal must stay, of course, or the agent no longer knows what it wants.
+But the actions must stay. They are the memory: what have I tried already? And the goal must stay, of course, or the agent no longer knows what it wants.
 
 ## How do you distinguish them?
 

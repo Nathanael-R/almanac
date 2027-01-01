@@ -36,7 +36,7 @@ with:    90 seconds of waiting
 
 ## When does it change?
 
-- After `limit` failures **in a row**, it opens. A success sets the count back to 0. Otherwise five failures spread over a month would be enough.
+- After `limit` failures in a row, it opens. A success sets the count back to 0. Otherwise five failures spread over a month would be enough.
 - After `wait` seconds, one call is allowed as a test.
 - If it works, everything is normal again. If not, it opens again for the full time.
 

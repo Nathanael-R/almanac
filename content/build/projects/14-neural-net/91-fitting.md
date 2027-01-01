@@ -47,7 +47,7 @@ print(mine)
 [1, 2, 3, 4, 5, 6]
 ```
 
-`same = mine` makes **no** copy. Both names stand for the same list, as the last line shows. `mine[:]` makes a new one.
+`same = mine` makes no copy. Both names stand for the same list, as the last line shows. `mine[:]` makes a new one.
 
 ## 3. Going back to the best weights
 

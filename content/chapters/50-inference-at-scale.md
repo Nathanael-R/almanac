@@ -22,7 +22,7 @@ You need [inference](#/c/inference) and [self-hosting](#/c/self-hosting). This c
 Strip away the marketing specs and a GPU really only does two things: it multiplies matrices (compute), and it hauls numbers from its high-bandwidth memory into its cores (memory bandwidth). Whichever of those two finishes slower sets the speed limit for the entire step:
 
 - **Reading the prompt (prefill)** processes thousands of tokens in parallel against the same model weights, giving the chip huge amounts of arithmetic per fetched byte. It is limited by **compute**.
-- **Writing (decode)** makes one token at a time. For each one, **all** the numbers of the model have to be fetched from memory, and then only a little is calculated with them. So the brake is **fetching**, which depends on the **memory bandwidth**.
+- **Writing (decode)** makes one token at a time. For each one, all the numbers of the model have to be fetched from memory, and then only a little is calculated with them. So the brake is **fetching**, which depends on the **memory bandwidth**.
 
 There is a drawing for this that looks like a roof, and so it is called **roofline**. On the left, it goes up: here, the chip is waiting for the memory. On the right, it is flat: here, the chip is calculating as fast as it can. If you know where you are, you know what would help: faster memory, a faster chip, or more users at once.
 
@@ -40,7 +40,7 @@ for name, batch, each in (("write, 1 person", 1, 1), ("write, 32 people", 32, 1)
     print(f"{name:27} {speed:>9,.0f} tokens/s   limited by {limit}")
 ```
 
-Now you can see why one single user is so expensive. For each token, eight gigabytes are fetched from memory. With 32 users, they are fetched **once**, and 32 tokens come out, in nearly the same time. This works until the card can't calculate any faster.
+Now you can see why one single user is so expensive. For each token, eight gigabytes are fetched from memory. With 32 users, they are fetched once, and 32 tokens come out, in nearly the same time. This works until the card can't calculate any faster.
 
 (In real life, each user's notes have to be fetched as well. So with long conversations, this point comes sooner.)
 
@@ -72,7 +72,7 @@ At some point, the model and the notes for all the users no longer fit on one ca
 | Pipeline parallel | Layers 1 to 40 here, 41 to 80 there | Waiting. Works between machines |
 | Expert parallel | The experts of an MoE | Uneven load |
 
-Do the simple things first. Make the model smaller with [[quantization]]. If that isn't enough, use several cards in **one** computer. Only if that isn't enough either do you need several computers, because the way between them is much slower.
+Do the simple things first. Make the model smaller with [[quantization]]. If that isn't enough, use several cards in one computer. Only if that isn't enough either do you need several computers, because the way between them is much slower.
 
 ## Reading here, writing there
 

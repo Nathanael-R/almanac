@@ -7,9 +7,9 @@ gives: You can say what an answer costs before finance asks
 prod: Track what each request, customer and feature costs, and put it on the same dashboard as errors and speed. Then you'll notice a bloated prompt the same afternoon, before it turns up on the invoice.
 deep: cost-and-latency#A cost review, step by step | choosing-a-model#Cost per completed task | inference#Two phases | self-hosting#What does it cost?
 ---
-"What does this assistant cost us?" If you say "I'd have to look at the invoice", you will be asked again next month. It is better to know the price of **each** answer.
+"What does this assistant cost us?" If you say "I'd have to look at the invoice", you will be asked again next month. It is better to know the price of each answer.
 
-Model providers charge for [[token|tokens]], and there are three kinds with very different prices, given for a **million** each:
+Model providers charge for [[token|tokens]], and there are three kinds with very different prices, given for a million each:
 
 | Kind | Example price | What it is |
 |---|---|---|
@@ -100,7 +100,7 @@ def cost_per_success(runs: list[tuple[float, bool]]) -> float | None:
 
 ## What you have now
 
-A price for each answer, that you can put next to the time in the trace. Then you notice a prompt that has grown too long on the same day, and not on the invoice.
+A price for each answer, that you can put next to the time in the trace. Then you notice a prompt that has grown too long on the same day.
 
 In the experiment you can design the bill for a whole month. And the cheapest answer is one that has already been given.
 

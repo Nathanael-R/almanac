@@ -57,7 +57,7 @@ False
 
 - `:.2f` writes a number with two decimals, the way it appears on the invoice. Then you can search for it in the text.
 - `isinstance` asks what type a value has. With several types in brackets, any of them is accepted.
-- `re.fullmatch` asks whether the **whole** text fits a pattern. `\d{4}` means four digits.
+- `re.fullmatch` asks whether the whole text fits a pattern. `\d{4}` means four digits.
 
 ## Report everything at once
 

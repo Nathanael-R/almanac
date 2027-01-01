@@ -6,7 +6,7 @@ gives: Search across two worlds that have nothing in common
 prod: CLIP was trained this way on 400 million pictures and captions from the web. Text embedding models are too. A question and its answer are pulled closer together, and everything else is pushed away.
 deep: multimodal#Searching pictures and mixed documents | embeddings#How it learned what "similar" means
 ---
-You type "bright sky over dark ground" and want to find the picture of the sunset. A text consists of letters and a picture of dots. They have nothing in common that you could compare. For the search to work, both need vectors on the **same map**, with matching pairs close together.
+You type "bright sky over dark ground" and want to find the picture of the sunset. A text consists of letters and a picture of dots. They have nothing in common that you could compare. For the search to work, both need vectors on the same map, with matching pairs close together.
 
 ## Learn from pairs
 
@@ -19,7 +19,7 @@ This is [[contrastive-learning]]. The famous model CLIP was trained in this way.
 
 ## Why pushing is necessary
 
-What if you only pull? Then there is a lazy solution: put **everything** on the same point. All pairs are perfectly close, and all others are too. A search finds nothing any more. This is called **collapse**.
+What if you only pull? Then there is a lazy solution: put everything on the same point. All pairs are perfectly close, and all others are too. A search finds nothing any more. This is called **collapse**.
 
 ```python
 def dot(a, b):

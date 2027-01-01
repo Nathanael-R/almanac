@@ -8,7 +8,7 @@ deep: multimodal#Images become tokens too
 ---
 A language model reads a sequence of tokens, one after another. A picture is not a sequence. It is a grid of dots, called **pixels**. How can the same model work with both?
 
-The answer is surprisingly simple. You cut the picture into small square tiles, called [[patch|patches]], and read them like the words on a page: from left to right, and from top to bottom. Each tile becomes one "word".
+The answer is simple. You cut the picture into small square tiles, called [[patch|patches]], and read them like the words on a page: from left to right, and from top to bottom. Each tile becomes one "word".
 
 ## A picture is a list of rows
 
@@ -34,7 +34,7 @@ print("row 0, column 5:", picture("sunset")[0][5])
 row 0, column 5: 1.0
 ```
 
-Note the order: `image[y][x]`, so **first the row, then the column**. If you swap them, the picture is mirrored, and it looks nearly right. That is the classic mistake with images.
+Note the order: `image[y][x]`, so first the row, then the column. If you swap them, the picture is mirrored, and it looks nearly right. That is the classic mistake with images.
 
 ## Cut out one tile
 

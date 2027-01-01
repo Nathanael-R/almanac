@@ -17,7 +17,7 @@ One mistake costs as much as a thousand questions to the large model. So with th
 
 ## Try every cutoff and add up
 
-You need some examples for which you know the confidence **and** whether the answer was right. Then calculate the cost for one cutoff:
+You need some examples for which you know the confidence and whether the answer was right. Then calculate the cost for one cutoff:
 
 - Confidence below the cutoff: you pay for asking.
 - At or above it, and wrong: you pay for the mistake.
@@ -104,7 +104,7 @@ def pick_cascade_threshold(scored: list[tuple[float, bool]], wrong_cost: float, 
 
 A threshold you can defend in a meeting, because you can show the calculation. Do it again when the model, the prices or the kind of messages change.
 
-The parts are finished. What the program still lacks is a way to learn. People correct its mistakes every day, and those corrections are too valuable to throw away.
+The parts are finished. What the program still lacks is a way to learn. People correct its mistakes every day, and those corrections are too useful to throw away.
 
 ```work Nadia, support lead
 "Our fast model is right 88% of the time when it is 0.65 sure. So why do we pay to send those messages on?"

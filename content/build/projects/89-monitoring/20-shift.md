@@ -31,9 +31,9 @@ No error log shows this. Every request was answered.
 
 ## Count in shares
 
-Twice as many questions as last week is not drift, but simply more visitors. So compare **shares** of the whole, and not the numbers themselves.
+Twice as many questions as last week is not drift, but simply more visitors. So compare **shares** of the whole.
 
-And do not forget: look at the topics of **both** periods. If you only go through the old ones, you overlook "app crash", and that was the whole news. `set(a) | set(b)` contains everything that is in at least one of them.
+And do not forget: look at the topics of both periods. If you only go through the old ones, you overlook "app crash", and that was the whole news. `set(a) | set(b)` contains everything that is in at least one of them.
 
 ## One number for "how different"
 

@@ -50,7 +50,7 @@ True
 
 ## Split by customer, not by row
 
-Suppose Ada has written five tickets. If three are used for training and two for the test, the model knows her way of writing already. So a **whole customer** belongs to one side.
+Suppose Ada has written five tickets. If three are used for training and two for the test, the model knows her way of writing already. So a whole customer belongs to one side.
 
 Which side is decided by a [[hash]] of the name. It looks like chance, but it is always the same:
 

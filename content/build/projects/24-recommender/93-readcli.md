@@ -44,7 +44,7 @@ print(list(zip([1, 2, 3], [10, 20])))
 
 The program would print an answer that means nothing. That is worse than an error, because nobody notices. So check the length yourself and raise a `ValueError` with a helpful sentence. The `except` at the end of `main` prints it.
 
-The pattern `case ["odd", *numbers]` is useful here. The star collects **all** remaining words in a list, however many there are.
+The pattern `case ["odd", *numbers]` is useful here. The star collects all remaining words in a list, however many there are.
 
 ```predict
 Q: Somebody types `like b9`, and there is no such article. What should happen?

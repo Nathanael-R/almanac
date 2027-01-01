@@ -11,7 +11,7 @@ You ask both searches, and get two lists. The best result of the vector search h
 
 ## Use the places instead
 
-Forget the scores, and look only at the **place** in each list. First place is first place, everywhere. Each list gives points, and a chunk that is in both lists gets points from both. This is [[rrf|reciprocal rank fusion]], and the combination of both searches is called [[hybrid-search]].
+Forget the scores, and look only at the place in each list. First place is first place, everywhere. Each list gives points, and a chunk that is in both lists gets points from both. This is [[rrf|reciprocal rank fusion]], and the combination of both searches is called [[hybrid-search]].
 
 `points = 1 / (60 + place)`
 
@@ -99,7 +99,7 @@ def fuse(rankings: list[list[str]], k: int = 60) -> list[tuple[str, float]]:
 
 One list out of two searches. Any number of further lists can be added, for example for a question that has been rephrased.
 
-Up to now nobody has really **read** the chunks. Both searches compare only numbers that were calculated beforehand. The next step does.
+Up to now nobody has really read the chunks. Both searches compare only numbers that were calculated beforehand. The next step does.
 
 ```play Watch the merge
 look :: Watch the passage that is good in both lists.

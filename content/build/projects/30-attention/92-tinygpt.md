@@ -34,10 +34,10 @@ print(scores.index(max(scores)), words[scores.index(max(scores))])
 
 ## Slow and fast
 
-`write_slowly` sends the whole text through the model for each new word. `write` uses `step`, with a cache for **each layer**. There, two things have to be right:
+`write_slowly` sends the whole text through the model for each new word. `write` uses `step`, with a cache for each layer. There, two things have to be right:
 
 - **The position.** The new word is word number `p`, not number 0.
-- **The memory.** Each layer needs its own, and it must be the **same** one at every step. If you create a new one each time, the model forgets the text.
+- **The memory.** Each layer needs its own, and it must be the same one at every step. If you create a new one each time, the model forgets the text.
 
 The second mistake looks like this in a simple example:
 

@@ -8,7 +8,7 @@ deep: harness#Hooks: rules in code | security#Design for a fooled model
 ---
 "Never send mail to anybody outside the company." You write this into the system prompt, and it works nearly always. The problem is the word *nearly*. After a long conversation, or because of a trick in a document, the model forgets it once, and the mail is gone.
 
-A rule that must always hold belongs in code. In the coding agent, you asked a person before risky actions. A [[hook]] is more general: a function of your own that runs **before** or **after** each tool.
+A rule that must always hold belongs in code. In the coding agent, you asked a person before risky actions. A [[hook]] is more general: a function of your own that runs before or after each tool.
 
 ## Three possible answers
 

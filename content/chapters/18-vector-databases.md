@@ -19,7 +19,7 @@ You need vectors and distances. The programs simulate an index in a few lines, s
 
 ## Exact search first
 
-Many people set up a special database before they even have ten thousand texts. There is no hurry. You can simply compare the question with **every** text. This is called **exact search**. It is easy, there is nothing to adjust, and it never misses anything. Today's computers do that with tens of thousands of texts in a few milliseconds.
+Many people set up a special database before they even have ten thousand texts. There is no hurry. You can simply compare the question with every text. This is called **exact search**. It is easy, there is nothing to adjust, and it never misses anything. Today's computers do that with tens of thousands of texts in a few milliseconds.
 
 ```note contexttrace Start without an index
 If you have up to some tens of thousands of entries, just compare the question with all of them. It takes milliseconds and never misses anything. This is enough for **ContextTrace**, for **Image search** and for a first **Recommender**.
@@ -120,7 +120,7 @@ for n in (100_000, 1_000_000, 20_000_000):
     print(f"{n:>11,} x 1536 float32: {index_gb(n, 1536):7.1f} GB   float16: {index_gb(n, 1536, 2):7.1f} GB")
 ```
 
-As long as everything fits into the fast memory, it is very quick. If it doesn't fit any more, each jump has to go to the slow disk. It doesn't get a little slower then, but suddenly very much slower. So keep an eye on the size of the index. Make the numbers smaller **before** it gets tight, for example with `halfvec`.
+As long as everything fits into the fast memory, it is very quick. If it doesn't fit any more, each jump has to go to the slow disk. It doesn't get a little slower then, but suddenly very much slower. So keep an eye on the size of the index. Make the numbers smaller before it gets tight, for example with `halfvec`.
 
 ## In Postgres
 
@@ -148,14 +148,14 @@ In the first statement, `document_chunks` is the table, `embedding` the column w
 
 Pure vector search ("find the 10 nearest chunks in the whole table") is the easy benchmark case. Real products almost always need **filtered search**: *"find the 10 nearest chunks that belong to tenant 42, are not archived, and that this specific user has permission to read."*
 
-This harmless `WHERE` can spoil your results. The index first brings the 40 best from **all** customers. Then the filter throws out everything that belongs to others. Perhaps only one is left, or none, although this customer has hundreds of matching texts.
+This harmless `WHERE` can spoil your results. The index first brings the 40 best from all customers. Then the filter throws out everything that belongs to others. Perhaps only one is left, or none, although this customer has hundreds of matching texts.
 
-There are several ways out. You can filter while searching, keep on searching until there are enough, or give each customer a part of their own. Above all, test it as the user who may see the **least**. An admin sees everything and will never notice the problem.
+There are several ways out. You can filter while searching, keep on searching until there are enough, or give each customer a part of their own. Above all, test it as the user who may see the least. An admin sees everything and will never notice the problem.
 
 ```note pitfall The small customer who never finds anything
-The index brings the 40 best matches from **all** customers. Only then are those of other customers thrown out. A small customer has only a tiny share of the entries. So perhaps none of the 40 belongs to them, and they see "nothing found", although the answer is there.
+The index brings the 40 best matches from all customers. Only then are those of other customers thrown out. A small customer has only a tiny share of the entries. So perhaps none of the 40 belongs to them, and they see "nothing found", although the answer is there.
 
-There is no error, so you don't notice. Test it: create a tiny customer in a large table. And let the database filter **during** the search. In pgvector, the setting is called `hnsw.iterative_scan`.
+There is no error, so you don't notice. Test it: create a tiny customer in a large table. And let the database filter during the search. In pgvector, the setting is called `hnsw.iterative_scan`.
 ```
 
 ## Filters: four strategies
@@ -199,7 +199,7 @@ A special vector database, such as Qdrant or Pinecone, is worth it if you have t
 
 ## If you do choose a separate system
 
-If you really need one, don't look at the speed records. Ask the boring questions. Can it filter **while** it searches? Can it search for words too? Are customers kept apart? How quickly is something really deleted? How do backups work? What does it cost if nobody uses it? And how do you get your data out again?
+If you really need one, don't look at the speed records. Ask the boring questions. Can it filter while it searches? Can it search for words too? Are customers kept apart? How quickly is something really deleted? How do backups work? What does it cost if nobody uses it? And how do you get your data out again?
 
 With two databases, one of them has to be in charge. Write everything to Postgres first. From there, a job brings it to the other one, and tries again if something fails. Each night, compare the two: are there the same number of texts, and are they the same? Then you will notice a mistake before your customers do.
 

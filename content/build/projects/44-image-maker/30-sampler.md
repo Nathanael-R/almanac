@@ -8,7 +8,7 @@ deep: image-generation#Steps, seeds and speed | sampling
 ---
 Start with pure noise and ask the denoiser for the finished picture. You get a grey blur, because at this point anything is possible, and the average of everything is grey.
 
-The solution is to take only a **small step** in the direction of the guess. Then a hint of a shape is there. The next guess is a little more certain, because it has something to hold on to. After twelve steps, a blur has become a clear drawing.
+The solution is to take only a small step in the direction of the guess. Then a hint of a shape is there. The next guess is a little more certain, because it has something to hold on to. After twelve steps, a blur has become a clear drawing.
 
 ## One step
 
@@ -18,7 +18,7 @@ First find out what noise must be in `x`, if the guess is right. That is the for
 
 `noise = (x - √keep × clean) / √(1 - keep)`
 
-Then mix the guess with **this same noise** again, only with less of it:
+Then mix the guess with this same noise again, only with less of it:
 
 ```python
 import math
@@ -36,7 +36,7 @@ print([round(v, 2) for v in add_noise(clean, 0.6, found)])
 [1.09, -0.65]
 ```
 
-The noise was found again exactly. Why not simply throw it away? Because it decides **which** picture is made. Without it, everything drifts towards the same average.
+The noise was found again exactly. Why not simply throw it away? Because it decides which picture is made. Without it, everything drifts towards the same average.
 
 ## From level to level
 

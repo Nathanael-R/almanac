@@ -20,7 +20,7 @@ Many prompts are one long paragraph with background, rules, a customer's text an
 
 ## The order matters
 
-If the data is long, put the question **after** it. A model follows what stands near the end more closely than what it read twenty pages earlier.
+If the data is long, put the question after it. A model follows what stands near the end more closely than what it read twenty pages earlier.
 
 ## Data is not an instruction
 
@@ -128,7 +128,7 @@ def build_prompt(role: str, task: str, rules: list[str] = (), data: str = "", ou
 
 A prompt that you can read, change and test part by part. Try the experiment and switch parts off to see what each one does.
 
-Rules tell the model what you want. Sometimes that is surprisingly hard to put into words, and then it is easier to show it.
+Rules tell the model what you want. Sometimes that is hard to put into words, and then it is easier to show it.
 
 ```play Take a prompt apart
 look :: Switch parts off one at a time. Which one would you miss first?

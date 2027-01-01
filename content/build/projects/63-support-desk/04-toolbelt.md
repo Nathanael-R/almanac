@@ -32,7 +32,7 @@ reason must be one of: broken, late, unwanted
 there is no tool 'delete_all', only find_orders, refund, handover
 ```
 
-An empty text means that everything is fine. The other answers are written for the **model**. "Error 17" would not help it. "must be one of: broken, late, unwanted" does, and the next attempt is usually right.
+An empty text means that everything is fine. The other answers are written for the model. "Error 17" would not help it. "must be one of: broken, late, unwanted" does, and the next attempt is usually right.
 
 ## Calling a method by its name
 

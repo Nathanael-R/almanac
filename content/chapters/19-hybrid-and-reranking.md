@@ -136,9 +136,9 @@ You can still stay with RRF, because it is so simple. If a question looks like a
 
 You now have one good list of perhaps eighty candidates. The model should read five of them.
 
-One weakness is left, even with both searches. The list of numbers for each text was worked out **before** anybody asked a question. So it can't take the question into account. Small things, such as a "not" or a condition, easily get lost.
+One weakness is left, even with both searches. The list of numbers for each text was worked out before anybody asked a question. So it can't take the question into account. Small things, such as a "not" or a condition, easily get lost.
 
-A **reranker** makes up for that. It reads the question and a text **together**, and judges how well this text answers this question. It is much more exact, but far too slow for a million texts. So you divide up the work: the quick search finds a few dozen, and the reranker puts them in order:
+A **reranker** makes up for that. It reads the question and a text together, and judges how well this text answers this question. It is much more exact, but far too slow for a million texts. So you divide up the work: the quick search finds a few dozen, and the reranker puts them in order:
 
 ```flow The standard pipeline
 Keyword search | top 50 -> Merge with vector results | about 80 unique -> Rerank | score each with the question -> Send the best 5
@@ -162,10 +162,10 @@ This kind of model is called a **cross-encoder**. Question and text go in togeth
 | Small language model ordering a list | Around a second | Follows instructions such as "prefer newer policies" |
 | Late interaction (ColBERT) | Fast | Keeps a vector per token. Large index |
 
-Check how much your reranker can read. Many can only take 512 tokens, for question **and** text together. The rest is cut off without a warning. If the important part is at the end, it is never read.
+Check how much your reranker can read. Many can only take 512 tokens, for question and text together. The rest is cut off without a warning. If the important part is at the end, it is never read.
 
 ```note pitfall The end of the text that nobody read
-Many free rerankers can read only 512 tokens, for question and passage **together**. They just cut off the rest and don't tell you. If the important exception is in the last sentence, it is never seen.
+Many free rerankers can read only 512 tokens, for question and passage together. They just cut off the rest and don't tell you. If the important exception is in the last sentence, it is never seen.
 
 So either keep your passages well below that, or take a reranker that can read more.
 ```
@@ -203,7 +203,7 @@ You can spend weeks on complicated agents while simple things are still missing.
 4. Query rewriting (for messy multi-turn follow-ups).
 5. Anything cleverer, like decomposition or agentic search.
 
-Measure after each step, and look at two numbers: is the right text among the best **50**, and is it among the best **5**?
+Measure after each step, and look at two numbers: is the right text among the best 50, and is it among the best 5?
 
 - It isn't among the best 50. Then a reranker can't help either. Look at how you cut the texts, and at both searches.
 - It is among the best 50, but not the best 5. Then a reranker is exactly what you need.

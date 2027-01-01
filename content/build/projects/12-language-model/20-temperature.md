@@ -107,7 +107,7 @@ def softmax(scores: list[float], temperature: float = 1.0) -> list[float]:
 
 ## What you have now
 
-You know what the most famous setting of language models does. It makes answers steadier or more varied. It does **not** make them more truthful: if the model is confidently wrong, temperature 0 gives you the same wrong answer every time.
+You know what the most famous setting of language models does. It makes answers steadier or more varied. It does not make them more truthful: if the model is confidently wrong, temperature 0 gives you the same wrong answer every time.
 
 There is still a problem. However low the chance of a silly word is, it is never zero. That is what the next lesson deals with.
 

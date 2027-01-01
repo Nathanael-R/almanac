@@ -8,7 +8,7 @@ deep: image-generation#Noise in, picture out | maths-you-use
 ---
 How do you teach a program to draw? "Draw something out of nothing" is a hopeless exercise. Nobody can say what the right answer would be. But there is a clever detour. "This picture is a little dirty, clean it" is an exercise with a clear solution. And you can make as many of these as you like: take a good picture and make it dirty yourself. Whoever can clean very well can, in the end, clean a picture out of pure noise. This is the idea of [[diffusion]].
 
-So first you need to make pictures dirty, in **exactly known** amounts.
+So first you need to make pictures dirty, in exactly known amounts.
 
 ## The pictures
 

@@ -20,7 +20,7 @@ Build [Fine-tune a model](#/b/fine-tuning) and [A model server](#/b/inference-se
 
 ## What you are building
 
-Choose a narrow task from an earlier project, such as sorting support messages or reading invoices. You train a small open model to do it, serve it, and compare it honestly with the large one.
+Choose a narrow task from an earlier project, such as sorting support messages or reading invoices. You train a small open model to do it, serve it, and compare it fairly with the large one.
 
 ```flow
 Logs and synthetic data -> Clean and filter -> LoRA training -> Evaluate -> Merge and quantize -> Serve with vLLM -> Load test -> Decide

@@ -8,7 +8,7 @@ deep: inference#Speculative decoding, in numbers | inference#The other tricks
 ---
 A model writes one token after the other. For each one, it goes through all its billions of numbers. This cannot be done in parallel, because the third word depends on the second.
 
-But there is something odd about it: **checking** is faster than writing. If you show the model five finished tokens, it can say in a single pass whether it would have written the same. It does not have to wait for the one before, because it is already there.
+But there is something odd about it: checking is faster than writing. If you show the model five finished tokens, it can say in a single pass whether it would have written the same. It does not have to wait for the one before, because it is already there.
 
 So let a small, fast model guess the next few tokens. The large one checks them all at once, and keeps the beginning that is right. This is called [[speculative-decoding]].
 

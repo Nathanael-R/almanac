@@ -9,7 +9,7 @@ deep: tool-use#Making writes safe | orchestration#Approvals that people really r
 ---
 "Please apply for leave for me, from 3 to 7 March." Your agent sends the request. On the way back, the reply gets lost. The agent does not know that it worked, and tries again. Now Bayo has asked for two holidays.
 
-You have seen this problem in the very first lesson, with the upload on the train. There, the content was the fingerprint. An action needs a name for its **intention**, such as `leave-bayo-3-7-march`. It is called an [[idempotency-key]]:
+You have seen this problem in the very first lesson, with the upload on the train. There, the content was the fingerprint. An action needs a name for its intention, such as `leave-bayo-3-7-march`. It is called an [[idempotency-key]]:
 
 ```python
 done = {}
@@ -28,13 +28,13 @@ request 1 | request 1
 request 2 | request 3
 ```
 
-In the first line, the second attempt gets the **stored** result, and nothing happens again. A new name for each attempt, as in the second line, protects against nothing.
+In the first line, the second attempt gets the stored result, and nothing happens again. A new name for each attempt, as in the second line, protects against nothing.
 
 ## Propose, approve, run
 
 An action that cannot be undone should be confirmed by a person ([[human-in-the-loop]]). So there are three steps: the model proposes, a person approves, and your code runs it.
 
-Between approving and running, time passes. What if the content changes in between? You approve "50 dollars to Ada", and "5,000 dollars to Eve" is carried out. So the approval is only valid for **exactly what the person has seen**:
+Between approving and running, time passes. What if the content changes in between? You approve "50 dollars to Ada", and "5,000 dollars to Eve" is carried out. So the approval is only valid for exactly what the person has seen:
 
 ```python
 proposed = {"to": "Ada", "dollars": 50}

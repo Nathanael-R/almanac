@@ -113,7 +113,7 @@ def reply(question: str, faq: list[dict], needed: int = 2) -> str:
 
 ## What you can do now
 
-The core of the help desk is complete: clean, compare, find the best, decide. Try the demo and move the limit. With 1 it answers nonsense, and with 3 it refuses good questions. No setting is right for every question, so in later projects you will **measure** the mistakes on both sides instead of guessing.
+The core of the help desk is complete: clean, compare, find the best, decide. Try the demo and move the limit. With 1 it answers nonsense, and with 3 it refuses good questions. No setting is right for every question, so in later projects you will measure the mistakes on both sides instead of guessing.
 
 So far, everything the program knows is written inside the code. The second half of this project turns it into a tool that other people can use, starting with a file they can edit.
 

@@ -34,7 +34,7 @@ You need lists, dictionaries and functions. Each article is already described by
 
 1. **Use the texts.** Describe a reader by what they have read (lesson 1), find articles nearby (lesson 2), and avoid five that are nearly the same (lesson 3).
 2. **Use the crowd.** See what others read together (lesson 4), and what to show somebody new (lesson 5).
-3. **A side step.** The same numbers also reveal what does **not** belong (lesson 6).
+3. **A side step.** The same numbers also reveal what does not belong (lesson 6).
 4. **Combine and test.** Make one list out of all ideas (lesson 7), measure it on the past (lesson 8), and give it a command line (lesson 9).
 
 ## Why this matters at work

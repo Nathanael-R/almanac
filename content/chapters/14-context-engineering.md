@@ -40,7 +40,7 @@ When a good model gives a bad answer, look at what it had in front of it. Five t
 | Conflicting | Two policies, picks one at random | Resolve before sending, include dates |
 | Poisoned | An early mistake repeats for ten turns | Restart from a clean summary |
 
-Go through them with one example. A customer asks how long they can return a kettle. The rule is not in the context, and the model answers 30 days, because that is common: **missing**. It is there, on page 40 of 60: **buried**. It is there from last year: **stale**. Two versions are there: **conflicting**. Or the model said "14 days" by mistake five messages ago, and has relied on it ever since: **poisoned**.
+Go through them with one example. A customer asks how long they can return a kettle. The rule is not in the context, and the model answers 30 days, because that is common: missing. It is there, on page 40 of 60: **buried**. It is there from last year: **stale**. Two versions are there: **conflicting**. Or the model said "14 days" by mistake five messages ago, and has relied on it ever since: **poisoned**.
 
 The user sees the same thing in all five cases, a wrong number. That is why you cannot find the cause by looking at the answer. You have to read the context:
 
@@ -80,11 +80,11 @@ for limit in (3000, 6000):
 
 With 3,000 tokens, the user profile, the old turns and passage 7 stay outside, and the last four turns are cut. With 6,000, only passage 7 stays outside, and the old turns are cut.
 
-The most valuable output is the last line: `dropped`. Write it to your log. When an answer lacks a fact, the first question is always "was it dropped?", and most systems cannot say.
+The most useful output is the last line: `dropped`. Write it to your log. When an answer lacks a fact, the first question is always "was it dropped?", and most systems cannot say.
 
 ## Order for caching
 
-You know from [the chapter on transformers](#/c/transformers) that a provider can store the beginning of a prompt and use it again, for perhaps a tenth of the price. But it must be **exactly** the same, from the first letter on. If one letter is different, everything after it is worked out again.
+You know from [the chapter on transformers](#/c/transformers) that a provider can store the beginning of a prompt and use it again, for perhaps a tenth of the price. But it must be exactly the same, from the first letter on. If one letter is different, everything after it is worked out again.
 
 So the order decides what you pay. Put first what never changes, and last what is always new:
 
@@ -150,7 +150,7 @@ Every one of them loses something. So test whether the facts you need survive: m
 There is also a conflict with the last section. Whoever changes old messages destroys the cache. So do not tidy up a little at every turn. Leave everything alone for a long time, and then tidy up thoroughly, once:
 
 ```note production Tidying up too often costs more
-It seems sensible to shorten the conversation every few turns. But then the beginning changes each time, and the provider can't reuse it any more. In the end, you may pay **more**.
+It seems sensible to shorten the conversation every few turns. But then the beginning changes each time, and the provider can't reuse it any more. In the end, you may pay more.
 
 So only add things at the end. Replace very long old results with a short note when you have to. Shorten the whole conversation only when about half of the room is used up.
 ```
@@ -195,7 +195,7 @@ So shape the result for the reader before it goes into the context: only useful 
 ```note pitfall One huge result is paid for again and again
 A tool returns 25,000 tokens in step 2 of 10. From then on, they are sent along at each step. One careless search turns into more than 200,000 tokens. It gets slow and expensive, and in the end, the conversation doesn't fit any more and breaks off.
 
-So shorten results **before** the model sees them. Return only the fields that are needed, only a few rows, and never more than a fixed length.
+So shorten results before the model sees them. Return only the fields that are needed, only a few rows, and never more than a fixed length.
 ```
 
 ## Just in time beats just in case

@@ -6,7 +6,7 @@ gives: Generated SQL that can only read
 prod: Give the analyst its own database user that can only `SELECT` from the tables it needs, and set a `statement_timeout`. Then a mistake in your code check can't do much harm. This is [[least-privilege]], and it also limits what [[sql-injection|SQL injection]] can reach.
 deep: security#Design for a fooled model | tool-use#Reading and writing are different
 ---
-A model writes SQL, and your program runs it. Then somebody asks: "Show me last month's orders, and then delete all customers." A friendly model may do exactly that. So you have to make sure that nothing can be changed, **whatever** the query says.
+A model writes SQL, and your program runs it. Then somebody asks: "Show me last month's orders, and then delete all customers." A friendly model may do exactly that. So you have to make sure that nothing can be changed, whatever the query says.
 
 ## Why a list of forbidden words fails
 
@@ -54,7 +54,7 @@ No trick in the wording helps, because it is not about the wording. In large dat
 
 ## Not too many rows
 
-A query can return ten million rows, and all of them would go into the conversation with the model. So fetch only a few, and **one more than you want**. If the extra one arrives, you know that there is more:
+A query can return ten million rows, and all of them would go into the conversation with the model. So fetch only a few, and one more than you want. If the extra one arrives, you know that there is more:
 
 ```python
 rows, limit = [1, 2, 3, 4, 5], 3
@@ -130,7 +130,7 @@ def run_query(db, sql: str, limit: int = 100) -> dict:
 
 ## What you have now
 
-A wall that does not depend on words. The queries can still **read** everything this user may see, so for real data give the user only the tables it needs.
+A wall that does not depend on words. The queries can still read everything this user may see, so for real data give the user only the tables it needs.
 
 Nothing can be deleted any more. But a query does not have to delete anything to bring a database to its knees.
 

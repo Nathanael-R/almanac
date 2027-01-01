@@ -20,7 +20,7 @@ Without anybody watching, three details become important.
 
 ## Write it down before you begin
 
-The note "running" has to be in the file **before** the work starts. If it is only in memory, the next `tick` two minutes later is a new program. It reads the file, sees nothing, and starts the same job a second time.
+The note "running" has to be in the file before the work starts. If it is only in memory, the next `tick` two minutes later is a new program. It reads the file, sees nothing, and starts the same job a second time.
 
 ## A failure must look like one
 

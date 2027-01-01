@@ -10,7 +10,7 @@ Acme pays for the large model, wants its data kept in Europe, and wants it delet
 
 The tempting way: `if tenant == "acme": model = "large"`. After ten customers there are such lines in twenty files, and nobody dares to change anything.
 
-Put it into **data** instead, in layers. At the bottom are the defaults, above them the plan, and at the top the customer's own wishes. The upper layer wins:
+Put it into data instead, in layers. At the bottom are the defaults, above them the plan, and at the top the customer's own wishes. The upper layer wins:
 
 ```python
 defaults = {"model": "small", "region": "us", "keep_days": 30}

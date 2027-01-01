@@ -9,7 +9,7 @@ deep: agent-loop#The loop, ready for production | tool-use#The model asks, your 
 ---
 "How many days of leave do I get, and how large is the training budget?" So far, your code decides every step: search once, then answer. For a question like this, two searches would be better, and for another one perhaps three. You cannot know that in advance.
 
-So let the **model** decide what to do next. It asks for a search, sees the result, and decides again. This is an [[agent]]. If the steps are fixed, it is called a [[workflow]]. An agent is more flexible, but also slower, more expensive and harder to predict. Use one only where you need it.
+So let the model decide what to do next. It asks for a search, sees the result, and decides again. This is an [[agent]]. If the steps are fixed, it is called a [[workflow]]. An agent is more flexible, but also slower, more expensive and harder to predict. Use one only where you need it.
 
 ## The log is the memory
 
@@ -41,9 +41,9 @@ Here the "model" is a prepared list. `next` takes out one entry at a time.
 
 This loop works as long as everything goes well. But a model can make mistakes that nobody thought of. Three of them are common:
 
-- It **never stops**. So there must be a highest number of steps.
-- It asks for a tool that **does not exist**, or the tool fails. That should not be the end. Write the error into the log, and the model can choose another way.
-- It does **the same thing again and again**. Then do not run it, but tell it so.
+- It never stops. So there must be a highest number of steps.
+- It asks for a tool that does not exist, or the tool fails. That should not be the end. Write the error into the log, and the model can choose another way.
+- It does the same thing again and again. Then do not run it, but tell it so.
 
 ```python
 log = [("search", "leave days", "25 days")]
@@ -126,9 +126,9 @@ def run_agent(think, tools: dict, most: int = 6) -> dict:
 
 ## What you have now
 
-An agent within firm limits. Notice who does what: the model only writes the **name** of a tool, and your code decides whether to run it. All permissions are there, in ordinary code.
+An agent within firm limits. Notice who does what: the model only writes the name of a tool, and your code decides whether to run it. All permissions are there, in ordinary code.
 
-This agent only reads. If it is wrong, the worst result is a wrong sentence. That changes as soon as it may **do** something.
+This agent only reads. If it is wrong, the worst result is a wrong sentence. That changes as soon as it may do something.
 
 ```play Let it run
 look :: A loop has no natural end. What stops it here?

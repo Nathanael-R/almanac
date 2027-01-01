@@ -6,7 +6,7 @@ gives: Text that follows the last few words, and never gets stuck
 prod: Phone keyboards and speech recognition used models like this for about thirty years. You'll meet the same idea in plenty of other systems: when there isn't enough data for the detailed answer, fall back to a simpler one.
 deep: machine-learning | sampling
 ---
-With one word of memory you get sentences like "the cat sat on the cat sat on". The obvious improvement is to look at the last **two** or three words. Such a model is called an **n-gram** model, where *n* is the number of words in a group, including the one to predict.
+With one word of memory you get sentences like "the cat sat on the cat sat on". The obvious improvement is to look at the last two or three words. Such a model is called an **n-gram** model, where *n* is the number of words in a group, including the one to predict.
 
 ## The problem with longer memory
 
@@ -31,7 +31,7 @@ For a context that was never seen, the model knows nothing at all, and writing s
 
 ## Backoff: ask a simpler question
 
-The solution is to learn **all** the lengths, and to start with the longest. If the model has never seen these words together, drop the first one and try again. At the very end, no word is left, and you simply take how common each word is. This is called **backoff**:
+The solution is to learn all the lengths, and to start with the longest. If the model has never seen these words together, drop the first one and try again. At the very end, no word is left, and you simply take how common each word is. This is called **backoff**:
 
 ```python
 known = {("on", "the"): "mat", ("the",): "cat", (): "the"}

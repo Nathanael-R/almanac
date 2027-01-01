@@ -10,7 +10,7 @@ Up to now each word used its raw vector as query and as key. Then a word can onl
 
 ## A table turns a vector into another vector
 
-Multiplying a vector by a table, a **matrix**, gives a new vector. Every number of the result is a dot product with one **column** of the table:
+Multiplying a vector by a table, a **matrix**, gives a new vector. Every number of the result is a dot product with one column of the table:
 
 ```python
 vector = [1, 2]

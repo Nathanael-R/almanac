@@ -59,7 +59,7 @@ for retrieve in (150, 2600):
     call(6000, [("rewrite", 400, 200), ("retrieve", retrieve, 100), ("rerank", 300, 3300), ("generate", 3000, 1500)])
 ```
 
-Look at what happens when the search suddenly takes 2,600 ms. Only 3,000 ms are left. So the program leaves out `rerank`, which is nice but not necessary. Then there is enough time for `generate`. The user gets a slightly simpler answer, and not an error.
+Look at what happens when the search suddenly takes 2,600 ms. Only 3,000 ms are left. So the program leaves out `rerank`, which is nice but not necessary. Then there is enough time for `generate`. The user gets a slightly simpler answer.
 
 ## Retries
 
@@ -98,24 +98,24 @@ def wait_for(status, attempt, retry_after=None, base=1.0, cap=20.0):
 print([wait_for(503, a) for a in range(1, 5)])
 ```
 
-One rule prevents many disasters: try again in **one** place only. The library for the model often does it by itself. So does the one for the network, and so does your queue. If each of them tries three times, one request turns into 3 × 3 × 3 = 27. And all that while the other side is having trouble anyway.
+One rule prevents many disasters: try again in one place only. The library for the model often does it by itself. So does the one for the network, and so does your queue. If each of them tries three times, one request turns into 3 × 3 × 3 = 27. And all that while the other side is having trouble anyway.
 
 ```note pitfall 3 × 3 × 5 = 45
 The library tries 3 times. Around it, your gateway tries 3 times. And the worker tries 5 times. That makes up to 45 requests for a single one. If the provider is slow for 20 seconds, you make it much worse.
 
-Decide on **one** place that tries again. Switch it off everywhere else.
+Decide on one place that tries again. Switch it off everywhere else.
 ```
 
 ## Do it once
 
 Repeating is harmless as long as the call only reads. What if it does something?
 
-If no answer comes, you don't know that it failed. You know **nothing**. Perhaps the money was paid back, and only the answer got lost.
+If no answer comes, you don't know that it failed. You know nothing. Perhaps the money was paid back, and only the answer got lost.
 
-So give each such action a label of its own **before** the first try, called an **idempotency key**. Send the same label along each time. Then the other side knows, "I have already done this one," and doesn't do it twice.
+So give each such action a label of its own before the first try, called an **idempotency key**. Send the same label along each time. Then the other side knows, "I have already done this one," and doesn't do it twice.
 
 ```note contexttrace Doing something twice without harm
-If a request is repeated, nothing should happen twice. You need that in many places. In **Support desk**, nobody should get their money back twice. In **LLM gateway**, no request should be charged twice. So each action gets its own label, which you save **before** you do it.
+If a request is repeated, nothing should happen twice. You need that in many places. In **Support desk**, nobody should get their money back twice. In **LLM gateway**, no request should be charged twice. So each action gets its own label, which you save before you do it.
 
 Files are a special case. If something goes wrong while saving, don't delete the file at once, because somebody else may need the same one. Let a program look for leftover files at night instead.
 ```
@@ -140,7 +140,7 @@ If a provider is really down, it makes no sense to keep everybody waiting for tw
 Main model -> Same model, other region -> Another model | tested on your evaluation set -> Simpler feature | search results without an answer -> Honest message
 ```
 
-Try out each of these steps regularly. A spare model that you have never tested is no help. It may need a different prompt, or the key may have run out. So send a few requests there every day. Then you find the problem on a quiet afternoon, and not when you need it.
+Try out each of these steps regularly. A spare model that you have never tested is no help. It may need a different prompt, or the key may have run out. So send a few requests there every day. Then you find the problem on a quiet afternoon.
 
 ```note production Start small here too
 For an ordinary app, one small function that tries again sensibly is enough. In Python, there is `tenacity` for it.
@@ -154,7 +154,7 @@ You now have two tools: repeating, and falling back to something else. What does
 
 There are two simple rules for how often something works.
 
-**One after the other:** if you need the login (99.99%), the database (99.95%), the search (99.9%) **and** the model (99.5%), it all works only 99.34% of the time. That makes nearly five hours without service a month.
+**One after the other:** if you need the login (99.99%), the database (99.95%), the search (99.9%) and the model (99.5%), it all works only 99.34% of the time. That makes nearly five hours without service a month.
 
 **One instead of the other:** if you have two providers with 99.5% each, and one is enough, you get up to 99.9975%. But only if switching over really works, and both don't fail for the same reason. Work it out:
 
@@ -183,7 +183,7 @@ Trouble can also come from your own users. Set a limit on how much each may ask 
 
 Limits hold back a single user. What if there are simply too many of them?
 
-If more comes in than you can do, and everybody is let into the queue, something strange happens. In the end, **nobody** gets an answer in time. Your server works flat out on answers that nobody is waiting for any more. So it is better to send some people away at once:
+If more comes in than you can do, and everybody is let into the queue, something strange happens. In the end, nobody gets an answer in time. Your server works flat out on answers that nobody is waiting for any more. So it is better to send some people away at once:
 
 - **Give each queue a maximum length.** If it is full, say at once, `"Please try again in 20 seconds"`.
 - **Leave out the unimportant things first.** Jobs in the background can wait. Then come free users. So there is room for those who are paying and waiting right now.
@@ -213,7 +213,7 @@ Watch what a user sees while that happens. Nearly everybody is surprised the fir
 - Set limits for connecting, for the first token, for pauses and for the whole request. Pass on the time that is left.
 - Repeat only passing errors, with a growing and random wait, and in one layer only.
 - A timeout means "unknown". Give every action a key, so that a repetition does no harm.
-- Plan the steps down: another region, another model, a simpler feature, an honest message.
+- Plan the steps down: another region, another model, a simpler feature, a clear message.
 - Test the fallback every day, and practise a failure every month.
 
 Now your system survives bad days. But would you notice if it was *wrong* and not down? [The next chapter](#/c/observability) makes this visible. To build these mechanisms, take [the LLM gateway](#/b/llm-gateway).

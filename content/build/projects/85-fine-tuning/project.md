@@ -28,7 +28,7 @@ view.say("On this tiny matrix LoRA saves little. On a real 4096 × 4096 matrix, 
 
 A support team has a prompt that is now four pages long. "Be friendly. Be brief. Never apologise twice. Always say when." It works, more or less, and all four pages are paid for with each of the million requests per month.
 
-Somebody says: "Let us fine-tune a model of our own." This can be a very good idea, or cost three months and change nothing. In this project you learn to tell the difference. You prepare data, train a small correction, judge the result honestly, and keep a way back.
+Somebody says: "Let us fine-tune a model of our own." This can be a very good idea, or cost three months and change nothing. In this project you learn to tell the difference. You prepare data, train a small correction, judge the result fairly, and keep a way back.
 
 The matrix that you train is only 8 × 8 numbers large, so it runs in seconds on your computer. The calculation is the same as in the large models.
 
@@ -38,14 +38,14 @@ You should know what a **loss** is, and that training means moving numbers a lit
 
 ## How the lessons connect
 
-1. **The data** (lessons 1 and 2): separate it honestly, and bring it into the right form.
+1. **The data** (lessons 1 and 2): separate it properly, and bring it into the right form.
 2. **The training** (lessons 3 and 4): a small correction next to a large model, and learning from comparisons.
 3. **The judgement** (lesson 5): was it worth it?
 4. **The program** (lessons 6 to 8): the real training file, a register of all models, and the whole life in four commands.
 
 ## Why this matters at work
 
-The most important question comes before the first line of code: **what did our best prompt score on the same test?** Surprisingly often, nobody has measured it.
+The most important question comes before the first line of code: **what did our best prompt score on the same test?** Often, nobody has measured it.
 
 Fine-tuning pays off for a fixed style in a great many requests, or if a small, cheap model is to imitate a large one for one narrow task ([[distillation]]). It is the wrong tool for facts. They change, and a model does not forget.
 

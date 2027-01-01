@@ -29,7 +29,7 @@ print(round((result(2, 3.001) - result(2, 3)) / 0.001, 3))
 2.0
 ```
 
-If `a` grows a little, the result grows **3 times** as much, and 3 is the value of `b`. If `b` grows, the result grows twice as much, and 2 is the value of `a`. This factor is called the **slope**.
+If `a` grows a little, the result grows 3 times as much, and 3 is the value of `b`. If `b` grows, the result grows twice as much, and 2 is the value of `a`. This factor is called the **slope**.
 
 - In a **product**, the slope towards one number is the value of the other.
 - In a **sum**, both slopes are 1. If one part grows by 1, the sum grows by 1.

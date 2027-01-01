@@ -20,7 +20,7 @@ You have `trim`, `call`, `read_stream` and `Session`. Each one works. The `Clien
 
 ## Question 1: when may you try again?
 
-Before the first word, you may. Nobody has seen anything. After it, you may not, because a second answer would appear behind the first half of the old one. So the first piece is fetched **inside** the retry, and the rest outside.
+Before the first word, you may. Nobody has seen anything. After it, you may not, because a second answer would appear behind the first half of the old one. So the first piece is fetched inside the retry, and the rest outside.
 
 There is a catch. A generator does nothing until somebody asks it for a value:
 
@@ -48,7 +48,7 @@ the rest: ['lo']
 
 ## Question 2: what do you save?
 
-The question and the answer, **together**, when the answer is complete. If the stream breaks, save neither. Otherwise the history would contain a question without an answer.
+The question and the answer, together, when the answer is complete. If the stream breaks, save neither. Otherwise the history would contain a question without an answer.
 
 ## Question 3: which history do you keep?
 

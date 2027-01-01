@@ -47,9 +47,9 @@ The fourth row needs a word of explanation. A question and its answer often look
 The last row is the least spectacular and often the most useful. "Last month's invoices" is not a question about meaning at all. It is a date.
 
 ```note contexttrace Did it find both halves?
-"How many days can I work from home, **and** how much money do I get for training?" These are two questions. In **ContextTrace**, you search for each one separately, and put the results together.
+"How many days can I work from home, and how much money do I get for training?" These are two questions. In **ContextTrace**, you search for each one separately, and put the results together.
 
-When you test this, count it only if **both** facts were found. And check that your test really uses the hard questions. It is a classic mistake that it secretly runs the easy ones, and proudly reports 100%.
+When you test this, count it only if both facts were found. And check that your test really uses the hard questions. It is a classic mistake that it secretly runs the easy ones, and proudly reports 100%.
 ```
 
 ## Rewriting, done carefully
@@ -232,7 +232,7 @@ A small model can make this choice for you, as a **router**. Give it these tools
 Searching by words and by meaning, plus a reranker, answers most questions in less than a second. Start with that. Then add only what your tests show is missing:
 
 - People ask, "And what about part-time?" Then rewrite the question first.
-- People want totals. Then ask a database, and not the documents.
+- People want totals. Then ask a database.
 - An answer is spread over many documents. Then let an agent search several times.
 
 Networks of facts, called knowledge graphs, are a lot of work, and seldom worth it for ordinary questions.

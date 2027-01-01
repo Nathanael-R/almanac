@@ -52,7 +52,7 @@ print([round((x - mean) / spread, 2) for x in v])
 [-1.22, 0.0, 1.22]
 ```
 
-**Add, do not replace.** The result of each step is **added to** its input:
+**Add, do not replace.** The result of each step is added to its input:
 
 `x = x + attention(normalise(x))`
 `x = x + feed(normalise(x))`

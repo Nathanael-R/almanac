@@ -28,8 +28,8 @@ This judge approves everything. It agrees in 90% of cases, simply because most a
 
 ## Ask two questions separately
 
-- Of the answers that people found **good**, how many did the judge pass? This is the *true positive rate*, **TPR**.
-- Of the answers that people found **bad**, how many did it reject? This is the *true negative rate*, **TNR**.
+- Of the answers that people found good, how many did the judge pass? This is the *true positive rate*, **TPR**.
+- Of the answers that people found bad, how many did it reject? This is the *true negative rate*, **TNR**.
 
 You count four cases:
 

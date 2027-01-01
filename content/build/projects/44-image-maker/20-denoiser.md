@@ -12,7 +12,7 @@ You get a noisy picture and must say what it looked like before. A large model l
 
 With little noise it is obvious which picture it was. With a lot of noise, several are possible. Then the best guess is a mixture, in which those that fit better count more. You need three steps:
 
-1. For each picture, calculate the **distance** to the noisy one.
+1. For each picture, calculate the distance to the noisy one.
 2. Turn the distances into **weights** that add up to 1.
 3. Add up all pictures, multiplied by their weights.
 

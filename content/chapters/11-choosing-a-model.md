@@ -101,7 +101,7 @@ for name, m in models.items():
 
 The small model costs a twentieth of the large one per call, and three times as much in the end. The large one wins, although its price list looks frightening.
 
-Now change `human_fix` to 0.01, which is the price of simply trying again by machine. The order turns around, and the small model wins. So the decision does not depend on the models alone. It depends on **what a failure costs you**, and that is a question for your product manager.
+Now change `human_fix` to 0.01, which is the price of simply trying again by machine. The order turns around, and the small model wins. So the decision does not depend on the models alone. It depends on what a failure costs you, and that is a question for your product manager.
 
 ## More than one model
 

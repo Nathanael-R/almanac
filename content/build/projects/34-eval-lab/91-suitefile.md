@@ -10,9 +10,9 @@ The people who know the hardest questions are often not programmers. They work i
 
 ## When many people write, mistakes get in
 
-A comma is missing. An answer was forgotten. Two cases have the same id. Somebody writes a grader that does not exist. All of this should be found **before** the first call to a model, because calls cost money.
+A comma is missing. An answer was forgotten. Two cases have the same id. Somebody writes a grader that does not exist. All of this should be found before the first call to a model, because calls cost money.
 
-And report **everything at once**. If the program names one mistake per run, somebody with nine of them has to start it ten times. So collect them in a list:
+And report everything at once. If the program names one mistake per run, somebody with nine of them has to start it ten times. So collect them in a list:
 
 ```python
 import json
@@ -159,6 +159,6 @@ def dump_suite(cases: list[dict]) -> str:
 
 ## What you have now
 
-A test suite that the whole company can work on, with error messages that people understand. Keep the file in Git, and add a case whenever a customer reports a mistake. In this way the suite becomes more valuable every month.
+A test suite that the whole company can work on, with error messages that people understand. Keep the file in Git, and add a case whenever a customer reports a mistake. In this way the suite becomes more useful every month.
 
 Now the results of two versions lie in front of you. Who decides?

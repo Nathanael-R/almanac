@@ -8,7 +8,7 @@ deep: choosing-a-model#More than one model | cost-and-latency#Routing
 ---
 Forty services in your company have written `alpha-large` in their code. Now Alpha announces that this model will be switched off in two months. Somebody has to find and change all forty.
 
-So let the teams ask for a **purpose** instead: `smart`, or `fast`. A table says which real models that means today, best first. If something changes, you change one line. This is [[model-routing]] in its simplest form.
+So let the teams ask for a purpose instead: `smart`, or `fast`. A table says which real models that means today, best first. If something changes, you change one line. This is [[model-routing]] in its simplest form.
 
 ## The table is also the plan for a bad day
 
@@ -31,7 +31,7 @@ An exact name is allowed too, and then means only this model. Some teams need th
 
 ## Not every model fits
 
-Each model reads only a certain number of tokens, its [[context-window]]. The **answer** needs room in it as well. So compare it with the sum of both:
+Each model reads only a certain number of tokens, its [[context-window]]. The answer needs room in it as well. So compare it with the sum of both:
 
 ```python
 from world import MODELS

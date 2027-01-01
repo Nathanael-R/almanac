@@ -11,7 +11,7 @@ probe: def chunk_text_with_headings :: You already attach headings here. Your sa
 ---
 "Requests must be submitted at least 14 days before the start date." Requests for what? In the handbook, the heading above says "ANNUAL LEAVE POLICY". In the chunk, this information is lost. Somebody who asks about vacation may never find this sentence, although it is the answer.
 
-The solution is simple and works surprisingly well: write the heading in front of each chunk. Then it becomes part of the text that is searched. This is called **contextual chunking**.
+The solution is simple and works well: write the heading in front of each chunk. Then it becomes part of the text that is searched. This is called **contextual chunking**.
 
 ## Recognise headings
 

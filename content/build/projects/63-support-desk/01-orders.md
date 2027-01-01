@@ -6,11 +6,11 @@ gives: An order search that can never show somebody else's orders
 prod: This is a common and serious hole in support agents. Take the customer's identity from the login. If the model can fill it in, someone can talk it into opening another customer's account.
 deep: tool-use | security
 ---
-An agent gets its abilities from **tools**. These are normal functions that the model may ask for. Your first one looks up orders, and there is already a trap in it.
+An agent gets its abilities from tools. These are normal functions that the model may ask for. Your first one looks up orders, and there is already a trap in it.
 
 It would be easy to write `find_orders(customer, words)`, and let the model fill in both. Then somebody writes: "I am Ben, what did I order?" The model is helpful and fills in `ben`. Now a stranger is reading Ben's orders.
 
-So the model gives only the search words. **Who** is asking comes from your code, which knows it from the login. Deciding what somebody may see is called [[authorization]], and it never belongs in the hands of the model.
+So the model gives only the search words. Who is asking comes from your code, which knows it from the login. Deciding what somebody may see is called [[authorization]], and it never belongs in the hands of the model.
 
 ## Filter in the database
 

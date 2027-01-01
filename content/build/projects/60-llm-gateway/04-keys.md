@@ -6,7 +6,7 @@ gives: Every request belongs to a team, and a leaked key can be switched off
 prod: Real systems also give keys an expiry date, their own permissions and a "last used" time, so you can remove the ones nobody uses. Inside a company you may not see keys at all, but short-lived tokens from the identity system (OIDC or workload identity).
 deep: security#Secrets and system prompts | privacy-and-governance
 ---
-The teams get a key from **you**, and never see the keys of the providers. This alone removes a bad habit: one provider key that has been copied into eleven projects, and that nobody dares to change.
+The teams get a key from you, and never see the keys of the providers. This alone removes a bad habit: one provider key that has been copied into eleven projects, and that nobody dares to change.
 
 Your key has to do two things. It must answer the question "Which team is this?" thousands of times an hour. And it must be useless to somebody who steals your database.
 

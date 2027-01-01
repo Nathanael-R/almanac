@@ -180,6 +180,6 @@ def main(argv: list[str]) -> int:
 
 ## What you have built
 
-An assistant that anyone in the company can ask, that cannot damage anything, repairs its own mistakes, and says honestly where each number comes from. The pattern behind it will come back: the model proposes, ordinary code checks, and a person's knowledge has the last word.
+An assistant that anyone in the company can ask, that cannot damage anything, repairs its own mistakes, and says where each number comes from. The pattern behind it will come back: the model proposes, ordinary code checks, and a person's knowledge has the last word.
 
 Up to this point everything has been text and numbers. The next project, **Search pictures with words**, shows how a model can work with images.

@@ -8,7 +8,7 @@ deep: agent-loop#Planning | harness#A list, and a check at the end
 ---
 An agent has a task with five parts. After forty steps, the task is far up in the conversation, buried under results. It has finished three parts, and reports proudly: "Done!" It does not lie. It has lost sight of the rest.
 
-You know what helps: a list. The agent writes one at the beginning, and updates it after each part. So the open points appear again and again at the **end** of the conversation, where the model pays most attention.
+You know what helps: a list. The agent writes one at the beginning, and updates it after each part. So the open points appear again and again at the end of the conversation, where the model pays most attention.
 
 ```python
 MARKS = {"open": "[ ]", "doing": "[>]", "done": "[x]"}
@@ -29,8 +29,8 @@ left: ['write the report', 'check it']
 A list only helps if it is honest. Models find the same shortcuts as people, so three rules are checked in code:
 
 1. Only the states `open`, `doing` and `done` exist.
-2. Only **one** task can be `doing`. If everything is in progress, the list says nothing.
-3. An unfinished task must not **disappear**. The easiest way to finish a list is to delete what is difficult.
+2. Only one task can be `doing`. If everything is in progress, the list says nothing.
+3. An unfinished task must not disappear. The easiest way to finish a list is to delete what is difficult.
 
 For the third rule, compare the new list with what was open before:
 

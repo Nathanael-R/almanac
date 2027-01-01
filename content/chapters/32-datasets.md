@@ -96,14 +96,14 @@ print(near_duplicates(texts))
 
 Here, each text is compared with each other one. That works for a few thousand. For millions, there are faster ways, for example MinHash.
 
-And now the most important part: **first remove the doubles, and then split into training and test**. Otherwise, nearly the same text is in both. Then you are testing if the model has a good memory, and not if it can do the job.
+And now the most important part: first remove the doubles, and then split into training and test. Otherwise, nearly the same text is in both. Then you are testing if the model has a good memory, and not if it can do the job.
 
 Then comes the boring part. Cover up private things. Repair broken characters. Throw out empty and cut-off answers. And bring everything into exactly the form that your model expects.
 
 ```note pitfall The same question in practice and in the exam
 In real messages, many are nearly the same. If you split them into practice and exam without looking, some will be in both. Then the model already knows the answers. It gets 94%, and everybody is happy. With new customers, it is only 76%.
 
-So first throw out what is the same or nearly the same, and **then** split.
+So first throw out what is the same or nearly the same, and then split.
 ```
 
 ```note production Give every collection a number

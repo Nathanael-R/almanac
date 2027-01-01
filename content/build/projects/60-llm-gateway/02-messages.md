@@ -8,7 +8,7 @@ deep: python-and-services#Validate at the edges | tokens
 ---
 A request arrives as JSON from a program that you do not control. The field `model` may be missing. `max_tokens` may be `-5`, or the word "many". If you let this pass, it breaks something deep inside, with a message that nobody understands.
 
-So check everything **once**, at the edge, and turn it into an object that cannot be half right. After that, no other file has to ask whether a field exists.
+So check everything once, at the edge, and turn it into an object that cannot be half right. After that, no other file has to ask whether a field exists.
 
 ## A frozen dataclass
 

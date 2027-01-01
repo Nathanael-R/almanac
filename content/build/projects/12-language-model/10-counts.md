@@ -52,7 +52,7 @@ print({word: n / total for word, n in counts.items()})
 
 The second line is a **dictionary comprehension**. It builds a new dictionary with the same keys and new values, in a single line.
 
-One warning: asking a `defaultdict` for a missing key **creates** it, even if you only wanted to look. `model.get(word, Counter())` looks without changing anything.
+One warning: asking a `defaultdict` for a missing key creates it, even if you only wanted to look. `model.get(word, Counter())` looks without changing anything.
 
 ```predict
 Q: In the training text, *the* is followed by *cat* 4 times, by *dog* 3 times and by *mat* once. How likely is *dog* after *the*?
@@ -101,9 +101,9 @@ def next_probs(model: dict[str, Counter], word: str) -> dict[str, float]:
 
 ## What you have now
 
-A working language model. Its weakness is its memory: it looks back exactly **one** word. After *on the*, it no longer knows that someone is sitting on something. You will improve that in lesson 6.
+A working language model. Its weakness is its memory: it looks back exactly one word. After *on the*, it no longer knows that someone is sitting on something. You will improve that in lesson 6.
 
-For now it can only say what is likely. To write text it must **choose**, and that is where the well-known settings come in.
+For now it can only say what is likely. To write text it must choose, and that is where the well-known settings come in.
 
 ```play What comes next?
 select word = the, cat, on, sat, bird :: After the word

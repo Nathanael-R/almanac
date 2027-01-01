@@ -11,14 +11,14 @@ probe: eval_cases :: `evaluate_retrieval` always runs `eval_cases`, whatever set
 ---
 You change the size of the chunks. Is the search better now? You try three questions, and it looks good. A colleague tries three others, and finds it worse. To end such discussions, you need a list of questions for which you know the right chunk, and a few numbers.
 
-Why look at the search **alone**, and not at the finished answer? Because the model can use only what the search has found. If the right chunk is missing, no prompt will save the answer. So measure this part first.
+Why look at the search alone, and not at the finished answer? Because the model can use only what the search has found. If the right chunk is missing, no prompt will save the answer. So measure this part first.
 
 ## Three numbers
 
 Each test case consists of the chunks that were found, in their order, and the set of right ones. The numbers answer three different questions:
 
 - **Hit rate**: is at least one right chunk among the first k?
-- **Recall**: how **many** of the right chunks are among the first k? This matters if a question needs two.
+- **Recall**: how many of the right chunks are among the first k? This matters if a question needs two.
 - **MRR**: how far up is the first right one? First place gives 1, second 1/2, third 1/3.
 
 ```python

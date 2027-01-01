@@ -12,7 +12,7 @@ So when should an alarm go off? "If more than 1% are bad" sounds logical. But th
 
 ## A budget
 
-Look at the 1% as a [[error-budget|budget]] for the month. You may spend it. The question is only **how fast**:
+Look at the 1% as a [[error-budget|budget]] for the month. You may spend it. The question is only how fast:
 
 ```python
 allowed = 1 - 0.99
@@ -31,7 +31,7 @@ This is the **burn rate**. At 1, the budget lasts exactly a month. At 14, it is 
 
 ## Two windows
 
-How do you tell a bad minute from a real fire? Look at a long time **and** a short one:
+How do you tell a bad minute from a real fire? Look at a long time and a short one:
 
 | Last hour | Last minutes | Meaning |
 |---|---|---|

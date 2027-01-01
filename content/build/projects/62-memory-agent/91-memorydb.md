@@ -8,7 +8,7 @@ deep: memory | architecture
 ---
 Your `Memory` has everything it needs, except that it lives in a list. Now the same four actions get a database behind them. From the outside nothing changes: `put`, `current`, `history` and `forget` mean the same as before. So the rest of the program does not notice.
 
-One problem is new. Two servers may save something for the same person at the same moment. Both see that there is no city yet, and both add one. Now Amara lives in Lagos **and** in Accra.
+One problem is new. Two servers may save something for the same person at the same moment. Both see that there is no city yet, and both add one. Now Amara lives in Lagos and in Accra.
 
 ## Let the database forbid it
 

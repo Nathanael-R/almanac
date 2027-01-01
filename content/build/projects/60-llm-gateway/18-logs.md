@@ -8,7 +8,7 @@ deep: observability#What to record on a model span | observability#What not to l
 ---
 "It was slow around two o'clock." You have 80,000 requests a day. Which one do they mean? Without notes you can only shrug.
 
-Many programs write a lot of small sentences: "request received", "calling Alpha", "done". With a hundred requests at the same time they are all mixed up. It is better to have **one line per request**, with many fields, always the same ones. This is called a **wide event**:
+Many programs write a lot of small sentences: "request received", "calling Alpha", "done". With a hundred requests at the same time they are all mixed up. It is better to have one line per request, with many fields, always the same ones. This is called a **wide event**:
 
 ```python
 import json
@@ -31,7 +31,7 @@ Now you can ask questions that you had not thought of before: which team was slo
 
 ## What must not be in it
 
-Prompts contain names, contracts, and medical questions. Logs are copied to other systems, read by many people, and kept for years. If somebody asks one day for their data to be deleted, you do not want to search through logs. So: numbers and codes yes, **texts never**.
+Prompts contain names, contracts, and medical questions. Logs are copied to other systems, read by many people, and kept for years. If somebody asks one day for their data to be deleted, you do not want to search through logs. So: numbers and codes yes, texts never.
 
 ## A log must not break anything
 
@@ -132,4 +132,4 @@ def with_logs(door, clock, sinks):
 
 Any single request can be found and explained afterwards, without a single private word in the log.
 
-A log line explains **one** request. To see how all of them are doing, you need numbers.
+A log line explains one request. To see how all of them are doing, you need numbers.

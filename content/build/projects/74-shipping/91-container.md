@@ -6,7 +6,7 @@ gives: A Dockerfile you understand line by line, and a check for the usual mista
 prod: A lot of container trouble starts in the Dockerfile: huge images that are slow to start, a `.env` file copied in by mistake, everything running as `root`. Use a multi-stage build, a pinned base image, a normal user and a `.dockerignore`.
 deep: deployment
 ---
-"But it works on my laptop!" "Then we will send your laptop to the customer." This is roughly what a [[container]] is. Your code, the right Python and all libraries are packed into one **image**. It runs the same everywhere.
+"But it works on my laptop!" "Then we will send your laptop to the customer." This is roughly what a [[container]] is. Your code, the right Python and all libraries are packed into one image. It runs the same everywhere.
 
 The recipe for it is called a `Dockerfile`. This is the one for your service:
 
@@ -38,7 +38,7 @@ Read it line by line:
 
 ## Why the libraries first?
 
-Each line makes a **layer**. When building again, Docker uses the old layer, as long as nothing has changed in it **or in one before it**. Your code changes ten times a day, the libraries once a month. If the code came first, all the libraries would be installed again every time.
+Each line makes a **layer**. When building again, Docker uses the old layer, as long as nothing has changed in it or in one before it. Your code changes ten times a day, the libraries once a month. If the code came first, all the libraries would be installed again every time.
 
 ## Four more traps
 

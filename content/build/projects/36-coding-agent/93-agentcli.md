@@ -34,7 +34,7 @@ All done, tests pass! | really: FAILED test_percent: expected 135, got 140
 
 ## A copy, not a second name
 
-`files = before` does **not** create a copy. It gives the same dictionary a second name:
+`files = before` does not create a copy. It gives the same dictionary a second name:
 
 ```python
 before = {"a.py": "old"}

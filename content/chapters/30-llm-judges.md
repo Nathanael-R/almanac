@@ -6,7 +6,7 @@ summary: Automate opinions, then check the judge as carefully as you check the p
 book: 3:136-156
 terms: AI as a judge judge bias comparative evaluation limitations scoring
 ---
-Code can check whether a number is right. It cannot check whether an answer is polite, or whether each sentence is [supported by a source](#/c/retrieval-evaluation). A person can, but not ten thousand times a week. So people let a model do it. That works surprisingly well, under one condition: you check the checker first.
+Code can check whether a number is right. It cannot check whether an answer is polite, or whether each sentence is [supported by a source](#/c/retrieval-evaluation). A person can, but not ten thousand times a week. So people let a model do it. That works well, under one condition: you check the checker first.
 
 After this chapter you can:
 

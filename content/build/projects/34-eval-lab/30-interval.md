@@ -2,7 +2,7 @@
 title: Confidence intervals: how sure may you be?
 stage: The parts that do the work
 file: interval.py
-gives: An honest range instead of a proud number
+gives: A range that shows how sure you can be
 prod: "83% of 12 questions" sounds good until you see that the real figure could be anywhere from 55% to 95%. Show the range next to the score, and people stop arguing over a three-point difference.
 deep: maths-you-use#Statistics: is that better, or luck? | maths-you-use#Interval by hand
 ---
@@ -10,7 +10,7 @@ Your new prompt passes 10 of 12 questions, 83%. The old one passed 9. Is the new
 
 ## See how much is luck
 
-Take a system that is right **exactly 80%** of the time, and give it an exam with twelve questions, again and again:
+Take a system that is right exactly 80% of the time, and give it an exam with twelve questions, again and again:
 
 ```python
 import random
@@ -61,7 +61,7 @@ You do not have to learn this by heart. You have to know what it is for.
 
 ## How many questions do you need?
 
-You can also turn it around. For a range of plus or minus `margin`, you need about `z² × 0.25 / margin²` questions. The margin is squared, so for a range half as wide you need **four times** as many questions.
+You can also turn it around. For a range of plus or minus `margin`, you need about `z² × 0.25 / margin²` questions. The margin is squared, so for a range half as wide you need four times as many questions.
 
 ```predict
 Q: Version A passes 8 of 12, and version B 9 of 12. What may you tell your team?

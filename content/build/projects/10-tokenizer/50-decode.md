@@ -129,7 +129,7 @@ def stream_text(ids, vocab):
 
 The circle is closed: text → bytes → tokens → bytes → text, and it even works one token at a time. If you ever see a chat app flash a broken emoji, you know what its programmers forgot.
 
-So far you have tokenized plain text. A chat is more than that, because the model must also know **who** said what.
+So far you have tokenized plain text. A chat is more than that, because the model must also know who said what.
 
 ```play Stream it
 text words = Hi 👋 ça va? :: The answer to stream

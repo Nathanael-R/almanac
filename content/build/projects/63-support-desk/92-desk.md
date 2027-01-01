@@ -47,7 +47,7 @@ Q: The customer reads "I am passing this to a colleague", but in the stored hist
 
 ## What was really paid?
 
-Whether a promise is false depends on what **this** customer was paid. The helper `_paid` asks the database. In the example, one customer has got money, and the other has not:
+Whether a promise is false depends on what this customer was paid. The helper `_paid` asks the database. In the example, one customer has got money, and the other has not:
 
 ```python
 from promises import false_promises

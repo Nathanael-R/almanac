@@ -28,7 +28,7 @@ False
 [(6,)] [(6,)]
 ```
 
-If you compare the text, a perfect query counts as wrong. So run both, and compare **what comes back**. This is called [[execution-accuracy]].
+If you compare the text, a perfect query counts as wrong. So run both, and compare what comes back. This is called [[execution-accuracy]].
 
 ## What counts as the same?
 

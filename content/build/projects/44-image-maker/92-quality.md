@@ -33,7 +33,7 @@ print(kind, round(distance(new, nearest), 3), distance(new, nearest) == 0)
 cross 0.02 False
 ```
 
-The nearest one is a cross, so it shows a cross. And the distance is tiny, so it is practically a copy. But it is **not exactly** 0. A check with `== 0` would call a photocopy an original. So use a small limit.
+The nearest one is a cross, so it shows a cross. And the distance is tiny, so it is practically a copy. But it is not exactly 0. A check with `== 0` would call a photocopy an original. So use a small limit.
 
 ## Count different pictures
 

@@ -67,7 +67,7 @@ As with ranges in Python, the end is the first number that no longer belongs to 
 
 ## Not everything loud is speech
 
-A door that slams is very loud, but it lasts only a tenth of a second. So throw away parts that are too short, but only **at the end**. While you are still going through, a short part can still grow.
+A door that slams is very loud, but it lasts only a tenth of a second. So throw away parts that are too short, but only at the end. While you are still going through, a short part can still grow.
 
 ```predict
 Q: Somebody reads out a phone number: "Zero eight zero ... four four one ...". Which patience do they need?

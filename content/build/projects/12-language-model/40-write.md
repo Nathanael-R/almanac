@@ -8,7 +8,7 @@ deep: sampling#From scores to a token, step by step | model-apis#Every way a rep
 ---
 You have a model that says what may come next, and two functions that prepare the choice. Writing text means using them again and again:
 
-1. Ask the model what can follow the **last** word.
+1. Ask the model what can follow the last word.
 2. Apply temperature and top-p.
 3. Pick one word by chance, and add it to the text.
 4. Start again at 1, with the longer text.

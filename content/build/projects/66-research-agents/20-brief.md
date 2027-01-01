@@ -3,12 +3,12 @@ title: The brief: tell a colleague what to do
 stage: The parts that do the work
 file: briefing.py
 gives: Workers that do their part, and nothing twice
-prod: A worker knows **only** what you put in the brief. If the brief is vague, workers guess, and two of them end up doing the same job. A lot of the wasted money in multi-agent systems comes from that.
+prod: A worker knows only what you put in the brief. If the brief is vague, workers guess, and two of them end up doing the same job. A lot of the wasted money in multi-agent systems comes from that.
 deep: orchestration#A brief that works | context-engineering
 ---
 Imagine that you come to a new company in the morning, and there is a note on your desk: "Research size." The size of what? What for? By when? Is somebody else working on it already?
 
-This is how a worker agent feels. It does not know the original question, or what the others are doing. It knows **only** what is in its prompt. But unlike you, it will not ask. It guesses, and begins.
+This is how a worker agent feels. It does not know the original question, or what the others are doing. It knows only what is in its prompt. But unlike you, it will not ask. It guesses, and begins.
 
 ## What belongs in it
 

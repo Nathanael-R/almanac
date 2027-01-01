@@ -53,7 +53,7 @@ Table `a` has disappeared again, although its command was correct.
 
 ## 3. The old program must survive it
 
-During a release, the old and the new version run **at the same time**, on the same database.
+During a release, the old and the new version run at the same time, on the same database.
 
 ```predict
 Q: The column `name` is to be called `full_name` from now on. You rename it, and release the new version. What happens during these minutes?

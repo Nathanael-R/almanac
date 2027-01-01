@@ -30,7 +30,7 @@ Most of this is not meant for a reader: scripts, styles, hidden parts. Real page
 Keep only what counts, each with two pieces of information:
 
 - the **role**: is it a link, a button, a textbox, or just text?
-- the **name**: what would a person call it?
+- the name: what would a person call it?
 
 This short list is called the [[accessibility-tree]]. Screen readers for blind people use it too. So pages made well for them are also good for agents.
 

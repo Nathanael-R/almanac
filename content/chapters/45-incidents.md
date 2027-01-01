@@ -27,7 +27,7 @@ What do users see, since when? -> What changed? | deploy, prompt, model, data, t
 
 **Stop the harm before you understand it.** If yesterday's version worked, go back to it. The users are helped, and you can search in peace. Many people do it the other way round, because the cause is so interesting. In the meantime, customers get wrong answers.
 
-The most useful question is: **what has changed?** Systems rarely break by themselves. But do not only think of your own code. With AI, the change is often somewhere else: the provider has updated the model, somebody has edited a document, or a new customer sends different questions.
+The most useful question is: **what has changed?** Systems rarely break by themselves. Look beyond your own code, too. With AI, the change is often somewhere else: the provider has updated the model, somebody has edited a document, or a new customer sends different questions.
 
 ## Eight you will meet
 
@@ -51,7 +51,7 @@ The nastiest family has no error message at all:
 ```note pitfall Everything is green, and nothing works
 This is the nastiest kind of failure. The server answers, and even faster than usual. No alarm goes off. But the search finds nothing, because somebody deleted the old index before the new one was ready. Or the provider has secretly changed the model.
 
-So always name an exact version. Delete the old index only when the new one works. And set an alarm for when something suddenly becomes **less**: fewer sources, shorter texts, lower costs.
+So always name an exact version. Delete the old index only when the new one works. And set an alarm for when something suddenly becomes less: fewer sources, shorter texts, lower costs.
 ```
 
 ## A case to solve
@@ -61,7 +61,7 @@ Now it is your turn. Read slowly, and decide what you would do before you read o
 **09:12** Support writes: "The answers have been strange since this morning. It says it cannot find our price list."
 **09:15** The dashboard: errors normal, answers *faster* than usual, cost down by 30%.
 
-*Stop. What do "faster" and "cheaper" tell you?* Less text is being read. So the model is getting less material. Suspect the search, and not the model.
+*Stop. What do "faster" and "cheaper" tell you?* Less text is being read. So the model is getting less material. Suspect the search.
 
 **09:18** A trace says `retrieve … 0 candidates`. Only for one customer? No, for all. But only for documents that have changed since yesterday.
 **09:21** What has changed? Nothing was released. An import ran at 02:00, as it does every night.
@@ -69,7 +69,7 @@ Now it is your turn. Read slowly, and decide what you would do before you read o
 
 *What now? Repair it, or stop the harm?*
 
-**09:26** Yesterday's index still exists. You switch back to it. At **09:28** the answers are right again. Now there is time to think.
+**09:26** Yesterday's index still exists. You switch back to it. At 09:28 the answers are right again. Now there is time to think.
 **10:05** The cause: the embedding service had returned an empty list, with status 200. The import deleted the old chunks, inserted "all" the new ones, namely none, and wrote "ready".
 
 **What was changed:** the import compares the number of vectors with the number of texts, and stops loudly if they differ. New chunks are inserted before the old ones are deleted. And there is an alarm when more searches than usual find nothing.
@@ -180,9 +180,9 @@ In **LLM gateway**, a broken provider is switched off by itself, and another one
 
 During an incident everybody wants to search for the cause. And nobody tells the customers. This is the most common mistake of all. So distribute three roles:
 
-- One **leads**: decides, notes the times, and types nothing.
-- One **searches**.
-- One **informs** the others every 20 to 30 minutes, even if there is nothing new.
+- One leads: decides, notes the times, and types nothing.
+- One searches.
+- One informs the others every 20 to 30 minutes, even if there is nothing new.
 
 If you are alone, set a timer and change roles.
 
@@ -213,7 +213,7 @@ Keep all reports together. After a year, read them in one go. You will see that 
 ## What to remember
 
 - First stop the harm, then look for the cause.
-- Ask what has changed, and not only in your code.
+- Ask what has changed, inside and outside your code.
 - If a number suddenly looks very good, something has often stopped working.
 - For one wrong answer: was the fact in the prompt or not?
 - Distribute the roles, inform the others, and write down conditions instead of names.

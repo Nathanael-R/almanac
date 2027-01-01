@@ -113,7 +113,7 @@ You have two searches. Which is better? If you try a few questions of your own, 
 3. For each search, measure Recall@5 (is a right passage in the first five?) and MRR (how high is the first right one?). Both are explained in [evaluating retrieval](#/c/retrieval-evaluation).
 4. Report the ten questions without an answer separately. There, no result is the right result.
 
-**Finished when** you have a table for each search type **and each question group**. The groups are where the insight is: expect words to win on codes, and meaning to win on different wording.
+**Finished when** you have a table for each search type and each question group. The groups are where the insight is: expect words to win on codes, and meaning to win on different wording.
 
 ## Watch a document disappear
 

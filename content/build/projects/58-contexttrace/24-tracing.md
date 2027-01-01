@@ -9,7 +9,7 @@ deep: observability#Trace the whole request | observability#From complaint to ca
 ---
 A user writes: "At 14:02 I waited six seconds, and the answer was strange." What happened? Was the search slow? Did the reranker fail? Did the model get the wrong chunks? With a normal log you search for hours, because the lines of a hundred requests are all mixed up.
 
-A [[trace]] is the record of **one** request, from beginning to end. It consists of [[span|spans]]: each step is a span with a name, a start and an end. (This is where ContextTrace has its name from.)
+A [[trace]] is the record of one request, from beginning to end. It consists of [[span|spans]]: each step is a span with a name, a start and an end. (This is where ContextTrace has its name from.)
 
 ## Measure a block of code
 
@@ -39,11 +39,11 @@ end search
 the error still arrives
 ```
 
-The word `finally` is important. That part runs **even if there is an error inside**. Without it, a failed step would have no end, and the failed step is the very one you are looking for.
+The word `finally` is important. That part runs even if there is an error inside. Without it, a failed step would have no end, and the failed step is the very one you are looking for.
 
 ## Which step belongs to which?
 
-`ask` contains `search` and `model`. So each span remembers its **parent**. A list of the steps that are currently open is enough. The last one in it is the parent:
+`ask` contains `search` and `model`. So each span remembers its parent. A list of the steps that are currently open is enough. The last one in it is the parent:
 
 ```python
 open_steps, parents = [], {}

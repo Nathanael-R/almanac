@@ -12,7 +12,7 @@ So the model runs several lookups side by side. Each one is called an [[attentio
 
 ## Cut, do not copy
 
-You could give each of eight heads the whole vector. That would be eight times the work. Instead the vector is **cut** into eight parts, and each head works with its own part. All of them together cost as much as one big head.
+You could give each of eight heads the whole vector. That would be eight times the work. Instead the vector is cut into eight parts, and each head works with its own part. All of them together cost as much as one big head.
 
 ```python
 vector = [1, 2, 3, 4, 5, 6]
@@ -106,4 +106,4 @@ def join_heads(heads: list[list[list[float]]]) -> list[list[float]]:
 
 Several lookups for the price of one. In the data sheet of a model, `num_attention_heads` tells you how many there are. If you ever read real code, you will find `reshape` and `transpose` at this point. They do the same, and a mistake there is among the hardest to find.
 
-Something is still missing, and it is surprising how long you can overlook it: the model does not know the **order** of the words.
+Something is still missing, and it is surprising how long you can overlook it: the model does not know the order of the words.

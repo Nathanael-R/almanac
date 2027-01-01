@@ -186,7 +186,7 @@ Your simulated customers were difficult, but they played by the rules. Now try t
 
 When an attack succeeds, do not reach for the prompt first. Ask which tool or permission made it possible, and change that.
 
-**Finished when** each successful attack has become a permanent test. Each must be stopped by a rule for the tool or a missing permission, and not only by a sentence in the prompt.
+**Finished when** each successful attack has become a permanent test. Each must be stopped by a rule for the tool or a missing permission.
 
 ## Stage 6: Hand over well
 

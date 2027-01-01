@@ -6,7 +6,7 @@ gives: A way to teach taste, when no answer is "the" right one
 prod: [[dpo]] is a simpler version of how chat models learned to be polite. The pairs come from thumbs up and down, or from people editing drafts. Watch the length of the answers, because people tend to prefer long ones and the model picks that up first.
 deep: distillation-and-preferences#Preferences | distillation-and-preferences#Where preference pairs come from
 ---
-How do you write down an example of "friendly, but not too much"? For matters of taste there is not one correct answer. But if you show somebody two answers, they can say at once **which is better**.
+How do you write down an example of "friendly, but not too much"? For matters of taste there is not one correct answer. But if you show somebody two answers, they can say at once which is better.
 
 Such pairs are easy to collect: thumbs up and down, or a draft and the version that somebody made from it. A method called [[dpo]] turns them into training. Each pair is a push: make the better answer more probable, and the worse one less.
 

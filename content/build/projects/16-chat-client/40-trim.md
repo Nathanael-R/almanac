@@ -10,7 +10,7 @@ You send the whole conversation each time, so every message makes the request lo
 
 ## Why "keep the last four" is not good enough
 
-- Four short messages waste most of the space, and four very long ones may still be too many. So measure the **size**, not the number.
+- Four short messages waste most of the space, and four very long ones may still be too many. So measure the size, not the number.
 - The oldest messages may contain what matters most, such as the order number. If you drop them, replace them with a **summary**.
 - The list must still make sense. After the cut, users and assistant must take turns, beginning with a user.
 
@@ -26,7 +26,7 @@ The summary becomes a message with the role `user`, and it stands first. Then th
 | assistant 2 | assistant 2 |
 | user 3 | user 3 |
 
-So you may only cut **directly before an assistant message**.
+So you may only cut directly before an assistant message.
 
 To keep as much as possible, try the earliest cut first. If the result is still too long, try the next one:
 

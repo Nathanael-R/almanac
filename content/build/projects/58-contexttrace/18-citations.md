@@ -13,7 +13,7 @@ You do not need a second model to find many of these mistakes. A few lines of co
 
 1. Does each sentence have a source?
 2. Does this source exist?
-3. Is every **number** in the sentence also in the source?
+3. Is every number in the sentence also in the source?
 
 ## Take the sentence apart
 
@@ -41,7 +41,7 @@ claims: ['30'] | source has: ['25']
 
 ## Give reasons
 
-The function returns a list of problems, and not just "right" or "wrong". An empty list means that everything is fine. The reasons help you later to find out why an answer was held back:
+The function returns a list of problems. An empty list means that everything is fine. The reasons help you later to find out why an answer was held back:
 
 ```python
 problems = []

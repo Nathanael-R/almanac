@@ -113,7 +113,7 @@ The sums above assume an assistant that is wrong in 1% of cases. Reaching such a
 
 Almost everybody falls into the same trap. In one weekend, you build something that gets eight out of ten examples right. Everybody is excited and thinks that it will be finished next week.
 
-But from 80% to 95%, it often takes months. The first 80% are the easy cases, and the model can already do them. The rest are all different: crooked scans, unclear rules, two documents that contradict each other. Each one needs its own solution. So plan time for that, and tell people **before** they see the demo.
+But from 80% to 95%, it often takes months. The first 80% are the easy cases, and the model can already do them. The rest are all different: crooked scans, unclear rules, two documents that contradict each other. Each one needs its own solution. So plan time for that, and tell people before they see the demo.
 
 There is a second reason why the gap is so wide. When a workflow chains several model calls, the errors multiply. If each step is right 95% of the time, two steps are right 90% of the time, and ten steps only 60%. Move the sliders below, and see how good each step must be before a long chain is any use:
 
@@ -161,7 +161,7 @@ You remember things better if you build them. This book has 32 projects that you
 
 ## What to remember
 
-- You build **around** a model that somebody else trained. The craft is making a dependable product from a part that is sometimes wrong.
+- You build around a model that somebody else trained. The craft is making a dependable product from a part that is sometimes wrong.
 - Ask first whether a rule would do. Then ask what a mistake costs, who can check the answer, and how good is good enough.
 - Start at the lowest level that can work, and move up only when a measurement says so.
 - The price of mistakes is usually larger than the price of the model.

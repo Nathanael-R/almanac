@@ -22,7 +22,7 @@ True
 True
 ```
 
-Both are true, and both are nonsense. The expected text has to appear as a **whole word**. In regular expressions, `\b` marks the border of a word:
+Both are true, and both are nonsense. The expected text has to appear as a whole word. In regular expressions, `\b` marks the border of a word:
 
 ```python
 import re
@@ -54,7 +54,7 @@ True False
 
 ## Which number is the answer?
 
-With calculations, models explain first and give the result at the end: "17 + 25 = 42". So take the **last** number. Remove commas first, so that "1,000" is one number. And allow a small difference for rounding, the **tolerance**.
+With calculations, models explain first and give the result at the end: "17 + 25 = 42". So take the last number. Remove commas first, so that "1,000" is one number. And allow a small difference for rounding, the **tolerance**.
 
 ```predict
 Q: The expected answer is "42". The model writes "I am not sure, but it is not 42." Your grader looks for whole words. What does it say?

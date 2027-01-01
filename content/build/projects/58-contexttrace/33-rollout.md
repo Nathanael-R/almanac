@@ -15,7 +15,7 @@ So at first, only 5% get the new version. If the numbers look good, you go on to
 
 If you throw dice for each request, the same person gets the old version now, the new one a minute later, and then the old one again. That is confusing, and you cannot measure anything.
 
-Each person needs a **fixed place** from 0 to 100, that does not have to be stored anywhere. A hash can do it. It looks random, but always gives the same value for the same input:
+Each person needs a fixed place from 0 to 100, that does not have to be stored anywhere. A hash can do it. It looks random, but always gives the same value for the same input:
 
 ```python
 import hashlib

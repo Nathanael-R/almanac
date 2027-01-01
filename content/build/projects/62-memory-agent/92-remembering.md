@@ -9,8 +9,8 @@ deep: memory | context-engineering | security
 All the parts are ready, and now they form one turn of a conversation. The order matters:
 
 1. **Recall** what fits the question.
-2. Put it in front, and **ask** the model.
-3. Only then **save** what is new.
+2. Put it in front, and ask the model.
+3. Only then save what is new.
 
 If the model fails, nothing has been saved, and the person can simply send the message again.
 
@@ -51,7 +51,7 @@ One line in the prompt makes the difference between a nice answer and a dangerou
 
 Sometimes the person adds a web page or a document. It goes into the prompt between clear marks, so that the model can distinguish it from your rules. If somebody writes the closing mark into the document, they could break out of it, so remove it there first.
 
-And above all: this text goes into the prompt, but **never into the memory**. You know why from lesson 4.
+And above all: this text goes into the prompt, but never into the memory. You know why from lesson 4.
 
 ```predict
 Q: `facts_from(text + outside)` would find more facts, for example the address in a letter that somebody has uploaded. Why not do it?

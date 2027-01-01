@@ -94,7 +94,7 @@ def title_line(team: str, city: str) -> str:
 
 ## What you can do now
 
-You can store a value under a name and place it inside a sentence. Your line works for every team and city, not only one. What made that possible is the `def` line you left alone, and that is the subject of the next lesson.
+You can store a value under a name and place it inside a sentence. Your line works for every team and city. What made that possible is the `def` line you left alone, and that is the subject of the next lesson.
 
 ```play Try your title line
 text team = HR :: The team

@@ -22,7 +22,7 @@ An MCP server is a strange program. Nobody starts it by hand, and if you do, it 
 
 ## Arguments as text
 
-From the command line you get texts such as `city=Oslo`. Cut them at the equals sign, but only at the **first** one. The value may contain one as well:
+From the command line you get texts such as `city=Oslo`. Cut them at the equals sign, but only at the first one. The value may contain one as well:
 
 ```python
 for part in ["city=Oslo", "query=a=b"]:

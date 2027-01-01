@@ -10,7 +10,7 @@ You tell a chatbot your name, and three messages later it still knows it. It see
 
 ## Where the memory comes from
 
-The program around the model keeps a list of everything that was said, and sends the **entire** list with each request. Every entry says who spoke, and what:
+The program around the model keeps a list of everything that was said, and sends the entire list with each request. Every entry says who spoke, and what:
 
 ```python
 from fake_api import answer
@@ -48,7 +48,7 @@ print(messages, history)
 ['old'] ['old', 'new']
 ```
 
-`+` on lists makes a **new** list and leaves the old one as it was. `append` would change the original.
+`+` on lists makes a new list and leaves the old one as it was. `append` would change the original.
 
 ```predict
 Q: You are in your tenth exchange, so there are nine questions and nine answers already. How many messages does the next request contain?

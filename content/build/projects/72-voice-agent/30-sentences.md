@@ -11,7 +11,7 @@ A language model writes its answer in small pieces: `"Your"`, `" appoint"`, `"me
 - **At every piece**: "Your appoint" sounds chopped. A voice needs a whole sentence to know how to stress it.
 - **At the end**: it sounds good, but the caller waits for seconds.
 
-In between is the solution: collect pieces until a **sentence** is complete, speak it, and go on collecting.
+In between is the solution: collect pieces until a sentence is complete, speak it, and go on collecting.
 
 ## Give away something before you are finished
 
@@ -53,7 +53,7 @@ print(re.split(r"(?<=[.!?])\s", text))
 ['It costs 3.50 euros.', 'OK?']
 ```
 
-The price has a dot too. So a sentence ends only where a **space** follows. The pattern `(?<=[.!?])\s` means: a space with one of these signs in front of it.
+The price has a dot too. So a sentence ends only where a space follows. The pattern `(?<=[.!?])\s` means: a space with one of these signs in front of it.
 
 This has a consequence. After "It costs 3." you do not know yet whether the sentence is finished. You have to wait for the next piece.
 

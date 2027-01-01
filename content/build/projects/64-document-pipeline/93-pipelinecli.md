@@ -6,7 +6,7 @@ gives: One command for the night, and a short list for the morning
 prod: Time how long a person spends on each flagged document. If checking and fixing it takes as long as typing it in from scratch, you haven't saved anything, however good the accuracy looks.
 deep: ai-ux | orchestration
 ---
-The program has worked through the night. Now somebody sits down with a coffee, and wants to see what is left for them: which documents, and **why**. Then they correct a value, and let the document through.
+The program has worked through the night. Now somebody sits down with a coffee, and wants to see what is left for them: which documents, and why. Then they correct a value, and let the document through.
 
 | Command | What it does |
 |---|---|
@@ -202,6 +202,6 @@ def main(argv: list[str]) -> int:
 
 A factory for documents. It separates a pile, reads each document once, survives crashes, shows people only what is doubtful, and says so when something is left over. Download the project, and try it: first `demo`, then `night`, then `list`.
 
-If you want to go further, count which **reason** occurs most often in the list. Often a single supplier with a strange layout causes half of the work.
+If you want to go further, count which reason occurs most often in the list. Often a single supplier with a strange layout causes half of the work.
 
 Here, every document went the same way. In the next project, **A team of research agents**, nobody knows the way in advance, and a plan has to be made first.

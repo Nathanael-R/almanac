@@ -57,7 +57,7 @@ You need not learn it by heart. Look at which part stands for which idea.
 
 ## No match, no result
 
-A chunk that does not contain a single word of the question gets the score 0, and should not appear at all. Unlike vector search, this one can say "nothing found", and that is valuable information.
+A chunk that does not contain a single word of the question gets the score 0, and should not appear at all. Unlike vector search, this one can say "nothing found", and that is useful to know.
 
 ```predict
 Q: Which question will keyword search answer **worse** than vector search?

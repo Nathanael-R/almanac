@@ -100,7 +100,7 @@ def loss(picture: list[float], size: int) -> float:
 
 ## What you have now
 
-A quarter of the work, and a clear idea of what it costs. Real models do not calculate simple averages, but have **learned** how to shrink and unfold, so they lose much less. The principle is the same.
+A quarter of the work, and a clear idea of what it costs. Real models do not calculate simple averages, but have learned how to shrink and unfold, so they lose much less. The principle is the same.
 
 You can now make whole pictures. Most people in companies want something else: to change a picture they already have.
 

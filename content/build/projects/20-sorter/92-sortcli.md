@@ -37,7 +37,7 @@ Two numbers belong together:
 
 You can always improve one at the cost of the other. A tool that sends everything to a person makes no mistakes and is useless.
 
-Measure the **same function** that the users get. If the test calls `classify` and the users call `route`, you are testing a different program.
+Measure the same function that the users get. If the test calls `classify` and the users call `route`, you are testing a different program.
 
 ```python
 results = [("a", "bug", "bug"), ("b", "bug", "person"), ("c", "access", "bug")]

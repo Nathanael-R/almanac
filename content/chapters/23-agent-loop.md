@@ -6,7 +6,7 @@ summary: A loop, some tools and a stopping rule. When to use one, and the simple
 book: 6:275-300; 10:463-465
 terms: agent planning reflection workflow agent patterns failure modes
 ---
-In [the last chapter](#/c/tool-use) the model asked for one tool, and got one result. Now let it continue: look at the result, ask for the next tool, and go on until the task is done. That is an **agent**. There is surprisingly little to it, about fifteen lines. The difficult part is everything that keeps those fifteen lines from running all night.
+In [the last chapter](#/c/tool-use) the model asked for one tool, and got one result. Now let it continue: look at the result, ask for the next tool, and go on until the task is done. That is an **agent**. There is little to it, about fifteen lines. The difficult part is everything that keeps those fifteen lines from running all night.
 
 After this chapter you can:
 
@@ -73,7 +73,7 @@ These patterns are arranged from the simplest to the freest:
 
 Three examples. Sorting tickets is one call. "Translate, then check the technical terms" is a chain. "Find out why the build fails" is an agent, because nobody knows in advance how many files you have to look at.
 
-An agent is worth it if three things are true. You can't plan the way beforehand. The task is worth the cost of many calls. **And** mistakes can be noticed and undone.
+An agent is worth it if three things are true. You can't plan the way beforehand. The task is worth the cost of many calls. And mistakes can be noticed and undone.
 
 ```note production Write the loop yourself
 For an agent that works alone, about 80 lines of ordinary code are enough. You see each message, and you can test everything with a pretend model in milliseconds.
@@ -174,19 +174,19 @@ When you watch agents at work, you soon recognise the same four mistakes:
 - **It says "done" too early.** Demand proof: the output of the tests, or the number of the record it created.
 - **It loses sight of the goal.** Repeat the goal and the open tasks near the end of the context.
 - **It takes the wrong tool, or invents the arguments.** Improve the descriptions and the error messages, as in [the last chapter](#/c/tool-use).
-- **The result is right, and the way there absurd.** Forty steps for something that needs five. Count the steps for each task, and not only the successes.
+- **The result is right, and the way there absurd.** Forty steps for something that needs five. Count the steps for each task.
 
 The last one is easy to miss, because everybody is happy with the result, until the bill arrives.
 
 ## Read transcripts like a detective
 
-A run has failed, and you have a transcript with sixty messages. Most people read the end, where it went visibly wrong. The cause is almost always earlier. Look for the **first** wrong step, and ask:
+A run has failed, and you have a transcript with sixty messages. Most people read the end, where it went visibly wrong. The cause is almost always earlier. Look for the first wrong step, and ask:
 
 1. Did it have the information it needed at that moment? If not, the problem is the **context**.
-2. Did it take the wrong tool, or fill it in wrongly? Then it is the **description**.
+2. Did it take the wrong tool, or fill it in wrongly? Then it is the description.
 3. Did the tool return something misleading? Then it is the **tool**.
-4. Did it know everything and still do the wrong thing? Then it is the **model**, the **prompt** or the **effort**.
-5. Could anybody have done the task from this description? If not, the **task** is unfair.
+4. Did it know everything and still do the wrong thing? Then it is the model, the **prompt** or the **effort**.
+5. Could anybody have done the task from this description? If not, the task is unfair.
 
 Do this with thirty failed runs, and write one of these words next to each. The largest group is your work for the next week. That takes an afternoon, and saves you from improving the wrong thing for a month.
 
@@ -201,7 +201,7 @@ Do this with thirty failed runs, and write one of these words next to each. The 
 | 3 | Acts, a person can undo | Drafts, labels, internal records |
 | 4 | Acts, a sample is checked | Proven, low-risk, high-volume tasks |
 
-Set the level for each *action*, and not for the whole agent. The same agent may write labels on its own (3) and must ask before it refunds money (2).
+Set the level for each *action*. The same agent may write labels on its own (3) and must ask before it refunds money (2).
 
 Move up a level when you have evidence: "The last 200 suggestions were accepted without a change" is a good reason. "It feels reliable" is not.
 

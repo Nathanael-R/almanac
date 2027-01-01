@@ -6,7 +6,7 @@ gives: A caller can repeat a request safely, without paying twice
 prod: You may know this header from Stripe. The keys are kept for about a day in a store that all servers share. A unique index on (team, key) settles who goes first: the request that adds the row is the one that runs.
 deep: reliability#Do it once | reliability#Exactly once does not exist
 ---
-A phone sends a request. The answer is written and paid for, and then the train enters a tunnel. The phone never gets the answer, so it sends the request again. You pay twice. And if the request has **done** something, it is done twice.
+A phone sends a request. The answer is written and paid for, and then the train enters a tunnel. The phone never gets the answer, so it sends the request again. You pay twice. And if the request has done something, it is done twice.
 
 You cannot see this from the request alone. Perhaps the person really wants to ask the same thing again. So the caller has to help, and gives each intention a name, the [[idempotency-key]]. The same name means the same request:
 

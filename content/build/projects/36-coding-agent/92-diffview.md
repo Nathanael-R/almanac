@@ -6,7 +6,7 @@ gives: A change that a person can judge in ten seconds
 prod: This is git's [[patch]] format, so developers already know how to read it. Showing the change lets people check it for themselves, which beats "I fixed it".
 deep: coding-agents | ai-ux
 ---
-The agent says: "I have fixed it." Would you let it write to your folder now? You want to see **what** it changed. But not as three complete files, because nobody reads those. Show only the changed lines, with a few around them. This is a **diff**, and every developer knows how to read one.
+The agent says: "I have fixed it." Would you let it write to your folder now? You want to see what it changed. But not as three complete files, because nobody reads those. Show only the changed lines, with a few around them. This is a **diff**, and every developer knows how to read one.
 
 ## Python can do it
 

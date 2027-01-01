@@ -149,7 +149,7 @@ Break the second reply of `b.txt` in a new way, and see whether the checker stil
 Now build the same flow for real. The checks are the ones from [structured output](#/c/structured-output), in the part "Valid is not correct".
 
 1. Write one small function for each check: the lines add up to the total, the date is plausible, the currency is known, this supplier and number have not been seen before.
-2. If a check fails and the model could fix it, send the errors back **once**.
+2. If a check fails and the model could fix it, send the errors back once.
 3. If it still fails, or if only a person can settle it, put the invoice on the review list with the reason.
 
 Then count again, in four groups: right, repaired, flagged, and *wrong and not flagged*. The last group is the dangerous one, because nobody will ever look at it.

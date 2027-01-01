@@ -49,7 +49,7 @@ line: 0.12 at place 8
 
 ## A trap: everything is its own neighbour
 
-When you calculate how lonely an article is, leave it out of the comparison. Otherwise it finds **itself**, with a similarity of 1, and looks less lonely than it is. To take a list without the item at position `i`, join what is before and after it:
+When you calculate how lonely an article is, leave it out of the comparison. Otherwise it finds itself, with a similarity of 1, and looks less lonely than it is. To take a list without the item at position `i`, join what is before and after it:
 
 ```python
 letters = ["a", "b", "c", "d"]

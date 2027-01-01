@@ -7,7 +7,7 @@ gives: The whole answer path in one readable function
 prod: This is the function that LangChain and LlamaIndex hide from you. Many teams end up writing their own, because each line affects quality, cost or safety and they want to be able to change it.
 deep: architecture | advanced-retrieval | reliability
 ---
-Fourteen of your files come together here. Each does one thing, and the pipeline decides on the **order**. And the order is not a question of taste:
+Fourteen of your files come together here. Each does one thing, and the pipeline decides on the order. And the order is not a question of taste:
 
 | # | Step | Why here |
 |---|---|---|

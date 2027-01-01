@@ -34,11 +34,11 @@ moved: {'refund-1042': 3900} in 2 calls
 
 The first time, the money moved, but the reply was lost. The second time nothing moved, and you got the reply. This is how real payment services work.
 
-But the key must be **the same** when you try again. So make it from what is being paid, here the number of the order. With the time or a random number in it, each attempt would have a new name, and the protection would be gone.
+But the key must be the same when you try again. So make it from what is being paid, here the number of the order. With the time or a random number in it, each attempt would have a new name, and the protection would be gone.
 
 ## Write it down before, and after
 
-What if your own program crashes in the middle? Then it helps to have notes. **Before** you call the bank, write down what you intend to do. **Afterwards**, write down the reference that you got:
+What if your own program crashes in the middle? Then it helps to have notes. Before you call the bank, write down what you intend to do. Afterwards, write down the reference that you got:
 
 | Note | What it means |
 |---|---|

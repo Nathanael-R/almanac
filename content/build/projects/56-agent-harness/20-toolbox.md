@@ -8,7 +8,7 @@ deep: tool-use#Many tools | harness#Tools on demand
 ---
 Every tool has a name, a description, and a list of arguments. All of this is sent again at each step. With five tools nobody notices. With fifty, two things go wrong: every step gets expensive, and the model mixes up `close_ticket` and `close_task`. This is called [[tool-overload]].
 
-The solution is the same as for skills. The agent starts with a few tools on the table, the **core**. One more tool, `search_tools`, looks for others in the cupboard.
+The solution is the same as for skills. The agent starts with a few tools on the table, the core. One more tool, `search_tools`, looks for others in the cupboard.
 
 ## Find a tool by its words
 

@@ -9,11 +9,11 @@ deep: evaluation | retrieval-evaluation | deployment
 ---
 Every single part has its tests, and all of them are green. The complete system can still give bad answers. The search finds the right chunk, the reranker keeps it, and the prompt is one word too strict, so that the model refuses. No test of a single part sees that.
 
-So let the **whole** service sit an exam: real questions go in, and finished answers come out. You have four numbers for it, and `check_release` from lesson 32 is already waiting for them.
+So let the whole service sit an exam: real questions go in, and finished answers come out. You have four numbers for it, and `check_release` from lesson 32 is already waiting for them.
 
 ## Both kinds of right
 
-For a question with an answer, it is right to answer with all the facts. For a question that no document answers, it is right to **refuse**. Both count:
+For a question with an answer, it is right to answer with all the facts. For a question that no document answers, it is right to refuse. Both count:
 
 ```python
 from evidence import coverage
@@ -41,9 +41,9 @@ The second answer is not wrong, but the fact is missing. The last one is invente
 
 ## The other numbers
 
-- **hit_rate**: did the **sources** contain all the facts? Only for questions that have an answer. If the hit rate is good and the answer is bad, the model is to blame. If both are bad, look at the search.
+- **hit_rate**: did the sources contain all the facts? Only for questions that have an answer. If the hit rate is good and the answer is bad, the model is to blame. If both are bad, look at the search.
 - **leaks**: in how many cases did a word from another customer appear, in the answer or in the sources?
-- **p95**: the waiting time, in **seconds**. The pipeline measures in milliseconds.
+- **p95**: the waiting time, in seconds. The pipeline measures in milliseconds.
 
 ```python
 foreign, texts = ["Globex"], ["You get 25 days [1].", "Globex employees may work remotely."]

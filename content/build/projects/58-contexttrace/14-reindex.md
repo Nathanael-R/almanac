@@ -26,7 +26,7 @@ view.message("ContextTrace", "I could not find that in the documents." if gone e
 
 ## Build first, then switch
 
-The better way: build the new version **next to** the old one. As long as it is not complete, everybody gets the old one. Then change a single number, `live`, and everybody gets the new one. There is no moment in between.
+The better way: build the new version next to the old one. As long as it is not complete, everybody gets the old one. Then change a single number, `live`, and everybody gets the new one. There is no moment in between.
 
 ```python
 index = {"handbook": {"live": 1, "next": 2, "versions": {1: ["20 days"]}}}
@@ -49,7 +49,7 @@ Such a change that happens completely or not at all is called **atomic**.
 
 Two versions are uploaded shortly after one another. Two workers begin. The first is slow, and finishes last. If it now simply sets `live`, the old text replaces the new one.
 
-So the number is given out at the **start** of the work, not at the end. Whoever started later has the higher number, and so the newer text. A lower one must not replace a higher one:
+So the number is given out at the start of the work, not at the end. Whoever started later has the higher number, and so the newer text. A lower one must not replace a higher one:
 
 ```python
 live = 0

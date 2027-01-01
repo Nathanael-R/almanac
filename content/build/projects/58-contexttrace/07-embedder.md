@@ -15,7 +15,7 @@ Two habits solve this: do not ask twice for the same thing, and ask for many at 
 
 ## 1. Remember what you know
 
-Store each vector in a dictionary, a [[cache]]. The key must contain **everything** that changes the result. That is the text, and also the name of the model. Vectors of different models cannot be compared with each other, so an old vector must not be found under a new model:
+Store each vector in a dictionary, a [[cache]]. The key must contain everything that changes the result. That is the text, and also the name of the model. Vectors of different models cannot be compared with each other, so an old vector must not be found under a new model:
 
 ```python
 from embedder import cache_key
@@ -47,7 +47,7 @@ print([todo[i:i + batch_size] for i in range(0, len(todo), batch_size)])
 
 ## The order must be right
 
-Now the vectors arrive in a different order from your chunks: some come from the cache, some from the service, and duplicates were sent only once. But vector 7 has to belong to chunk 7. If the list is shifted by one place, **every** search result is wrong, and no error appears.
+Now the vectors arrive in a different order from your chunks: some come from the cache, some from the service, and duplicates were sent only once. But vector 7 has to belong to chunk 7. If the list is shifted by one place, every search result is wrong, and no error appears.
 
 The trick is simple. First put everything into the cache. Then go through the original list and take each vector out of the cache.
 

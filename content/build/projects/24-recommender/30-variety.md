@@ -6,11 +6,11 @@ gives: A list with something for a second mood
 prod: You can use this function on RAG search results too. If five chunks say the same thing, they push out the sixth one, which might have had the answer.
 deep: advanced-retrieval | embeddings#Other uses
 ---
-Someone reads one article about bread, and all five suggestions are about bread. Each is a good guess. Together they are boring, and there is a bigger problem. If the first guess is wrong, because the reader wanted something for one evening only, then **all** five are wrong.
+Someone reads one article about bread, and all five suggestions are about bread. Each is a good guess. Together they are boring, and there is a bigger problem. If the first guess is wrong, because the reader wanted something for one evening only, then all five are wrong.
 
 ## Choose one at a time
 
-So do not simply take the five best. Choose one after the other, and each time ask two questions: how well does it fit the reader, and how similar is it to what is **already on the list**? The second one costs points. This is called **maximal marginal relevance**, or MMR.
+So do not simply take the five best. Choose one after the other, and each time ask two questions: how well does it fit the reader, and how similar is it to what is already on the list? The second one costs points. This is called **maximal marginal relevance**, or MMR.
 
 `value = trade * score - (1 - trade) * likeness`
 
@@ -34,7 +34,7 @@ With 0.5, the article on knives wins, although it fits a little less.
 
 ## Similar to which one?
 
-There may be several articles on the list. What counts is the **most similar** one, so you take the maximum. At the start the list is empty, and `max` of nothing is an error, unless you give it a default:
+There may be several articles on the list. What counts is the most similar one, so you take the maximum. At the start the list is empty, and `max` of nothing is an error, unless you give it a default:
 
 ```python
 print(max([0.2, 0.8, 0.5]))

@@ -23,9 +23,9 @@ True
 Where is the canteen?
 ```
 
-So your program looks at the first word to see which **command** is wanted. If it does not recognise it, it shows how it can be used.
+So your program looks at the first word to see which command is wanted. If it does not recognise it, it shows how it can be used.
 
-`main` also returns a number. By agreement, **0** means "all went well" and anything else means "something was wrong". People rarely look at it, but other programs do.
+`main` also returns a number. By agreement, 0 means "all went well" and anything else means "something was wrong". People rarely look at it, but other programs do.
 
 ## When something outside goes wrong
 

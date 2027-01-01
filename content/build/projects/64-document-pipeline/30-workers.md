@@ -3,12 +3,12 @@ title: Workers: several at once, but not all
 stage: The parts that do the work
 file: workers.py
 gives: A night shift that ends before morning
-prod: In Python you'd use `asyncio.Semaphore(8)` or a pool. To choose the number, look at the **slowest thing they all share**. That's usually the provider's [[rate-limit]], and rarely your own processor.
+prod: In Python you'd use `asyncio.Semaphore(8)` or a pool. To choose the number, look at the slowest thing they all share. That's usually the provider's [[rate-limit]], and rarely your own processor.
 deep: reliability#Overload | python-and-services
 ---
 Reading a page takes four seconds. For 10,000 pages, one after the other, that is eleven hours. The night has eight.
 
-But your computer is hardly working. For nearly all of the four seconds, it is **waiting** for the model. While it waits for one page, it could already have sent the next one. So do several at the same time, which is called [[concurrency]].
+But your computer is hardly working. For nearly all of the four seconds, it is waiting for the model. While it waits for one page, it could already have sent the next one. So do several at the same time, which is called [[concurrency]].
 
 ## Why not all at once?
 
@@ -36,7 +36,7 @@ worker 0: from 4 to 6
 
 ## How many do you need?
 
-Not as many as possible. Each worker uses up part of the limit, which your other products need too. So look for the **smallest** number that is finished in time. Try 1, 2, 3, and so on:
+Not as many as possible. Each worker uses up part of the limit, which your other products need too. So look for the smallest number that is finished in time. Try 1, 2, 3, and so on:
 
 ```python
 from workers import schedule_jobs

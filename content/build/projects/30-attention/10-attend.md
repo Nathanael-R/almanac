@@ -6,7 +6,7 @@ gives: A lookup that blends answers instead of picking one
 prod: You'll see this written as `softmax(QKᵀ/√d)V`. Searching with embeddings is nearly the same calculation, except that it picks the top results where attention blends them all.
 deep: transformers#The problem attention solves | maths-you-use#Softmax: scores into probabilities
 ---
-Read this sentence: "The animal did not cross the street because **it** was tired." What does *it* refer to? To the animal, of course. You connected two words that stand far apart. A language model has to do the same, and the mechanism is called [[attention]]: a way for one word to fetch information from other words.
+Read this sentence: "The animal did not cross the street because it was tired." What does *it* refer to? To the animal, of course. You connected two words that stand far apart. A language model has to do the same, and the mechanism is called [[attention]]: a way for one word to fetch information from other words.
 
 ## Three roles
 
@@ -66,7 +66,7 @@ print([sum(w * v[i] for w, v in zip(weights, values)) for i in range(2)])
 [7.5, 5.0]
 ```
 
-Why a mixture, and not simply the best match? Because a model has to **learn**. If a weight changes a little, a mixture changes a little too, so training can find out which direction helps. A hard choice jumps, or does not change at all.
+Why a mixture, and not simply the best match? Because a model has to learn. If a weight changes a little, a mixture changes a little too, so training can find out which direction helps. A hard choice jumps, or does not change at all.
 
 ```predict
 Q: All keys are exactly the same. What does attention return?
@@ -121,4 +121,4 @@ def attend(query: list[float], keys: list[list[float]], values: list[list[float]
 
 The formula you will find in every paper on this subject: `softmax(QKᵀ/√d)V`. Now you know what it says. Compare, turn into shares, mix.
 
-One word can look something up. In a text, **every** word does this, and then a new question arises: at which words may it look?
+One word can look something up. In a text, every word does this, and then a new question arises: at which words may it look?

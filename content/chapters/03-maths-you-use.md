@@ -118,7 +118,7 @@ print(softmax([1000.0, 999.0]))
 
 ## Logs: surprise
 
-The model has given each token a chance. Now we see which one really came. How good was the guess? You measure that by its **surprise**, and the formula is `-log(p)`. If the model gave the right token 95%, it is hardly surprised. If it gave it only 5%, it is very surprised.
+The model has given each token a chance. Now we see which one really came. How good was the guess? You measure that by its surprise, and the formula is `-log(p)`. If the model gave the right token 95%, it is hardly surprised. If it gave it only 5%, it is very surprised.
 
 If you take the average over a whole text, you get the **cross-entropy loss**. This is the number that training tries to make smaller.
 

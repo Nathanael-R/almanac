@@ -9,7 +9,7 @@ deep: llm-judges#A judge is a classifier | llm-judges#Validate against people | 
 ---
 The source says: "Requires manager approval." The answer says: "Your manager has to agree." A person sees at once that this is right. Your comparison of texts does not. And nobody has time to read 2,000 answers after every change.
 
-So let a second model grade the answers. This is called an [[llm-judge]]. But the judge is a model too, and makes mistakes. Before you believe its grades, you have to test **it**: people grade a sample, the judge grades the same one, and you compare.
+So let a second model grade the answers. This is called an [[llm-judge]]. But the judge is a model too, and makes mistakes. Before you believe its grades, you have to test it: people grade a sample, the judge grades the same one, and you compare.
 
 ## Agreement alone deceives
 
@@ -53,7 +53,7 @@ agreement 1.0 -> kappa 1.0
 - 0 means no better than guessing.
 - Above 0.6 is usable, and above 0.8 is strong.
 
-Two **people** often reach only 0.6 to 0.8 with each other. If they disagree a lot, the instructions for grading are unclear, and no model can fix that.
+Two people often reach only 0.6 to 0.8 with each other. If they disagree a lot, the instructions for grading are unclear, and no model can fix that.
 
 ```predict
 Q: You use the same model to write the answers and to judge them. What is the danger?

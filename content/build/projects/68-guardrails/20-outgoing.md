@@ -19,7 +19,7 @@ So everything the model writes is checked before anybody sees it. There are thre
 
 ## Pictures and links
 
-In Markdown, `[words](address)` is a link, and with a `!` in front it is a picture. Take the address apart and compare the **whole host** with a list of allowed ones:
+In Markdown, `[words](address)` is a link, and with a `!` in front it is a picture. Take the address apart and compare the whole host with a list of allowed ones:
 
 ```python
 from urllib.parse import urlparse

@@ -142,7 +142,7 @@ Many current models think before they answer. As you know from [how models are m
 
 How much a model thinks is controlled by an **effort** setting. Choose it for each feature: low for sorting, higher for planning and difficult code.
 
-There is one trap in longer conversations. If a reply contained thinking or a tool call, send these parts back **unchanged** in the next turn. A program that rebuilds the history from the visible text alone gets strange errors, or an assistant that suddenly loses the thread.
+There is one trap in longer conversations. If a reply contained thinking or a tool call, send these parts back unchanged in the next turn. A program that rebuilds the history from the visible text alone gets strange errors, or an assistant that suddenly loses the thread.
 
 ## Stream anything a person waits for
 
@@ -183,7 +183,7 @@ Before you write such a loop, look at your SDK. Most already repeat failed calls
 ```note pitfall When trying again makes it worse
 Most ready-made libraries try again twice if something fails. If you build your own loop of 3 tries around that, one request turns into 9. If the provider has a problem, you now send it nine times as much. So you stay locked out long after it has recovered.
 
-Try again in **one** place only. Switch it off in the library with `max_retries=0`. Wait longer each time, and give up at some point.
+Try again in one place only. Switch it off in the library with `max_retries=0`. Wait longer each time, and give up at some point.
 ```
 
 ```note contexttrace Where you will build this
@@ -200,7 +200,7 @@ Three habits keep you out of trouble:
 
 1. **Slow down before you hit the wall.** Count your own requests and wait a little, instead of running into a storm of refusals.
 2. **Keep the night job away from the customers.** If both share one limit, the job that sorts 50,000 old documents will block the person who has a question now. Use separate keys or projects.
-3. **Find out whether cached tokens count.** With some providers they do not. Then caching not only saves money, it also lets you serve more people.
+3. **Find out whether cached tokens count.** With some providers they do not. Then caching saves money, and it also lets you serve more people.
 
 ## Timeouts are three numbers, not one
 
@@ -228,7 +228,7 @@ An API key is like a credit card. Keep it on the server, never in a web page or 
 
 ## The parts of a good wrapper
 
-You now have a list of things that every call needs: a limit, a timeout, a check, a log entry. If each programmer adds them in each place, some will be forgotten. So write **one function, and let every call go through it**:
+You now have a list of things that every call needs: a limit, a timeout, a check, a log entry. If each programmer adds them in each place, some will be forgotten. So write one function, and let every call go through it:
 
 ```python One place through which every call goes
 async def complete(self, *, feature, messages, system, model=None, max_tokens=8000, **options):

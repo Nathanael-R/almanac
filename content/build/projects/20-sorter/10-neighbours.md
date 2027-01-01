@@ -6,7 +6,7 @@ gives: A working classifier from twelve examples and no training
 prod: This is [[knn]], short for k-nearest neighbours. To add a category you add a few labelled examples, and there's nothing to retrain. That makes it a good place to start before you train a classifier of your own.
 deep: machine-learning#A classifier on embeddings | embeddings#What an embedding model does | machine-learning#When classic ML beats an LLM
 ---
-Support messages arrive all day, and each one has to go to a team: billing, access or bug. You could write rules such as "if it contains *invoice*, it is billing". People write in too many ways for that. But you do have a few messages that somebody has sorted already. So here is another idea: find the ones that are **most similar** to the new message, and copy their team.
+Support messages arrive all day, and each one has to go to a team: billing, access or bug. You could write rules such as "if it contains *invoice*, it is billing". People write in too many ways for that. But you do have a few messages that somebody has sorted already. So here is another idea: find the ones that are most similar to the new message, and copy their team.
 
 ## Turn text into numbers
 

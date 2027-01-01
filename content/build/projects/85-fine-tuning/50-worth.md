@@ -8,11 +8,11 @@ deep: fine-tuning#What gets worse | fine-tuning#Should you?
 ---
 Three weeks of collecting data, five attempts at training, long evenings. In the end, the new model is one percentage point better than the prompt. Everybody in the room wants to celebrate and release it.
 
-This is why the rules are written down **before** the training starts. Then a function decides, and not your pride.
+This is why the rules are written down before the training starts. Then a function decides.
 
 ## Compared with what?
 
-Not with the raw model. With your **best prompt**. That is what you would use otherwise.
+Not with the raw model. With your best prompt. That is what you would use otherwise.
 
 ## Three hurdles
 

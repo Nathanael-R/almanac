@@ -6,7 +6,7 @@ gives: How often each thing occurs, the most frequent first
 prod: Counting and sorting is the first step of most data work: the most common errors, the most asked questions, the most used words. In project 2 the same idea finds the most common letter pairs.
 deep: evaluation#Start by reading
 ---
-Your help desk says "I don't know that yet. I have written it down for the team." The second half is not true yet. To make it true, you need to know which unanswered questions come up **most often**, because those are worth answering first. This lesson does the counting. The next one keeps the counts.
+Your help desk says "I don't know that yet. I have written it down for the team." The second half is not true yet. To make it true, you need to know which unanswered questions come up most often, because those are worth answering first. This lesson does the counting. The next one keeps the counts.
 
 ## A dictionary can count
 

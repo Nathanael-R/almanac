@@ -9,8 +9,8 @@ deep: model-apis#Every way a reply can end | structured-output#Valid is not corr
 ---
 Your program calls the model and gets the status 200, "OK". So everything went well? It only means that the transmission worked. The reply itself may be useless:
 
-- It was **cut off**, because the maximum length was reached: `{"answer": "You get 25 days of le`
-- The model **declined** to answer.
+- It was cut off, because the maximum length was reached: `{"answer": "You get 25 days of le`
+- The model declined to answer.
 - It wrote ordinary text, although you asked for JSON.
 - It returned JSON, but forgot a field.
 
@@ -18,7 +18,7 @@ Every one of these cases needs a different reaction. So first find out which one
 
 ## Ask the reply why it ended
 
-Every provider sends a [[stop-reason]] with it. Look at it **before** you read the text. Otherwise you get an error message that is true and does not help at all:
+Every provider sends a [[stop-reason]] with it. Look at it before you read the text. Otherwise you get an error message that is true and does not help at all:
 
 ```python
 import json
@@ -121,7 +121,7 @@ def read_reply(reply: dict) -> dict:
 
 ## What you have now
 
-The path from the question to a checked answer is complete, and the fifth stage is done. Your system answers, or says honestly that it cannot.
+The path from the question to a checked answer is complete, and the fifth stage is done. Your system answers, or says that it cannot.
 
 Do you think it is good? "I think so" is not enough when customers use it. In the next stage you will prove it.
 

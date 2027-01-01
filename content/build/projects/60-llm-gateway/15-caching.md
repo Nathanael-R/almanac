@@ -27,7 +27,7 @@ an answer about holidays in Berlin
 an answer about holidays in Berlin
 ```
 
-Only the last message was in the key. "And in winter?" means something different in every conversation. So everything that can change the answer belongs in it: team, model, system text, **all** messages, and `max_tokens`.
+Only the last message was in the key. "And in winter?" means something different in every conversation. So everything that can change the answer belongs in it: team, model, system text, all messages, and `max_tokens`.
 
 ```predict
 Q: The key is made of model and messages. Team A and team B send the same question. What is the risk?
@@ -145,8 +145,8 @@ def with_cache(app, clock, ttl: float = 3600.0, most: int = 1000):
 
 ## What you have now
 
-Repeated questions are answered at once, for nothing. This layer belongs **outside** the spending layer, so that a hit needs no money. If you put it inside, everything still works, but teams with an empty budget do not even get stored answers. You decide this order in lesson 21.
+Repeated questions are answered at once, for nothing. This layer belongs outside the spending layer, so that a hit needs no money. If you put it inside, everything still works, but teams with an empty budget do not even get stored answers. You decide this order in lesson 21.
 
-Do not confuse this with the provider's [[prompt-cache]]. That one saves work on the **beginning** of a prompt, and still writes a new answer. You can use both.
+Do not confuse this with the provider's [[prompt-cache]]. That one saves work on the beginning of a prompt, and still writes a new answer. You can use both.
 
-New answers still take ten seconds. But they can **feel** faster.
+New answers still take ten seconds. But they can feel faster.

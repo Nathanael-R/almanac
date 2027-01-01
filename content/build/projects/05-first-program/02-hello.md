@@ -30,7 +30,7 @@ Reading it piece by piece:
 - `def double(number):` says "here is how to `double` something". `number` is a **parameter**, a variable that gets its value when the function is used.
 - The lines that belong to the function are **indented** by four spaces. That is how Python knows where the function ends.
 - `return` hands the result back to whoever asked for it.
-- `double(4)` **calls** the function. During this call `number` is 4.
+- `double(4)` calls the function. During this call `number` is 4.
 
 Writing a function does nothing by itself. It only runs when you call it.
 
@@ -66,7 +66,7 @@ free
 
 For the age 8 the condition is true, so the function returns `free`. A `return` ends the function, and the last line is never reached. For the age 30 Python skips the indented line and goes on.
 
-To ask whether two values are the same, use **two** equals signs: `age == 12`. A single `=` stores a value, as you saw in the last lesson. An empty text is written `""`, two quotes with nothing between them.
+To ask whether two values are the same, use two equals signs: `age == 12`. A single `=` stores a value, as you saw in the last lesson. An empty text is written `""`, two quotes with nothing between them.
 
 ```predict
 Q: What does `greeting("Sam")` give, if the function contains only `return f"Hello {name}"` and its parameter is called `name`?

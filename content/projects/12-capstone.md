@@ -159,7 +159,7 @@ They will use it in a way that you did not plan, and ask for things that were no
 
 ## Stage 4: Operate it
 
-Somebody now depends on this. So "it works" needs a definition, and you should hear about problems from your own system, and not from a customer.
+Somebody now depends on this. So "it works" needs a definition, and you should hear about problems from your own system.
 
 1. Write down targets, such as "95% of answers begin within 3 seconds" and "99.5% of requests succeed".
 2. Build three dashboards: health, money and quality.
@@ -168,7 +168,7 @@ Somebody now depends on this. So "it works" needs a definition, and you should h
 5. Give every tenant a quota.
 6. Restore a backup into an empty database, and measure how long it takes.
 
-**Finished when** you have restored the database from a backup, not only configured one.
+**Finished when** you have restored the database from a backup.
 
 ## Your first incident, on paper
 
@@ -196,7 +196,7 @@ Now for real. Cause these problems yourself, ideally with a friend who chooses t
 6. Give one tenant 100 times its usual traffic.
 7. Receive a request to delete all data of one person.
 
-Do this with test data, on a copy of the system, and not with your real users. Some of it will go badly, and that is the result you want. Every gap that you find today is one that you do not find at night.
+Do this with test data, on a copy of the system. Some of it will go badly, and that is the result you want. Every gap that you find today is one that you do not find at night.
 
 **Finished when** each one was noticed by an alert instead of by luck, or has an action to make it so.
 

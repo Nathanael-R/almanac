@@ -227,7 +227,7 @@ Everything goes through one door. So you must know how many people fit through i
 
 ## Decisions you will have to defend
 
-The first question will be why you did not simply install a finished product. It is a fair question, and the honest answer depends on whether you are learning or running a company.
+The first question will be why you did not simply install a finished product. It is a fair question, and the answer depends on whether you are learning or running a company.
 
 | Question | Start with | Change when |
 |---|---|---|

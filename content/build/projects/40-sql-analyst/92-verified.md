@@ -10,7 +10,7 @@ What is "revenue"? In this company it is paid orders without refunds, a decision
 
 ## A list of checked questions
 
-So people who know write down the right query for important questions, together with their name. If a question is on this list, the model is **not asked at all**. The checked query answers it. All other questions go to the model, and the answer says so.
+So people who know write down the right query for important questions, together with their name. If a question is on this list, the model is not asked at all. The checked query answers it. All other questions go to the model, and the answer says so.
 
 Large providers sell this as "verified queries" or a [[semantic-layer]].
 

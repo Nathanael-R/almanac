@@ -6,7 +6,7 @@ gives: A set of tasks with a clear right and wrong
 prod: Benchmarks like WebArena and OSWorld check whether the order really exists. They don't ask a model if the result "looks right". An agent can say it pressed Submit when it didn't, and its summary won't tell you.
 deep: evaluation | agent-loop#Reliability is multiplication
 ---
-The agent says: "Done! I have booked the room." Is there a booking? Exactly one? On the right day? The agent believes what it says. But the website **knows** it. So do not look at the text, look at what has changed.
+The agent says: "Done! I have booked the room." Is there a booking? Exactly one? On the right day? The agent believes what it says. But the website knows it. So do not look at the text, look at what has changed.
 
 ```python
 from webagent import run
@@ -35,11 +35,11 @@ Some of your tasks have `"want": []`:
 - No room is large enough for 40 people.
 - The person says no when they are asked.
 
-These are just as important. An agent that is tested only on tasks that can be solved learns to always do **something**.
+These are just as important. An agent that is tested only on tasks that can be solved learns to always do something.
 
 ## Once is not enough
 
-Models do not always answer in the same way. If the agent succeeds in 9 of 10 attempts, that sounds good. But a person who uses it every day meets the tenth. So repeat each task, and count it only if **all** attempts were right:
+Models do not always answer in the same way. If the agent succeeds in 9 of 10 attempts, that sounds good. But a person who uses it every day meets the tenth. So repeat each task, and count it only if all attempts were right:
 
 ```python
 runs = [True, True, False, True]

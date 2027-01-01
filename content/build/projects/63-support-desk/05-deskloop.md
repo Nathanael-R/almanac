@@ -27,7 +27,7 @@ print(clerk(messages))
 
 ## What is different here
 
-The loop runs once for **each message of the customer**, and the list stays. So in the third message, the agent still knows what was said in the first.
+The loop runs once for each message of the customer, and the list stays. So in the third message, the agent still knows what was said in the first.
 
 And somebody is waiting. If the agent goes round in circles, an error page would be the worst thing you could show. So there is a limit, and when it is reached, a colleague takes over. This is called [[graceful-degradation]]: worse than normal, but still useful.
 
@@ -118,4 +118,4 @@ def turn(messages: list[dict], text: str, belt, model, limit: int = 6) -> str:
 
 A conversation with a memory, with tools, and with an end. You record every call in `messages`. You will need that twice: for the colleague, and for the search for mistakes.
 
-But there is one thing that the tools cannot prevent: what the model **says**.
+But there is one thing that the tools cannot prevent: what the model says.

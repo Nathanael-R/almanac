@@ -177,7 +177,7 @@ In **Research agents**, each helper is told what the others are doing (`briefing
 
 A crash is one way for a job to end in the middle. Another is that a step simply cannot be done. You reserve the money, book the flight, and there is no hotel room left. Now you have a flight that nobody wants.
 
-Inside a single database, you could take everything back at once. Here two companies are involved, and there is no common "undo". So you write an undo for every step yourself, and if something fails, you run them **backwards**. This is called a **saga**.
+Inside a single database, you could take everything back at once. Here two companies are involved, and there is no common "undo". So you write an undo for every step yourself, and if something fails, you run them backwards. This is called a **saga**.
 
 ```python run Undo in reverse order
 def saga(steps):

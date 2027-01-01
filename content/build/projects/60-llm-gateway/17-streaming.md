@@ -8,7 +8,7 @@ deep: cost-and-latency#Where the seconds go | reliability#Circuit breakers and f
 ---
 With a normal answer, you can go to another provider at any time, since the caller has not seen anything yet. With a stream there is a **point of no return**: the first word. Half an answer from Alpha followed by half an answer from Beta is not an answer.
 
-So wait for the first piece **before** you decide. If it does not come, go to the next model. Once it is there, stay with it.
+So wait for the first piece before you decide. If it does not come, go to the next model. Once it is there, stay with it.
 
 ## A generator starts late
 

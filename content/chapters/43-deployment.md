@@ -19,7 +19,7 @@ You need [evaluation](#/c/evaluation) and [observability](#/c/observability), an
 
 ## Four things change, not one
 
-With ordinary software, you look at the code, and know what is running. With AI, there are four things that can change, and each of them can break something, even if nobody has touched the code: your **code**, your **prompts**, your **models**, and your **documents** with their index.
+With ordinary software, you look at the code, and know what is running. With AI, there are four things that can change, and each of them can break something, even if nobody has touched the code: your code, your prompts, your models, and your documents with their index.
 
 So give all four a version, and write down which ones belong together. This list is called a **release**. Then you always know what was running yesterday, and can go back to it:
 
@@ -46,7 +46,7 @@ Unit tests | seconds -> Fast evaluation | 50 cases, minutes -> Review -> Merge -
 
 A model's results always go up and down a little. If you demand that the new version must be at least as good as the old one, good changes will fail at random. Soon, everybody just clicks it away.
 
-These three rules work better. There is a lowest score. It may be a little worse than before, but only as much as chance can explain. And there are a few questions that must **never** go wrong. Write that:
+These three rules work better. There is a lowest score. It may be a little worse than before, but only as much as chance can explain. And there are a few questions that must never go wrong. Write that:
 
 ```exercise A release gate
 Return a list of reasons to block. `"critical"` if any critical case failed, `"floor"` if the pass rate is under `floor`, `"regression"` if it is more than `margin` below `baseline`. An empty list means ship. Results are dicts with `ok` and an optional `critical`.
@@ -143,11 +143,11 @@ for n in (50, 200, 800):
     print(f"{n:4d} requests, alarm at {alarm:2d} failures: notices a bad release {hit:.0%}, false alarm {false:.0%}")
 ```
 
-Look at the row with 50. The bad version fails more than twice as often, and still you usually don't notice. So don't go by minutes, but by the **number of requests**.
+Look at the row with 50. The bad version fails more than twice as often, and still you usually don't notice. So don't go by minutes, but by the number of requests.
 
 And some things you will never see this way. If something terrible happens once in 1,000 times, 500 requests won't show it. You need firm rules in the code for that, and tests beforehand.
 
-Always compare with the old version **at the same time**, and not with yesterday. People ask different things on Monday morning than they do at the weekend.
+Always compare with the old version at the same time. People ask different things on Monday morning than they do at the weekend.
 
 ```note pitfall Look at the small test closely too
 You let 5% of people try the new version. On average, everything looks good. But for one large customer, nothing works any more. And in German, the AI now refuses every third question. You can't see that in the average.
@@ -167,7 +167,7 @@ If you change the model for your embeddings, all the texts have to be converted 
 4. Ramp live reads with a feature flag: 5%, then 50%, then 100%, watching empty-retrieval rates and citations at every step.
 5. Keep `v12` for two more weeks, so that you can go back at once. Only then delete it.
 
-One thing is especially important: the **questions** have to be converted with the same model as the **index**. So write both into the same setting. Then nobody can change just one of them.
+One thing is especially important: the questions have to be converted with the same model as the **index**. So write both into the same setting. Then nobody can change just one of them.
 
 ## Database changes
 
@@ -189,13 +189,13 @@ After each step, you can go back. A tool such as Alembic helps with the changes.
 
 Suppose something does go wrong, and you go back.
 
-Starting the old program again takes a minute. But what about everything that the new one has written in the meantime? Can the old one read that? And are there still wrong answers stored somewhere that will be shown again? Think about that **before** you begin.
+Starting the old program again takes a minute. But what about everything that the new one has written in the meantime? Can the old one read that? And are there still wrong answers stored somewhere that will be shown again? Think about that before you begin.
 
 Three things help:
 
 - Put the version into the name of everything you store for later. Then the old program doesn't find the wrong answers of the new one.
 - If an agent is in the middle of a job, let it finish with the version it started with.
-- If you want to save something in a new form, do it in two steps. First comes a version that can **read** both, and only then one that **writes** the new form.
+- If you want to save something in a new form, do it in two steps. First comes a version that can read both, and only then one that writes the new form.
 
 ## Infrastructure
 
@@ -205,7 +205,7 @@ Three more things about the servers:
 
 - **Write down how they are set up**, in files next to the code (for example with Terraform). Then the test environment looks exactly like the real one.
 - **Keep keys in a place made for them**, and change them regularly. And don't run your program with all rights.
-- **Be careful with the page `/health`.** It says if your program is alive. It should check the database, but **never ask the model**. Otherwise, if the provider has trouble for two minutes, all your healthy servers are thought to be dead, and are restarted.
+- **Be careful with the page `/health`.** It says if your program is alive. It should check the database, but never ask the model. Otherwise, if the provider has trouble for two minutes, all your healthy servers are thought to be dead, and are restarted.
 
 ```note contexttrace What works at home isn't ready for the world
 On your own computer, a simple password in a file is fine. On the real server, it isn't. In **Shipping**, you will go through what has to change. Keys go to a safe place, and somebody looks after the database. Slow work runs in separate programs, and a small page shows if everything is alive. And keep an eye on it from the first day.
@@ -213,7 +213,7 @@ On your own computer, a simple password in a file is fine. On the real server, i
 
 ## A small, good production setup
 
-That was a lot of machinery. For a first product, you need surprisingly little of it.
+That was a lot of machinery. For a first product, you need little of it.
 
 It is easy to build far too much before you even have fifty users. This simple setup is enough for most products for a long time:
 
@@ -227,7 +227,7 @@ releases:  migrate -> deploy worker -> deploy web -> smoke test (one real questi
 switches:  model, prompt version, each risky feature, "answers off, search only"
 ```
 
-The last switch, `"no answers, only search"`, has saved many people's weekends. If the model is down or says nonsense, you flip it. Your users then get an ordinary search that works, and not a page full of errors.
+The last switch, `"no answers, only search"`, has saved many people's weekends. If the model is down or says nonsense, you flip it. Your users then get an ordinary search that works.
 
 ## What to remember
 

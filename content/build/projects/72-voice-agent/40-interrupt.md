@@ -12,7 +12,7 @@ Two things have to happen. The first is obvious, the second is often forgotten.
 
 ## 1. Be quiet
 
-Several sentences are waiting to be spoken. All of them must go, not only the current one. Otherwise the agent stops for a moment, and then calmly continues with the next.
+Several sentences are waiting to be spoken. All of them must go. Otherwise the agent stops for a moment, and then calmly continues with the next.
 
 ## 2. Remember what was heard
 
@@ -40,7 +40,7 @@ heard 3 of 6 words: Your table is
 
 From `at`, the length of each sentence that was completely spoken is taken away. For the one that was cut off, the share of the time gives the share of the words. This is an estimate, but much better than nothing.
 
-`int` cuts off everything after the decimal point, so it rounds down. If in doubt, assume that they heard **less**. Saying something twice is better than leaving something out.
+`int` cuts off everything after the decimal point, so it rounds down. If in doubt, assume that they heard less. Saying something twice is better than leaving something out.
 
 ```predict
 Q: The caller interrupts at once, at second 0. What belongs in the memory?

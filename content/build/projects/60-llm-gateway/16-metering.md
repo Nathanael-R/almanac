@@ -21,11 +21,11 @@ print(repr(frame({"text": "Hello"})))
 'data: {"text": "Hello"}\n\n'
 ```
 
-The **two** line breaks are important. One ends the line, and the second ends the event. With only one, the browser collects everything and shows nothing until the end.
+The two line breaks are important. One ends the line, and the second ends the event. With only one, the browser collects everything and shows nothing until the end.
 
 ## Three ways to end
 
-For the gateway, this turns the end of a request upside down. How many tokens were used is only in the **last** piece. And now there are three endings:
+For the gateway, this turns the end of a request upside down. How many tokens were used is only in the last piece. And now there are three endings:
 
 1. The answer is complete.
 2. The provider breaks off in the middle.

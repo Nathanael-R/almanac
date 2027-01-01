@@ -6,7 +6,7 @@ gives: Twenty files become one object, and its settings can change while it runs
 prod: The class that puts everything together is often called the **composition root**. When you join a new team, find theirs first, because it shows you how the system fits together. Web frameworks call this kind of stack middleware.
 deep: architecture#The same product at three sizes | architecture#Decision records
 ---
-All the parts exist. What is missing is the order, and the order **is** the design. Each layer wraps the ones inside it:
+All the parts exist. What is missing is the order, and the order is the design. Each layer wraps the ones inside it:
 
 | From outside to inside | Why there |
 |---|---|
@@ -45,7 +45,7 @@ Q: You swap cache and spending, so that spending is outside. The tests of both f
 
 ## Changing settings while it runs
 
-The gateway should never stop, not even for new settings. So `reload` builds everything new, and at the end changes a single name. The parts outside do not hold the old function itself. They hold a small function that looks it up **on each request**:
+The gateway should never stop, not even for new settings. So `reload` builds everything new, and at the end changes a single name. The parts outside do not hold the old function itself. They hold a small function that looks it up on each request:
 
 ```python
 class Shop:

@@ -111,7 +111,7 @@ Real tokenizers go one step further. They don't start with letters, but with **b
 
 If you remember that a model sees numbers instead of letters, many of its strange mistakes suddenly make sense:
 
-- **Counting letters** is hard for it. It gets `"strawberry"` as two or three numbers, and not as ten letters.
+- **Counting letters** is hard for it. It gets `"strawberry"` as two or three numbers.
 - **Calculating with long numbers** goes wrong easily, because they are cut up at random. `123456` may become `123` and `456`, or `12`, `345` and `6`. So give the model a calculator if the result has to be right.
 - **Some languages cost much more.** Most of the text that the tokenizer learned from was English. The same sentence in Yoruba, Burmese or Amharic can take three to five times as many tokens. So these people pay more, wait longer, and have less room for their text.
 - **Spaces matter.** `"apple"` and `" apple"`, with a space in front, are usually two different tokens. So a stray space in a prompt can change the answer.
@@ -156,7 +156,7 @@ In the **Chat client**, the **Tokenizer** and **ContextTrace**, count with the r
 
 Once you can count tokens, you can plan with them.
 
-The numbers sound huge: a million tokens! But the room fills up faster than you would think, because **everything** has to fit into it. Your instructions, the descriptions of the tools, the documents that were found, the conversation so far, the new question. And the answer too, along with everything that the model thinks beforehand.
+The numbers sound huge: a million tokens! But the room fills up faster than you would think, because everything has to fit into it. Your instructions, the descriptions of the tools, the documents that were found, the conversation so far, the new question. And the answer too, along with everything that the model thinks beforehand.
 
 | Part | Example budget |
 |---|---|
@@ -167,13 +167,13 @@ The numbers sound huge: a million tokens! But the room fills up faster than you 
 | The question | 300 |
 | Reserved for thinking and the answer | 4,000 |
 
-Tools often come as a surprise. If you have twenty of them, their descriptions are sent along **every time**, and you pay for them, even if none is used. So make yourself a list like this one for your own system. You will nearly always find something that nobody remembers putting there. If you take it out, everything gets faster and cheaper.
+Tools often come as a surprise. If you have twenty of them, their descriptions are sent along every time, and you pay for them, even if none is used. So make yourself a list like this one for your own system. You will nearly always find something that nobody remembers putting there. If you take it out, everything gets faster and cheaper.
 
 ## Price arithmetic you should do in your head
 
 API pricing is quoted per million tokens, and output tokens almost always cost three to five times more than input tokens. You should be able to estimate a feature's daily bill in ten seconds without opening a spreadsheet. At $4 per million input tokens and $20 per million output tokens, a single request with 10,000 input tokens and 500 output tokens costs `$0.04 + $0.01 = $0.05`. Multiply that by 20,000 calls a day and you are spending $1,000 a day.
 
-This shows you at once where you can save. In this example, 80% of the cost is for what the model **reads**. So shortening the documents helps more than asking for shorter answers. If a model writes long texts, or thinks a lot, it is the other way round.
+This shows you at once where you can save. In this example, 80% of the cost is for what the model reads. So shortening the documents helps more than asking for shorter answers. If a model writes long texts, or thinks a lot, it is the other way round.
 
 ## Where tokens bite in production
 

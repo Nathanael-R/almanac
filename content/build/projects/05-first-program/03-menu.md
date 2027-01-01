@@ -6,7 +6,7 @@ gives: A numbered list of the questions your help desk knows
 prod: Loops over lists are everywhere in AI work: for every message in a conversation, for every document in a folder, for every question in a test set.
 deep: python-and-services
 ---
-Your program can greet one person. A help desk also has to deal with **many** things of the same kind: many questions, many answers, many words in a sentence. For that you need two tools that belong together, the list and the loop.
+Your program can greet one person. A help desk also has to deal with many things of the same kind: many questions, many answers, many words in a sentence. For that you need two tools that belong together, the list and the loop.
 
 ## A list keeps values in order
 
@@ -23,7 +23,7 @@ print(questions[0])
 Where is the canteen?
 ```
 
-`len(...)` tells you how many values there are. `questions[0]` picks one of them by its position, and Python counts positions from **0**. So the first item is number 0 and the second is number 1.
+`len(...)` tells you how many values there are. `questions[0]` picks one of them by its position, and Python counts positions from 0. So the first item is number 0 and the second is number 1.
 
 An empty list is `[]`. You add to the end of a list with `.append(...)`:
 

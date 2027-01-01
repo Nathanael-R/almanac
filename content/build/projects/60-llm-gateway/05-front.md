@@ -18,7 +18,7 @@ Remember this shape. In the next stages you add a budget, a cache and more, and 
 
 ## One try, two kinds of failure
 
-A `GatewayError` was meant for the caller, so pass it on. Every other exception is a surprise, and its text is **not** meant for them:
+A `GatewayError` was meant for the caller, so pass it on. Every other exception is a surprise, and its text is not meant for them:
 
 ```python
 from errors import GatewayError

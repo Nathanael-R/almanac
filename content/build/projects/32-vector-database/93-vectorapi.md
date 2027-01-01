@@ -43,7 +43,7 @@ db.journal.close()
 
 ## Whose mistake is it?
 
-Status codes beginning with 4 mean "you did something wrong", and those with 5 "something is wrong with me". If a caller sends a vector of the wrong size, that is **their** mistake. The answer should be 400, with a sentence that helps them. If they get a 500 instead, they think your server is broken, and write to you.
+Status codes beginning with 4 mean "you did something wrong", and those with 5 "something is wrong with me". If a caller sends a vector of the wrong size, that is their mistake. The answer should be 400, with a sentence that helps them. If they get a 500 instead, they think your server is broken, and write to you.
 
 So `handle` must catch the errors that wrong input can cause. Several kinds are possible, because JSON can contain anything:
 

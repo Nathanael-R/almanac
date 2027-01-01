@@ -12,7 +12,7 @@ An [[audit-log]] must be able to prove that it has not been changed.
 
 ## Every line holds on to the one before
 
-The idea is simple. Each entry gets a [[hash]], a fingerprint of its content. And this content includes the fingerprint of the **previous** entry:
+The idea is simple. Each entry gets a [[hash]], a fingerprint of its content. And this content includes the fingerprint of the previous entry:
 
 ```python
 import hashlib
@@ -34,7 +34,7 @@ The first and the third line have the same content and still different fingerpri
 
 ## The fingerprint must cover everything
 
-If only the action is included, somebody can change **who** did it, and nobody notices. So turn the whole entry into text, except for the fingerprint itself. The order of the keys must always be the same:
+If only the action is included, somebody can change who did it, and nobody notices. So turn the whole entry into text, except for the fingerprint itself. The order of the keys must always be the same:
 
 ```python
 import json
@@ -142,4 +142,4 @@ A diary that nobody can falsify without being noticed. Security departments ask 
 
 Remember the gap at the end: the newest fingerprint has to be kept somewhere else as well.
 
-You can prove what happened. Can you also prove that something is **gone**?
+You can prove what happened. Can you also prove that something is gone?

@@ -8,7 +8,7 @@ deep: security | rag#Permissions belong in the query
 ---
 Somebody from Acme opens their export. In the address bar it says `/export?company=acme`. Out of curiosity they change it to `globex`. What happens?
 
-In surprisingly many products: they see the data of Globex. The program had checked whether the person may **export**. It had not checked **whose** data it was. This mistake has a name, **IDOR**, and is one of the most common ones of all.
+In many products: they see the data of Globex. The program had checked whether the person may export. It had not checked whose data it was. This mistake has a name, **IDOR**, and is one of the most common ones of all.
 
 So there are three questions, in this order:
 

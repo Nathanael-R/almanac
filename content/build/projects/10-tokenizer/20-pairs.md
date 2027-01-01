@@ -6,7 +6,7 @@ gives: The one operation that a tokenizer repeats thousands of times
 prod: `tiktoken`, `SentencePiece` and Hugging Face `tokenizers` do the same merging, just in Rust or C++ for speed. Watch out if your users don't write in English. A tokenizer trained mostly on English can use three or four times as many tokens for other languages, and you pay for each one.
 deep: tokens#How the pieces are chosen
 ---
-One number per byte makes long lists. One number per **word** would give short ones, but there are millions of words, and a new one appears every day. You want something in between: short numbers for what is common, and still a way to write everything else.
+One number per byte makes long lists. One number per word would give short ones, but there are millions of words, and a new one appears every day. You want something in between: short numbers for what is common, and still a way to write everything else.
 
 ## The idea: byte pair encoding
 
@@ -54,7 +54,7 @@ Something that never occurred simply counts as 0.
 
 ## Why replacing needs a while loop
 
-When you find the pair, you have used up **two** items, so you must move ahead by two. A `for` loop always moves by one. A `while` loop repeats as long as its condition is true, and lets you move the position yourself:
+When you find the pair, you have used up two items, so you must move ahead by two. A `for` loop always moves by one. A `while` loop repeats as long as its condition is true, and lets you move the position yourself:
 
 ```python
 i = 0

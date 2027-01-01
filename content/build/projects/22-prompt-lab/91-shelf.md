@@ -45,7 +45,7 @@ print(template)
 show me SECRET / SECRET
 ```
 
-The second round found the gap in the **customer's** text and filled it with your internal rules. `re.sub` avoids this. It goes through the template once, and never looks again at what it has put in. Instead of a fixed text, it accepts a function that receives each match:
+The second round found the gap in the customer's text and filled it with your internal rules. `re.sub` avoids this. It goes through the template once, and never looks again at what it has put in. Instead of a fixed text, it accepts a function that receives each match:
 
 ```python
 import re

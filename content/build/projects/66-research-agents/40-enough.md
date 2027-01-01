@@ -20,7 +20,7 @@ A simple upper limit, in case the other rules do not work.
 
 ## 3. Nothing new comes in
 
-This is the interesting one. Count how many **new** facts each round has brought. One empty round is not yet a sign, as it may just have been a bad search. Two weak rounds one after the other are:
+This is the interesting one. Count how many new facts each round has brought. One empty round is not yet a sign, as it may just have been a bad search. Two weak rounds one after the other are:
 
 ```python
 for new_facts in [[5, 3], [5, 0], [5, 0, 4], [5, 1, 0]]:
@@ -41,7 +41,7 @@ This is called **diminishing returns**: each further round costs as much as the 
 
 ## Say why it stopped
 
-The function returns the reason, and not just "stop". For the reader, it makes a big difference:
+The function returns the reason. For the reader, it makes a big difference:
 
 - `"nothing new"`: the subject is probably covered.
 - `"budget"`: there might be more, if somebody pays for it.

@@ -6,13 +6,13 @@ gives: A list of merge rules learned from text
 prod: Real tokenizers learn 50,000 to 250,000 merges from gigabytes of text. They do it once, and the result ships with the model, often as `tokenizer.json`. Swap in a different file and the model sees gibberish.
 deep: tokens#Train a small tokenizer
 ---
-You have one merge. **Training** a tokenizer means doing that merge again and again, and writing down each one. No neural network is involved, only a loop.
+You have one merge. Training a tokenizer means doing that merge again and again, and writing down each one. No neural network is involved, only a loop.
 
 ## What a round looks like
 
 1. Count all pairs of neighbours.
 2. Take the most common one.
-3. Give it the next free number, and write down the **rule** "this pair becomes this number".
+3. Give it the next free number, and write down the rule "this pair becomes this number".
 4. Replace the pair in the text, and start again with the shorter list.
 
 The bytes use the numbers 0 to 255, so the first new number is 256.

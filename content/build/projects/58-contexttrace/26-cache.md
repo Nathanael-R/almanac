@@ -140,7 +140,7 @@ class AnswerCache:
 
 ## What you have now
 
-A cache that is fast and keeps things apart. Remember also what should **not** go in: errors and half answers. If you store an outage, you will serve it for an hour.
+A cache that is fast and keeps things apart. Remember also what should not go in: errors and half answers. If you store an outage, you will serve it for an hour.
 
 A cache helps with many equal questions. What if one customer sends an enormous number of different ones?
 

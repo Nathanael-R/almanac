@@ -2,7 +2,7 @@
 title: Hosting your own model
 part: Serving models
 minutes: 12
-summary: Memory arithmetic, quantization, inference servers and an honest cost comparison.
+summary: Memory arithmetic, quantization, inference servers and a cost comparison.
 book: 9:419-447; 7:322-332
 terms: quantization memory accelerators GPU serving numerical representations
 ---
@@ -13,7 +13,7 @@ After this chapter you can:
 - calculate whether a model fits on a card, and how many people can use it at once
 - choose how strongly to compress it, and test what was lost
 - test a server so that the result holds in real life
-- compare the cost with an API honestly
+- compare the cost with an API
 
 You need [the chapter on inference](#/c/inference): the KV cache and batching come up everywhere.
 
@@ -145,7 +145,7 @@ The test is passed, and real people are using it. Five habits keep it healthy:
 If you remember only one thing from the memory calculation, let it be this:
 
 ```note pitfall It fits, until people use it
-The model starts, and answers your test question. So everything fits? Not yet. Each conversation needs memory too. With 20 people and long texts, it is suddenly full. So plan for the conversations, and not only for the model.
+The model starts, and answers your test question. So everything fits? Not yet. Each conversation needs memory too. With 20 people and long texts, it is suddenly full. So plan room for the conversations too.
 ```
 
 ## Starting quickly
@@ -191,7 +191,7 @@ At 25% it is still dearer, and at 60% it is cheaper. The border is at about 37%.
 
 So **how busy it is decides**, not the price of the machine. And the calculation still lacks the second machine in reserve and the hours of the people who look after it.
 
-## The honest checklist before saying yes
+## The checklist before saying yes
 
 Perhaps your numbers say yes. Before you do too, answer five questions, in writing:
 
@@ -207,7 +207,7 @@ There can be excellent reasons in spite of everything: data that must not leave 
 
 - Size of the weights in GB = billions of parameters × bits ÷ 8. Then add a cache for every conversation.
 - The length of the context decides how many people fit.
-- Compress as far as your own tests allow, and not further.
+- Compress as far as your own tests allow.
 - Test with real lengths and at a fixed rate, and stay at 70% of the limit.
 - Your own machine is only cheaper if it is busy much of the time.
 

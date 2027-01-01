@@ -32,7 +32,7 @@ There are four steps, from "I hope it works" to "I can rely on it":
 
 A **schema** is the description of a form: which fields there are, and what kind of value belongs in each.
 
-If your provider can do it, skip the first two steps. You tell it which form you want, and it makes sure that the answer **has** this form. Nothing else can come out. This is called **schema-constrained output**. Together with Pydantic, you get a finished Python object.
+If your provider can do it, skip the first two steps. You tell it which form you want, and it makes sure that the answer has this form. Nothing else can come out. This is called **schema-constrained output**. Together with Pydantic, you get a finished Python object.
 
 ```python Schema-constrained extraction
 from pydantic import BaseModel
@@ -60,7 +60,7 @@ invoice = reply.parsed_output
 
 How can a provider *guarantee* the shape, when a model only ever guesses the next token? By taking away the wrong guesses.
 
-How does that work? Before the model begins, the provider turns your form into a set of rules. They say what may come next at each place. Each time, everything that isn't allowed gets a chance of zero, **before** a token is picked.
+How does that work? Before the model begins, the provider turns your form into a set of rules. They say what may come next at each place. Each time, everything that isn't allowed gets a chance of zero, before a token is picked.
 
 After `{"total": `, only a number may follow. So words like `"Sure"` or `"thirty"` get zero. In the program below, the model has the same preferences both times. Without rules, it chats politely. With rules, clean JSON comes out.
 
@@ -85,7 +85,7 @@ print("free:       ", generate(False))
 print("constrained:", generate(True))
 ```
 
-There is a danger in this. The model can no longer complain. Suppose somebody uploads a photo with a coffee stain, and nothing on it can be read. The model "wants" to tell you. But your form demands a name and a number, so it writes **some** name and **some** number.
+There is a danger in this. The model can no longer complain. Suppose somebody uploads a photo with a coffee stain, and nothing on it can be read. The model "wants" to tell you. But your form demands a name and a number, so it writes some name and some number.
 
 **So always leave it a way out.** Allow a field to be empty, or add one such as `readable: bool`. Or allow the choice "other".
 
@@ -134,7 +134,7 @@ print(problems(ok))
 
 ## Designing a schema that helps
 
-Your form isn't only for your own program. The model reads it too: the names of the fields, the descriptions and the order. If they are clear, it makes fewer mistakes. If they aren't, it has to guess.
+The model reads your form too: the names of the fields, the descriptions and the order. If they are clear, it makes fewer mistakes. If they aren't, it has to guess.
 
 - **Allow null wherever reality can be missing.** If `invoice_number` is required and a receipt does not have one, you have legally forced the model to make one up.
 - **Put evidence before the verdict.** Ask for `quote` or `reasoning` first, then `category` or `decision`. Because a decoder writes left to right, putting evidence first lets the model condition its final label on what it just extracted.
@@ -172,7 +172,7 @@ Every extra field here earns its keep:
 
 Even with a fixed form, something can go wrong. The model may refuse. Or it reaches `max_tokens` in the middle, and the JSON is cut off. So first look at why it stopped, and only then read the answer.
 
-When the JSON parses cleanly but your own business checks fail, you get one cheap second chance: send the concrete error message back to the model ("The line items add up to 31.00, but `total` is 30.00. Re-check the invoice and correct the extraction."). That single targeted repair loop catches a surprising number of honest misreads. If it fails a second time, stop and route the document to a human reviewer. Unbounded retry loops are how a nightly batch job burns through a month's API budget on one corrupt scan.
+When the JSON parses cleanly but your own business checks fail, you get one cheap second chance: send the concrete error message back to the model ("The line items add up to 31.00, but `total` is 30.00. Re-check the invoice and correct the extraction."). That single targeted repair loop catches many honest misreads. If it fails a second time, stop and route the document to a human reviewer. Unbounded retry loops are how a nightly batch job burns through a month's API budget on one corrupt scan.
 
 ```note production Count money in cents
 Computers can't store 0.1 exactly. So if you add up many prices as decimal numbers, you will be a cent out at some point, usually in front of an accountant. Count whole cents instead: 1999, not 19.99. Or use Python's `Decimal`.
@@ -203,7 +203,7 @@ Long extractions also take long, and somebody may be watching.
 
 If it takes six seconds, people like to see the fields fill up one by one. There are ready-made tools that can read JSON that isn't finished yet.
 
-But that is only for **looking**. Don't save anything and don't start anything until the answer is complete and checked. `"amount": 12` may be on its way to `1250`.
+But that is only for looking. Don't save anything and don't start anything until the answer is complete and checked. `"amount": 12` may be on its way to `1250`.
 
 ## Changing a schema that is in use
 
@@ -221,7 +221,7 @@ So keep forms flat and simple. Test each new one once with the real provider. Ru
 
 Sometimes your model can't do that, for example a small one on your own computer. Then help yourself like this. Describe the form in the prompt, and show an example. Cut out everything from the first `{` to the last `}`. Check it with Pydantic. If something is wrong, send the exact error back to the model once, and let it correct it.
 
-There are ready-made tools for that. Instructor does this "check and ask again" for you. Outlines and `llama.cpp` can enforce a form on your own computer. One warning: always read the answer with `json.loads`, never with Python's `eval`. `eval` would **run** it as a program, and that is an open door for attackers.
+There are ready-made tools for that. Instructor does this "check and ask again" for you. Outlines and `llama.cpp` can enforce a form on your own computer. One warning: always read the answer with `json.loads`, never with Python's `eval`. `eval` would run it as a program, and that is an open door for attackers.
 
 ## What to remember
 

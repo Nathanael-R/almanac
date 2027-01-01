@@ -30,9 +30,9 @@ FAULT
 
 ## Examples teach more than you intend
 
-The model copies everything: the labels, the length, the tone, and even accidents. If all your examples have the label DELIVERY, it learns that the answer is always DELIVERY. So there should be **at least one example of each label**.
+The model copies everything: the labels, the length, the tone, and even accidents. If all your examples have the label DELIVERY, it learns that the answer is always DELIVERY. So there should be at least one example of each label.
 
-If you have hundreds of examples, you cannot show all of them each time. Choose the ones that fit the question. And since the end of a prompt has the most influence, put the **best** match last.
+If you have hundreds of examples, you cannot show all of them each time. Choose the ones that fit the question. And since the end of a prompt has the most influence, put the best match last.
 
 ## Measure how well an example fits
 
@@ -52,7 +52,7 @@ print(sorted(a & b), len(a & b))
 
 `\w+` finds each run of letters and digits, that is, each word. In a real system you would compare embeddings instead, as in the message sorter.
 
-One more tool: `next(...)` gives the **first** item that fits a condition. In a list that is sorted with the best first, this is the best one:
+One more tool: `next(...)` gives the first item that fits a condition. In a list that is sorted with the best first, this is the best one:
 
 ```python
 ranked = [("late again", "DELIVERY"), ("it broke", "FAULT"), ("too late", "DELIVERY")]

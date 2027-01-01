@@ -87,7 +87,7 @@ Look at `temperature=1.8`. The word `"purple"` makes no sense here, and the mode
 
 And it gets worse, because **the model goes on from its own mistake**. Once there is a wrong number in the text, it writes a convincing explanation for it.
 
-One practical discipline when tuning: adjust temperature **or** top-p, not both at once. Because they both tighten or loosen the tail of the distribution, moving two knobs together makes it impossible to tell which change actually helped.
+One practical discipline when tuning: adjust temperature or top-p, not both at once. Because they both tighten or loosen the tail of the distribution, moving two knobs together makes it impossible to tell which change actually helped.
 
 ```note contexttrace Where you will build this
 In **Language model**, three small files do what you have just read. `softmax.py` turns points into percentages, and uses the temperature. `nucleus.py` throws out the unlikely words. `generate.py` picks one, adds it, and begins again, until the sentence is finished.
@@ -129,17 +129,17 @@ Don't fight it. Build your system so that it doesn't matter:
 
 ## Why zero is not deterministic
 
-Do you want to know why? Computers round. So `(a + b) + c` isn't always **exactly** the same as `a + (b + c)`. To save time, the server works on your request together with others that arrive at the same moment. So the numbers are added in a different order each time, and the last digits come out differently.
+Do you want to know why? Computers round. So `(a + b) + c` isn't always exactly the same as `a + (b + c)`. To save time, the server works on your request together with others that arrive at the same moment. So the numbers are added in a different order each time, and the last digits come out differently.
 
 Usually, nobody notices. But sometimes two tokens are almost equally likely. Then the last digit decides, and the other one wins. From there on, the two answers go different ways, because each new token depends on the ones before. Some providers have a setting called `seed`. It helps a little, but nobody promises that it always works.
 
-So don't try to get exactly the same answer each time. Do this instead: if you need an answer again, save it. Save everything that you have shown to somebody. And in your tests, check if an answer is **right**, and not if it is worded in the same way.
+So don't try to get exactly the same answer each time. Do this instead: if you need an answer again, save it. Save everything that you have shown to somebody. And in your tests, check if an answer is right, and not if it is worded in the same way.
 
 ## Why models make things up
 
 Rounding explains why answers vary. The dice also explain something more serious.
 
-Sometimes a model makes something up. This is called a **hallucination**. It isn't a strange defect. It follows from how the model works. At each step, it **has to** pick a token. Even if it has no idea when your company's deadline is, some date is still the most likely one. So it writes that down.
+Sometimes a model makes something up. This is called a **hallucination**. It isn't a strange defect. It follows from how the model works. At each step, it has to pick a token. Even if it has no idea when your company's deadline is, some date is still the most likely one. So it writes that down.
 
 There is no mark that says "I know this" or "I am guessing". And once the guess is in the text, the model treats it as if it were true. So you have to help from the outside. Give it real texts to read. Ask where each statement comes from. And tell it clearly that "I don't know" is a good answer.
 
@@ -157,7 +157,7 @@ With some providers, you can see how likely each chosen token was. This is calle
 - **Reading something off.** If the model was unsure about one digit in an amount, let a person look at it.
 - **Finding weak spots:** sort a batch of production answers by their lowest-probability token and read the bottom twenty. Ambiguous rules and messy inputs jump straight to the top.
 
-But be careful. This number doesn't say that something is **true**. It only says that the word fits well. Many people believe the same wrong thing, and then the model is 99% sure of it as well. And not every provider shows you these numbers.
+But be careful. This number doesn't say that something is true. It only says that the word fits well. Many people believe the same wrong thing, and then the model is 99% sure of it as well. And not every provider shows you these numbers.
 
 ## Several samples instead of one
 
@@ -179,7 +179,7 @@ for p in (0.4, 0.55, 0.7, 0.9):
     print(f"one try {p:.0%}  best of 5 {vote(p, 5):.0%}  best of 11 {vote(p, 11):.0%}")
 ```
 
-Look at the top row. If a single answer is right less than half the time, voting makes it **worse**, because then the most common answer is the wrong one. And in real life, it helps less than in this table. The answers all come from the same model, so they often share the same mistakes.
+Look at the top row. If a single answer is right less than half the time, voting makes it worse, because then the most common answer is the wrong one. And in real life, it helps less than in this table. The answers all come from the same model, so they often share the same mistakes.
 
 ```note production Asking five times is rarely the best way
 You could ask a cheap model five times and take the most common answer. But one question to a better model is usually cheaper, and faster too. Asking several times is worth it in two cases:

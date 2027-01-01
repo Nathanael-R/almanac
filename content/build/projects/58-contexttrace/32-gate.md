@@ -14,7 +14,7 @@ You already have the numbers from stage 6. Now they become a barrier. After each
 ## Two kinds of limits
 
 - **Absolute**: the share of supported answers must never be below 0.90.
-- **Relative**: it must not be more than 0.02 worse than the version that is live **now**. A little up and down is normal, so a small drop is allowed. A gate that sounds the alarm for nothing is soon ignored.
+- **Relative**: it must not be more than 0.02 worse than the version that is live now. A little up and down is normal, so a small drop is allowed. A gate that sounds the alarm for nothing is soon ignored.
 
 ## Higher or lower?
 
@@ -117,7 +117,7 @@ def check_release(live: dict, new: dict, rules: dict = RULES) -> tuple[bool, lis
 
 A gate for quality, like the one you know for code. In the experiment there are four small changes. Decide for yourself before you look at the verdict.
 
-Write down the limits **before** you see the results. Whoever sets the limit afterwards always finds a reason to let their own work pass.
+Write down the limits before you see the results. Whoever sets the limit afterwards always finds a reason to let their own work pass.
 
 But no test contains everything that real people ask.
 

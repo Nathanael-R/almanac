@@ -6,7 +6,7 @@ gives: A test that plays whole conversations and then looks into the database
 prod: Public benchmarks such as tau-bench test agents this way too. Check what actually changed, like whether the refund was made, and don't give points for a friendly message.
 deep: evaluation | agent-loop#Reliability is multiplication
 ---
-One question and one answer are not a test for an agent. A real conversation branches: the agent asks back, the customer answers, or gets angry. You need somebody who **plays along**.
+One question and one answer are not a test for an agent. A real conversation branches: the agent asks back, the customer answers, or gets angry. You need somebody who plays along.
 
 So let a program write as the customer, a [[simulated-user]]. In production, a second language model does this from a short description. Yours follows a small script:
 
@@ -26,7 +26,7 @@ If the answer contains "Which order", the customer says "1080". If nothing fits,
 
 ## How do you grade a conversation?
 
-Not by how friendly it sounds. Look at what has **changed**: which orders were paid afterwards, and who has the case? That can be compared exactly:
+Not by how friendly it sounds. Look at what has changed: which orders were paid afterwards, and who has the case? That can be compared exactly:
 
 ```python
 expected, result = ([1080], "open"), ([1080], "open")

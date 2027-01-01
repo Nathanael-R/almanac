@@ -56,7 +56,7 @@ for g in "AB":
 
 These numbers are made up, but it is often like this in real life. The system is right 94% of the time, which sounds great. But in the smaller group, it turns away good applicants ten times as often.
 
-Often you don't know who belongs to which group. Then there is a simple trick, the **swap test**. You take a real application and change **only** the name or the city. Everything else stays the same. Does the result change?
+Often you don't know who belongs to which group. Then there is a simple trick, the **swap test**. You take a real application and change only the name or the city. Everything else stays the same. Does the result change?
 
 ```python run Change one word, compare the answers
 import zlib
@@ -79,7 +79,7 @@ In practice, choose the measure by asking who carries the damage. For a loan, a 
 
 Unfair treatment is one kind of harm. Dangerous content is another.
 
-If people can write anything, and the model can answer anything, check **both**: what comes in, and what goes out. There are small, fast models that do nothing else. Some providers offer them very cheaply, or even for free.
+If people can write anything, and the model can answer anything, check both: what comes in, and what goes out. There are small, fast models that do nothing else. Some providers offer them very cheaply, or even for free.
 
 Good moderation is rarely a blunt binary block. Real traffic falls along a spectrum where nuance matters enormously:
 
@@ -90,7 +90,7 @@ Good moderation is rarely a blunt binary block. Real traffic falls along a spect
 | Refuse, politely, with a reason | Asks how to stalk an ex-partner |
 | Stop and tell a person | A concrete threat against somebody |
 
-You can make two mistakes here, and both do harm. If too much gets through, it is in the newspapers. If too much is blocked, nobody hears about it. The nurse who asks about a dose, the writer of a crime novel, the person looking for help with violence at home: they all read `"I can't help with that"`, and go away. So measure **both** regularly.
+You can make two mistakes here, and both do harm. If too much gets through, it is in the newspapers. If too much is blocked, nobody hears about it. The nurse who asks about a dose, the writer of a crime novel, the person looking for help with violence at home: they all read `"I can't help with that"`, and go away. So measure both regularly.
 
 ```note pitfall The people who leave without a word
 A very strict filter catches all the bad things. But it may also stop 5 to 15 out of 100 harmless questions, for example about illnesses or the law. These people hardly ever complain. They just don't come back.
@@ -114,7 +114,7 @@ If a large model checks each message, everything takes twice as long and costs a
 
 Filters look at single messages. Some abuse can only be seen if you know who is behind it.
 
-You also need to know who is doing what. If somebody does something bad with your app, the provider may block **your** whole account. Unless you can quickly find out who it was:
+You also need to know who is doing what. If somebody does something bad with your app, the provider may block your whole account. Unless you can quickly find out who it was:
 
 - **Send along a made-up code for each user.** Many providers have a field for that, such as `safety_identifier`. Don't use the real email address. If somebody breaks the rules, the provider tells you the code, and you block only this one person.
 - **The more somebody can do, the better you have to know them.** For a program that writes poems, an email address is enough. If it makes phone calls, copies voices or moves money, check who the person really is first.
@@ -141,7 +141,7 @@ A rule on paper helps nobody. In **Guardrails**, your rules are in a file that t
 
 All of this has to fit into the working day, or it will not happen.
 
-You don't need a thick folder for this. One page is enough, with honest answers to five questions. Write it **before** you start, while you can still change something:
+You don't need a thick folder for this. One page is enough, with true answers to five questions. Write it before you start, while you can still change something:
 
 - Who could be harmed by this, even if everything works as planned?
 - Which groups have we tested separately, and which are still missing?

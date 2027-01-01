@@ -23,7 +23,7 @@ sorted:  [1, 1, 1, 1, 1, 1, 1, 1, 1, 30]
 
 ## Ask for the boundary
 
-A better question is: "How long do 95 out of 100 people wait **at most**?" This is the 95th [[p95|percentile]], or p95 for short. You sort the values and count off:
+A better question is: "How long do 95 out of 100 people wait at most?" This is the 95th [[p95|percentile]], or p95 for short. You sort the values and count off:
 
 ```python
 import math
@@ -40,7 +40,7 @@ p90: number 9 of 10 -> 9
 p95: number 10 of 10 -> 10
 ```
 
-`ceil` rounds up, because "at least 95%" must be reached. And since lists begin at 0, there is a `- 1`. At p = 0 the place would be -1, which in Python is the **last** element. So use `max(0, ...)`.
+`ceil` rounds up, because "at least 95%" must be reached. And since lists begin at 0, there is a `- 1`. At p = 0 the place would be -1, which in Python is the last element. So use `max(0, ...)`.
 
 ## 5% is not rare
 

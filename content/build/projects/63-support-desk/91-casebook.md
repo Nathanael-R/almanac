@@ -36,7 +36,7 @@ True
 | `person` | a colleague |
 | `closed` | nobody, it is finished |
 
-The state decides what happens with the next message. When a customer writes, look for their case that is **not** closed. If there is none, start a new one. In SQL, "not equal" is `!=`:
+The state decides what happens with the next message. When a customer writes, look for their case that is not closed. If there is none, start a new one. In SQL, "not equal" is `!=`:
 
 ```python
 import sqlite3

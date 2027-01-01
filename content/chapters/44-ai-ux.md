@@ -104,7 +104,7 @@ If text appears while it is being written, waiting feels shorter. But some detai
 - **Show the stage** before the first word arrives: "Reading 3 policies".
 - **For screen readers**, announce the finished answer, and not every single word.
 - **"Stop" must really stop**, and not only on the screen. Otherwise you go on paying.
-- **For forms**, show the fields as they fill, and not raw text in curly brackets.
+- **For forms**, show the fields as they fill.
 
 ```note production Don't build everything yourself
 Showing an answer word by word sounds easy. But what if somebody closes the page, loses the connection or presses "Stop"? To do all of that well takes weeks. There are ready-made building blocks, such as the Vercel AI SDK. Use one, and check one thing: does "Stop" really stop the model, or do you go on paying?

@@ -77,7 +77,7 @@ Ten thousand files are one file, many times. So take a single document through a
 
 1. Write each step as its own function: split, classify, route, extract, check.
 2. After each step, save the output in object storage, under a name that you can predict, such as `doc/page/step/version`.
-3. Let each step read its input from there, and not from the memory of the step before.
+3. Let each step read its input from there.
 4. For the extraction, reuse your invoice extractor.
 
 The third point seems clumsy with one file. But it means that you can improve the extraction next month and run it again without paying for the OCR a second time.
@@ -206,7 +206,7 @@ Compare the result with your guess. If it is far off, find out which step you mi
 
 ## Decisions you will have to defend
 
-Much of this brief is about plumbing, and for plumbing there are finished products. So you will be asked why you built your own. Here are the honest answers.
+Much of this brief is about plumbing, and for plumbing there are finished products. So you will be asked why you built your own. Here are the answers.
 
 | Question | Start with | Change when |
 |---|---|---|

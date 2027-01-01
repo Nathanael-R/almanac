@@ -6,7 +6,7 @@ gives: Search that is always right, and fast enough more often than people think
 prod: FAISS calls this `IndexFlat`, and in Postgres it's a [[full-scan]]. Keep it even after you add a faster index. It always finds the true nearest matches, so you can use it to check how many the fast one misses.
 deep: vector-databases#Exact search first
 ---
-You have 3,000 documents, each described by a vector, and a question that is a vector too. Which documents are closest? The simplest answer is to compare the question with every one of them. This is called **exact** or **flat** search, and you should begin with it for two reasons. It never misses anything, and for a few thousand vectors it takes only milliseconds.
+You have 3,000 documents, each described by a vector, and a question that is a vector too. Which documents are closest? The simplest answer is to compare the question with every one of them. This is called **exact** or flat search, and you should begin with it for two reasons. It never misses anything, and for a few thousand vectors it takes only milliseconds.
 
 ## Score everything
 
@@ -44,7 +44,7 @@ print(sorted(scored, reverse=True)[:2])
 [(3, 0.8), (2, 0.5)]
 ```
 
-Look at the second line. Pairs are sorted by their **first** value, and that is the position here, not the score. The result looks sensible and is wrong. The `key` says what counts.
+Look at the second line. Pairs are sorted by their first value, and that is the position here, not the score. The result looks sensible and is wrong. The `key` says what counts.
 
 ```predict
 Q: Exact search takes 3 milliseconds for 3,000 vectors. About how long does it take for 3 million?

@@ -153,6 +153,6 @@ A single place in your program that knows how to talk to a model. If you change 
 
 Two lines in it need an explanation. `betas` and `fallbacks` belong together: if the model declines a request for safety reasons, another Claude model may answer instead. If that one declines too, you still get `refusal`, so keep the check.
 
-And `max_retries=2` repeats requests that failed for a passing reason, with [[backoff]]. So do **not** build a second loop around it, or three times three makes nine calls.
+And `max_retries=2` repeats requests that failed for a passing reason, with [[backoff]]. So do not build a second loop around it, or three times three makes nine calls.
 
 The program can start and answer. Who looks after it when you are asleep?

@@ -31,7 +31,7 @@ print([[round(int(v) / top, 1) for v in words[4:][y * w:(y + 1) * w]] for y in r
 
 ## Do not believe what a file says
 
-A file states its size at the beginning. Anybody can write anything there. A tiny file that claims to be 99,999 × 99,999 dots makes a careless program reserve ten billion places in memory, and it dies. So check the size **before** you do anything with it.
+A file states its size at the beginning. Anybody can write anything there. A tiny file that claims to be 99,999 × 99,999 dots makes a careless program reserve ten billion places in memory, and it dies. So check the size before you do anything with it.
 
 Also check that as many values arrive as were promised. If a download was cut off, some are missing. It is better to notice that now than somewhere else later.
 

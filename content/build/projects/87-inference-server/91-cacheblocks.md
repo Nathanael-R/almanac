@@ -12,7 +12,7 @@ An idea from operating systems helps: divide the memory into small **blocks**, f
 
 ## How many blocks does a prompt need?
 
-Round **up**, since a half-full block is also taken. In Python there is a short trick for this, with two minus signs:
+Round up, since a half-full block is also taken. In Python there is a short trick for this, with two minus signs:
 
 ```python
 for tokens in [1, 16, 17, 32]:

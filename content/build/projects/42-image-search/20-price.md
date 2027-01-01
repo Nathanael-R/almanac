@@ -25,13 +25,13 @@ for w, h in [(1000, 1000), (500, 500), (4000, 3000)]:
 4000 x 3000: 16,000 tokens
 ```
 
-Compare the first two. Half the width **and** half the height gives a quarter of the tokens. That is the easiest saving in any system that works with pictures.
+Compare the first two. Half the width and half the height gives a quarter of the tokens. That is the easiest saving in any system that works with pictures.
 
 Most providers make very large pictures smaller themselves. But by then you have already waited for the upload, and you do not decide how it is done. So do it before you send.
 
 ## Keep the proportions
 
-A receipt is narrow and tall. If you force every picture into 1,568 × 1,568, the letters are stretched and become hard to read. Use **one** factor for both sides:
+A receipt is narrow and tall. If you force every picture into 1,568 × 1,568, the letters are stretched and become hard to read. Use one factor for both sides:
 
 ```python
 width, height, longest = 1000, 4000, 2000

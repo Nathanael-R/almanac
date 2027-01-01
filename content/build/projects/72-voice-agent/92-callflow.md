@@ -18,7 +18,7 @@ This is called a **state machine**, and it is the clearest way to write somethin
 
 ## Count how long it has lasted
 
-"600 ms of silence" means 600 ms **without interruption**. So there are two counters. Each new sound sets the other one back to 0:
+"600 ms of silence" means 600 ms without interruption. So there are two counters. Each new sound sets the other one back to 0:
 
 ```python
 voice = quiet = 0

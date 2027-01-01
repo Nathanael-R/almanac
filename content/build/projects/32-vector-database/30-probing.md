@@ -30,7 +30,7 @@ The minus sign puts the highest first.
 
 ## Two kinds of positions
 
-Now comes a mistake that nearly everybody makes once. You collect the vectors of the open groups in a shorter list and search that. The results are positions in the **short** list:
+Now comes a mistake that nearly everybody makes once. You collect the vectors of the open groups in a shorter list and search that. The results are positions in the short list:
 
 ```python
 inside = [7, 12, 40]
@@ -112,6 +112,6 @@ def recall_at(found: list[int], true: list[int]) -> float:
 
 ## What you have now
 
-A search that is much faster, and a number that says honestly what it costs. The default settings of real databases prefer speed. So your own search may miss good results without anyone knowing, until somebody measures the recall.
+A search that is much faster, and a number that says what it costs. The default settings of real databases prefer speed. So your own search may miss good results without anyone knowing, until somebody measures the recall.
 
 Groups are one way. The method most systems use today works differently.

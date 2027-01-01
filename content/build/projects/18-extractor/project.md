@@ -46,7 +46,7 @@ Taking data out of documents is one of the most useful things companies do with 
 
 ## In production
 
-Teams describe the wanted data with Pydantic in Python or Zod in TypeScript, and many providers can guarantee that the reply has that shape. This is called [[structured-output]]. It guarantees the **shape**, not the truth. In a new team, ask what the model is supposed to do if a value is missing from the document. If the shape does not allow "nothing", the model invents something.
+Teams describe the wanted data with Pydantic in Python or Zod in TypeScript, and many providers can guarantee that the reply has that shape. This is called [[structured-output]]. It guarantees the shape, not the truth. In a new team, ask what the model is supposed to do if a value is missing from the document. If the shape does not allow "nothing", the model invents something.
 
 What goes wrong most often:
 

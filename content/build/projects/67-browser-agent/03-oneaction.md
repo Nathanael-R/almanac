@@ -6,13 +6,13 @@ gives: The model's text turned into an action, or into a useful complaint
 prod: Never pass what the model wrote to `eval` or a shell. Hidden text on a web page could tell it to run a command and steal your passwords. Real browser agents accept only a fixed set of actions, and run in a container that can open only approved sites.
 deep: tool-use#Validate, then dispatch | security#Design for a fooled model
 ---
-The model answers with one line, such as `click(3)` or `type(2, "6")`. **One** action, and not five. After the first click there is a new page, and the other four were planned for one that no longer exists.
+The model answers with one line, such as `click(3)` or `type(2, "6")`. One action, and not five. After the first click there is a new page, and the other four were planned for one that no longer exists.
 
 The line looks like Python. So one could simply let Python run it, with `eval(line)`. **Never do that.** The model has read a web page that strangers have written. If one of them gets it to answer with a line that deletes files, `eval` would carry it out.
 
 ## Read, but do not run
 
-`ast.parse` takes a line of Python apart into its pieces **without running it**. You look at the pieces and take what you allow:
+`ast.parse` takes a line of Python apart into its pieces without running it. You look at the pieces and take what you allow:
 
 ```python
 import ast

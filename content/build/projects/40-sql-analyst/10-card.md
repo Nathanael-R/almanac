@@ -10,7 +10,7 @@ A manager asks: "What was our revenue in February?" The answer is in the databas
 
 ## SQL in five minutes
 
-A database consists of **tables**, and a table of **columns** and **rows**. A query says which columns you want, from which table, and under which condition:
+A database consists of tables, and a table of columns and rows. A query says which columns you want, from which table, and under which condition:
 
 ```python
 from shop import connect

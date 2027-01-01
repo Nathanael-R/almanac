@@ -31,7 +31,7 @@ If you know that, you can understand the five numbers that you will find at ever
 - **Time per output token (TPOT)**: the steady pace of decode once generation starts, governing whether streaming text feels brisk or sluggish.
 - **Total latency**: TTFT plus TPOT multiplied by the number of generated tokens. For non-streaming background jobs, this is the only clock that matters.
 - **Throughput**: combined tokens per second across *every* concurrent user on the server. This determines how many GPUs you need, and therefore your bill.
-- **Goodput**: how many requests a second are answered **quickly enough**. It doesn't help if the server does a lot, and everybody has to wait too long for it.
+- **Goodput**: how many requests a second are answered quickly enough. It doesn't help if the server does a lot, and everybody has to wait too long for it.
 
 Explore how prompt length, output length, and concurrency push those numbers around in the lab below:
 
@@ -114,11 +114,11 @@ for name, bw in machines.items():
 
 In real life, it is a little slower than that. But this simple sum with two numbers is always roughly right. And it explains three things:
 
-- If you make a model smaller, from 16 to 4 bits, it also gets **faster**, because there is less to fetch.
+- If you make a model smaller, from 16 to 4 bits, it also gets faster, because there is less to fetch.
 - A very large model is slow on a laptop, even if it fits in.
 - **Several users at once cost hardly any more.** The numbers have been fetched anyway, and can be used for thirty people.
 
-Reading is a different matter. There, thousands of tokens are worked on at the same time. So it isn't the fetching that takes time, but the **calculating**. So one request has two different brakes, one after the other. And that is why a trick that speeds up one of them seldom helps with the other.
+Reading is a different matter. There, thousands of tokens are worked on at the same time. So it isn't the fetching that takes time, but the calculating. So one request has two different brakes, one after the other. And that is why a trick that speeds up one of them seldom helps with the other.
 
 ## Latency against throughput
 
@@ -159,7 +159,7 @@ These are the basics. Modern servers have more tricks, and each helps with a dif
 | Splitting prefill and decode | Separate machines for each phase | Steady latency |
 | Parallelism across GPUs | Split layers or matrices | Models too large for one GPU |
 
-One of them looks like magic, and is called **speculative decoding**. A small, fast model guesses the next few words. The large one checks them all at once. What is right stays, and what is wrong is thrown out. So the result is **exactly as good** as without the trick, only faster. It works best with texts that are easy to guess, such as code.
+One of them looks like magic, and is called **speculative decoding**. A small, fast model guesses the next few words. The large one checks them all at once. What is right stays, and what is wrong is thrown out. So the result is exactly as good as without the trick, only faster. It works best with texts that are easy to guess, such as code.
 
 ```note production Rent or run it yourself?
 If you use a provider, they look after the machines and all the tricks that make them fast. If you have few requests, or sometimes many and sometimes none, that is nearly always cheaper.
@@ -197,7 +197,7 @@ It also explains why an API feels snappier on Sunday morning than at 10 a.m. Tue
 
 ## Reading a provider's speed page
 
-Providers like to show their best numbers: short prompts, at a quiet time, and on average. So ask about your own case. How long is it until the first word, **with a prompt as long as yours**? How fast does it write? How long do the slowest 5% take? And what is it like in your region, when everybody is at work?
+Providers like to show their best numbers: short prompts, at a quiet time, and on average. So ask about your own case. How long is it until the first word, with a prompt as long as yours? How fast does it write? How long do the slowest 5% take? And what is it like in your region, when everybody is at work?
 
 It is best to measure it yourself. Write a small program that sends a real request every ten minutes for a week, and writes down the times. That tells you more than any ranking.
 

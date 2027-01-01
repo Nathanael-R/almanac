@@ -30,7 +30,7 @@ A small shop database and a stand-in model are in `shop.py`. The model behaves l
 
 ## Before you start
 
-You need functions, dictionaries and exceptions. You do **not** need to know SQL. The first lesson explains the little that you need, and the model writes the rest.
+You need functions, dictionaries and exceptions. You do not need to know SQL. The first lesson explains the little that you need, and the model writes the rest.
 
 ## How the lessons connect
 
@@ -41,7 +41,7 @@ You need functions, dictionaries and exceptions. You do **not** need to know SQL
 
 ## Why this matters at work
 
-Companies have wanted this for decades, and now it works well enough to be used, by data platforms such as Snowflake, Databricks and Metabase. Queries that do not run are the smaller problem. The bigger one is a query that runs and answers a **different question**. "Revenue" may mean one thing to sales and another to accounting. No model can know which one you mean.
+Companies have wanted this for decades, and now it works well enough to be used, by data platforms such as Snowflake, Databricks and Metabase. Queries that do not run are the smaller problem. The bigger one is a query that runs and answers a different question. "Revenue" may mean one thing to sales and another to accounting. No model can know which one you mean.
 
 If you join a team with such a tool, look for a list of agreed definitions. If there is none, writing down the ten most important ones helps more than a better model.
 

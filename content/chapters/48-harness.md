@@ -57,19 +57,19 @@ What is the difference between a tool, a skill and [[mcp]]? A **tool** does some
 
 What is true for instructions is also true for tools: the model should see what it needs now, and not everything that exists.
 
-Each tool costs a few hundred tokens, and that is **at every step**. If there are dozens that look alike, the agent often picks the wrong one. This is called [[tool-overload]]. Do the simple things first:
+Each tool costs a few hundred tokens, and that is at every step. If there are dozens that look alike, the agent often picks the wrong one. This is called [[tool-overload]]. Do the simple things first:
 
 1. **Delete dead weight.** Inspect your production traces and disconnect tools that nobody actually calls.
 2. **Join what is nearly the same.** One `search` tool, in which you can say where to search, is better than six different ones.
 3. **Let it look up rare tools.** Only when the list is tidy do you put the rare ones into a box of their own, with a search, as in the [toolbox](#/s/toolbox).
 
-One thing is important here. If a tool is added while the agent is working, put it at the **end** of the list. If you put it at the beginning, the start of the request changes. Then the provider can't reuse anything, and you pay the full price at each step.
+One thing is important here. If a tool is added while the agent is working, put it at the end of the list. If you put it at the beginning, the start of the request changes. Then the provider can't reuse anything, and you pay the full price at each step.
 
 ## Long results go to a file
 
 Instructions and tools go in at the start. During the work, something else fills the context.
 
-Good agents have a simple secret: they don't put huge results into the conversation. Suppose an agent reads a record with 40,000 tokens. From then on, they are sent along at **every further step**, and you pay for them each time. And in this big pile, the agent loses sight of what it was supposed to do.
+Good agents have a simple secret: they don't put huge results into the conversation. Suppose an agent reads a record with 40,000 tokens. From then on, they are sent along at every further step, and you pay for them each time. And in this big pile, the agent loses sight of what it was supposed to do.
 
 So the harness does it differently. It saves the whole result in a file. The model only sees the first few lines, the name of the file, and how long it is. If it needs more, it can look it up. This is called [[offloading]].
 
@@ -96,7 +96,7 @@ A clean context keeps the agent quick. It must also keep going in the right dire
 
 After twenty or thirty steps, an agent easily forgets what it was supposed to do. A list helps, on which it ticks things off. Each time it writes the list again, the open points are back at the end of the text, where it pays the most attention.
 
-But a tick only means that the agent **says** it is done. So check it in a way that doesn't depend on the model. Do the tests pass? Does the file exist? Is the total right?
+But a tick only means that the agent says it is done. So check it in a way that doesn't depend on the model. Do the tests pass? Does the file exist? Is the total right?
 
 There is a very simple way to use that, called the **Ralph loop**. You start the agent again and again with the same task, and each time its head is empty. What it has done so far is in the files. You stop as soon as all the tests pass. This works well for code. If you have no tests that can say "finished", it only burns money.
 
@@ -104,7 +104,7 @@ There is a very simple way to use that, called the **Ralph loop**. You start the
 
 A list reminds the agent of what it should do. For what it must *not* do, a reminder is not enough.
 
-A prompt is a request, not a lock. If a rule must **always** hold, write it as a [[hook]]. That is ordinary code that runs by itself before or after each action. It doesn't matter then what the model thinks, or what somebody has talked it into.
+A prompt is a request, not a lock. If a rule must always hold, write it as a [[hook]]. That is ordinary code that runs by itself before or after each action. It doesn't matter then what the model thinks, or what somebody has talked it into.
 
 - **Before an action (`pre-tool`)**: stop what is forbidden, ask a person, or check the input.
 - **After an action (`post-tool`)**: strip secrets from tool output, run a formatter on an edited file, or write a structured audit record.
@@ -146,7 +146,7 @@ The loop of an agent has about 100 lines. Write it yourself, and you will unders
 
 If you do use several agents, there are two ways to divide up the work. In a [[handoff]], one agent passes the whole conversation on to another, like a receptionist who puts you through. With an [[orchestrator]], one agent stays in charge. It gives small jobs to others, and puts the results together.
 
-If agents from **different companies** are to work together, there is a standard for that, called [[a2a]]. Each agent has a kind of business card on the internet that says what it can do.
+If agents from different companies are to work together, there is a standard for that, called [[a2a]]. Each agent has a kind of business card on the internet that says what it can do.
 
 ```note dated Agents that talk to agents
 For this, there is a standard called **A2A**. Version 1.0 appeared in March 2026, and it [now belongs to the Agentic AI Foundation](https://aaif.io/blog/a2a-joins-aaif). Most teams don't need it. Inside one company, an ordinary function call is much simpler.
@@ -176,9 +176,9 @@ How do you find out whether all this works?
 
 It isn't enough to look at the result. An agent can pay out the right amount, and on the way it has looked at the data of three strangers. Or it has guessed forty times and was lucky in the end. So look at two things: the **end state** (is the result right?) and the **trajectory** (was the way there all right?).
 
-But don't demand exactly the same steps each time. There are often several good ways. Check what must **always** be true:
+But don't demand exactly the same steps each time. There are often several good ways. Check what must always be true:
 
-- It checked if a return is allowed **before** it paid.
+- It checked if a return is allowed before it paid.
 - It never looked at another customer's data.
 - After an error, it found a way to go on.
 - It needed no more than fifteen steps.

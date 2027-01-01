@@ -10,7 +10,7 @@ You are looking for a house in an unknown region. In every village you ask which
 
 ## Everybody knows their neighbours
 
-When the index is built, each vector is connected to a few of its nearest ones, its **friends**. To search, start anywhere and always go to the friend that is closest to the question. Here with numbers on a line, looking for 9:
+When the index is built, each vector is connected to a few of its nearest ones, its friends. To search, start anywhere and always go to the friend that is closest to the question. Here with numbers on a line, looking for 9:
 
 ```python
 friends = {0: [1, 2], 1: [0, 3], 2: [0, 5], 3: [1], 5: [2, 8], 8: [5, 9], 9: [8]}
@@ -35,7 +35,7 @@ It stops when no friend is closer than the current place.
 
 ## Dead ends
 
-This simple walk can get stuck. Perhaps a place has no friend that is closer, although the goal lies behind a small detour. The remedy: do not keep one position but the best **few**, say `ef` of them. If one path ends, continue with the next best.
+This simple walk can get stuck. Perhaps a place has no friend that is closer, although the goal lies behind a small detour. The remedy: do not keep one position but the best few, say `ef` of them. If one path ends, continue with the next best.
 
 So you need three collections:
 

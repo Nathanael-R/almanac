@@ -114,7 +114,7 @@ Strong offline evaluation tells you whether a change is safe enough to ship. Onl
 Offline set passes -> Shadow | run beside the old version, show nobody -> Small share of users -> A/B test -> Everyone, with a way back
 ```
 
-When a change reaches an A/B test, lock down the rules before you turn traffic on. Pick **one** primary metric that defines a win, alongside guard metrics that must not regress: typically latency, cost per session, and user complaints or escalations. Assign by user (not by individual message) so the same person does not flip between versions mid-conversation. Most importantly, wait until the planned sample size or end date before calling it: checking the dashboard every morning and stopping the moment the chart looks green is one of the fastest ways to ship a false win.
+When a change reaches an A/B test, lock down the rules before you turn traffic on. Pick one primary metric that defines a win, alongside guard metrics that must not regress: typically latency, cost per session, and user complaints or escalations. Assign by user (not by individual message) so the same person does not flip between versions mid-conversation. Most importantly, wait until the planned sample size or end date before calling it: checking the dashboard every morning and stopping the moment the chart looks green is one of the fastest ways to ship a false win.
 
 ```note production Give your tests their own little world
 If an agent uses a database that others use too, the test turns out differently each time. So give it a fresh one each time, and recorded answers in place of real services.

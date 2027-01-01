@@ -27,7 +27,7 @@ average: 0.0
 RMS:     0.5
 ```
 
-Up and down cancel each other out. A scream would have a loudness of 0. So **square** each number first, which makes all of them positive. Then take the average, and the root. This is called **RMS**, root mean square, and is used wherever something swings.
+Up and down cancel each other out. A scream would have a loudness of 0. So square each number first, which makes all of them positive. Then take the average, and the root. This is called **RMS**, root mean square, and is used wherever something swings.
 
 ## Numbers in 16 bits
 

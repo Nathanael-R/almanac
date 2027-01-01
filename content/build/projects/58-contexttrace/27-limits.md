@@ -7,7 +7,7 @@ gives: One customer's script cannot use up everybody's capacity
 prod: The caller gets `429 Too Many Requests` and a `Retry-After` header. The counting usually happens in the gateway or in Redis, so that all your servers share one count.
 deep: model-apis#Rate limits | reliability#Overload | reliability#Limits protect you as well
 ---
-A developer at Globex has a bug in a loop, and the program asks 50 questions a second. Your provider allows a certain number of requests per minute, for **all** your customers together. After a few seconds it is used up. Now Acme gets errors, although nobody there has done anything wrong. This is known as the [[noisy-neighbour]].
+A developer at Globex has a bug in a loop, and the program asks 50 questions a second. Your provider allows a certain number of requests per minute, for all your customers together. After a few seconds it is used up. Now Acme gets errors, although nobody there has done anything wrong. This is known as the [[noisy-neighbour]].
 
 The answer is a [[rate-limit]] for each customer. But a simple "one request per second" would be annoying. Somebody who opens a page with three questions sends three at once, and that is quite normal.
 

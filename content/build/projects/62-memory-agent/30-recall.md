@@ -12,7 +12,7 @@ So before each answer, choose a few facts. Three questions help.
 
 ## 1. Would it be dangerous to miss it?
 
-If the assistant forgets a favourite colour, nothing happens. If it forgets an allergy, somebody may be harmed. Such facts are **always** included, and do not depend on whether a search happens to find them.
+If the assistant forgets a favourite colour, nothing happens. If it forgets an allergy, somebody may be harmed. Such facts are always included, and do not depend on whether a search happens to find them.
 
 ## 2. Does it fit the question?
 
@@ -51,7 +51,7 @@ Notice `10 * always`: `True` counts as 1, and `False` as 0. The allergy is far a
 
 ## Tell the model what this is
 
-The chosen facts go into the prompt under a heading that says that they **may be out of date**. Then the model asks "Do you still live in Accra?", instead of stating it.
+The chosen facts go into the prompt under a heading that says that they may be out of date. Then the model asks "Do you still live in Accra?", instead of stating it.
 
 ```predict
 Q: Nothing fits the question. What should `memory_note` return?

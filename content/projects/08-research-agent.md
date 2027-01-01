@@ -173,7 +173,7 @@ print("steps paid for:", [k for k, _ in spent])
 
 Still 19. At the crash, 11 was spent. The second attempt found the plan and two searches in the journal, and paid only for the rest. Starting again from the beginning would have cost 30.
 
-One detail is easy to get wrong. The keys describe the *work*, such as `search:recall`, and not its position. With keys such as `step-3`, a change in the plan would silently return the wrong stored result.
+One detail is easy to get wrong. The keys describe the *work*, such as `search:recall`. Do not number them. With keys such as `step-3`, a change in the plan would silently return the wrong stored result.
 
 ## Stage 4: Survive a crash
 

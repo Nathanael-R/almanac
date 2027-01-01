@@ -3,7 +3,7 @@ title: Count money in whole numbers
 stage: Nobody spends it all
 file: prices.py
 gives: The exact cost of an answer, and the most it could have cost
-prod: Prices change, and cached input, batch jobs and long prompts are priced differently. Keep a **date** with each price, and save what each request cost when it ran. Otherwise last month's report changes when you update a price.
+prod: Prices change, and cached input, batch jobs and long prompts are priced differently. Keep a date with each price, and save what each request cost when it ran. Otherwise last month's report changes when you update a price.
 deep: cost-and-latency#Measure first | cost-and-latency#Unit economics
 ---
 Last month, one team left a loop running over the weekend. Nobody noticed, until the invoice came. This stage makes that impossible. It begins with the question of what a single request costs.
@@ -23,7 +23,7 @@ print(total)
 99.9999999999986
 ```
 
-Numbers with a decimal point are stored with tiny errors. Over a million requests they add up, and your books do not match the invoice. So money is counted in **whole units of something small**. Banks use cents. A single token costs much less than a cent, so you use the millionth of a dollar, the **micro-dollar**.
+Numbers with a decimal point are stored with tiny errors. Over a million requests they add up, and your books do not match the invoice. So money is counted in whole units of something small. Banks use cents. A single token costs much less than a cent, so you use the millionth of a dollar, the **micro-dollar**.
 
 That fits nicely with the prices, which are given per million tokens: 4 dollars for a million tokens are exactly 4 micro-dollars for one.
 
@@ -116,7 +116,7 @@ def dollars(micros: int) -> str:
 
 ## What you have now
 
-The exact price of a request, and the highest it can reach. In production, keep a date with each price, and save what a request cost **when it ran**. Otherwise last month's report changes as soon as you enter a new price.
+The exact price of a request, and the highest it can reach. In production, keep a date with each price, and save what a request cost when it ran. Otherwise last month's report changes as soon as you enter a new price.
 
 `worst_case` may seem pessimistic. The next lesson shows what it is for.
 

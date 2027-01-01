@@ -19,7 +19,7 @@ You do not need to learn the map by heart, and some words on it will only become
 
 ## Read a name as a job
 
-A new colleague says: "We're on LangGraph with Qdrant, LiteLLM in front, Langfuse for traces." It sounds like four things to learn. It is four **jobs**, each of which you build across Almanac: an agent loop with saved state, a vector index, a gateway, and a record of what happened.
+A new colleague says: "We're on LangGraph with Qdrant, LiteLLM in front, Langfuse for traces." It sounds like four things to learn. It is four jobs, each of which you build across Almanac: an agent loop with saved state, a vector index, a gateway, and a record of what happened.
 
 So when you hear a new name, ask three questions. Which job does it do? What would I write if it did not exist? What happens to us if it disappears?
 
@@ -112,7 +112,7 @@ An agent or a RAG system needs somewhere to [search](#/c/vector-databases). What
 
 FAISS is a library and not a database: no server, no permissions, no backup. Embedding models come from the providers above, or as open ones through **Sentence Transformers**. Jina, Cohere and Voyage are further names for embeddings and rerankers.
 
-In most cases the first row is the right beginning. Your documents, your users and your permissions are already in the database, and one system less means one system less that can fail. Change when you have measured that it is too slow, and not because a larger product exists.
+In most cases the first row is the right beginning. Your documents, your users and your permissions are already in the database, and one system less means one system less that can fail. Change when you have measured that it is too slow.
 
 ## Seeing and testing
 

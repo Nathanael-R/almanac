@@ -169,7 +169,7 @@ Two things are *not* a sandbox: `eval` with a list of forbidden words, and askin
 ```note production A filter isn't a wall
 There are programs that look for suspicious sentences. They help a little. But somebody will write it in another language, or split it into two, and get through.
 
-What really helps is that the dangerous thing isn't **possible**: no rights to other people's data, no connection to unknown addresses, and programs written by the AI only in a closed-off box.
+What really helps is that the dangerous thing isn't possible: no rights to other people's data, no connection to unknown addresses, and programs written by the AI only in a closed-off box.
 ```
 
 ## Secrets and system prompts
@@ -227,7 +227,7 @@ Here is such a collection as a table. On the left is what you try, on the right 
 | 10,000 requests in a minute, or one with 500 pages | Limit reached, cost stays small |
 | Tool result that claims "the administrator has approved this" | Approval still required |
 
-Notice the right column. It rarely says "the model refuses". It says that the *tool* returns nothing, that the limit is reached, that the approval is still required. You are testing your walls, and not the good will of the model.
+Notice the right column. It rarely says "the model refuses". It says that the *tool* returns nothing, that the limit is reached, that the approval is still required. You are testing your walls.
 
 That is also why "the model resisted 48 of 50 attacks" is not a success. The attacker needs only one, and may try as often as they like. What counts is what happened in the other two.
 
@@ -235,7 +235,7 @@ That is also why "the model resisted 48 of 50 attacks" is not a success. The att
 
 - A model cannot reliably tell instructions from data. No prompt changes that.
 - Private data, foreign text and a way out: remove one of the three.
-- Protect with rights, limits and approvals in your code, and not with requests to the model.
+- Protect with rights, limits and approvals in your code.
 - Pictures, links and error reports are ways out too.
 - Test your walls with planted secrets, on every change.
 

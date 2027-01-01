@@ -10,7 +10,7 @@ You can count tokens now. This lesson uses that for two questions that come up i
 
 ## What does it cost?
 
-Providers give their prices for a **million** tokens, and there are two of them. What you send is cheap. What comes back often costs about five times as much, because an answer is written one token at a time.
+Providers give their prices for a million tokens, and there are two of them. What you send is cheap. What comes back often costs about five times as much, because an answer is written one token at a time.
 
 Take a price of 3 dollars for input and 15 dollars for output, and a request with 2,000 tokens in and 500 out:
 
@@ -29,7 +29,7 @@ The answer is four times shorter than the request and still costs more. One such
 
 ## Does it fit?
 
-A model can only take in a limited number of tokens at once, its **[[context-window]]**. Many people miss one detail: the window has to hold your request **and** the answer. With a window of 4,000 tokens and an answer of up to 1,000, only 3,000 are left for what you send.
+A model can only take in a limited number of tokens at once, its **[[context-window]]**. Many people miss one detail: the window has to hold your request and the answer. With a window of 4,000 tokens and an answer of up to 1,000, only 3,000 are left for what you send.
 
 If your document is longer than that, some of it has to stay out. Do not cut at a character position. That leaves half a sentence, and the model may well complete it with an invention. Leave out whole paragraphs instead, and add them one by one until the next would be too much:
 

@@ -12,7 +12,7 @@ One idea solves both.
 
 ## Split first, then count each piece once
 
-The word "the" may occur 60,000 times in a book, but it always merges in the same way. So cut the text into **pieces** first, and store each different piece once, together with how often it occurs:
+The word "the" may occur 60,000 times in a book, but it always merges in the same way. So cut the text into pieces first, and store each different piece once, together with how often it occurs:
 
 ```python
 from collections import Counter
@@ -26,7 +26,7 @@ Counter({' and': 2, 'the': 1, ' cat': 1, ' the': 1, ' dog': 1})
 
 When you count pairs, a pair inside the piece " and" then counts twice, because there are two copies of it. Merges can no longer cross a border, because the pieces never touch.
 
-A piece includes the space **before** the word. That is why `the` and ` the` are two different pieces here, and why " cat" and "cat" are different tokens in GPT.
+A piece includes the space before the word. That is why `the` and ` the` are two different pieces here, and why " cat" and "cat" are different tokens in GPT.
 
 ## Cutting with a pattern
 
@@ -55,7 +55,7 @@ print(re.findall(r" ?[a-z]+| ?\d{1,3}| ?[^\s\w]+", "the cat, 42!"))
 | `\s+` | spaces and line breaks |
 | <code>&#124;</code> | or |
 
-Look at the first line of output. What the pattern does not describe is simply **missing**, without a warning. For a tokenizer this is a serious mistake: if you join all pieces, you must get back exactly the text you started with.
+Look at the first line of output. What the pattern does not describe is simply missing, without a warning. For a tokenizer this is a serious mistake: if you join all pieces, you must get back exactly the text you started with.
 
 ```predict
 Q: You store each different piece once but forget how often it occurred, so every piece counts as 1. What goes wrong?

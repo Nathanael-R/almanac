@@ -8,7 +8,7 @@ deep: agent-loop#Build the loop once | tool-use#The model asks, your code acts
 ---
 "How many people live in the capital of Kenya?" First you have to look up the capital, and then how many people live there. The second question depends on the first answer. So nobody can write down the steps in advance.
 
-With [[react]], short for *reason and act*, the model decides step by step. It writes a thought and one action. **Your code** carries out the action and writes down what came of it, the observation. Then the model continues:
+With [[react]], short for *reason and act*, the model decides step by step. It writes a thought and one action. Your code carries out the action and writes down what came of it, the observation. Then the model continues:
 
 | Who writes | Text |
 |---|---|

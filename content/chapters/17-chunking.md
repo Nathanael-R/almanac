@@ -45,7 +45,7 @@ Whenever you look at a piece, think of a real question and ask, **"Would I recog
 
 The headings solved that example. The next question comes up in every project.
 
-How long should a piece be? There is no perfect length, because you want two things at once. **Short** pieces are easy to find, because they are about one thing. But the exception in the next sentence is missing. **Long** pieces have everything in them. But they are about several things at once, so they are harder to find, and fill your prompt with things that don't matter.
+How long should a piece be? There is no perfect length, because you want two things at once. Short pieces are easy to find, because they are about one thing. But the exception in the next sentence is missing. Long pieces have everything in them. But they are about several things at once, so they are harder to find, and fill your prompt with things that don't matter.
 
 Try it out in the lab. Then choose what fits your texts:
 
@@ -182,7 +182,7 @@ This extra information also helps with a problem that everybody has sooner or la
 
 In nearly every company, there are five versions of the same document: `draft`, `final`, `final_v2`, a PDF, and a copy in the wiki. If you search, you get all five, and there is no room for anything else. Worse, the old ones have old numbers in them, and the model doesn't know which ones are right.
 
-If two files are exactly the same, a fingerprint (a **hash**) will tell you. If they are only **nearly** the same, you need something else. You cut both into small groups of words, and see how many they share. This is called **shingling**:
+If two files are exactly the same, a fingerprint (a **hash**) will tell you. If they are only nearly the same, you need something else. You cut both into small groups of words, and see how many they share. This is called **shingling**:
 
 ```python run Find near-duplicates
 def shingles(text, n=3):
@@ -213,7 +213,7 @@ You are never finished with your documents. Rules change, and files are deleted.
 - **Delete the pieces too.** If a document is deleted, all its pieces have to go at once. With `ON DELETE CASCADE`, the database does that by itself.
 
 ```note pitfall The note that nobody sees
-Two workers should never do the same document. So each one writes "I am on it" into the database. But in many programs, this only becomes visible when **everything** is finished. Until then, the other worker sees nothing, and starts too.
+Two workers should never do the same document. So each one writes "I am on it" into the database. But in many programs, this only becomes visible when everything is finished. Until then, the other worker sees nothing, and starts too.
 
 So save the note first, and only then begin. In one step, you say, "Change this from `pending` to `processing`." Whoever succeeded does the work, and the other one looks for something else.
 ```
@@ -226,7 +226,7 @@ One subtle trap hits almost every team the first time they test a new chunking s
 
 So don't write down the number of the piece. Write down **the document and the exact sentence** that has the answer. Then any piece that contains this sentence counts, however you cut.
 
-And compare fairly. Five pieces of 500 words are much more text than five pieces of 100 words. Of course the first finds more. So compare the same **amount of text**: 5 long ones with 25 short ones.
+And compare fairly. Five pieces of 500 words are much more text than five pieces of 100 words. Of course the first finds more. So compare the same amount of text: 5 long ones with 25 short ones.
 
 ## What to remember
 

@@ -110,7 +110,7 @@ def cosine_similarity(a: list[float], b: list[float]) -> float:
 
 ## What you have now
 
-A number for "these two texts belong together", which is honest in the difficult cases too. Remember one trap for later: some databases return the **distance**, where a small value is good. If you confuse the two, you get the worst results first.
+A number for "these two texts belong together", which also works in the difficult cases. Remember one trap for later: some databases return the distance, where a small value is good. If you confuse the two, you get the worst results first.
 
 To compare a question with the chunks, all of them need a vector. With thousands of chunks, that costs time and money.
 

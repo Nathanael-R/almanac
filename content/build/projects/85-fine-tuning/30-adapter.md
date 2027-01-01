@@ -6,9 +6,9 @@ gives: Fine-tuning that fits on one graphics card
 prod: You'd write `LoraConfig(r=16, lora_alpha=32, target_modules=...)`. You get a file of about 100 MB instead of 16 GB, so one server can load the model once and keep a hundred of these, one per customer.
 deep: fine-tuning#LoRA | fine-tuning#LoRA's settings | self-hosting#Several adapters, one model
 ---
-To train all the numbers of a model with 8 billion of them, you need more than 100 GB of memory on graphics cards. Few people have that. The solution is called [[lora]], and the idea is surprisingly simple: do not touch the model. Learn only a **correction** to it.
+To train all the numbers of a model with 8 billion of them, you need more than 100 GB of memory on graphics cards. Few people have that. The solution is called [[lora]], and the idea is simple: do not touch the model. Learn only a **correction** to it.
 
-The correction of a large matrix would be just as large. But it does not have to be exact. It is made from two **thin** matrices, `up` and `down`, whose product has the right size:
+The correction of a large matrix would be just as large. But it does not have to be exact. It is made from two thin matrices, `up` and `down`, whose product has the right size:
 
 ```python
 up = [[1.0], [2.0], [3.0]]
@@ -128,4 +128,4 @@ def train_adapter(a: dict, frozen, wanted, steps: int, rate: float = 0.05) -> di
 
 Fine-tuning that fits on a single card. The correction is a file of about 100 MB, instead of 16 GB for the whole model. A server can therefore load the model once and keep a hundred corrections beside it, one for each customer.
 
-For this training you need the **right** answer for each question. What if there isn't one?
+For this training you need the right answer for each question. What if there isn't one?

@@ -6,7 +6,7 @@ gives: A yes or no, with reasons, that no tired person can wave through
 prod: AI teams check two things before a release: the ordinary tests and an evaluation. The second makes people nervous, because the score moves a little even when nothing has changed.
 deep: deployment#A build that tests AI | evaluation
 ---
-On Friday afternoon, everybody wants to get their change out. "It is only a small thing." So a program decides, and not a tired person.
+On Friday afternoon, everybody wants to get their change out. "It is only a small thing." So a program decides.
 
 For normal code this is simple: all tests must pass. But with a model, there is a second kind of test, an [[eval]]. It asks 200 questions and says: "93% right." Yesterday it was 94%. Is it worse now, or was that chance?
 
@@ -26,8 +26,8 @@ for before, now in [(0.94, 0.93), (0.94, 0.88), (0.84, 0.84)]:
 84% -> 84% | below the floor: True | clear drop: False
 ```
 
-- The **floor** is absolute. Below it, nothing goes out, no matter how it was before.
-- The **slack** is relative. A little worse is allowed, clearly worse is not.
+- The floor is absolute. Below it, nothing goes out, no matter how it was before.
+- The slack is relative. A little worse is allowed, clearly worse is not.
 
 You need both. Without the floor, it could get one percent worse every week, and nobody would stop it.
 

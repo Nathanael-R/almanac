@@ -37,7 +37,7 @@ The instinct on a first build is to save everything and hope retrieval sorts it 
 - **Facts about a user**: durable preferences and context such as `"prefers metric units"` or `"manages the EMEA team"`, always tagged with where the fact came from and when it was true.
 - **Lessons**: hard-won operational notes that prevent repeat mistakes, such as `"This client's API returns timestamps in local time."`
 
-What you **don't** save is just as important. Don't save anything that you can look up. Where an order is right now, or how much money is in an account, will be different tomorrow. Then the model says something wrong, and sounds very sure of it.
+What you don't save is just as important. Don't save anything that you can look up. Where an order is right now, or how much money is in an account, will be different tomorrow. Then the model says something wrong, and sounds very sure of it.
 
 ## Writing is the hard part
 
@@ -62,7 +62,7 @@ print(remember("city", "Ibadan", "imported form", date(2025, 1, 1)))
 print(memory)
 ```
 
-Without names and dates, the prompt says both `"lives in Akure"` and `"lives in Lagos"`, and the model has to guess. What counts is when somebody **said** it, and not when it got into your database. Otherwise, an old form that is read in later overwrites the truth.
+Without names and dates, the prompt says both `"lives in Akure"` and `"lives in Lagos"`, and the model has to guess. What counts is when somebody said it, and not when it got into your database. Otherwise, an old form that is read in later overwrites the truth.
 
 Three calls, three different results: the first was added, the second replaced it, and the third was ignored, because it is older than what we already know. Only Lagos is left.
 
@@ -75,7 +75,7 @@ Once you have a clean schema, you still have to decide *when* the system extract
 
 Many good systems do both. If somebody says `"remember this"`, it is saved at once. Everything else is done afterwards.
 
-In both cases, show the model what is already saved, and give it four choices: **add**, **replace**, **confirm** or **ignore**. Most of the time, `"ignore"` is right. So also test it with quite ordinary conversations, in which there is nothing to save.
+In both cases, show the model what is already saved, and give it four choices: add, replace, confirm or ignore. Most of the time, `"ignore"` is right. So also test it with quite ordinary conversations, in which there is nothing to save.
 
 ## A table you can defend
 
@@ -133,14 +133,14 @@ for text, *rest in sorted(memories, key=lambda m: -score(*m[1:])):
 
 Look at the order. The old question about an invoice fits best, but it is 200 days old. So it slips behind what is important for a long time, and what was said this week.
 
-In real life, it works even better with two parts. A tiny **profile** is always sent along, with the language, the job, and important things such as an allergy. You only search through the rest.
+In real life, it works even better with two parts. A tiny profile is always sent along, with the language, the job, and important things such as an allergy. You only search through the rest.
 
 ## Remembering safely
 
 If you store something about people, you have a responsibility. An ordinary chat forgets its mistakes. A memory keeps them for months, along with private remarks and traps that somebody has set. So follow four rules from the first day:
 
 - **Make it visible and editable.** Users should be able to inspect, correct, and delete what the system remembers about them. Beyond being good design, privacy laws routinely require it.
-- **Keep people apart.** The database has to make sure of that, and not a sentence in the prompt.
+- **Keep people apart.** The database has to make sure of that.
 - **Don't remember anything from strangers.** If an agent reads an email and saves "facts" from it, somebody can hide an order in there that works a week later. So write down where each fact came from. And show memories to the model as information, never as instructions.
 - **Let things run out.** "Is in Paris at the moment" isn't true for ever. Such facts should disappear by themselves, unless somebody confirms them.
 
@@ -189,7 +189,7 @@ You can't test a memory in five minutes of chatting. Most mistakes only show up 
 - something that was never said, so the right answer is "I don't know"
 - something that was deleted, so it must be gone completely
 
-And compare your memory with the simplest solution: just put the last conversations into the prompt. That is often surprisingly good. If it fits and does better, save yourself the work. You can build a real memory later, when there is too much to fit.
+And compare your memory with the simplest solution: just put the last conversations into the prompt. That is often good. If it fits and does better, save yourself the work. You can build a real memory later, when there is too much to fit.
 
 ```note production Start with a small table
 There are special tools for memory. First try two simple things: a small table with the most important facts about each user, and the last few messages. That is enough for most assistants. You can see what is in there, and delete it easily.

@@ -12,7 +12,7 @@ The result of reading is in the [[kv-cache]]. So keep it, and use it again for t
 
 ## In blocks
 
-The beginning is divided into blocks. A block can be used again if it is the same **and everything before it was the same too**. So its key consists of all tokens from the beginning up to its end:
+The beginning is divided into blocks. A block can be used again if it is the same and everything before it was the same too. So its key consists of all tokens from the beginning up to its end:
 
 ```python
 prompt = ["be", "kind", "and", "brief", "hello", "Ada"]

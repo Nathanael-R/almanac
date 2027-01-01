@@ -12,7 +12,7 @@ Companies call this a **game day**: they cause an outage on purpose, and watch w
 
 ## Which failures count?
 
-Everything depends on this question. If a team sends rubbish, your 400 is the **right** answer. If its budget is used up, so is 402. Only what is **your** fault uses up your promise:
+Everything depends on this question. If a team sends rubbish, your 400 is the right answer. If its budget is used up, so is 402. Only what is your fault uses up your promise:
 
 ```python
 statuses = [200, 200, 400, 402, 503]
@@ -26,7 +26,7 @@ all:   0.4
 valid: 0.67 of 3
 ```
 
-And an answer after 40 seconds is an answer, but not a good one. So "good" means: status 200, **and** fast enough.
+And an answer after 40 seconds is an answer, but not a good one. So "good" means: status 200, and fast enough.
 
 ## The p95, exactly
 
@@ -113,7 +113,7 @@ def report(results: list[tuple], promise: float = 0.99, slow: float = 10.0) -> d
 
 You began with a list of the ways to fail, and ended by causing them one after another. In the last experiment, your whole gateway runs for an hour, and you choose the disaster. That is what a platform team does, in 23 files.
 
-If you want to go on, ask what happens with **two** gateway servers. Which of your parts keep their state in memory, and would count wrongly then? (The buckets, the breakers, the cache and the replays. For two of these it matters.)
+If you want to go on, ask what happens with two gateway servers. Which of your parts keep their state in memory, and would count wrongly then? (The buckets, the breakers, the cache and the replays. For two of these it matters.)
 
 The gateway remembers money, but no people. In the next project, **An assistant with a memory**, you build something that remembers who it is talking to.
 

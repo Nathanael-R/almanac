@@ -25,11 +25,11 @@ print(json.dumps({"jsonrpc": "2.0", "id": msg["id"], "result": result}))
 {"jsonrpc": "2.0", "id": 7, "result": 5}
 ```
 
-The `method` says what is wanted, and `params` with which values. The `id` is a number that the sender chooses, and the reply carries the **same** one. So if three questions are on their way at once, every answer finds its question, in whatever order they arrive.
+The `method` says what is wanted, and `params` with which values. The `id` is a number that the sender chooses, and the reply carries the same one. So if three questions are on their way at once, every answer finds its question, in whatever order they arrive.
 
 ## Messages that want no answer
 
-Sometimes one side only wants to mention something, such as "I am ready now". Such a message has **no id** and is called a **notification**. It gets no reply at all, not even if something goes wrong. Without an id, nobody would know what the reply belongs to.
+Sometimes one side only wants to mention something, such as "I am ready now". Such a message has no id and is called a **notification**. It gets no reply at all, not even if something goes wrong. Without an id, nobody would know what the reply belongs to.
 
 ## When something is wrong
 
@@ -118,4 +118,4 @@ def handle(line: str, methods: dict) -> str | None:
 
 A dependable way to exchange questions and answers. Your code editor uses the same format to talk to its language tools.
 
-MCP adds an agreement about **which** methods there are.
+MCP adds an agreement about which methods there are.

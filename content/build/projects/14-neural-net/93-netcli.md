@@ -36,7 +36,7 @@ If all values of a column are equal, you would divide by zero. Such a column say
 
 ## The scale belongs to the model
 
-The network has learned with scaled numbers. If you ask it about an age of 30, you have to turn the 30 into 0.25 with the **same** lowest and highest values as in training. So the scale is saved together with the weights, in `info`.
+The network has learned with scaled numbers. If you ask it about an age of 30, you have to turn the 30 into 0.25 with the same lowest and highest values as in training. So the scale is saved together with the weights, in `info`.
 
 The scale is also computed from the training rows only, not from the validation rows. Otherwise knowledge about the test data would slip into training.
 

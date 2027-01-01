@@ -10,7 +10,7 @@ Every answer leaves one line in the log: when, which topic, how long, and whethe
 
 ## The log is not tidy
 
-Lines are cut off, because a server crashed. Fields are missing, because somebody used an old version. If your program fails because of that, it is blind just when you need it. So skip broken lines, but **count** them:
+Lines are cut off, because a server crashed. Fields are missing, because somebody used an old version. If your program fails because of that, it is blind just when you need it. So skip broken lines, but count them:
 
 ```python
 import json

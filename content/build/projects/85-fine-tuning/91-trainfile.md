@@ -20,7 +20,7 @@ print(write_rows(ROWS[2:4], "Be kind and brief."), end="")
 {"messages": [{"role": "system", "content": "Be kind and brief."}, {"role": "user", "content": "Where is my parcel?"}, {"role": "assistant", "content": "It arrives tomorrow."}]}
 ```
 
-This format is called JSONL. Writing it takes five minutes. What matters is the **report** beside it. Once a model has been trained, you cannot open it up and look at what it has learned. So you look before.
+This format is called JSONL. Writing it takes five minutes. What matters is the report beside it. Once a model has been trained, you cannot open it up and look at what it has learned. So you look before.
 
 ## Four questions to the data
 

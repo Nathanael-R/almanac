@@ -34,7 +34,7 @@ write reply | We are looking into order 1042. | True
 
 ## Python's `for ... else`
 
-You need to know whether a loop ended because a try succeeded or because there were no tries left. Python has a rare but fitting tool. The `else` after a `for` runs only if the loop was **not** left with `break`:
+You need to know whether a loop ended because a try succeeded or because there were no tries left. Python has a rare but fitting tool. The `else` after a `for` runs only if the loop was not left with `break`:
 
 ```python
 for tries in [["bad", "good"], ["bad", "bad"]]:

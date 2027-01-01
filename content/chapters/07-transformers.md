@@ -65,7 +65,7 @@ Read the last row of the output: "it" gives 98% of its attention to "trophy". Th
 
 First, look at the first row. "trophy" only looks at itself. It has no choice, because it isn't allowed to see the words after it. Set `causal` to `False` and run it again. Now `"trophy"` can see `"it"` as well.
 
-Models that only **read** a text may look in both directions. Models that **write** must not. When they write, the next word doesn't exist yet. If they could see it in training, they would just copy it, and never learn to guess. So everything that comes later is covered up. This is called **causal**.
+Models that only read a text may look in both directions. Models that write must not. When they write, the next word doesn't exist yet. If they could see it in training, they would just copy it, and never learn to guess. So everything that comes later is covered up. This is called **causal**.
 
 ## Work through the numbers
 
@@ -107,7 +107,7 @@ print("dog bites man:", attend_rope(1, [dog, bites, man]))
 print("man bites dog:", attend_rope(1, [man, bites, dog]))
 ```
 
-Turning has a clever effect. If you compare two words, only the **difference** between their angles matters. So the model sees how far apart they are, and not on which page they stand. That is why such a model can later be stretched to texts longer than those it was trained on.
+Turning has a clever effect. If you compare two words, only the difference between their angles matters. So the model sees how far apart they are, and not on which page they stand. That is why such a model can later be stretched to texts longer than those it was trained on.
 
 ## The whole block
 
@@ -170,7 +170,7 @@ You can use the last row every day. **Prefix caching** means that the server rem
 But it has to be exactly the same. If there is a different name or time in the first line, everything after it is worked out again. So put what always stays the same at the top: instructions, tools, shared documents. Put what changes at the bottom, such as the question.
 
 ```note pitfall One line at the top can make everything ten times as expensive
-A provider can reuse the beginning of a prompt, if it is **exactly** the same each time. If you put the time of day in the first line, it is never the same. Nothing breaks and nobody warns you. You just pay.
+A provider can reuse the beginning of a prompt, if it is exactly the same each time. If you put the time of day in the first line, it is never the same. Nothing breaks and nobody warns you. You just pay.
 
 An example: 12,000 tokens of fixed rules, 50,000 times a day. With reuse, that is about $100 a day. Without it, it is about $1,000. And everybody waits a second or two longer. So put what changes at the end, and check how much is really being reused.
 ```
@@ -179,9 +179,9 @@ An example: 12,000 tokens of fixed rules, 50,000 times a day. With reuse, that i
 
 So a long prompt is slow and expensive. Is it at least reliable?
 
-"1,000,000 tokens" only tells you how much a model **accepts**. It doesn't mean that it reads everything equally well. Models remember the beginning and the end best. Something in the middle is easily overlooked. And the more unimportant text there is, the less attention is left for the important parts.
+"1,000,000 tokens" only tells you how much a model accepts. It doesn't mean that it reads everything equally well. Models remember the beginning and the end best. Something in the middle is easily overlooked. And the more unimportant text there is, the less attention is left for the important parts.
 
-So think of it as a desk, and not as a cellar. Put only what you need on it. Put your question and the most important rules near the end. And test with texts that are as long as the real ones.
+So think of it as a desk. Put only what you need on it. Put your question and the most important rules near the end. And test with texts that are as long as the real ones.
 
 ## Three families
 
@@ -189,8 +189,8 @@ One detail has come up twice: whether a word may look at the words after it. Tha
 
 From the same building block, you can make three kinds of models. What matters is who is allowed to look at whom:
 
-- **Encoder**: each word sees all the others, before and after it. It is good at **understanding** a text. Models for searching and sorting are usually built like this.
-- **Decoder**: each word only sees those before it. It is good at **writing**. Nearly all chat models are built like this.
+- **Encoder**: each word sees all the others, before and after it. It is good at understanding a text. Models for searching and sorting are usually built like this.
+- **Decoder**: each word only sees those before it. It is good at writing. Nearly all chat models are built like this.
 - **Encoder–decoder**: first reads everything, and then writes. This is used for translating and for turning speech into text, for example in Whisper.
 
 ```note production You don't always need the big one

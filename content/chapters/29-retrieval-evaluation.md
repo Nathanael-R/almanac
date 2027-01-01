@@ -91,9 +91,9 @@ for name, order in {"best first": [2, 2, 1, 0], "best third": [0, 1, 2, 2], "one
     print(f"{name:21s} gains {[2 ** g - 1 for g in order]}  nDCG@4 {ndcg(order, everything, 4):.2f}")
 ```
 
-"Best third" gets 0.63, and "one good, rest noise" gets 0.56. They are surprisingly close, although one found everything and the other a third of it. For a person who reads from the top, that is fair. For a model that receives all four passages anyway, it is not: for this, Recall@4 is the more honest number.
+"Best third" gets 0.63, and "one good, rest noise" gets 0.56. They are close, although one found everything and the other a third of it. For a person who reads from the top, that is fair. For a model that receives all four passages anyway, it is not: for this, Recall@4 is the more honest number.
 
-**So choose the metric according to how the results are used**, and not according to which sounds most scientific.
+**So choose the metric according to how the results are used**.
 
 ## Label by document, not by substring
 
@@ -106,7 +106,7 @@ So note down *where* the answer is: which document, and which sentence. Then a c
 ```note contexttrace Don't just look for the exact words
 It is easy to check if "every Thursday" appears in the text that was found. But if it says "on Thursdays", your test says "wrong", although it is right. And "14 days" may be in a text about something else entirely. Then your test says "right", although it is wrong.
 
-It is better to note **where** the answer is: in which document, and from which letter to which. Then it still works if you cut the texts differently.
+It is better to note where the answer is: in which document, and from which letter to which. Then it still works if you cut the texts differently.
 ```
 
 ## Build labels in an hour
@@ -157,7 +157,7 @@ Build this little report before you try the next clever idea.
 ```note production Quick tests often, slow ones now and then
 Whether the right text was found can be checked by a small program, in seconds and for free. Do that after each change.
 
-Whether the **answer** is good has to be judged by another model. That takes longer and costs money. Do that once a night, or before something important.
+Whether the answer is good has to be judged by another model. That takes longer and costs money. Do that once a night, or before something important.
 ```
 
 ## Answer metrics

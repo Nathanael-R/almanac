@@ -28,7 +28,7 @@ Whoever clicks on 4 now is in the wrong place. Here it is a textbox. On a bad da
 
 ## Do not remember the number, remember the thing
 
-So look at the page again right before the click, and look for what the model **meant**: the same role, the same name. The number can be a different one.
+So look at the page again right before the click, and look for what the model meant: the same role, the same name. The number can be a different one.
 
 Two forms on one page may both have a button "Send". So the form is part of the comparison. It is recognised by its `action`, the address it sends to.
 

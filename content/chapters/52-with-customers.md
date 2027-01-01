@@ -63,7 +63,7 @@ for name, solved, check, run_cost in (("optimistic", .70, 1.0, 900), ("likely", 
 
 It never pays back. It loses $2,800 a month, although it solves 1,000 cases. The reason is the checking: three minutes for each of 4,000 cases eat up more than was gained.
 
-This line is missing in most calculations. Put your own numbers in, and show the customer all three versions, not only the first. They will trust you more, and you will not be reminded of the optimistic one later.
+This line is missing in most calculations. Put your own numbers in, and show the customer all three versions. They will trust you more, and you will not be reminded of the optimistic one later.
 
 ## Scope: one thing, first
 
@@ -130,7 +130,7 @@ The last row deserves your attention. Many people avoid the sceptic. Visit them 
 
 Tell bad news early, together with a plan: "In refund cases it is wrong in 20%. Until this is repaired, a person will handle them." People forgive mistakes. They do not forgive surprises.
 
-## The demo, honestly
+## A demo that shows the truth
 
 At some point you show it to the management. It is tempting to choose the three most beautiful cases. Choose these three instead:
 
@@ -173,7 +173,7 @@ Show people how it works with *their own* cases, in half an hour, and without sl
 And then measure whether it is *used*. That somebody has logged in means nothing. How many suggestions are taken over without a change? If the number falls, go there and watch. You are back at the first stage, and that is all right.
 
 ```note contexttrace Where you will build this
-In **Support desk**, the code decides how much money may be given back, and not the AI (`refundrules.py`). It notices if the AI promises something that never happened (`promises.py`). And it passes difficult cases on to a person, with a short summary (`handover.py`).
+In **Support desk**, the code decides how much money may be given back (`refundrules.py`). It notices if the AI promises something that never happened (`promises.py`). And it passes difficult cases on to a person, with a short summary (`handover.py`).
 
 In **Shipping**, a new version goes to a few people first (`releasetrain.py`). In **Monitoring**, you notice if it gets worse afterwards (`watchman.py`).
 ```
@@ -198,7 +198,7 @@ You will write more than you expect: plans, reports, answers to anxious question
 - Every number has a date.
 - At the end is the decision you need, with a name and a day.
 
-The most valuable thing you will write is also the shortest. A **decision record** has four lines: what we decided, when, why, and what we decided against. It takes three minutes. In a year, when nobody remembers why there is no French version, it will be the most important page of the project.
+The most useful thing you will write is also the shortest. A **decision record** has four lines: what we decided, when, why, and what we decided against. It takes three minutes. In a year, when nobody remembers why there is no French version, it will be the most important page of the project.
 
 ## What to remember
 

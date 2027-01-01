@@ -6,7 +6,7 @@ summary: Search by meaning. How vectors are made, compared, chosen, and why they
 book: 3:134-136; 6:257-268
 terms: embedding semantic search vector retrieval similarity
 ---
-A model knows nothing about your company. It has never read your handbook or your contracts. You could put them into the prompt, but which ones? If you have ten thousand pages, somebody first has to **find** the right three. That is what this part of the book is about. It begins with a search that understands "holiday" when the page says "annual leave".
+A model knows nothing about your company. It has never read your handbook or your contracts. You could put them into the prompt, but which ones? If you have ten thousand pages, somebody first has to find the right three. That is what this part of the book is about. It begins with a search that understands "holiday" when the page says "annual leave".
 
 After this chapter you can:
 
@@ -74,7 +74,7 @@ If your model doesn't do that, read its description to see which one you should 
 
 This works so well that it is easy to trust it too much.
 
-Searching by meaning works so well that you easily overlook what it can't do. A whole paragraph is turned into one list of numbers. This list says what the text is **about**. Small, exact details get lost. Try it out in the lab:
+Searching by meaning works so well that you easily overlook what it can't do. A whole paragraph is turned into one list of numbers. This list says what the text is about. Small, exact details get lost. Try it out in the lab:
 
 ```lab retrieval
 ```
@@ -164,7 +164,7 @@ Fifty texts are quickly done. With a million, a lot can go wrong, and it costs m
 
 Each model draws its own map. Even if two models both use 1,536 numbers, "annual leave" is in a completely different place on each. If you compare a question from one with documents from the other, you get nonsense. And the database doesn't complain.
 
-So if you change the model, you have to convert **all** your texts again. Do it like moving house: set up the new one while you still live in the old one. Only when your tests say that the new one is better do you switch over:
+So if you change the model, you have to convert all your texts again. Do it like moving house: set up the new one while you still live in the old one. Only when your tests say that the new one is better do you switch over:
 
 ```flow A safe switch
 Add a second vector column -> Fill it in the background -> Compare both on your eval set -> Move reads over -> Drop the old column

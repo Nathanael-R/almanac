@@ -33,7 +33,7 @@ print([min(cap, base * 2 ** (attempt - 1)) for attempt in range(1, 9)])
 [1, 2, 4, 8, 16, 32, 60, 60]
 ```
 
-There is one more problem. If a service fails, it fails for **everybody** at the same moment. If all of them wait exactly the same time, they all come back at the same moment too. Compare the three ways:
+There is one more problem. If a service fails, it fails for everybody at the same moment. If all of them wait exactly the same time, they all come back at the same moment too. Compare the three ways:
 
 ```play A hundred clients come back
 select plan = same wait, doubling, doubling + jitter :: How they wait
@@ -124,7 +124,7 @@ def next_step(status: int, attempt: int, retry_after: float | None = None, most:
 
 ## What you have now
 
-A polite client: patient with short faults, and honest about hopeless ones. The function gets its random numbers from outside, so a test can check it exactly. This is a good habit for time and chance.
+A polite client: patient with short faults, and quick to give up on hopeless ones. The function gets its random numbers from outside, so a test can check it exactly. This is a good habit for time and chance.
 
 The worker can now deal with errors. One danger remains: what do users see while a document is being replaced?
 

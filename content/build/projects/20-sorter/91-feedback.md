@@ -8,7 +8,7 @@ deep: datasets | embeddings
 ---
 A message about a login problem arrives at the billing team. A colleague moves it to the right place, and the program learns nothing from that. Tomorrow the same mistake happens again.
 
-Your classifier compares messages with examples. So a correction is simply **one more example**. There is no training. It counts from the next message on.
+Your classifier compares messages with examples. So a correction is simply one more example. There is no training. It counts from the next message on.
 
 ## Keep a record of who said what
 

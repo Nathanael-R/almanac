@@ -15,7 +15,7 @@ There are two kinds of circle:
 
 ## How do you recognise a circle?
 
-If you look only at the action, you get false alarms. "Next" three times in a row can be real progress, if there is a new page each time. If you look only at the page, it is wrong as well, since you can do three different things on one page. What counts is **both together**:
+If you look only at the action, you get false alarms. "Next" three times in a row can be real progress, if there is a new page each time. If you look only at the page, it is wrong as well, since you can do three different things on one page. What counts is both together:
 
 ```python
 clicking_next = [("page 1", "click(9)"), ("page 2", "click(9)"), ("page 3", "click(9)")]
@@ -47,7 +47,7 @@ print(history.count("a"), history[-8:].count("a"))
 
 ## Say it to the agent
 
-The function returns a sentence, and not just true or false. It can be shown to the model: "You did this 3 times and nothing changed. Try something else."
+The function returns a sentence. It can be shown to the model: "You did this 3 times and nothing changed. Try something else."
 
 ```predict
 Q: An agent swings between two pages: A, B, A, B, A. Does your method notice this?

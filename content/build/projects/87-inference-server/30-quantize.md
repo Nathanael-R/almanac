@@ -3,12 +3,12 @@ title: Quantization: smaller numbers
 stage: The parts that do the work
 file: quantize.py
 gives: A model in a quarter of the memory, slightly less exact
-prod: You can tell from the file name: `Q4_K_M`, `AWQ`, `GPTQ`, `FP8`, `INT4`. At 8 bits you usually won't notice a difference. At 4 bits, test it on **your** task, because maths, code and rare languages get worse first.
+prod: You can tell from the file name: `Q4_K_M`, `AWQ`, `GPTQ`, `FP8`, `INT4`. At 8 bits you usually won't notice a difference. At 4 bits, test it on your task, because maths, code and rare languages get worse first.
 deep: self-hosting#Quantization | self-hosting#Choosing the format
 ---
 The weights take up most of the memory. Each number has 16 bits, so it can have about 65,000 different values. Do you need it so exactly? [[quantization|Quantization]] stores each with only 8 or 4 bits. With 4 bits, there are only 16 values.
 
-How can this work? Think of a ruler. For a group of numbers, note the smallest and the size of a step. Then for each number you store only **which step it is**:
+How can this work? Think of a ruler. For a group of numbers, note the smallest and the size of a step. Then for each number you store only which step it is:
 
 ```python
 from quantize import restore, squeeze
@@ -37,7 +37,7 @@ Q: With 4 bits, there are 16 codes, from 0 to 15. The numbers go from 0.0 to 1.5
 
 ## Round, do not cut off
 
-`int` always rounds down. Then **all** the numbers become a little too small, and the errors add up. `round` goes sometimes up and sometimes down, and they nearly cancel out:
+`int` always rounds down. Then all the numbers become a little too small, and the errors add up. `round` goes sometimes up and sometimes down, and they nearly cancel out:
 
 ```python
 for x in [2.1, 2.9, 3.6]:
@@ -106,7 +106,7 @@ def squeeze_groups(numbers: list[float], bits: int = 4, size: int = 32) -> list[
 
 A model in a quarter of the memory. On the internet you will find models with names such as `Q4_K_M` or `AWQ`. These are clever versions of what you have just written.
 
-With 8 bits, you will hardly notice a difference. With 4 bits, test it with **your** task. Maths, code and rare languages suffer first.
+With 8 bits, you will hardly notice a difference. With 4 bits, test it with your task. Maths, code and rare languages suffer first.
 
 More people fit now. Can each of them also get their answer faster?
 

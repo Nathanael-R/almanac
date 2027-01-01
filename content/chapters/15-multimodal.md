@@ -6,7 +6,7 @@ summary: What multimodal models are good at, where they silently fail, and how v
 book: 1:8-12; 6:273-275
 terms: multimodal image video audio vision documents
 ---
-Half of what a company knows is not typed text. It is in scanned contracts, photos of receipts, phone calls and slides. Many models can now see and hear, and the first tries are impressive. The mistakes are quiet ones: a 3 where an 8 was printed, said without the slightest doubt. This chapter shows what works, what it costs, and where you need a second look.
+Half of what a company knows is not typed text. It is in scanned contracts, photos of receipts, phone calls and slides. Many models can now see and hear, and the first tries are impressive. The mistakes are easy to miss: a 3 where an 8 was printed, said without the slightest doubt. This chapter shows what works, what it costs, and where you need a second look.
 
 After this chapter you can:
 

@@ -8,7 +8,7 @@ deep: security
 ---
 Sooner or later, the model writes: "I have refunded you!" And it has not called the tool. The sentence is friendly, fluent, and false. The customer waits for ten days, and then calls in anger.
 
-You cannot stop a model from writing such a sentence. But your database knows what was really paid. So read each answer **before** it is sent, find every claim about money, and compare.
+You cannot stop a model from writing such a sentence. But your database knows what was really paid. So read each answer before it is sent, find every claim about money, and compare.
 
 ## Which sentences are claims?
 

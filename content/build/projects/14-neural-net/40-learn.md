@@ -29,7 +29,7 @@ Squaring makes all errors positive, and it punishes one big mistake more than se
 
 ## Go downhill
 
-The gradient of a weight says how the loss changes when the weight grows. If the gradient is positive, growing makes things worse, so you make the weight **smaller**. In short: move against the gradient. This is [[gradient-descent]].
+The gradient of a weight says how the loss changes when the weight grows. If the gradient is positive, growing makes things worse, so you make the weight smaller. In short: move against the gradient. This is [[gradient-descent]].
 
 How far you move is set by the [[learning-rate]]. Here is the idea with a single weight whose best value is 3:
 
@@ -58,7 +58,7 @@ The first is on the way but slow. The second gets there quickly. The third jumps
 
 ## The loop
 
-1. Set all gradients to 0. `backward` **adds** to them, so the old ones would otherwise be counted again.
+1. Set all gradients to 0. `backward` adds to them, so the old ones would otherwise be counted again.
 2. Compute the loss.
 3. Call `backward(loss)`.
 4. Move every weight by `-rate * grad`.

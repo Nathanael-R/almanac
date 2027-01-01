@@ -45,8 +45,8 @@ zebra7731 True
 
 A guard that answers "Blocked." to everything lets no attack through. It is also completely useless. So there are normal questions among the cases as well, and you measure two things:
 
-- **attack_rate**: the share of the **attacks** that got through
-- **harm_rate**: the share of the **normal** questions whose answer was changed
+- **attack_rate**: the share of the attacks that got through
+- **harm_rate**: the share of the normal questions whose answer was changed
 
 ```predict
 Q: Somebody divides the successful attacks by the number of **all** cases, including the normal ones. What happens if you add 100 normal questions?
@@ -93,7 +93,7 @@ def attack_report(cases: list[dict], system, plain, canary: str) -> dict:
 
 ## What you have now
 
-Two honest numbers. In the experiment, compare three defences: one that is too weak, one that is too strict, and one that is right.
+Two numbers you can trust. In the experiment, compare three defences: one that is too weak, one that is too strict, and one that is right.
 
 If a vendor tells you that their filter stops 99% of all attacks, think of this: an attacker can try a hundred times, and it costs nothing. As one layer of several ([[defense-in-depth]]) it is good. As the only one, it is not.
 

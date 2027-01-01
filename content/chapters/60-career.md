@@ -46,7 +46,7 @@ One project with real evaluation beats ten chat wrappers. Show:
 - **A link that works**, and a two-minute video in case it does not.
 
 ```note production What makes a project stand out
-People who hire see the same chat app over and over again. Yours is different if it shows that you check your work. That means a test with numbers, before and after. What one solved question costs, and how long it takes. What still goes wrong. And one page on why you built it this way, and not in a more complicated one.
+People who hire see the same chat app over and over again. Yours is different if it shows that you check your work. That means a test with numbers, before and after. What one solved question costs, and how long it takes. What still goes wrong. And one page on why you built it this way.
 ```
 
 ```note contexttrace Turn your project into a story
@@ -100,7 +100,7 @@ The fourth question works in the same way. First comes the measuring, then the s
 
 > "Before anything clever I'd split it by feature and look at one typical call. In my experience it's input: unused tools, too many passages, a cache that never hits because something at the top changes. That's often half already, with no loss of quality. Then batch for what can wait and shorter outputs. Only then a smaller model for the easy share, with the evaluation set deciding. I'd report cost per solved task, so that we don't 'save' by creating work for people."
 
-Notice the last sentence. A cheaper system that solves less moves the work to people, and people are more expensive than tokens. Whoever says this without being asked has thought about the business, and not only about the bill.
+Notice the last sentence. A cheaper system that solves less moves the work to people, and people are more expensive than tokens. Whoever says this without being asked has thought about the business too.
 
 ## The design interview
 

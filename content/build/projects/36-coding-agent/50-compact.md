@@ -21,9 +21,9 @@ print(f"{total:,} tokens sent for {one_file * steps:,} tokens read")
 
 ## What may be removed?
 
-The simplest idea is to keep only the last few messages. It is a bad one. The first message contains the **task**. And a request for a tool without its result, or the other way round, is rejected by many providers.
+The simplest idea is to keep only the last few messages. It is a bad one. The first message contains the task. And a request for a tool without its result, or the other way round, is rejected by many providers.
 
-So the structure stays, and only the **contents** of old, long tool results get shorter. In their place there is a note that also tells the model what to do if it needs the text again.
+So the structure stays, and only the contents of old, long tool results get shorter. In their place there is a note that also tells the model what to do if it needs the text again.
 
 ## Find the old ones
 

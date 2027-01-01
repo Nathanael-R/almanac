@@ -129,7 +129,7 @@ base = {"model": "m1", "prompt_version": 3, "role": "staff", "docs_version": 12,
 print(cache_key(base)[:16])
 ```
 
-With a **semantic cache**, a *similar* question is enough. This is tempting, because people ask the same thing in many ways. But compare "Can I cancel **within** 14 days?" with "Can I cancel **after** 14 days?" For an [embedding](#/c/embeddings) they are nearly identical, and the answers are opposite. So use it only for harmless, public content, with a strict limit that you have measured.
+With a **semantic cache**, a *similar* question is enough. This is tempting, because people ask the same thing in many ways. But compare "Can I cancel within 14 days?" with "Can I cancel after 14 days?" For an [embedding](#/c/embeddings) they are nearly identical, and the answers are opposite. So use it only for harmless, public content, with a strict limit that you have measured.
 
 ## Routing
 

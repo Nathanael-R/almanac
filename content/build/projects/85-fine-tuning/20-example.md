@@ -8,7 +8,7 @@ deep: fine-tuning#What one training example really is | how-models-are-made
 ---
 For a model, a conversation is one single text, with special marks in between that show who is speaking. The rule for this is the [[chat-template]]. In training, it reads such a text and predicts the next token at each place.
 
-But at **which** places should it learn? It should learn to write good answers. It should not learn to write questions like a customer.
+But at which places should it learn? It should learn to write good answers. It should not learn to write questions like a customer.
 
 ## Labels
 
@@ -45,7 +45,7 @@ Q: Somebody forgets `<end>` in all the examples. The training runs well, and the
 
 ## If it is too long
 
-A model can only process a limited number of tokens. If an example is longer, something must go. If you simply cut at the end, you lose the answer, the only thing it should learn from. So shorten the **beginning of the question**:
+A model can only process a limited number of tokens. If an example is longer, something must go. If you simply cut at the end, you lose the answer, the only thing it should learn from. So shorten the beginning of the question:
 
 ```python
 words = "I have been waiting for three weeks now".split()

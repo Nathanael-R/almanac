@@ -12,7 +12,7 @@ In a text, every word looks at the others in the same text. This is called **sel
 
 A language model learns to guess the next word. In training, it sees complete sentences, and at every position it has to guess what follows. But the following word is right there in the sentence. If the model were allowed to look at it, it would copy the answer and learn nothing.
 
-So each word may only look at itself and at words **before** it. This rule is the [[causal-mask]].
+So each word may only look at itself and at words before it. This rule is the [[causal-mask]].
 
 ## Why minus infinity?
 

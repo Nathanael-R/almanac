@@ -44,7 +44,7 @@ You should know the loop of an agent, for example from **A coding agent**. You d
 
 Many programs in companies have no interface for other programs, only a web page. Agents such as Claude in Chrome, or tools such as Browser Use, can operate them anyway. Other teams use them to test their own pages.
 
-Before you build one, ask: is there an API? It is faster, cheaper, and does not break because somebody has painted a button blue. If there really is none, the most important question is: **with whose login** does the agent work? It can do anything that this person can do.
+Before you build one, ask: is there an API? It is faster, cheaper, and does not break because somebody has painted a button blue. If there really is none, the most important question is: with whose login does the agent work? It can do anything that this person can do.
 
 ## In production
 

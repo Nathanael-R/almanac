@@ -6,7 +6,7 @@ gives: A score for a recommender, before anybody sees it
 prod: This replay only knows about things people found without your help, so it can't tell you how a new suggestion would do. Use it to drop the bad ideas cheaply, then run an [[ab-test]] on the good ones.
 deep: retrieval-evaluation | agents-and-experiments#A/B tests, in practice
 ---
-You want to know whether the suggestions are any good, before real readers see them. You do have something valuable: a record of what 80 people actually read. So go back in time.
+You want to know whether the suggestions are any good, before real readers see them. You do have something useful: a record of what 80 people actually read. So go back in time.
 
 ## Hide the last article
 

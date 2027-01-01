@@ -3,7 +3,7 @@ title: Merge the findings, drop invented sources
 stage: The parts that do the work
 file: sources.py
 gives: A report where every number has a real origin
-prod: A made-up link can look perfect until you click it. Compare every link with the pages you **actually fetched**, which costs nothing. The model's own list of sources doesn't prove it read them.
+prod: A made-up link can look perfect until you click it. Compare every link with the pages you actually fetched, which costs nothing. The model's own list of sources doesn't prove it read them.
 deep: rag#Checking that a citation supports the claim | rag#Check the citations
 ---
 The workers have brought back claims, each with a link. Three things are striking when you look at them:
@@ -53,7 +53,7 @@ The first wording remains, and both sources stand behind it. One claim with two 
 
 ## Number the sources, not the claims
 
-A source that supports three claims should have one number, and not three. So give out numbers when a source appears for the first time.
+A source that supports three claims should have one number. So give out numbers when a source appears for the first time.
 
 ```predict
 Q: Ten claims come from ten different pages, but nine of these pages copied the tenth. How many independent sources do you have?
@@ -107,4 +107,4 @@ def merge_claims(claims: list[dict], opened: dict[str, str]) -> dict:
 
 ## What you have now
 
-A list of findings in which every source exists. But look closely: page b.com says **6** billion, and not 4. The link is real, and the claim is still wrong.
+A list of findings in which every source exists. But look closely: page b.com says 6 billion, and not 4. The link is real, and the claim is still wrong.

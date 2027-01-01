@@ -49,7 +49,7 @@ The numbers change in between, because the advert comes and goes. Nevertheless, 
 - `ask`: ask the person. Only a clear yes counts.
 - `stop`: do not do it.
 
-For the last two, the agent is told **why**, and the loop goes on. Then it can look for another way. A refusal is not the end, but a piece of information.
+For the last two, the agent is told why, and the loop goes on. Then it can look for another way. A refusal is not the end, but a piece of information.
 
 ```python
 for answer in [True, False, None]:

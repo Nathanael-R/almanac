@@ -10,7 +10,7 @@ you > app, app > server, server > docs, server > model, server > log
 you>app | "How much vacation do I get?" :: You type a plain question into the chat box. At this stage, no model has been called and nothing intelligent has happened yet.
 app>server | POST /ask :: The app passes your question on to your program. So the secret key for the model stays with you, and is never in the browser.
 server>docs | search :: The model doesn't know your handbook. So your program looks there first.
-docs>server | "25 days a year…" :: Only a few short passages come back, and not the whole book. Otherwise the right sentence would be hard to find, and you would pay for all the rest.
+docs>server | "25 days a year…" :: Only a few short passages come back. Otherwise the right sentence would be hard to find, and you would pay for all the rest.
 server>model | rules + passages + question :: Your program puts your question, the passages it found and its own rules into one [[prompt]]. The model sees only what is in there.
 model>server | "You get 25 days [1]" :: The model writes the answer one piece at a time. It uses the passage you gave it, and says where it is from.
 server>log | 1.4 s, 0.3 cents :: Your server records the full request, response, latency, and token cost. Without these logs, you are flying blind when quality drops or bills spike.
@@ -29,7 +29,7 @@ clean code 1,0 Clean it up :: `clean` makes all the letters small and takes out 
 score code 2,0 Compare :: The `score` function counts how many cleaned words a user's question shares with each stored answer.
 best judge 3,0 Pick the best :: `best` takes the answer with the most points, but only if it has enough of them.
 faq book 2,1 Your answers :: A plain file of known questions and approved answers that your program reads from disk.
-log log 3,1 Open questions :: A running file of questions the program could not answer. Over time, this becomes the most valuable feedback loop you own.
+log log 3,1 Open questions :: A running file of questions the program could not answer. Over time, this becomes the most useful feedback loop you own.
 person > clean, clean > score, faq > score, score > best, best > log, best > person
 = It knows
 person>clean | "How do I get VACATION?" :: A colleague asks in their own words. With the capital letters and the question mark, the computer wouldn't see that it is the same word.
@@ -57,7 +57,7 @@ text>bytes | "low tide" -> 8 numbers :: Each letter becomes a number. Some chara
 pairs>enc | (l,o) -> 256, (256,w) -> 257 :: This table says which pairs belong together. They got a number of their own because they occur so often.
 bytes>enc | 8 numbers :: The pairs are always joined in the same order. So the same text always gives the same tokens.
 enc>model | [257, 32, 116, 501] :: Eight bytes shrink into four token IDs. Because APIs bill and measure context limits by token, tighter merges mean lower cost and faster calls.
-model>dec | 318 :: The answer is a number, and not a word. For the model, 318 is only a place in a long list.
+model>dec | 318 :: The answer is a number. For the model, 318 is only a place in a long list.
 dec>text | " pool" :: The number 318 stands for " pool", with the space in front. Now a person can read it again.
 = The wrong tokenizer
 text>bytes | "low tide" :: The same text as before. Nobody can see yet that something is wrong.
@@ -188,7 +188,7 @@ ff>add2 | animals get tired :: Now the word is worked on alone. What the model k
 add2>next | richer vector, same size :: The list knows more now, but is just as long as before. That is why you can put so many layers on top of each other.
 next>out | scores for the next word :: Only after the last layer are there points for each possible next word.
 = Context fills GPU memory
-in>att | 100,000 word vectors :: Somebody puts a whole archive into the [[context-window]], and not only the pages that matter.
+in>att | 100,000 word vectors :: Somebody puts a whole archive into the [[context-window]].
 att>add1 | scans all 100k tokens :: In the [[attention]], each word looks at all the words before it. And for each, notes are kept in the [[kv-cache]]. That is a lot.
 add1>ff | noisy mix enters :: One layer looks simple. But with a long text, attention is spread over thousands of unimportant words, and the notes fill up gigabytes of memory.
 ff>add2 | layer 1 finishes :: The first layer is finished. It has already used a lot of memory, and there are 79 more to come.
@@ -331,7 +331,7 @@ jobs>worker | lease for 60 s :: A worker claims the job under a timed [[lease]].
 worker>store | 38 passages :: The document is cut into 38 passages. They are all saved in one go, each with a note of who may read it.
 = A question
 user>api | "How early must I ask?" :: Somebody who is logged in asks a question. Who they are is passed on with each step.
-api>store | words + meaning, only team A :: The search looks for the words **and** the meaning ([[hybrid-search]]). And only in what team A may see.
+api>store | words + meaning, only team A :: The search looks for the words and the meaning ([[hybrid-search]]). And only in what team A may see.
 store>model | 4 best passages :: A [[reranker]] looks at the results more closely. Only the best four go to the model.
 model>trace | 1.2 s, 0.4 cents :: Everything is written down. So you can see later why the system answered like this.
 model>api | "Two weeks ahead [2]" :: The answer is from passage 2, and it says so. Your code checks that there really is a passage 2.
@@ -343,7 +343,7 @@ worker!store | killed after 20 of 38 :: The power goes off. Only 20 of the 38 pa
 jobs>worker | lease ran out: again :: For 60 seconds, nobody has heard from the worker. So the job is given to another one.
 worker>store | replaces all 38 :: The second worker replaces all 38 passages, and doesn't add 38 more. So doing it twice does no harm. This is called [[idempotency]].
 
-# gateway-map | One door to every model | All the teams go through the same door. So limits, costs and spare providers are in one place, and not in ten different programs.
+# gateway-map | One door to every model | All the teams go through the same door. So limits, costs and spare providers are in one place.
 teams docs 0,0 Your apps :: All the programs in the company that use AI. They only need to know one address.
 door gate 1,0 Front door :: Checks the key, and if the team has any money left for this month.
 cache cache 1,1 Cache :: Remembers answers. If somebody asks exactly the same again, it costs nothing.
@@ -472,7 +472,7 @@ tts>out | sound after 0.8 s :: The caller hears a voice in less than a second. T
 tts>out | "Our opening hours are Monday…" :: The assistant reads out all the opening hours. The caller didn't want to know that at all.
 mic>out | "No, Tuesday!" :: The caller interrupts. People do that all the time, and it is called [[barge-in]].
 out!tts | stop within 200 ms :: The voice stops at once, and the rest is thrown away. Nothing is more annoying than somebody who just keeps talking.
-stt>llm | "Tuesday" + what was really heard :: The history has only what was really **heard**. Otherwise, the model would think that the caller knows the whole answer.
+stt>llm | "Tuesday" + what was really heard :: The history has only what was really heard. Otherwise, the model would think that the caller knows the whole answer.
 
 # finetune-map | Teaching a model your style | The training itself is the shortest part. Most of the work is in clean examples, a fair exam, and comparing it with a good prompt.
 raw docs 0,0 Past tickets :: Thousands of old conversations with customers, and how they were solved.
@@ -487,11 +487,11 @@ raw>clean | 3,000 tickets :: You have 3,000 old tickets, but not all are good. T
 clean>train | 2,400 examples :: The examples get exactly the form that the model knows, its [[chat-template]]. If the form is wrong, it learns badly.
 base>train | frozen :: The large model stays as it is. Only the thin layer learns, and that doesn't need much memory.
 clean>exam | 600, locked away :: 600 tickets are put aside before the training. The model must never see them, otherwise the exam is worth nothing.
-train>exam | base 71%, tuned 88% :: The tuned model jumps 17 points on the unseen exam. Always benchmark against both the base model **and** a well-crafted prompt to prove tuning is worth maintaining.
+train>exam | base 71%, tuned 88% :: The tuned model jumps 17 points on the unseen exam. Always benchmark against both the base model and a well-crafted prompt to prove tuning is worth maintaining.
 exam>shelf | v3, with its papers :: Version 3 is put on the shelf, with everything about how it was made. So somebody can still understand it next year.
 = Too good to be true
 raw>clean | 3,000 tickets :: The same tickets. But this time, a mistake is made when they are divided up.
-clean>exam | 90 tickets are in both :: Somebody split the messages at random, and not by customer. Now 90 tickets are in the training **and** in the exam.
+clean>exam | 90 tickets are in both :: Somebody split the messages at random, and not by customer. Now 90 tickets are in the training and in the exam.
 train!exam | 99% :: 99%! But only because the model had already seen the answers. With real customers, it is no better than before.
 
 # serving-map | A GPU shared by hundreds | Reading goes quickly, and writing goes word by word. How many people fit on one card depends on the memory for their notes.
@@ -525,7 +525,7 @@ app > events, events > rules, rules > eng, eng > versions, versions > app
 = From alarm to culprit
 app>events | 40 per second :: 40 notes every second. Nobody can read that, but a program can count them.
 events>rules | failures: 0.4% -> 6% :: Suddenly there are fifteen times as many errors. At this rate, the [[error-budget]] for the whole month will be used up in a few hours.
-rules>eng | wakes you up :: You get **one** message, with a link to what went wrong. And not two hundred.
+rules>eng | wakes you up :: You get one message, with a link to what went wrong. And not two hundred.
 eng>versions | halve, test, halve :: Is it in the first half of the changes, or in the second? Then halve again. With 32 changes, you only need five tries ([[binary-search]]).
 versions>app | back to version 211 :: You go back to the last version that worked. This is called a [[rollback]]. Help people first, and look for the reason later.
 = Quiet and wrong
@@ -546,7 +546,7 @@ a > door, b > door, door > svc, svc > data, door > quota, svc > audit
 a>door | key of A :: Customer A sends a request, and their key with it.
 door>quota | A: 40 of 100 :: Customer A has used 40 of 100. So there is room for more.
 door>svc | tenant = A :: From the key, the program knows that this is A. It passes that on to each of the next steps.
-svc>data | WHERE tenant = 'A' :: One place in the code adds this to **every** query. If each programmer had to remember it, somebody would forget it one day.
+svc>data | WHERE tenant = 'A' :: One place in the code adds this to every query. If each programmer had to remember it, somebody would forget it one day.
 svc>audit | A read 12 rows :: It is written down that A has read 12 rows. Large customers want to be able to check that.
 = A curious customer
 b>door | key of B, asks for document of A :: Customer B has a real key, but asks for a document that belongs to A. Perhaps by mistake, perhaps on purpose.
@@ -582,7 +582,7 @@ goal person 0,0 Goal :: What you want, in ordinary words: book a room, for examp
 loop server 1,0 Loop :: Does the same thing again and again: look at the page, ask the model for one step, check it, and do it.
 page browser 2,0 Page :: A real web page, made for people. With adverts and windows that pop up, and it can change at any time.
 view doc 2,1 What the model sees :: A short list with numbers: these are the buttons and fields. The model doesn't need to see the rest.
-model model 1,1 Model :: Looks at the goal and the list, and chooses **one** next step.
+model model 1,1 Model :: Looks at the goal and the list, and chooses one next step.
 safe gate 3,0 Limits :: Rules in code: only certain websites, and a person has to agree before anything is bought, sent or deleted.
 goal > loop, loop > page, page > view, view > model, model > loop, loop > safe
 = Booking a room
@@ -667,14 +667,14 @@ app>api | pay 20 €, key k-81 :: This time, the app thinks up a key, `k-81`, an
 api>bank | -20 € :: Seeing `k-81` for the first time, the server charges the card 20 € as expected.
 api>seen | k-81: done, receipt 5 :: The service writes down that `k-81` has been paid, and that it was receipt 5.
 api!app | the answer gets lost :: The tunnel again. The phone never gets its answer.
-app>api | pay 20 €, key k-81 :: The app asks again, with the **same** key. That means: this is still the same purchase.
+app>api | pay 20 €, key k-81 :: The app asks again, with the same key. That means: this is still the same purchase.
 seen>api | done, receipt 5 :: The service looks at its list. It knows `k-81`, so it doesn't ask the bank at all.
 api>app | receipt 5 :: The phone gets receipt 5, and the customer has only paid once. This is called [[idempotency]].
 
 # choose-map | Prompt, search, or train? | Always begin on the left. Only go further to the right if your tests show that it isn't enough.
 need person 0,0 "It does not do what I need" :: Something isn't right: the facts, the tone or the form of the answers.
 prompt doc 1,0 Better prompt :: That only takes minutes. Say more clearly what you want, and show a few examples.
-rag vectors 2,0 Search first :: Takes days to build well: add [[rag]] whenever the model lacks external **knowledge** like your private docs, live prices, or citations.
+rag vectors 2,0 Search first :: Takes days to build well: add [[rag]] whenever the model lacks external knowledge like your private docs, live prices, or citations.
 tune gpu 3,0 Fine-tuning :: That takes weeks. It is only worth it if the model is to learn a **habit**, such as your tone. This is called [[fine-tuning]].
 test judge 1,1 Your test cases :: A few real cases that show what goes wrong. Without them, you are only guessing what helps.
 need > test, test > prompt, prompt > rag, rag > tune
@@ -695,7 +695,7 @@ rag!tune | stale next week, GPUs wasted :: Now the model knows last week's price
 
 # lab-map | How a prompt earns its place | Don't argue about which prompt is nicer. Ask the same questions with each, and count.
 ideas doc 0,0 Ways to ask :: Several ways to ask the same thing. Some are short, and some are long.
-cases book 0,1 Test cases :: Real questions with the right answer. This list is the most valuable thing here.
+cases book 0,1 Test cases :: Real questions with the right answer. This list is the most useful thing here.
 lab tool 1,0 The lab :: Your program. It tries out each prompt with each question, several times.
 model model 2,0 Model :: Answers each version of the prompt. The answers are a little different each time, even with the same prompt.
 score meter 3,0 Score :: Counts how many answers were right, and what they cost.

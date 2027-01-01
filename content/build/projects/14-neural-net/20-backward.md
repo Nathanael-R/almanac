@@ -6,7 +6,7 @@ gives: For every weight, which way to change it
 prod: PyTorch does all of this in one line, `loss.backward()`. If your loss suddenly shows `nan`, the gradients have probably blown up. Try a smaller learning rate or gradient clipping.
 deep: neural-networks#Backpropagation, one number at a time | maths-you-use#Slopes: how learning happens
 ---
-Every `Value` knows the slopes to its direct parents. But a weight at the beginning of a long calculation is not a parent of the result. It is a parent of a parent of a parent. How much does **it** influence the result?
+Every `Value` knows the slopes to its direct parents. But a weight at the beginning of a long calculation is not a parent of the result. It is a parent of a parent of a parent. How much does it influence the result?
 
 ## Multiply along the way
 
@@ -23,7 +23,7 @@ Here it is by hand for `result = (a + b) * b`, with `a = 2` and `b = 3`:
 | `a` | 2 | 3 | 1 × 3, through the sum |
 | `b` | 3 | 8 | 1 × 3 through the sum, **plus** 5 directly |
 
-`b` is used twice, so it influences the result in two ways, and both have to be **added**.
+`b` is used twice, so it influences the result in two ways, and both have to be added.
 
 You can check such a result by measuring:
 
@@ -55,7 +55,7 @@ for name in reversed(order):
 result sum b a
 ```
 
-`visit` calls **itself** for each parent. A function that does this is called **recursive**. It suits data with branches, because each branch looks like a smaller version of the whole.
+`visit` calls itself for each parent. A function that does this is called **recursive**. It suits data with branches, because each branch looks like a smaller version of the whole.
 
 ```predict
 Q: The code says `parent.grad = slope * v.grad` instead of `+=`. For which numbers is the gradient wrong?

@@ -16,7 +16,7 @@ The parts work. A product also needs an answer to three practical questions: wha
 
 ## Refuse before you calculate
 
-Pictures of passports or banknotes should not be made. The check takes place **before** any computing time is spent. Beware of capitals:
+Pictures of passports or banknotes should not be made. The check takes place before any computing time is spent. Beware of capitals:
 
 ```python
 BLOCKED = ["passport", "banknote"]
@@ -34,7 +34,7 @@ True
 
 ## Everything belongs in the recipe
 
-The same seed gives the same picture only if **all** settings are the same. If tomorrow somebody changes the standard value for guidance from 2 to 3, every old picture would come out differently. So `again` must not use today's standard values, but those written in the file. Notes in a PNG are texts, so convert them back into numbers:
+The same seed gives the same picture only if all settings are the same. If tomorrow somebody changes the standard value for guidance from 2 to 3, every old picture would come out differently. So `again` must not use today's standard values, but those written in the file. Notes in a PNG are texts, so convert them back into numbers:
 
 ```python
 note = {"seed": "7", "steps": "12", "guidance": "2.0"}

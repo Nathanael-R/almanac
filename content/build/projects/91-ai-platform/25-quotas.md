@@ -2,13 +2,13 @@
 title: Quotas: one loud customer must not stop the rest
 stage: The parts that do the work
 file: quotas.py
-gives: A limit for each customer, with an honest time to wait
+gives: A limit for each customer, with a real waiting time
 prod: All your customers share the same limit at Anthropic or OpenAI. If one of them starts a huge import, it can use the lot, and everyone else gets 429 errors. Give each customer their own limit, in Redis or in an API gateway.
 deep: reliability#Limits protect you as well | privacy-and-governance#Questions a big customer will ask
 ---
 Monday, nine o'clock. A customer starts a script that is to summarise 50,000 documents. At 9:02, the chat of all the other customers stops working. What is the connection?
 
-At your provider, you have **one** limit for tokens per minute, and all your customers share it. The script has used it up. This is called a [[noisy-neighbour]], as in a house with thin walls.
+At your provider, you have one limit for tokens per minute, and all your customers share it. The script has used it up. This is called a [[noisy-neighbour]], as in a house with thin walls.
 
 ```predict
 Q: What protects the other customers?

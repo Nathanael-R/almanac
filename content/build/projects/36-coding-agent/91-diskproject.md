@@ -29,7 +29,7 @@ demo ['README.md']
 demo/src ['a.py']
 ```
 
-`dirs[:] = ...` changes the list **itself**, and `os.walk` looks at this list to decide where to go next. With `dirs = ...` you would only create a new list, and nobody would notice.
+`dirs[:] = ...` changes the list itself, and `os.walk` looks at this list to decide where to go next. With `dirs = ...` you would only create a new list, and nobody would notice.
 
 ## Saving: somebody else may have been faster
 
@@ -48,7 +48,7 @@ changed by someone else, stop
 
 ## All or nothing
 
-Check **all** files first, and only then write. If you check and write one after another, and the third file is a problem, two have already been changed. A half-finished change is often worse than none.
+Check all files first, and only then write. If you check and write one after another, and the third file is a problem, two have already been changed. A half-finished change is often worse than none.
 
 ```predict
 Q: The agent changes two files. In the meantime you have edited the second one. What should be in your folder afterwards?

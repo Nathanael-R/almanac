@@ -8,10 +8,10 @@ deep: orchestration | reliability | observability
 ---
 Now you connect all the parts. For each document of the pile:
 
-1. Give it a **name** made from its content. A scan that is sent twice then has the same name.
+1. Give it a name made from its content. A scan that is sent twice then has the same name.
 2. Has it been dealt with already? Then skip it.
 3. Count the attempt. Too many? Then put it aside.
-4. **Read** and **decide**, as steps with checkpoints.
+4. **Read** and decide, as steps with checkpoints.
 5. Write down the result.
 
 ## A name made from the content
@@ -33,7 +33,7 @@ Why not simply the position in the pile? Because tomorrow, page 1 is a different
 
 ## A single bad page
 
-One rule applies the whole night: a single page must never stop the other 9,999. So catch **every** kind of error for each document, and go on:
+One rule applies the whole night: a single page must never stop the other 9,999. So catch every kind of error for each document, and go on:
 
 ```python
 from collections import Counter

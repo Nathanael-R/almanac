@@ -10,7 +10,7 @@ The report should be ready at seven, every day. That sounds easy: look at the cl
 
 ## 1. Which run is due?
 
-Think in **slots**. A slot is a planned time. The question is not "is it seven o'clock?", but "which was the latest planned time?" At 06:00, that was seven o'clock **yesterday**:
+Think in slots. A slot is a planned time. The question is not "is it seven o'clock?", but "which was the latest planned time?" At 06:00, that was seven o'clock yesterday:
 
 ```python
 from datetime import datetime, timedelta
@@ -42,7 +42,7 @@ print(minutes, "->", minutes - minutes % 30, "=", f"{(minutes - minutes % 30) //
 
 ## 2. Has this slot been done?
 
-So write down which **slot** was done last, and not only the day. A job that runs every hour would otherwise run only once a day.
+So write down which slot was done last, and not only the day. A job that runs every hour would otherwise run only once a day.
 
 ## 3. Is somebody still working on it?
 

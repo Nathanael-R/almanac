@@ -26,7 +26,7 @@ The model from step 3 is the one you want, although the training loss went on im
 
 Real curves wobble. If you stopped at the first rise, you would often stop too early. So you accept a few steps without improvement before you give up. Their number is called `patience`. The procedure is known as **early stopping**.
 
-To do that, you remember the **position** of the best value so far. `enumerate` gives you both position and value:
+To do that, you remember the position of the best value so far. `enumerate` gives you both position and value:
 
 ```python
 losses = [5, 3, 3.1, 2, 4]

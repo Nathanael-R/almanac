@@ -16,7 +16,7 @@ A test that has to be started by hand is forgotten when it matters most. So the 
 | `run suite.jsonl b out.json` | tests version b and saves everything | 0, even if questions fail |
 | `compare old.json new.json` | decides about the release | 0 for yes, 1 for no |
 
-Note the difference between `run` and `compare`. `run` **measures**. If half of the questions fail, the measurement still worked, so it returns 0. `compare` **judges**, and here a "no" has to be visible in the exit code. The CI system does not read the text.
+Note the difference between `run` and `compare`. `run` measures. If half of the questions fail, the measurement still worked, so it returns 0. `compare` judges, and here a "no" has to be visible in the exit code. The CI system does not read the text.
 
 ```python
 def compare(ok):
@@ -33,7 +33,7 @@ exit code 1
 
 ## A result needs a description
 
-Six weeks later somebody finds a file that says "83%". Of what? So save what was tested along with the result: the version, how many cases there were, and how long it took. These entries must be **true**. A fixed number that somebody typed in once is worse than none:
+Six weeks later somebody finds a file that says "83%". Of what? So save what was tested along with the result: the version, how many cases there were, and how long it took. These entries must be true. A fixed number that somebody typed in once is worse than none:
 
 ```python
 import json
@@ -194,6 +194,6 @@ def main(argv: list[str]) -> int:
 
 ## What you have built
 
-A complete evaluation: questions in a file, fair marking, honest statistics, a look at each group, and a decision that is made automatically. Put `python run.py compare main.json branch.json` into your CI system, and a bad version can no longer slip through.
+A complete evaluation: questions in a file, fair marking, careful statistics, a look at each group, and a decision that is made automatically. Put `python run.py compare main.json branch.json` into your CI system, and a bad version can no longer slip through.
 
 Keep it at hand. In the next project, **A coding agent**, a model changes files by itself, and it uses the same idea: it runs the tests after each change to find out whether the change was any good.

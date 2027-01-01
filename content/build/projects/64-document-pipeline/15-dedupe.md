@@ -12,7 +12,7 @@ If you do not notice them, you pay for reading them twice. Or, much worse, you p
 
 ## The name says nothing
 
-You cannot trust the name of a file. The same content comes under different names, and new content comes under the same one. So compare the **content**. A [[hash]] makes a short fingerprint from it, always the same for the same content:
+You cannot trust the name of a file. The same content comes under different names, and new content comes under the same one. So compare the content. A [[hash]] makes a short fingerprint from it, always the same for the same content:
 
 ```python
 import hashlib
@@ -29,11 +29,11 @@ eaa9d4ad6766 invoice.pdf
 
 The first two are the same document, although they have different names. The third has the name of the first, and is a different one.
 
-Calculating a fingerprint takes a fraction of a second and costs nothing. So it comes **before** anything expensive.
+Calculating a fingerprint takes a fraction of a second and costs nothing. So it comes before anything expensive.
 
 ## Remember the first one
 
-A dictionary from fingerprint to document is enough. If a fingerprint is already there, return the **original** document, so that the sender gets a useful answer:
+A dictionary from fingerprint to document is enough. If a fingerprint is already there, return the original document, so that the sender gets a useful answer:
 
 ```python
 seen = {}

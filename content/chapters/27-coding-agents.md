@@ -21,7 +21,7 @@ You need some experience with a terminal and with Git. It helps to have read [th
 
 Companies expect AI engineers to work with coding agents, and in many interviews you are now watched while you do so. What do they look at? Not at how fast you type a request.
 
-They want to see three things. Can you say clearly what should be done? Do you notice if the result is wrong? And can you explain what the code does? The agent writes it, but **you are responsible for it**. If something breaks at night, "the agent wrote that" isn't an answer.
+They want to see three things. Can you say clearly what should be done? Do you notice if the result is wrong? And can you explain what the code does? The agent writes it, but you are responsible for it. If something breaks at night, "the agent wrote that" isn't an answer.
 
 So the skill has two halves: preparing work so that an agent can succeed, and checking whether it did.
 
@@ -64,7 +64,7 @@ The second one has eight things in it. There is the goal, the reason, and an exa
 
 Some things you would otherwise have to say in every request: how the tests are started, that you do not use Redis, that nobody touches the folder `legacy`. Write them into the instruction file of the project.
 
-Keep this file short. It is read **each time**, so each line costs something. And among fifty rules, the important one gets lost. This is enough:
+Keep this file short. It is read each time, so each line costs something. And among fifty rules, the important one gets lost. This is enough:
 
 - how to install, start and test it
 - three or four things that a new person would do wrong
@@ -171,7 +171,7 @@ An agent in your terminal can do everything you can do: delete files, publish a 
 
 So do not rely on its good sense. Three measures cost little:
 
-- Run foreign code in a container, and not on your own machine.
+- Run foreign code in a container.
 - Keep the passwords of the real system out of its reach.
 - Let it ask before it publishes, deletes, or sends anything.
 
@@ -192,7 +192,7 @@ There is a cost that does not appear on any bill. If the agent writes everything
 
 ## Staying employable
 
-Agents write the easy code. So what is left for you? Three things become more valuable: deciding *what* should be built, noticing that a result is wrong, and knowing how systems break.
+Agents write the easy code. So what is left for you? Three things become more useful: deciding *what* should be built, noticing that a result is wrong, and knowing how systems break.
 
 All three need practice, and none comes from watching. So do a little each week: build something small without help, read a piece of good open code, and explain one of your own changes aloud. It is like walking for someone who has a car. You do not have to, until the day you do.
 

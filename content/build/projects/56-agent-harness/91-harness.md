@@ -18,7 +18,7 @@ The loop is still the one from the coding agent: ask the model, run the tool, ad
 
 ## A refusal is information
 
-If a hook refuses, the run must not die of it. The model gets the reason as the result of the tool, and can look for another way. The same applies to errors. So `use` **never** raises an exception. It always returns a text:
+If a hook refuses, the run must not die of it. The model gets the reason as the result of the tool, and can look for another way. The same applies to errors. So `use` never raises an exception. It always returns a text:
 
 ```python
 def use(name, allowed):
@@ -44,7 +44,7 @@ Each part works alone. Together, two new problems appear.
 
 **A file about a file.** The agent opens a saved file with `read_file`. The answer is long. So it is saved in a new file, with a note. The agent opens that one, and so on. Results of `read_file` and `find` must therefore not be moved again.
 
-**An endless argument.** The model says "finished", and your harness says "two tasks are still open". The model says "finished" again. So you ask only **once**. A variable remembers that:
+**An endless argument.** The model says "finished", and your harness says "two tasks are still open". The model says "finished" again. So you ask only once. A variable remembers that:
 
 ```python
 reminded = False

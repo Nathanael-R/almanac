@@ -6,7 +6,7 @@ gives: One place for all settings, checked before the first request
 prod: If you don't check your settings at startup, you find out about a missing key when the first real request comes in, probably at 3 a.m. Keep keys out of the logs too. Once one has been logged, you have to replace it everywhere.
 deep: python-and-services | security#Secrets and system prompts
 ---
-The same program runs in three places: on your laptop, on a test server, and in production. The code is the same everywhere. What differs are the **settings**: which model, which key, how long to wait.
+The same program runs in three places: on your laptop, on a test server, and in production. The code is the same everywhere. What differs are the settings: which model, which key, how long to wait.
 
 They do not belong in the code, but come from outside, as **environment variables**. These are texts that the system gives to a program when it starts. In Python they are in `os.environ`, which behaves like a dictionary.
 

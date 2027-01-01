@@ -6,7 +6,7 @@ gives: A chat that remembers across days, with the memory open to its owner
 prod: Under laws like GDPR, people have the right to see, correct and delete what you've stored about them. If you put that in the app, they'll also tell you when it remembered something wrong.
 deep: memory | privacy-and-governance | ai-ux
 ---
-An assistant that silently collects things quickly loses trust, at the latest when it repeats something wrong. So every product with a memory needs three ways in for its users: **see** what is stored, **understand** where it came from, and **delete** it. In many countries, the law demands this as well.
+An assistant that silently collects things quickly loses trust, at the latest when it repeats something wrong. So every product with a memory needs three ways in for its users: see what is stored, understand where it came from, and delete it. In many countries, the law demands this as well.
 
 In your chat, these are commands that begin with a slash:
 

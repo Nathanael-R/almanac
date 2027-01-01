@@ -47,7 +47,7 @@ for n_in, n_out in zip(sizes, sizes[1:]):
 
 Together 17. A "7B model" has 7 billion of them.
 
-In the code, a neuron is a list of `Value`s, with the bias as the **last** one. A layer is a list of neurons, and the network is a list of layers.
+In the code, a neuron is a list of `Value`s, with the bias as the last one. A layer is a list of neurons, and the network is a list of layers.
 
 `sum` can take a second argument, the value to start from. `sum(..., neuron[-1])` starts with the bias. And since `zip` stops at the shorter list, the bias is left out of the multiplication by itself.
 

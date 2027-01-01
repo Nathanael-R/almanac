@@ -37,6 +37,9 @@ Write for somebody who is tired and has never heard of any of this. `node tests/
 - Show a small example with real numbers.
 - No lists of product names, and no piles of technical words. One new word at a time.
 - No stock phrases, such as "seamless", "crucial" or "it is worth noting". If you can leave a word out, leave it out.
+- Bold is for a new word, or for the start of a list item. Do not use it to stress an ordinary word.
+- Say what is true, and stop. Add "and not ..." only if people really mix the two up.
+- Lists of typical AI writing signs: [Wikipedia](https://en.wikipedia.org/wiki/Wikipedia:Signs_of_AI_writing) and [Pangram](https://www.pangram.com/signs-of-ai-writing). The test looks for the ones that can be counted.
 - Overview pictures are drawn by `draw-media.mjs` in the main folder. Change the words there, and run `node draw-media.mjs`.
 - This is true for captions, side notes, glossary entries and buttons too.
 

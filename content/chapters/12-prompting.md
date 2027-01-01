@@ -6,7 +6,7 @@ summary: Clear instructions, good examples and versioned templates. Less magic, 
 book: 5:211-235
 terms: prompt engineering few-shot zero-shot in-context learning instructions examples
 ---
-You have a model, and you know how to call it. Now you have to tell it what you want. A **prompt** is the text you send, and people have collected a great many tricks for it. Most of them are out of date. What has lasted is surprisingly ordinary: say clearly what you want, show what you mean, and check whether it worked.
+You have a model, and you know how to call it. Now you have to tell it what you want. A **prompt** is the text you send, and people have collected a great many tricks for it. Most of them are out of date. What has lasted is ordinary: say clearly what you want, show what you mean, and check whether it worked.
 
 After this chapter you can:
 
@@ -81,7 +81,7 @@ Every step came from the same question: what would a new colleague misunderstand
 
 The four versions contain nearly everything that has proved its worth. Here it is as a list:
 
-1. **Say what to do**, and not only what to avoid. "Answer in plain sentences" works better than "no jargon".
+1. **Say what to do**. "Answer in plain sentences" works better than "no jargon".
 2. **Give the reason.** "At most 40 words, because it is read aloud on the phone" also tells the model that brackets and links are a bad idea.
 3. **Show three to five different examples.** The model copies their form, their length, and their mistakes.
 4. **Allow "I don't know".** If you do not, you have asked for a guess.
@@ -94,7 +94,7 @@ You will still find advice on the web that was good a few years ago: write in CA
 
 Older models paid too little attention, and shouting helped. Newer ones follow plain instructions closely. If you write "NEVER EVER give a price", such a model may refuse to say that the shipping is free.
 
-So with each new model, turn the usual question around. Do not ask what to add. **Take something out**, run your test cases, and see whether the score falls. If it does not, the line was useless, and you were paying for it with every call.
+So with each new model, turn the usual question around. Do not ask what to add. Take something out, run your test cases, and see whether the score falls. If it does not, the line was useless, and you were paying for it with every call.
 
 ## Examples teach more than you intend
 
@@ -183,19 +183,19 @@ Work in this loop instead:
 Collect 20 to 50 real cases -> Run the prompt -> Read every failure -> Name the pattern -> Change one thing -> Run all cases again
 ```
 
-The third step is the real work: read every failure, one after another. After ten or fifteen you will notice that they are not all different. "Five of them are messages with two problems." That is a **pattern**, and one sentence in the prompt may repair all five.
+The third step is the real work: read every failure, one after another. After ten or fifteen you will notice that they are not all different. "Five of them are messages with two problems." That is a pattern, and one sentence in the prompt may repair all five.
 
 Change *one* thing, and then run *all* the cases again, not only the five:
 
 ```note pitfall Fixing one case, breaking five
-You add a rule because of one strange case. Now it works, but five ordinary ones don't any more. So run **all** your test questions after each change. And look for one general rule, instead of a long list of exceptions.
+You add a rule because of one strange case. Now it works, but five ordinary ones don't any more. So run all your test questions after each change. And look for one general rule, instead of a long list of exceptions.
 ```
 
 ## Chains: one job per prompt
 
 Sometimes no wording helps, because the prompt is trying to do too much. "Read the complaint, look for legal risks, decide on compensation and write a friendly reply" is four jobs.
 
-Turn it into four prompts. Each one gets the result of the one before. This is called a **chain**. You can test each step alone. For the easy ones, you can use a cheap model. You can check the result in between. And you see at once **where** something went wrong.
+Turn it into four prompts. Each one gets the result of the one before. This is called a chain. You can test each step alone. For the easy ones, you can use a cheap model. You can check the result in between. And you see at once where something went wrong.
 
 You pay with time, and with something less obvious. The errors multiply. Four steps that are each right 95% of the time are all right only 81% of the time. So put a check behind the step that goes wrong most often, and do not divide the work further than necessary.
 

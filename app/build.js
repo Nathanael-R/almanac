@@ -78,7 +78,7 @@ const CHAPTER_MEDIA = {
   architecture: { slug: 'gateway-map', title: 'One door for all requests', caption: 'Who is asking, may they do that, which model is free? All of this is decided in one place.' },
   reliability: { slug: 'gateway-map', title: 'When a provider fails', caption: 'Try again, but not too often. And have a second one ready.' },
   observability: { slug: 'monitor-map', title: 'Seeing what happens', caption: 'Each step is written down. So you can find out later why an answer was wrong.' },
-  security: { slug: 'guard-map', title: 'Keeping attackers out', caption: 'Don’t trust texts from strangers. And let your code decide what is allowed, and not the model.' },
+  security: { slug: 'guard-map', title: 'Keeping attackers out', caption: 'Don’t trust texts from strangers. And let your code decide what is allowed.' },
   'privacy-and-governance': { slug: 'guard-map', title: 'Looking after private data', caption: 'Cover up what is private before it goes out. And know where everything is, so that you can delete it.' },
   deployment: { slug: 'ship-map', title: 'New versions in small steps', caption: 'First the tests, then a few users, then everybody. And you can go back at any time.' },
   'ai-ux': { slug: 'voice-map', title: 'Talking without long silences', caption: 'The first words come quickly, and you can interrupt at any time.' },

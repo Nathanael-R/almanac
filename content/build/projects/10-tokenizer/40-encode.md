@@ -12,8 +12,8 @@ Training gave you a list of rules. **Encoding** applies them to any text, and th
 
 You start with the bytes of the text and merge until no rule fits any more. Often several rules fit at the same time. Then you must choose, and the choice changes the result:
 
-- In training you took the pair that was **most common** in the text.
-- In encoding you take the pair whose rule was **learned first**, that is, the one with the lowest number.
+- In training you took the pair that was most common in the text.
+- In encoding you take the pair whose rule was learned first, that is, the one with the lowest number.
 
 Why? The model was trained on tokens that were made in exactly this order. If you merge in another order, you get other tokens for the same text, and the model has never seen them.
 

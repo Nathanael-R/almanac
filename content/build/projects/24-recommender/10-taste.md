@@ -25,7 +25,7 @@ for key in ["a1", "f1", "f3"]:
 [0.0, 0.1, 0.1, 0.1, 0.5, 0.9] Knives and care
 ```
 
-The idea of this lesson: describe the **reader** with the same six numbers, by averaging the articles they have read. Then reader and articles are points on the same map, and "what might they like?" becomes "what is near them?".
+The idea of this lesson: describe the reader with the same six numbers, by averaging the articles they have read. Then reader and articles are points on the same map, and "what might they like?" becomes "what is near them?".
 
 ## Newer counts more
 

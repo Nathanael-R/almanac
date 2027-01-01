@@ -6,7 +6,7 @@ summary: How a model that only writes text gets to act, and how to design tools 
 book: 6:275-281
 terms: tools function calling agent actions tool selection
 ---
-Everything so far ended in text. A model can explain how to get a refund, but it cannot *give* one. To act, it needs **tools**: functions in your program that it may ask for. The word "ask" is the most important one in this chapter. The model never does anything itself. It writes down what it would like to happen, and your code decides.
+Everything so far ended in text. A model can explain how to get a refund, but it cannot *give* one. To act, it needs tools: functions in your program that it may ask for. The word "ask" is the most important one in this chapter. The model never does anything itself. It writes down what it would like to happen, and your code decides.
 
 After this chapter you can:
 
@@ -19,9 +19,9 @@ You need to know what a message list is, from [calling a model](#/c/model-apis),
 
 ## The model asks, your code acts
 
-At its core, a language model can only read text and write text. It cannot query your database, call Stripe, or send an email on its own. Tool calling works by giving the model a structured menu of functions alongside the conversation. When the model encounters a question it cannot answer from context alone, it pauses its reply and emits a structured request: call *this* tool with *these* arguments.
+A language model can only read text and write text. It cannot query your database, call Stripe, or send an email on its own. Tool calling works by giving the model a structured menu of functions alongside the conversation. When the model encounters a question it cannot answer from context alone, it pauses its reply and emits a structured request: call *this* tool with *these* arguments.
 
-Now it is **your code's** turn. It looks at the request and checks if it is allowed. Then it runs the real function and gives the result back, so that the model can write its answer. The model never touches your systems itself. It only asks, and you do it. All your control is in this small gap.
+Now it is your code's turn. It looks at the request and checks if it is allowed. Then it runs the real function and gives the result back, so that the model can write its answer. The model never touches your systems itself. It only asks, and you do it. All your control is in this small gap.
 
 Follow one request through the lab, and watch who does what. After that, you will see what such a tool looks like to the model. It sees only a name, a description and a form to fill in.
 
@@ -59,7 +59,7 @@ model → "It has shipped and should arrive on Friday."          stop reason: en
 Most mistakes with tools happen because one of four rules is broken:
 
 - **Each request needs an answer with the same number.** That is true even if it failed or wasn't allowed. If one is missing, the provider refuses your next message.
-- **There may be several requests at once.** Models often ask for three things in one go. Do them at the same time, so that nobody waits longer than necessary. Then send **all** the results back together.
+- **There may be several requests at once.** Models often ask for three things in one go. Do them at the same time, so that nobody waits longer than necessary. Then send all the results back together.
 - **Don't change what the model said.** Send its message back exactly as it was, with its thinking if there is any. Then add your results.
 - **Mark errors cleanly and write them for the model.** A 40-line Python stack trace wastes tokens and encourages the model to apologise and give up. Flag the result as an error and return a plain sentence such as `"Order not found. Ask the customer for the 4-digit order number."`
 
@@ -95,7 +95,7 @@ description: Find a customer's orders by date, product or status. Use when the c
 input: {"status": one of open | shipped | returned, "since": "YYYY-MM-DD", "product": string}
 ```
 
-The second version says **when** to use it, **what** comes back, **how much** comes back, and **which tool** comes next. For `status`, there is a list to choose from, so the model can't invent anything.
+The second version says when to use it, what comes back, how much comes back, and which tool comes next. For `status`, there is a list to choose from, so the model can't invent anything.
 
 There is a simple test. Would a new colleague know which tool to take, just from the descriptions? If not, the model won't either.
 
@@ -155,7 +155,7 @@ print(dispatch({"name": "get_order", "args": {"order_id": "1182"}}, TOOLS))
 
 The call was valid and the function ran. Now something has to go back.
 
-What a tool sends **back** matters just as much. Many systems answer with a huge pile of data: long internal numbers, links, empty fields. The model doesn't need any of that. But you pay for it at each further step, and the model loses track more easily. Compare the whole answer with a short version of the same facts:
+What a tool sends back matters just as much. Many systems answer with a huge pile of data: long internal numbers, links, empty fields. The model doesn't need any of that. But you pay for it at each further step, and the model loses track more easily. Compare the whole answer with a short version of the same facts:
 
 ```python run The same facts in a fraction of the space
 import json
@@ -187,7 +187,7 @@ Now the next question: which tools may simply run, and for which should somebody
 | Reversible write | Add a label, create a draft | Run and log, offer undo |
 | Irreversible | Refund, send, delete | Ask a person, and make it safe to repeat |
 
-Who is asking is something your code has to know, and not the model. Suppose the model may fill in a `customer_id` itself. Then somebody can talk it into using a different number, and see a stranger's orders. So take the number from the login, where the model can't change it.
+Your code has to know who is asking. Suppose the model may fill in a `customer_id` itself. Then somebody can talk it into using a different number, and see a stranger's orders. So take the number from the login, where the model can't change it.
 
 ```note pitfall Two mistakes that become expensive
 **The model chooses the customer.** If the tool asks for a customer number, somebody can talk the model into using another one. Then it shows a stranger's bills. So take the number from the login, never from the model.
@@ -214,7 +214,7 @@ Read tools mostly risk leaking data or wasting tokens. Write tools can charge ca
 | Nobody knows what happened | Audit record: who, what, why, from which conversation |
 | Cannot be undone | Prefer a reversible form: a draft, a hold, a soft delete |
 
-A **dry run** is a rehearsal. The tool only says what it **would** do: `"This would refund $45.00 to card ending 1881"`. That is quick to build. The model can notice a mistake before anything happens. And a person who has to say yes can read a clear sentence, and not a pile of JSON.
+A **dry run** is a rehearsal. The tool only says what it would do: `"This would refund $45.00 to card ending 1881"`. That is quick to build. The model can notice a mistake before anything happens. And a person who has to say yes can read a clear sentence.
 
 ## Many tools
 

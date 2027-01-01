@@ -6,7 +6,7 @@ gives: A worker that reads real pages and brings back claims with their source
 prod: Reports on multi-agent research say that using more tokens explains most of the better results, and most of the bill. Give each worker a hard limit, or one of them can spend the budget of ten.
 deep: orchestration | agent-loop
 ---
-A researcher gets a task and a budget. The budget is counted in **pages opened**, because reading is the expensive part. It searches, opens pages, and writes down what they say, always with the address.
+A researcher gets a task and a budget. The budget is counted in pages opened, because reading is the expensive part. It searches, opens pages, and writes down what they say, always with the address.
 
 Look at the tools first:
 

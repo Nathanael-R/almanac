@@ -67,8 +67,8 @@ for message in ({"method": "tools/list"}, {"method": "tools/call", "params": {"n
 
 Look closely: there are two kinds of errors here.
 
-- If the **program** has done something wrong, such as calling `dance`, which doesn't exist, it gets a **protocol error**. That is the `error` in the output.
-- If the **model** has done something wrong, such as leaving out `query`, it gets an ordinary answer with `"isError": true`. The model can read that, understand it, and try again.
+- If the program has done something wrong, such as calling `dance`, which doesn't exist, it gets a **protocol error**. That is the `error` in the output.
+- If the model has done something wrong, such as leaving out `query`, it gets an ordinary answer with `"isError": true`. The model can read that, understand it, and try again.
 
 Many beginners mix these up. Then the model never learns what it did wrong.
 
@@ -144,7 +144,7 @@ MCP is worth it if several programs need the same tool, for example your code ed
 
 If several programs do need your tools, build something they enjoy using.
 
-There are programs that turn each function of an old system into a tool, just like that. It is quick, and the result is annoying. It is better to ask yourself what people want to **do**, and build tools for that:
+There are programs that turn each function of an old system into a tool, just like that. It is quick, and the result is annoying. It is better to ask yourself what people want to do, and build tools for that:
 
 - **Do not wrap your API one to one.** Forty low-level endpoints turn into forty confusing tools that waste context and force the model to guess how to chain them. Start from the five concrete jobs a person actually wants done.
 - **Put the name of your server in front**, such as `handbook_search` and not just `search`. Many people use several servers, and then there would be three tools called `search`.
@@ -170,9 +170,9 @@ There is also a danger. The description comes from somebody else, and they can c
 
 ## Sign-in for remote servers
 
-On your own computer, nobody has to log in. On the internet, they do. It works like a hotel. The user shows who they are at reception, and gets a card, called a **token**. This card only opens **your** server, and has to be shown at each request.
+On your own computer, nobody has to log in. On the internet, they do. It works like a hotel. The user shows who they are at reception, and gets a card, called a **token**. This card only opens your server, and has to be shown at each request.
 
-Your server checks four things each time. Is the card real? Is it still valid? Is it meant for **this** server? And what does it allow? Only then may the tool do something, and only what this user is allowed to do.
+Your server checks four things each time. Is the card real? Is it still valid? Is it meant for this server? And what does it allow? Only then may the tool do something, and only what this user is allowed to do.
 
 The third question is easily forgotten. Without it, somebody can come in with a card from a different service.
 

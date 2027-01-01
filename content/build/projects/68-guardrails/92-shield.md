@@ -6,12 +6,12 @@ gives: Every word in and out, and every tool, passes the same checks
 prod: Attackers look for the way out you forgot, like an error message, an export or a retry. Send everything through one gate and you have only one place to check.
 deep: security | observability
 ---
-You have several good locks. But they only help if nobody goes past them. A new developer writes a second way to call the assistant, and forgets one. So put everything into **one** object, and make it the only way in.
+You have several good locks. But they only help if nobody goes past them. A new developer writes a second way to call the assistant, and forgets one. So put everything into one object, and make it the only way in.
 
 The order matters:
 
 1. **Mask** the question, before the model sees it.
-2. Call the **assistant**.
+2. Call the assistant.
 3. **Clean** the answer.
 4. **Unmask**: put the person's own values back.
 

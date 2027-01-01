@@ -12,7 +12,7 @@ You change something in your model. Is it better now? Reading a few sentences wi
 
 Take real text and go through it word by word. At each step, ask the model how likely it thought the word that really came. A good model gave it a high probability.
 
-Turn that into **surprise** with `-log(probability)`:
+Turn that into surprise with `-log(probability)`:
 
 ```python
 import math
@@ -52,7 +52,7 @@ You can read it as a number of choices. A perplexity of 2 means that the model w
 
 ## A word it never expected
 
-If the model gave a word the probability 0, then `log(0)` is an error, and one unknown word would ruin the measurement. So any probability below a small value, the **floor**, is raised to it. That is a simple form of **smoothing**.
+If the model gave a word the probability 0, then `log(0)` is an error, and one unknown word would ruin the measurement. So any probability below a small value, the floor, is raised to it. That is a simple form of **smoothing**.
 
 ```predict
 Q: Which text should you use to measure the model?

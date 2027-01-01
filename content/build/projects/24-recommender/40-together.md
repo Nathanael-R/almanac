@@ -6,7 +6,7 @@ gives: Links between articles that no text contains
 prod: This is a basic form of **collaborative filtering**. It only looks at what people chose together, so it can discover odd pairs like nappies and beer. It can't help with an article published this morning, because nobody has read it yet.
 deep: machine-learning | embeddings#Where vectors fail
 ---
-People who finish "Bread for beginners" often go on to "Forms people finish". Comparing the texts would never tell you that. Something in the readers connects the two. You do not need to know why. It is enough to **count** which articles are read by the same people. This is a simple form of **collaborative filtering**.
+People who finish "Bread for beginners" often go on to "Forms people finish". Comparing the texts would never tell you that. Something in the readers connects the two. You do not need to know why. It is enough to count which articles are read by the same people. This is a simple form of **collaborative filtering**.
 
 ## Counting pairs
 

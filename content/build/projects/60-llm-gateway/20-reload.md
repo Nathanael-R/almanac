@@ -3,7 +3,7 @@ title: Settings: check everything before using anything
 stage: Run it for real
 file: settings.py
 gives: Settings are checked as a whole before anything uses them
-prod: A lot of big outages started with a settings change that nobody checked the way they'd check code. Keep settings in Git, review them, test them in CI with **this same function**, and try them on one server first.
+prod: A lot of big outages started with a settings change that nobody checked the way they'd check code. Keep settings in Git, review them, test them in CI with this same function, and try them on one server first.
 deep: deployment | incidents#Eight you will meet
 ---
 Routes, budgets and limits change every week, so they are in a file and not in the code. That makes them easy to change. And easy to break: one wrong letter in the name of a model, and `smart` fails for the whole company. Many large outages began with a small change to a settings file that nobody had tested.
@@ -164,6 +164,6 @@ def load_settings(text: str) -> Settings:
 
 ## What you have now
 
-Settings that are either completely right, or not used at all. Keep them in Git like code, let somebody review them, and run **this same function** as an automatic test.
+Settings that are either completely right, or not used at all. Keep them in Git like code, let somebody review them, and run this same function as an automatic test.
 
 You now have twenty files, and each does its part. It is time to put them together.

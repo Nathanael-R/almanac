@@ -40,7 +40,7 @@ skip what is foreign: ['acme', 'globex']
 keep what is mine:    []
 ```
 
-With complete data both do the same. With a missing tenant, the first one shows **everything**. The second closes when in doubt. This is called [[fail-closed]].
+With complete data both do the same. With a missing tenant, the first one shows everything. The second closes when in doubt. This is called [[fail-closed]].
 
 ## Two more conditions
 

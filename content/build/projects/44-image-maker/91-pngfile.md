@@ -32,7 +32,7 @@ b'\x00\x00\x00\x05' b'\x00\x00\x01,'
 907060870 3138956147
 ```
 
-The checksum covers the **name and the data**. If you forget the name, some programs open the file and others refuse it. Such mistakes take days to find.
+The checksum covers the name and the data. If you forget the name, some programs open the file and others refuse it. Such mistakes take days to find.
 
 ## The rows
 

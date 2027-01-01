@@ -6,11 +6,11 @@ gives: Fast search over old vectors, exact search over new ones, filters that ho
 prod: Real databases do this too. New vectors go into a small unindexed part that's searched one by one, and a background job adds them to the index later. That's why search can be slow for a while after a big import.
 deep: vector-databases | embeddings
 ---
-Building an index takes time, so you do it rarely. New vectors arrive all the time, and people expect to find them **immediately**. These two facts do not fit together. The last piece of the puzzle solves this.
+Building an index takes time, so you do it rarely. New vectors arrive all the time, and people expect to find them immediately. These two facts do not fit together. The last piece of the puzzle solves this.
 
 ## The tail
 
-At any moment, the index covers all vectors up to the last build. What came afterwards is called the **tail**. A search looks in both: through the index for the old ones, and one by one through the tail. Then it ranks all candidates together.
+At any moment, the index covers all vectors up to the last build. What came afterwards is called the tail. A search looks in both: through the index for the old ones, and one by one through the tail. Then it ranks all candidates together.
 
 ```python
 covered, total = 1000, 1006

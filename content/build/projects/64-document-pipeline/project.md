@@ -55,7 +55,7 @@ You follow the pile of paper through the night:
 
 Such systems are not often shown in presentations, but companies earn a lot of money with them: claims at an insurance company, invoices, applications for loans, customs papers. Services such as AWS Textract or Google Document AI do the reading. Everything around it is still your job.
 
-If you join such a team, ask for two numbers that belong together. How many documents go through without a person ([[straight-through-rate]])? And how many of **those** were wrong? The first is easy to improve if nobody asks about the second.
+If you join such a team, ask for two numbers that belong together. How many documents go through without a person ([[straight-through-rate]])? And how many of those were wrong? The first is easy to improve if nobody asks about the second.
 
 ## In production
 

@@ -20,7 +20,7 @@ A saved state of a model is called a [[checkpoint]].
 
 `open(path, "w")` empties the file immediately, before a single new number is written. If the power fails now, the old version is gone and the new one is incomplete. You have nothing.
 
-The solution is an old trick. Write to a **second** file, and give it the right name only when it is complete. Renaming is done by the operating system in a single step: either it happened, or it did not.
+The solution is an old trick. Write to a second file, and give it the right name only when it is complete. Renaming is done by the operating system in a single step: either it happened, or it did not.
 
 ```python
 import os
@@ -148,6 +148,6 @@ def load_net(path: str):
 
 ## What you have now
 
-A way of saving that never leaves you with half a file. Use it whenever a program replaces something valuable. Large training runs save a checkpoint every few minutes, because with thousands of machines something is always breaking.
+A way of saving that never leaves you with half a file. Use it whenever a program replaces something important. Large training runs save a checkpoint every few minutes, because with thousands of machines something is always breaking.
 
 One step is left: from a file with your data to a prediction.
