@@ -1,18 +1,75 @@
 ---
-title: One line for every request
+title: Logs: one line for every request
 stage: Run it for real
 file: logs.py
 gives: Any single request can be found and explained afterwards
 prod: This is called a "wide event": you write one line with many fields where you might have written ten short ones. Later you can ask things you hadn't planned for, like "which team was slow on Tuesday between two and three, and on which model?"
 deep: observability#What to record on a model span | observability#What not to log
 ---
-"It was slow around two." With 80,000 requests a day you need to find **theirs**. So each request leaves one line, as JSON, always with the same fields.
+"It was slow around two o'clock." You have 80,000 requests a day. Which one do they mean? Without notes you can only shrug.
 
-Just as important is what the line must **not** contain. Prompts hold names, contracts and medical questions. Logs are copied to other systems, read by many people and kept for years. The day somebody asks for their data to be deleted, you do not want to search the logs.
+Many programs write a lot of small sentences: "request received", "calling Alpha", "done". With a hundred requests at the same time they are all mixed up. It is better to have **one line per request**, with many fields, always the same ones. This is called a **wide event**:
+
+```python
+import json
+
+lines = [
+    {"team": "search", "status": 200, "model": "alpha-large", "ms": 900},
+    {"team": "mobile", "status": 200, "model": "beta-large", "ms": 9400},
+    {"team": "search", "status": 429, "model": None, "ms": 3},
+]
+print(json.dumps(lines[1]))
+print([l["team"] for l in lines if l["ms"] > 5000])
+```
+
+```output
+{"team": "mobile", "status": 200, "model": "beta-large", "ms": 9400}
+['mobile']
+```
+
+Now you can ask questions that you had not thought of before: which team was slow on Tuesday, and with which model? If a field does not apply, it is `None`. It is never missing.
+
+## What must not be in it
+
+Prompts contain names, contracts, and medical questions. Logs are copied to other systems, read by many people, and kept for years. If somebody asks one day for their data to be deleted, you do not want to search through logs. So: numbers and codes yes, **texts never**.
+
+## A log must not break anything
+
+If the disk is full, writing raises an error. If this error gets through, a finished and paid answer is lost, because of a line in the log. So here, exceptionally, you may ignore an exception:
+
+```python
+def full_disk(line):
+    raise OSError("no space left")
+
+for sink in [full_disk, lambda line: print("stored", line)]:
+    try:
+        sink("one line")
+    except Exception:
+        pass
+```
+
+```output
+stored one line
+```
+
+A **sink** is any function that takes a line: one writes to a file, another counts.
+
+```predict
+Q: A colleague wants to have the prompts in the log, "only until we have found this bug". What do you suggest?
+- All right, for a week >> Such lines have a habit of staying. And the copies are already in three other systems.
++ Store a few of them somewhere else, with few readers and an end date, connected by the request id >> Then deleting them is a single command, and the log stays harmless.
+- Never store prompts anywhere >> Without real examples it is hard to improve quality. The place and the time limit are what matters.
+```
 
 ```build
 === task
-`with_logs` wraps the door. After each request it calls every function in `sinks` with a dictionary: `at`, `id`, `team`, `status`, `code`, `model`, `failed`, `input`, `output`, `cached`, `replayed`, `ms` (whole number). A field that does not apply is `None`. Never the text of a question or answer. A sink that breaks must not break the request.
+`with_logs(door, clock, sinks)`: after each request, give every sink a dictionary with these fields:
+
+- `at` (the start), `id` and `team` (from the headers of the answer), `status`, `code` (of the error)
+- `model`, `failed`, `input`, `output`, `cached` (from the body)
+- `replayed` (true if the header `x-replayed` is `"true"`), and `ms` as a whole number
+
+What does not apply is `None`. A sink that fails must not harm the request.
 === starter
 def with_logs(door, clock, sinks):
     def layer(headers: dict, raw) -> tuple[int, dict, dict]:
@@ -71,4 +128,8 @@ def with_logs(door, clock, sinks):
     return layer
 ```
 
-**But we need the prompts to improve quality!** True. Store them somewhere else: with an owner, a short lifetime, and access for few people. Link the two with the request id. Then deleting them is one command.
+## What you have now
+
+Any single request can be found and explained afterwards, without a single private word in the log.
+
+A log line explains **one** request. To see how all of them are doing, you need numbers.

@@ -1,25 +1,74 @@
 ---
-title: Test a new model on live traffic without risking users
+title: Shadow mode: test on real traffic without risk
 stage: The parts that do the work
 file: shadow.py
-gives: A shadow-mode traffic gate that catches regressions before any user sees them
+gives: A check on real requests that hurts nobody
 prod: Before you switch to a cheaper model, send it a copy of 5% to 10% of your real traffic and don't show anyone the answers. Compare how often it disagrees, how slow it is and what you'd save. Then you find the problems before your customers do.
 deep: deployment#Canary, with numbers | agents-and-experiments#Offline and online | observability#Alerts worth waking up for
 ---
-Offline evaluation sets are essential, yet they always lag behind what users actually type today. When you want to switch to a 5x cheaper model or a rewritten prompt, pushing it straight to even 10% of live customers means real people absorb the fallout if a new edge case breaks.
+There is a new model that costs a third. On your test questions it is just as good. Do you switch? Your test questions are three months old. People ask something different by now.
 
-**Shadow mode** lets you test on real production traffic with zero user risk. Your service answers the customer using the proven production model as usual, and asynchronously sends a sampled copy of the same request to the candidate model in the background. Once you collect enough paired runs, an automated gate compares quality agreement, candidate regressions, tail latency (`p95`), and net cost savings to decide whether the candidate earned promotion to a live canary.
+You could give the new model to 10% of the users. But if it is bad, they are the ones to suffer. There is a gentler way: **shadow mode**. The old model answers, as always. In the background, the new one gets a copy of the same question. Nobody sees its answer. You only compare.
+
+## What do you compare?
+
+For each request, there is a pair:
+
+```python
+from shadow import shadow_verdict
+
+fine = {"agreed": True, "prod_ms": 400, "cand_ms": 420, "prod_cost": 0.02, "cand_cost": 0.006}
+slow = {**fine, "cand_ms": 1900}
+print(shadow_verdict([fine] * 20))
+print(shadow_verdict([fine] * 18 + [slow] * 2))
+```
+
+```output
+{'promote': True, 'disagree_rate': 0.0, 'latency_ratio': 1.05, 'cost_savings': 0.7, 'reasons': []}
+{'promote': False, 'disagree_rate': 0.0, 'latency_ratio': 4.75, 'cost_savings': 0.7, 'reasons': ['too_slow']}
+```
+
+- **disagree_rate**: how often do the two say something different? Another model or simple rules decide this.
+- **latency_ratio**: how much slower is it? With the p95, of course.
+- **cost_savings**: what do you save?
+
+In the second case, everything agrees and 70% is saved. And yet it is stopped, because every tenth person would wait almost five times as long.
 
 ```predict
-Q: Your shadow candidate cuts token cost by 65%, agrees with production on 97% of live requests, yet has a p95 latency 2.1x slower than production. Should your automated gate promote it?
-- Yes, 65% cost savings and 97% agreement is a clear win >> Doubling tail latency silently breaks user experience and can trip downstream timeouts under peak load.
-+ No. Hold promotion until tail latency meets the latency ratio cap, or route only non-interactive background jobs to it >> A promotion gate must enforce quality, tail latency, and cost together so one hidden regression does not slip past a headline win.
-- Yes, average latency is probably still fine >> Users feel p95 tail latency, not averages.
+Q: The new model agrees in 97% of cases, saves 65%, and is twice as slow at the p95. The boss is delighted about the 65%. What does your check say?
+- Switch, since two out of three are excellent >> The third one is felt by the users every day.
++ Do not switch, and give the reason "too slow" >> Good numbers must not make up for a bad one. Perhaps you can use the model where nobody is waiting, such as at night.
+- Switch, since the average is probably fine >> You know what to think of averages.
+```
+
+## The reason is worth more than the verdict
+
+So collect reasons in a list. If it is empty, the way is free:
+
+```python
+for disagree, ratio in [(0.02, 1.1), (0.10, 2.0)]:
+    reasons = []
+    if disagree > 0.05:
+        reasons.append("disagreement_too_high")
+    if ratio > 1.25:
+        reasons.append("too_slow")
+    print(not reasons, reasons)
+```
+
+```output
+True []
+False ['disagreement_too_high', 'too_slow']
 ```
 
 ```build
 === task
-Write `shadow_verdict(pairs: list[dict], max_disagree: float = 0.05, max_latency_ratio: float = 1.25) -> dict`. Each pair has `agreed` (bool), `prod_ms`, `cand_ms`, `prod_cost`, `cand_cost`. Compute `disagree_rate` (share where `not agreed`), `latency_ratio` (`p95(cand_ms) / p95(prod_ms)` using `percentile` from `tail.py`), and `cost_savings` (`1 - sum(cand_cost) / sum(prod_cost)`). Return `{"promote": bool, "disagree_rate": float, "latency_ratio": float, "cost_savings": float, "reasons": list[str]}` rounded to 4 decimals. Add `"disagreement_too_high"` if `disagree_rate > max_disagree`, `"too_slow"` if `latency_ratio > max_latency_ratio`, and `"empty"` if `pairs` is empty. `promote` is `len(reasons) == 0`.
+`shadow_verdict` looks only at how often the two agree. Complete it:
+
+1. `latency_ratio`: the p95 of `cand_ms` divided by the p95 of `prod_ms`. Use your `percentile`.
+2. `cost_savings`: 1 minus the sum of all `cand_cost` divided by the sum of all `prod_cost`.
+3. `reasons`: `"disagreement_too_high"` and `"too_slow"`, if the limits are exceeded. `promote` is true if there are none.
+
+Round the three numbers to 4 places.
 === starter
 from tail import percentile
 
@@ -64,6 +113,12 @@ def shadow_verdict(pairs: list[dict], max_disagree: float = 0.05, max_latency_ra
         "reasons": reasons,
     }
 ```
+
+## What you have now
+
+A test on real requests in which nobody can be harmed. If the new model passes, the next step is a small share of real users. If not, nobody has noticed anything.
+
+These were the individual tools. In the second stage they get a watchman, who uses them day and night.
 
 ```work Priya, platform lead
 "We want to swap our main summariser to a new cheaper model before Monday. Should we just run a 10% canary?"

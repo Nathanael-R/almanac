@@ -1,5 +1,5 @@
 ---
-title: Accept a file once
+title: Accept a file only once
 stage: Take in a document
 file: uploads.py
 node: upload
@@ -9,20 +9,70 @@ deep: python-and-services#Validate at the edges | python-and-services#One failur
 repo: main.py
 probe: status_code=409 :: Your endpoint answers a repeat with `409`. That works, but every client now needs a special case for it.
 ---
-A phone on a train uploads the handbook. The upload works, the reply gets lost, so the app sends it again. Your `main.py` already handles this better than most: it takes a [[hash]] of the bytes and looks for it first.
+Somebody on a train uploads the handbook with their phone. The upload works, but in a tunnel the reply gets lost. The app does not know that it worked, so it sends the file again. What should your server do?
 
-```predict
-Q: Your endpoint sees the same bytes again and returns 409 Conflict. What does the person on the train see?
-- The handbook, as normal >> That is what we want, but an app treats any 4xx status as a failure unless someone wrote a special case.
-+ An error, although their upload worked >> Exactly. The first try succeeded and nobody told them. The server is right and the person is confused.
-- Two copies of the handbook >> No, your hash check prevents that. The data is fine. The message is wrong.
+If it stores the file a second time, every search will find each paragraph twice. If it reports an error, the person sees "Upload failed", although everything is fine. The best answer is: "Thank you, I have it," the same as the first time.
+
+An action you may repeat without changing the result is called [[idempotency|idempotent]]. You will need this idea again and again in this project, because networks lose replies every day.
+
+## How do you recognise the same file?
+
+Not by its name. `handbook.txt` can be called `final_v2.txt` tomorrow. The content decides. A [[hash]] turns any content into a short fingerprint. The same content always gives the same one, and the smallest change gives a completely different one:
+
+```python
+import hashlib
+
+for content in [b"25 days of leave", b"25 days of leave", b"26 days of leave"]:
+    print(hashlib.sha256(content).hexdigest()[:20])
 ```
 
-Make the endpoint [[idempotency|idempotent]]: doing it twice has the same effect, and gives the same good news, as doing it once.
+```output
+0f3d461acaaa938c1579
+0f3d461acaaa938c1579
+c97a0e737d5aa9cd739b
+```
+
+So the server keeps a dictionary from fingerprint to document, and looks there first.
+
+## What the numbers in the reply mean
+
+A web server answers with a [[status-code]]. Programs act according to it, so it has to be right:
+
+| Code | Meaning | Here |
+|---|---|---|
+| 200 | fine, nothing new | we already have this file |
+| 201 | fine, something was created | a new file |
+| 415 | I cannot work with this type | not a `.txt` file |
+| 422 | the type is right, the content is not | the text cannot be read |
+
+To find out whether bytes are readable text, try it. [[utf-8]] is the usual way to store text:
+
+```python
+for content in [b"hello", b"\xff\xfe\x00"]:
+    try:
+        print(content.decode("utf-8"))
+    except UnicodeDecodeError:
+        print("not readable text")
+```
+
+```output
+hello
+not readable text
+```
+
+```predict
+Q: The server recognises the file and replies "409 Conflict: already exists". What does the person on the train see?
+- The handbook, as normal >> A code that begins with 4 means "your request was wrong", and the app treats it that way.
++ An error, although the upload worked >> The first attempt succeeded, and nobody told them. The server is right, and the person is confused.
+- Two copies of the handbook >> No, the file was recognised. The data is fine, only the message is wrong.
+```
 
 ```build
 === task
-Finish `accept_upload`. New content returns `201`. Known content returns `200` with the **same** document. A name that is not `.txt` returns `415`, and bytes that are not [[utf-8]] return `422`.
+`accept_upload` returns a pair: the status code and the document. The check of the file name is finished. Add what is missing:
+
+1. If the bytes are not readable UTF-8 text, return `422`.
+2. If the fingerprint is already in `store`, return `200` and **the same** document.
 === starter
 import hashlib
 
@@ -71,6 +121,12 @@ def accept_upload(store: dict, filename: str, content: bytes):
     store[key] = {"id": len(store) + 1, "filename": filename, "status": "pending"}
     return 201, store[key]
 ```
+
+## What you have now
+
+A front door that you can knock on twice. Payment services work in exactly the same way, so that nobody is charged twice.
+
+Notice the status `pending`: the file has been accepted, but not processed yet. That will happen in the background, in lesson 12. First, there is a problem with storing it.
 
 ```play Upload it yourself
 text a = 25 days of leave :: First upload

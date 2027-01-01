@@ -1,18 +1,67 @@
 ---
-title: Count before you send
+title: Work out cost and length before you send
 stage: The parts that do the work
 file: budget.py
-gives: No surprise bills, and no "context length exceeded" at 5 p.m.
+gives: The price of a request, and only as much text as fits
 prod: Your own count won't quite match the provider's, because they add tool schemas and images on top. Use your count for quick warnings and trimming. When the limit really matters, ask their token-counting endpoint.
 deep: tokens#A token budget for one request | tokens#Price arithmetic you should do in your head
 ---
-Up to now you have been building the tokenizer itself; here you put it to work on the two questions every team asks in production: *will this request fit, and how much will it cost?* Sending a huge document blindly and hoping for the best is how you get failed requests at peak traffic and a painful invoice at the end of the month.
+You can count tokens now. This lesson uses that for two questions that come up in every AI project: *what does this cost?* and *does it fit?*
 
-One detail trips almost everyone up the first time: a model's [[context-window]] has to hold both what you send **and** the reply you expect back. If the window is 4,000 tokens and you want a 1,000-token answer, your prompt only gets 3,000 tokens. And when a document is too long, slicing mid-sentence confuses the model, so you drop whole paragraphs instead.
+## What does it cost?
+
+Providers name prices per **million** tokens, and there are two of them. Reading (what you send) is cheaper than writing (what comes back), often by a factor of about five, because an answer is made one token at a time.
+
+Take a price of 3 dollars for input and 15 dollars for output, and a request with 2,000 tokens in and 500 out:
+
+```python
+tokens_in, tokens_out = 2_000, 500
+print(tokens_in * 3 / 1_000_000)
+print(tokens_out * 15 / 1_000_000)
+```
+
+```output
+0.006
+0.0075
+```
+
+The answer is four times shorter than the request and still costs more. One such call is about a cent. At 100,000 calls a day it is more than a thousand dollars, which is why people do this sum early.
+
+## Does it fit?
+
+A model can only take in a limited number of tokens at once, its **[[context-window]]**. Many people miss one detail: the window has to hold your request **and** the answer. With a window of 4,000 tokens and an answer of up to 1,000, only 3,000 are left for what you send.
+
+If your document is longer than that, some of it has to stay out. Do not cut at a character position. That leaves half a sentence, and the model may well complete it with an invention. Leave out whole paragraphs instead, and add them one by one until the next would be too much:
+
+```python
+kept, used, room = [], 0, 10
+for word in ["alpha", "beta", "gamma"]:
+    if used + len(word) > room:
+        break
+    kept.append(word)
+    used += len(word)
+print(kept, used)
+```
+
+```output
+['alpha', 'beta'] 9
+```
+
+## Passing a function as a value
+
+`fit` gets a parameter called `count`. It is not a number but a **function**, and `fit` calls it as `count(p)`. So the same code works with your tokenizer, with someone else's, or in a test with plain `len`.
+
+```predict
+Q: The window is 8,000 tokens, the request has 7,500, and you allow an answer of 1,000. What happens?
+- It works, 7,500 is less than 8,000 >> The answer needs room in the same window.
++ It is too long by 500 tokens >> 7,500 + 1,000 = 8,500. Depending on the provider you get an error, or an answer that is cut off.
+- The model shortens the request by itself >> Do not count on it. You decide what is left out.
+```
 
 ```build
 === task
-`cost` returns dollars, with prices per million tokens. `fit` keeps as many whole paragraphs, from the start, as fit in the window after reserving room for the answer.
+- `cost(tokens_in, tokens_out, price_in, price_out)` returns the price in dollars. The prices are given per million tokens.
+- `fit(paragraphs, count, window, answer)` returns as many whole paragraphs as fit, starting from the first. Keep `answer` tokens free. Stop at the first paragraph that does not fit.
 === starter
 def cost(tokens_in: int, tokens_out: int, price_in: float, price_out: float) -> float:
     return tokens_in * price_in + tokens_out * price_out
@@ -42,6 +91,12 @@ def fit(paragraphs: list[str], count, window: int, answer: int) -> list[str]:
         used += count(p)
     return kept
 ```
+
+## What you have now
+
+You can say in advance what a request costs and make sure it fits. Your count will differ a little from the provider's, because they add things such as tool descriptions. That is fine for warnings and planning. When the exact number matters, ask the provider's own token counter.
+
+All the parts of a tokenizer exist now. The remaining three lessons make it fit for real use, beginning with its biggest weakness: training is far too slow.
 
 ```play What does this feature cost?
 look :: Look at which bar is longer. That is the side worth making smaller.

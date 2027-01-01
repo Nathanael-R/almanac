@@ -1,18 +1,60 @@
 ---
-title: A folder in, records out, each file once
+title: Process a folder, each file exactly once
 stage: The working program
 file: inbox.py
 gives: Run it every night, and no invoice is read twice or lost
 prod: Compare the content, using its hash, and ignore the file name. People rename files, and they send the same invoice twice under different names.
 deep: reliability | structured-output
 ---
-Until now you handled one document at a time. A folder brings new questions. What if the program stops at file 700 of 1,000? What if one file is broken?
+A folder with 1,000 invoices raises questions that a single one does not. What if the program stops at number 700? What if one file is damaged? What if the same invoice arrives twice?
 
-The answer is a **ledger**, a file with one line per finished document. It is read at the start and added to after every file.
+## A ledger of finished work
+
+The answer to the first question is a **ledger**, a file with one line for each finished document. The program reads it at the start, skips everything that is in it, and adds a line after each file. You know the format from the chat client: JSON Lines, opened with mode `"a"`.
+
+After writing, `f.flush()` pushes the line out at once. Without it, Python may keep it in memory for a while, and a crash would lose it.
+
+## Recognise content, not names
+
+People rename files, or send the same invoice again under a different name. If you compare names, the invoice counts as new and is paid twice. So you compare the **content**. A **hash** makes this practical. It turns any content into a short code, and the same content always gives the same code:
+
+```python
+import hashlib
+
+def code(content):
+    return hashlib.sha256(content).hexdigest()[:12]
+
+print(code(b"Invoice 1042, total 92.50"))
+print(code(b"Invoice 1042, total 92.50"))
+print(code(b"Invoice 1042, total 92.51"))
+```
+
+```output
+b7d05c41d050
+b7d05c41d050
+cc6faedea75e
+```
+
+One changed character gives a completely different code. (The full code has 64 characters. Only the beginning is shown here.)
+
+## One bad file must not stop the rest
+
+If reading a file raises an error, count it as failed and go on. Here it is right to catch `Exception`, which means nearly every error, because the program must get through the night. Do **not** write the file into the ledger, though. Then it will be tried again tomorrow.
+
+```predict
+Q: The program crashes at file 700 of 1,000. You start it again. What happens?
+- It reads all 1,000 again >> That would cost 700 calls to the model for nothing.
++ It skips 699 finished files and goes on from there >> Their hashes are in the ledger. This works because each line was written immediately.
+- It cannot start again >> The ledger is a normal file. It simply continues it.
+```
 
 ```build
 === task
-`run_folder(folder, read_one, ledger)` handles every `.txt` file in name order. Skip content whose hash is in the ledger. Add one JSON line per finished file with `hash`, `file` and what `read_one(text)` returned (`data`, `calls`, `review`). If a file raises an error, count it as failed, do not write it down, and go on. Return `{"done", "skipped", "failed"}`.
+Three lines are wrong:
+
+1. Use the hash of the content in `raw` as the key, not the name of the file.
+2. Catch every error that a file can cause, not only a division by zero.
+3. After each line, push it to the disk with `f.flush()`. Closing the ledger would make the next write fail.
 === starter
 import hashlib, json, os
 
@@ -111,3 +153,9 @@ def run_folder(folder: str, read_one, ledger: str) -> dict[str, int]:
             count["done"] += 1
     return count
 ```
+
+## What you have now
+
+A job you can start as often as you like. Doing it twice does no harm, because finished work is recognised. This property is called [[idempotency|idempotent]], and you will meet it again wherever something important runs automatically.
+
+The records are in the ledger. The accountants would like a table.

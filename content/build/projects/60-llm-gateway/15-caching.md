@@ -1,24 +1,67 @@
 ---
-title: Do not ask the same thing twice
+title: Caching: do not ask the same thing twice
 stage: Fast and cheap
 file: caching.py
 gives: Repeated questions are answered at once, for nothing
 prod: Check how often your cache is actually used. With FAQ-style questions it might be 30%, and in open chat it's close to zero. A [[semantic-cache]] also matches *similar* questions, but "cancel my order" and "don't cancel my order" look very similar to it.
 deep: cost-and-latency#Caching answers | cost-and-latency#When does caching pay?
 ---
-The support page asks the model to explain the same 40 error codes all day. The answer does not change, so keep it.
+All day long, the support page asks the model to explain the same 40 error codes. The answers do not change. So keep them, and answer at once, for nothing. This is a [[cache]].
 
-A cache is easy to write and easy to get wrong. The danger is always in the **key**: whatever you leave out, the cache will ignore.
+It is quickly written, and just as quickly wrong. The danger is always in the **key**. Whatever you leave out of it, the cache will ignore:
+
+```python
+kept = {}
+
+def ask(messages):
+    key = messages[-1]
+    kept.setdefault(key, f"an answer about {messages[0]}")
+    return kept[key]
+
+print(ask(["holidays in Berlin", "And in winter?"]))
+print(ask(["bicycles", "And in winter?"]))
+```
+
+```output
+an answer about holidays in Berlin
+an answer about holidays in Berlin
+```
+
+Only the last message was in the key. "And in winter?" means something different in every conversation. So everything that can change the answer belongs in it: team, model, system text, **all** messages, and `max_tokens`.
 
 ```predict
 Q: The key is made of model and messages. Team A and team B send the same question. What is the risk?
-- None, the same question has the same answer >> Until the system text or the documents in it differ. And team B can now find out, by the speed of the reply, what team A asked.
-+ One team gets an answer made for another >> Put the team in the key. You lose a few hits and never have to explain a leak. That is [[multi-tenancy]] in one line.
+- None, the same question has the same answer >> Until the system text or the documents in it differ. And team B can now find out, from the speed of the reply, what team A has asked.
++ One team gets an answer made for another >> Put the team in the key. You lose a few hits, and never have to explain a leak. That is [[multi-tenancy]] in one line.
 ```
+
+## What should not stay
+
+- **Old answers.** After `ttl` seconds, an entry no longer counts.
+- **Too many.** When the cache is full, remove the entry that has not been used for the longest time. An `OrderedDict` keeps the order for you: `move_to_end` for "just used", `popitem(last=False)` for "remove the oldest".
+- **Half answers.** If the answer was cut off (`stop` is not `"done"`), you would otherwise serve the half for an hour.
+
+```python
+from collections import OrderedDict
+
+kept = OrderedDict(a=1, b=2, c=3)
+kept.move_to_end("a")
+kept.popitem(last=False)
+print(list(kept))
+```
+
+```output
+['c', 'a']
+```
+
+And mark the hits. If somebody asks why an answer is wrong, you should be able to see that it is from yesterday.
 
 ```build
 === task
-Only cache when the request says `cache=True`. The key covers everything that changes the answer, and the team. A hit returns the reply marked `cached=True`. Entries live `ttl` seconds. Keep at most `most` entries and drop the one used longest ago. Do not keep replies that were cut off (`stop` is not `"done"`).
+1. `cache_key(req)`: a hash of the JSON of team, model, system, all messages and `max_tokens`.
+2. In `layer`: if the request does not say `cache=True`, just call the app.
+3. A hit that is younger than `ttl` moves to the end, and is returned as a copy with `cached=True`.
+4. Store only replies with `stop == "done"`, and remove the oldest while there are more than `most`. Hold the lock for the dictionary, but not while the app is running.
 === starter
 import hashlib, json, threading
 from collections import OrderedDict
@@ -100,6 +143,10 @@ def with_cache(app, clock, ttl: float = 3600.0, most: int = 1000):
     return layer
 ```
 
-**Where does this layer go?** Outside the spending layer, so a hit costs no money and no coins. If you put it inside, everything still works, and teams are charged a reservation for answers that cost nothing. The order of layers is a decision, and you make it in `gateway.py`.
+## What you have now
 
-This is not the provider's [[prompt-cache]]. That one keeps the model's work on the *beginning* of a prompt, and still writes a new answer. You can use both.
+Repeated questions are answered at once, for nothing. This layer belongs **outside** the spending layer, so that a hit needs no money. If you put it inside, everything still works, but teams with an empty budget do not even get stored answers. You decide this order in lesson 21.
+
+Do not confuse this with the provider's [[prompt-cache]]. That one saves work on the **beginning** of a prompt, and still writes a new answer. You can use both.
+
+New answers still take ten seconds. But they can **feel** faster.

@@ -1,8 +1,8 @@
 ---
 title: Fine-tune a model
 level: Expert
-summary: Adapt the model's weights directly instead of stuffing ever-longer instructions into the prompt. Launching a training job takes one line; getting real gains depends on clean splits, loss masking, LoRA adapters, preference tuning, and honest before-and-after proof.
-teaches: Data leakage, chat templates, loss masking, LoRA, preference training, before and after
+summary: Instead of writing longer and longer instructions, you change the model itself. Starting the training is one line. Whether it helps is decided by everything around it, such as clean data, the right labels, a small adapter, and an honest comparison before and after.
+teaches: Data leakage, chat templates, masked labels, LoRA, preference training, comparing before and after
 milestones: The parts that do the work :: You can prepare data, train and judge | The working program :: Every model is registered, and going back takes one command
 run: python run.py
 brief: tune-and-serve
@@ -24,22 +24,39 @@ view.figures([("Numbers trained", count_parameters(8, 8, rank)), ("In the full m
 view.say("On this tiny matrix LoRA saves little. On a real 4096 × 4096 matrix, rank 8 trains 0.4% of the numbers.")
 ```
 
-## Where you see this in real products
+## What you will build
 
-Fine-tuning is rarely step one, yet at high scale or on specialized tasks it unlocks speed, cost, and behavioral consistency that prompting alone cannot match:
+A support team has a prompt that is now four pages long. "Be friendly. Be brief. Never apologise twice. Always say when." It works, more or less, and all four pages are paid for with each of the million requests per month.
 
-- **High-volume structured style or formatting.** When you run millions of calls a month with a 2,000-token prompt full of strict house-style rules, baking those conventions into the weights cuts input costs and tightens adherence.
-- **Model [[distillation]].** The single most practical reason teams fine-tune today is teaching a small, fast, inexpensive model to mimic a frontier model's outputs on one well-defined task, slashing both latency and unit economics.
-- **Everyday tooling.** In practice you will work with Hugging Face `trl` and `peft`, Unsloth, Axolotl, or a provider's managed fine-tuning API, all running the exact data preparation, chat-template, and adapter mechanics you implement here.
+Somebody says: "Let us fine-tune a model of our own." This can be a very good idea, or cost three months and change nothing. In this project you learn to tell the difference. You prepare data, train a small correction, judge the result honestly, and keep a way back.
 
-## What to look for on an engineering team
+The matrix that you train is only 8 × 8 numbers large, so it runs in seconds on your computer. The calculation is the same as in the large models.
 
-Before kicking off any fine-tune, ask one grounding question: **what did our best prompt score on the exact same held-out test set?** If nobody has measured a strong prompted baseline, or if the training and test splits were never checked for data leakage, fine-tuning started too early. Also inspect where the curated training dataset lives and whether the entire run is reproducible. Next year's base model will make today's checkpoint obsolete, while a clean, well-labeled dataset compounds in value across every generation of models.
+## Before you start
 
-## Production stack, trade-offs, and what blows up
+You should know what a **loss** is, and that training means moving numbers a little in the right direction. **A tiny neural network** shows this. You need to have met matrices, tables of numbers.
 
-The pure-Python LoRA loop you build here trains a tiny matrix by hand; production teams run **LoRA/QLoRA** and **DPO/GRPO** via **Unsloth**, **Axolotl**, **Hugging Face TRL**, or managed fine-tuning APIs (**OpenAI**, **Together**, **Fireworks**, **Vertex AI**), tracking datasets and runs in **Weights & Biases** or **MLflow**. Always weigh fine-tuning against **RAG + prompt caching**: prompting adapts to daily policy shifts with zero GPU ops, while fine-tuning pays off for sub-200 ms latency, high-volume distillation, or strict formatting conventions.
+## How the lessons connect
 
-- **Train/test data leakage and chat-template mismatch:** Evaluating on near-duplicates (or serving with a slightly different template than training used) yields glowing offline scores that collapse in live traffic.
-- **Catastrophic forgetting of safety and edge cases:** Narrowly tuning on happy-path tickets strips away refusal behavior and general reasoning, causing bizarre failures on out-of-distribution inputs.
-- **Training without versioned datasets:** Losing track of which cleaned snapshot built a winning adapter makes retraining impossible when the base model is deprecated six months later.
+1. **The data** (lessons 1 and 2): separate it honestly, and bring it into the right form.
+2. **The training** (lessons 3 and 4): a small correction next to a large model, and learning from comparisons.
+3. **The judgement** (lesson 5): was it worth it?
+4. **The program** (lessons 6 to 8): the real training file, a register of all models, and the whole life in four commands.
+
+## Why this matters at work
+
+The most important question comes before the first line of code: **what did our best prompt score on the same test?** Surprisingly often, nobody has measured it.
+
+Fine-tuning pays off for a fixed style in a great many requests, or if a small, cheap model is to imitate a large one for one narrow task ([[distillation]]). It is the wrong tool for facts. They change, and a model does not forget.
+
+And look after your data. Next year there will be a better base model, and your trained one will be out of date. A clean collection of examples will still be worth something.
+
+## In production
+
+Teams use `trl` and `peft` from Hugging Face, Unsloth or Axolotl, or a provider that does the training. They keep track of data and results in MLflow or Weights & Biases.
+
+What goes wrong most often:
+
+- **Leaks between training and test.** The result looks wonderful, until real customers arrive.
+- **Forgetting.** The model has learned short support answers, and can no longer do anything else.
+- **Nobody knows which data it was.** Half a year later, the training cannot be repeated.

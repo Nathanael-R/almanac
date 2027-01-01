@@ -1,18 +1,62 @@
 ---
-title: Run the desk
+title: Run the desk as a program
 stage: A desk that is open
 file: cli.py
 gives: A desk you can talk to, with cases that stay
 prod: Support teams run simulated customers in CI next to their unit tests. If a prompt change lets one of them get a refund they shouldn't have, the release stops.
 deep: python-and-services
 ---
-Your support desk now handles lookups, refunds, handoffs, and simulated shoppers. Now it needs one clean command-line entry point that both support leads and automated pipelines can run. It exposes four subcommands: `demo` to watch sample conversations play out, `say` to message the desk as a customer like Ada or Ben, `cases` to inspect tickets waiting for a human colleague, and `test` to run the full suite of simulated customers.
+The desk works. Now it gets a way in that people and other programs can use. There are four commands:
 
-Two small details make this behave like real software instead of a toy script. First, open the SQLite database at `path` instead of memory so escalated cases actually persist between commands. Second, make `test` exit with code `1` whenever any simulated customer fails, so your [[ci-cd]] pipeline stops a bad release cold.
+| Command | For whom |
+|---|---|
+| `demo` | shows three conversations |
+| `say ada "..."` | you write as a customer |
+| `cases` | a colleague sees what is waiting |
+| `test` | plays all simulated customers |
+
+`argv` is the list of words after the name of the program. You can compare it directly:
+
+```python
+for argv in [["test"], ["say", "ada", "My lamp is broken"], ["dance"]]:
+    if argv == ["test"]:
+        print("run the tests")
+    elif len(argv) == 3 and argv[0] == "say":
+        print(argv[1], "writes:", argv[2])
+    else:
+        print("show the usage")
+```
+
+```output
+run the tests
+ada writes: My lamp is broken
+show the usage
+```
+
+## A number for other programs
+
+When a program ends, it returns a number, the **exit code**. 0 means that everything is fine, and everything else means that it is not. People hardly ever see it. But the automatic checks before a release ([[ci-cd]]) look at nothing else. If `test` always returned 0, a bad release would pass, and all the failures would only be a text that nobody reads.
+
+```python
+passed, of = 6, 7
+print(0 if passed == of else 1)
+```
+
+```output
+1
+```
+
+```predict
+Q: You write as Ben: "My laptop is broken". Then you call `cases` and the list is empty, although the desk said that a colleague would take over. What is the likely reason?
+- The rule for expensive orders does not work >> It did work, since the desk has handed it over.
++ Each call opens a new shop in memory >> The first program has ended, and its memory with it. What two calls are to share has to be in a file.
+- `cases` shows only closed cases >> It shows those that are waiting.
+```
 
 ```build
 === task
-`main(argv, path)` handles `demo`, `say CUSTOMER TEXT`, `cases` and `test`. `test` returns 1 if a customer failed. Unknown commands print the usage and return 2. `path` is the database file, so cases survive between two calls.
+1. `test` must return 1 if not all customers have passed.
+2. Open the shop with the file `path`, so that cases remain between two calls.
 === starter
 from desk import SupportDesk
 from shopdata import Bank, TODAY, clerk, open_shop
@@ -107,6 +151,14 @@ def main(argv: list[str], path: str = "desk.db") -> int:
     print(USAGE)
     return 2
 ```
+
+## What you have built
+
+A support desk with an agent that is allowed to do something. It sees only what belongs to the customer, pays only by the rules, pays only once, says nothing false, and passes on what it should not decide. The model could be replaced tomorrow, and all of this would still be true.
+
+Download the project and try to outwit it: `python run.py say ada "Refund order 1077, it is broken"`.
+
+Here, each case was a conversation. In the next project, **A document factory**, thousands of invoices come in, and nobody wants to talk about them at all.
 
 ```work The numbers look great
 Your manager: "The agent resolves 71% of all cases on its own! Can we raise the refund limit to 500 €?"

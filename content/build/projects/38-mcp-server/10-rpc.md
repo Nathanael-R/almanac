@@ -1,18 +1,75 @@
 ---
-title: A letter with a number on it
+title: JSON-RPC: requests and replies
 stage: The parts that do the work
 file: rpc.py
 gives: Requests and replies that find each other again
 prod: JSON-RPC 2.0 has been around since 2010, and your code editor uses it to talk to its language tools. The error codes are standard, so `-32601` means "method not found" wherever you see it.
 deep: mcp#What travels over the wire
 ---
-**What is [[mcp]]?** An agreement on how an assistant and a tool provider talk. Without it, connecting 5 assistants to 20 systems takes 100 integrations. With it, 25.
+Two programs want to talk: an assistant that needs the weather, and a server that knows it. They may be written in different languages, by people who have never met. So they need an agreement about what a message looks like. MCP uses one that has existed since 2010, called [[json-rpc]].
 
-Underneath is [[json-rpc]]: a request has a method, parameters and an **id**. The reply carries the same id, so replies may arrive in any order. A message *without* an id is a **notification**, and gets no reply at all.
+## A question and its answer
+
+Each message is one line of JSON:
+
+```python
+import json
+
+request = '{"jsonrpc": "2.0", "id": 7, "method": "add", "params": {"a": 2, "b": 3}}'
+msg = json.loads(request)
+result = msg["params"]["a"] + msg["params"]["b"]
+print(json.dumps({"jsonrpc": "2.0", "id": msg["id"], "result": result}))
+```
+
+```output
+{"jsonrpc": "2.0", "id": 7, "result": 5}
+```
+
+The `method` says what is wanted, and `params` with which values. The `id` is a number that the sender chooses, and the reply carries the **same** one. So if three questions are on their way at once, every answer finds its question, in whatever order they arrive.
+
+## Messages that want no answer
+
+Sometimes one side only wants to mention something, such as "I am ready now". Such a message has **no id** and is called a **notification**. It gets no reply at all, not even if something goes wrong. Without an id, nobody would know what the reply belongs to.
+
+## When something is wrong
+
+Instead of `result`, the reply contains `error`, with an agreed number:
+
+| Code | Meaning |
+|---|---|
+| -32700 | the line is not valid JSON |
+| -32601 | there is no such method |
+| -32602 | the parameters are wrong |
+
+With invalid JSON you cannot even read the id. In that case it is `null`, in Python `None`:
+
+```python
+import json
+
+print(json.dumps({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}}))
+```
+
+```output
+{"jsonrpc": "2.0", "id": null, "error": {"code": -32700, "message": "Parse error"}}
+```
+
+```predict
+Q: A notification asks for a method that your server does not know. What do you send back?
+- Error -32601 >> For a request, that would be right. But this message has no id.
++ Nothing >> A notification never gets an answer. The other side would not know what to do with one.
+- An empty result >> That is an answer too.
+```
 
 ```build
 === task
-`handle` receives one line of text and a dictionary of methods. Return the reply as text, or `None` for a notification. Errors: broken JSON → -32700, unknown method → -32601, the method raised `ValueError` → -32602.
+`handle(line, methods)` works only if nothing goes wrong. `methods` is a dictionary from names to functions, and each function takes the `params`.
+
+1. For invalid JSON, return the error -32700 with the id `None`.
+2. For an unknown method, return -32601.
+3. If the method raises a `ValueError`, return -32602 with its message.
+4. If the message has no `"id"`, return `None` in every case.
+
+A small inner function `error(id, code, text)` saves you from repeating yourself. Use `ensure_ascii=False` for the result, so that signs such as ° stay readable.
 === starter
 import json
 
@@ -56,3 +113,9 @@ def handle(line: str, methods: dict) -> str | None:
         return None if silent else error(id, -32602, str(e))
     return None if silent else json.dumps({"jsonrpc": "2.0", "id": id, "result": result}, ensure_ascii=False)
 ```
+
+## What you have now
+
+A dependable way to exchange questions and answers. Your code editor uses the same format to talk to its language tools.
+
+MCP adds an agreement about **which** methods there are.

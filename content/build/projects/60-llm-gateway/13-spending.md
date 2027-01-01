@@ -1,18 +1,83 @@
 ---
-title: Admit it, then let it run
+title: The spending layer: admit, run, settle
 stage: Nobody spends it all
 file: spending.py
 gives: No request reaches a provider without a place in the queue and money behind it
 prod: Decide what should happen if the ledger's database goes down. If you **fail closed**, nobody gets an answer. If you **fail open**, everyone does and nothing is limited. Many teams fail open with a small emergency limit on each server.
 deep: cost-and-latency#Budgets that act | architecture#Guardrails
 ---
-Here you write your first **layer**. It takes the `app` from the last stage and returns a new one that asks two questions first: is there room in the bucket, and is there money?
+Now you write your first real **layer**. It takes the `app` from the last stage, and returns a new one that asks two questions first: is there room in the bucket, and is there money in the budget?
 
-The hard part is the end. Whatever happens in between, the reservation must be closed: after an answer, after an error, after a crash in code that somebody writes next year.
+## What a layer looks like
+
+```python
+def with_receipt(app):
+    def layer(req):
+        print("before")
+        try:
+            return app(req)
+        finally:
+            print("after, whatever happened")
+    return layer
+
+app = with_receipt(lambda req: req.upper())
+print(app("hello"))
+```
+
+```output
+before
+after, whatever happened
+HELLO
+```
+
+The caller notices nothing. A layer has the same shape as the thing it wraps, so you can put as many as you like around each other.
+
+## The difficult part is the end
+
+Whatever happens in between, the reservation has to be closed: after an answer, after an error, and after a crash in code that somebody will write next year. That is what `finally` is for. Set the values to 0 first, and overwrite them only when there is an answer:
+
+```python
+def run(app):
+    spent = 0
+    try:
+        app()
+        spent = 25
+    finally:
+        print("settle", spent)
+
+run(lambda: "fine")
+try:
+    run(lambda: 1 / 0)
+except ZeroDivisionError:
+    print("the error still reaches the caller")
+```
+
+```output
+settle 25
+settle 0
+the error still reaches the caller
+```
+
+## And if the second question says no?
+
+First you take coins from the bucket. Then the budget says no. Now the coins have to go back, or a team without money also uses up its minute. Whenever something consists of several steps, ask yourself: what has to be undone if the next step fails?
+
+```predict
+Q: `smart` can mean `alpha-large` or `beta-large`. For which of them do you reserve?
+- For the first, since it is usually used >> If it is down and the other one is dearer, too little is reserved.
++ For the dearest of all candidates >> You do not know yet which one will answer. The rest is released anyway.
+- For the cheapest >> Then the budget holds only on good days.
+```
 
 ```build
 === task
-`admit` takes coins for `size + max_tokens`, then reserves the worst case of all candidates. Refusals: 429 `slow_down` with `retry_after`; 400 `too_long` if it can never fit in the bucket; 402 `budget_used_up`, giving the coins back. It returns `finish(spent, used)`, which settles the money and gives back unused coins. `with_spending` wraps an app: admit, call, finish with the real numbers. If the app fails, finish with 0 and 0.
+`admit` returns a function `finish(spent, used)`:
+
+1. Take `size + max_tokens` coins. If the answer is `math.inf`, raise 400 `too_long`. If you have to wait, raise 429 `slow_down` with this time as `retry_after`.
+2. Reserve the worst case of all `candidates`. If there is not enough money, give the coins back, and raise 402 `budget_used_up`.
+3. `finish` settles the ticket, and gives back unused coins, but never a negative number.
+
+`with_spending`: admit, call the app, and in `finally` call `finish` with the real cost and tokens, or with 0 and 0 if it failed.
 === starter
 import math
 from errors import GatewayError
@@ -126,7 +191,13 @@ def with_spending(app, ledger, buckets, routes):
     return layer
 ```
 
-`admit` is a function of its own because streaming will need it too, two steps after the cache. There the end of the request is somewhere else entirely.
+## What you have now
+
+No request reaches a provider unless there is room and money for it. `admit` is a function of its own because the streaming in lesson 17 needs it too.
+
+Decide in advance what should happen if the database with the budgets is down. Either nobody gets an answer, or everybody does without a limit. Many teams choose the second, with a small emergency limit on each server.
+
+One way of paying twice is still open.
 
 ```work Dev, search team
 "Our key stopped working at 3 pm. 402. Is the provider down?"

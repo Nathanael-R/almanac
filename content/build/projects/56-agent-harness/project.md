@@ -1,7 +1,7 @@
 ---
 title: Agent harness
 level: Large
-summary: The language model is the engine, but the harness is the rest of the car: modular skills, on-demand tools, safety hooks, task tracking, human steering, and a scheduler that runs jobs while you sleep.
+summary: Two products use the same model, and one is reliable while the other is not. The difference is the program around the model, the harness. You build one, with all the controls that turn an agent into a dependable colleague.
 teaches: Agent Skills, progressive disclosure, tool overload, hooks, output offloading, task lists, steering, scheduled runs
 milestones: The parts that do the work :: Each control exists and is tested alone | The working program :: An agent that works through a job, takes your corrections, and starts by itself
 run: python run.py
@@ -25,21 +25,35 @@ for m in r["messages"][1:]:
 view.figures([("Ended", r["state"], "good" if r["state"] == "done" else "bad"), ("Mails sent outside", len(office.SENT), "bad" if office.SENT else "good")])
 ```
 
-## Where you see this in real products
+## What you will build
 
-Two AI products powered by the exact same underlying model can feel worlds apart in reliability, and almost all of that difference lives in the harness wrapped around the model:
+A [[harness]] is everything around the model: what it gets to see, which tools it has, what it may do, and who can stop it. You build one for an agent that works in an office. It writes the weekly sales report, by itself, every morning at seven.
 
-- **Interactive agent products.** Claude Code, Codex, and Cursor are harnesses first and foremost. Loading skills only when needed keeps context lean, offloading huge tool outputs to files prevents context collapse, and permission hooks catch risky commands before they run.
-- **Unattended background agents.** Inside companies, scheduled agents wake up every morning to draft executive summaries, triage overnight alerts, or reconcile reports. Because no human is hovering over the keyboard during those runs, the harness has to enforce every boundary automatically.
+The model is again a stand-in, in `office.py`. It makes its decisions only from what your harness shows it. If you hide something from it, it does not know it.
 
-## What to look for on an engineering team
+## Before you start
 
-When you step into a codebase running autonomous or semi-autonomous agents, locate four safety mechanisms before changing a single prompt: the **hard step or budget limit** that stops runaway loops, the **policy hooks** that can reject dangerous tool calls regardless of what the model asks, the **offloading strategy** for oversized tool responses, and the **kill switch or steering channel** a human can use mid-run. Then ask one operational question: *what happens if a scheduled run takes longer than expected and overlaps with the next one?* Any team that has lived through that collision will have a strong, immediate answer.
+Do **A coding agent** first. It explains the loop of model and tools, and this project builds on it. You also need classes, dictionaries and exceptions.
 
-## Production stack, trade-offs, and what blows up
+## How the lessons connect
 
-The pure-Python harness you build here keeps state in memory; production teams pair model SDKs (**Anthropic Agent SDK**, **OpenAI Agents SDK**, **LangGraph**) with durable execution engines like **Temporal**, **Inngest**, or **Trigger.dev** and isolated sandboxes (**E2B**, **Modal**, **Firecracker** microVMs) for tool execution. Lightweight in-process loops ship fast for interactive coding tools, whereas durable workflows and container isolation add operational overhead you quickly pay back once agents run unattended for hours or execute untrusted code.
+1. **Show less.** Instructions (lesson 1), tools (lesson 2) and long results (lesson 4) are only loaded when they are needed.
+2. **Keep control.** Rules in code (lesson 3), a task list against forgetting (lesson 5), and a way to correct or stop it (lesson 6).
+3. **Put it together.** All of this around one loop (lesson 7).
+4. **Work without you.** A clock that starts it once, not twice (lesson 8), and a program that makes failures visible (lesson 9).
 
-- **Uncapped loops and missing step budgets:** A confused agent retrying a failing tool call burns hundreds of dollars in tokens overnight while hammering downstream APIs into rate-limit lockouts.
-- **Dumping raw tool outputs into message history:** One 80 KB log file or HTML scrape blows past the context window, busts prompt caching on every subsequent turn, and causes the model to forget earlier instructions.
-- **Overlapping scheduled runs without leases:** When a slow morning job collides with the next cron tick, two agents edit the same tickets, send duplicate emails, or corrupt shared state.
+## Why this matters at work
+
+Claude Code, Codex and Cursor are harnesses first of all. In companies, agents also run at night: they summarise alerts, compare lists, and write reports. Nobody is watching, so the program has to keep all the limits by itself.
+
+In a team with agents, look for four things before you change any prompt: a limit on steps or cost, rules in code, a way of dealing with very long results, and a stop button. And ask: what happens if a run takes so long that the next one starts?
+
+## In production
+
+Teams often use a ready-made kit such as the Claude Agent SDK or LangGraph. For long tasks, they add a system that saves every step, so that a crash does not mean starting again. Tools run in a [[sandbox]].
+
+What goes wrong most often:
+
+- **No limit.** An agent repeats a failing step all night long.
+- **Long results stay in the conversation.** Each following step pays for them again, and the important sentence drowns.
+- **Two runs at the same time.** Both send the same mail.

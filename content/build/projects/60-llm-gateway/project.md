@@ -1,7 +1,7 @@
 ---
 title: An LLM gateway
 level: Large
-summary: Build the central doorway every team's AI traffic flows through: it fails over cleanly when a provider goes down, caps runaway spend before the invoice arrives, caches repeat work, and logs every request in a running HTTP service.
+summary: Build the one door that all AI traffic of a company goes through. It switches to another provider when one is down, stops runaway costs before the invoice arrives, never pays twice for the same request, and runs as a real HTTP service.
 teaches: Adapters, retries, circuit breakers, fallback, budgets, rate limits, idempotency, caching, streaming, logs, metrics, safe reloads
 milestones: One door :: Any team can send a request with its own key, and gets an answer or a clear error | Stays up :: A provider goes down for five minutes and every request is still answered | Nobody spends it all :: A loop in one team's code costs that team its budget, and nobody else a cent | Fast and cheap :: Repeated questions are free, and long answers arrive word by word | Run it for real :: It speaks HTTP, reports its health, changes settings while running, and has survived a drill
 run: python serve.py
@@ -26,25 +26,44 @@ view.figures([("Status", status, "good" if status == 200 else "bad"), ("Answered
 view.message("Reply", body.get("text") or body["error"]["message"], "good" if status == 200 else "bad")
 ```
 
-## Where you see this in real products
+## What you will build
 
-Once a company grows past two or three AI features, letting every microservice hold its own provider API keys turns into an operational headache. That is why an LLM gateway appears right in the middle of the stack:
+Five teams in your company use language models. Each has its own provider key, its own code for errors, and its own surprise when the invoice comes. When a provider is down, five teams repair the same problem at the same time.
 
-- **Shared infrastructure across teams.** Products like LiteLLM, Portkey, Kong, and Cloudflare AI Gateway (alongside countless in-house equivalents) give engineering organizations one place to manage model routing, failovers, spend caps, audit logs, and prompt caching.
-- **Drop-in configuration.** You will often spot a gateway as a single environment variable like `BASE_URL=https://llm.internal/...`. Each product service believes it is calling OpenAI or Anthropic directly, while the gateway enforces quotas, masks keys, and routes around outages.
+You build the one service that they all go through: an [[llm-gateway]]. A team sends its request to you, with a key from you. You choose the model, call the provider, try again if that makes sense, count the money, and send back the answer. At the end your gateway runs for one simulated hour while a disaster happens, and you see whether anybody noticed.
 
-## What to look for on an engineering team
+The two providers, Alpha and Beta, are make-believe, in `world.py`. They can be slow, overloaded or broken whenever you like. Their formats are the ones real providers use.
 
-Because every AI call in your app passes through the gateway, learn its exact behavior before shipping: *which underlying model does an alias actually map to, what timeout does it enforce, does it retry failed calls automatically* (if so, turn off client-side retries or you will amplify outages), *and does it log raw prompts?* And whenever multiple AI features slow down at the same time, check the gateway first. Centralizing traffic gives you control, but it also creates a **single point of failure**.
+## Before you start
 
-## Production stack, trade-offs, and what blows up
+You should be comfortable with classes, functions that return functions, and exceptions. **ContextTrace** introduced retries, the circuit breaker, the token bucket and caching. Here you meet them again, in more detail, and connected with each other. Each one is explained again briefly.
 
-The pure-Python HTTP gateway you build here uses local SQLite for budgets and limits; in production, teams run **LiteLLM**, **Portkey**, **Bifrost**, **Kong AI Gateway**, or a custom **Envoy**/**Go**/**Rust** proxy backed by **Redis** for sub-millisecond rate limits and **ClickHouse** or **Postgres** for usage ledgers. Managed gateways ship fast with provider adapters and dashboards ready on day one, while self-hosted proxies avoid adding an external hop to your latency budget and keep sensitive prompts strictly inside your own network.
+## How the lessons connect
 
-- **Stacked client and gateway retries:** When both the calling SDK and the gateway retry on 429/529 errors without jitter or circuit breakers, a brief provider hiccup snowballs into a self-inflicted retry storm that multiplies load tenfold.
-- **Cross-provider failover with mismatched prompts:** Silently failing over from Claude to GPT mid-conversation without translating tool schemas or system-prompt nuances breaks JSON parsers and busts prompt caching on both sides.
-- **Eventual-consistency budget enforcement:** Syncing spend ledgers asynchronously every few minutes lets a runaway worker rack up thousands of dollars before the quota lock trips.
+A request goes through many layers. You build them from the inside to the outside, in five stages:
 
-## What this version leaves out
+1. **One door** (lessons 1 to 5): errors, the request, both providers, keys, and the front door.
+2. **Stays up** (6 to 9): routes, retries, a circuit breaker, and switching to another model.
+3. **Nobody spends it all** (10 to 14): prices, a budget, a limit per minute, and requests that count only once.
+4. **Fast and cheap** (15 to 17): caching, and answers that arrive word by word.
+5. **Run it for real** (18 to 23): logs, metrics, settings, HTTP, and a drill.
 
-To keep the codebase approachable, we leave out multimodal/tool-call payload translation, multi-node shared storage, corporate SSO, and a billing dashboard, each of which slots cleanly into `adapters.py`, `ledger.py` and `buckets.py`, `keys.py`, and a lightweight UI over the structured logs.
+Each stage ends with an experiment in which everything built so far works together.
+
+## Why this matters at work
+
+As soon as a company has more than two or three AI features, it wants something like this. Often you notice it only by a setting such as `BASE_URL=https://llm.internal/...`. The team thinks it is talking to the provider, and in between the gateway checks, counts and redirects.
+
+If your team uses such a gateway, ask four questions. Which model is behind a name? How long does it wait? Does it retry by itself? If so, switch off your own retries. And does it store our prompts?
+
+## In production
+
+Well-known gateways are LiteLLM, Portkey, Kong AI Gateway and Cloudflare AI Gateway. Many companies also build their own. Yours keeps its budgets in SQLite. With several servers you would use Redis for limits and PostgreSQL for the money.
+
+What goes wrong most often:
+
+- **Everybody retries.** The app, the gateway and the library each try three times. One failure becomes 27 requests.
+- **The second provider was never tested.** On the day it is needed, the key has expired, or the prompt does not work with that model.
+- **Budgets are checked too late.** If spending is added up only every few minutes, a loop can cost thousands before anyone stops it.
+
+This version leaves out images and tools in messages, several servers that share their state, and a login for people. For each of these there is one file where it would belong.

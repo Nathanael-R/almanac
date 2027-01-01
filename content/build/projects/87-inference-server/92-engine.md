@@ -1,18 +1,80 @@
 ---
-title: The scheduler at the heart of it all
+title: The scheduler: one token for everybody
 stage: The working program
 file: engine.py
 gives: One loop that serves everybody at once, and never runs out of memory
 prod: vLLM, TGI and SGLang all have a loop like this one. When your provider feels slow, your request is probably sitting in `waiting`.
 deep: inference | self-hosting | reliability
 ---
-One turn of the loop makes one token for **everybody** who is running. That is [[continuous-batching]]. Before each turn, people who wait may come in, if there is a place and enough blocks for their prompt.
+Here is the heart of the server. One round of its loop is called a `tick`:
 
-What if the blocks run out in the middle? Somebody has to step back. Take the one who came **last**: they have lost the least. They go to the front of the line and start again later.
+1. **Let in.** Whoever is waiting may come in, in order, if a place and enough blocks are free.
+2. **One token for everybody** who is running.
+3. **Let out.** Whoever is finished leaves and gives the blocks back.
+
+Watch three people on a card with two places:
+
+```python
+from cacheblocks import Blocks
+from engine import Engine
+
+e = Engine(2, Blocks(8, 4))
+for name, n in [("a", 2), ("b", 4), ("c", 1)]:
+    e.add(name, [ord(name)] * 3, n)
+for _ in range(4):
+    e.tick()
+    print("tick", e.now, "| running:", e.running, "| waiting:", e.waiting)
+print({name: (log["first"], log["done"]) for name, log in e.log.items()})
+```
+
+```output
+tick 1 | running: ['a', 'b'] | waiting: ['c']
+tick 2 | running: ['b'] | waiting: ['c']
+tick 3 | running: ['b'] | waiting: []
+tick 4 | running: [] | waiting: []
+{'a': (1, 2), 'b': (1, 4), 'c': (3, 3)}
+```
+
+The list shows who is left **after** each round. `c` waits until a has finished, gets its token in round 3, and is gone at once. The numbers at the end are the rounds of the first and the last token.
+
+## If the memory runs out in the middle
+
+The answers grow, and suddenly there is no free block. Then somebody has to step back: their blocks are released, and later they begin again.
+
+```predict
+Q: Three answers are running: one for 200 rounds, one for 50, one for 3. Who has to step back?
+- The one with 200, since it has had the most time >> All of its work would be lost, and it would probably never finish.
++ The one with 3, since it loses the least >> The last to come is the first to go. And in the queue it goes to the **front**, so that it does not have to wait behind everybody again.
+- All of them, to be fair >> Then nothing at all is achieved.
+```
+
+The running ones are in a list, in the order in which they came. The youngest is at the end:
+
+```python
+running, waiting = ["a", "b", "c"], ["d", "e"]
+youngest = running[-1]
+running.remove(youngest)
+waiting.insert(0, youngest)
+print(running, waiting)
+```
+
+```output
+['a', 'b'] ['c', 'd', 'e']
+```
+
+`insert(0, ...)` puts something at the front, and `append` at the back.
+
+## If somebody closes the window
+
+Then nobody needs the answer any more. `cancel` takes them off the list. But their blocks have to be released as well, or the card slowly fills up with answers for people who left long ago.
 
 ```build
 === task
-`Engine(places, blocks)`. `add(name, prompt, n)` puts a request in line; a request that could never fit is refused with `ValueError`. `tick()` lets people in, in order (the first who does not fit blocks those behind), then grows everybody by one token; without a free block the youngest running one steps back, and the older one tries again. Finished ones leave. `cancel(name)` removes a request anywhere and frees its blocks. `log[name]` holds `added`, `first` and `done` as tick numbers, and `pushed`, how often it stepped back.
+Three mistakes are in the `Engine`:
+
+1. `cancel` does not release the blocks of a running request. Use `self.blocks.stop(name)`.
+2. `_step_back` sends the oldest one away. It should be the youngest.
+3. The one who steps back goes to the end of the queue. They should go to the front.
 === starter
 class Engine:
     def __init__(self, places: int, blocks):
@@ -145,6 +207,12 @@ class Engine:
                 self.running.remove(name)
                 self.blocks.stop(name)
 ```
+
+## What you have now
+
+A server that serves many at the same time and never lets its memory overflow. vLLM and SGLang have such a loop at their centre. If your provider is slow one day, you now know where your request is: in `waiting`.
+
+In the experiment you can find the point at which more places no longer help. For a real customer, you have to know this point beforehand.
 
 ```play A busy hour on one card
 look :: More places help until memory is full. After that, people are pushed back and everybody gets slower. Find that point.

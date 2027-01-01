@@ -1,18 +1,73 @@
 ---
-title: Let it loose on a folder
+title: The complete coding agent
 stage: The working program
 file: cli.py
 gives: A small Claude Code: task in, tested change out, and you decide
 prod: Watch Claude Code or Cursor work and you'll see the same steps: read, edit, test, show the change, ask. They have a better model and more tools, but the loop is the one you wrote.
 deep: coding-agents | agent-loop
 ---
-All pieces in the order that protects you: load a copy, run the loop with guarded tools, run the tests **yourself**, show the diff, ask, write.
+You have tools, a loop, permissions, compaction, a copy of the folder and a diff. The function `fix` connects them, and here the order is everything.
 
-"The agent says the tests pass" is a claim by a model. Running them again costs a second and turns it into a fact.
+| Step | Why at this point |
+|---|---|
+| 1. Load the folder and make a copy | the agent never works on the original |
+| 2. Run the loop with guarded tools | you are asked before each change |
+| 3. Not finished within the limit? Stop | half a solution is none |
+| 4. Run the tests **yourself** | the agent's word is not a proof |
+| 5. Show warnings and the diff, and ask | you decide with your own eyes |
+| 6. Save | only now does the folder change |
+
+## "All tests pass" is a claim
+
+When a model says that the tests pass, it has written a probable sentence. Perhaps it ran them before its last change. Perhaps never. Running them again takes a second, and makes a fact of the claim:
+
+```python
+from workspace import FILES, run_tests
+
+agent_says = "All done, tests pass!"
+print(agent_says, "| really:", run_tests(FILES))
+```
+
+```output
+All done, tests pass! | really: FAILED test_percent: expected 135, got 140
+```
+
+## A copy, not a second name
+
+`files = before` does **not** create a copy. It gives the same dictionary a second name:
+
+```python
+before = {"a.py": "old"}
+files = before
+files["a.py"] = "new"
+print(before["a.py"], before == files)
+
+before = {"a.py": "old"}
+files = dict(before)
+files["a.py"] = "new"
+print(before["a.py"], before == files)
+```
+
+```output
+new True
+old False
+```
+
+With the first version, the agent changes the "before" as well. The comparison at the end finds no difference, and reports that nothing has changed.
+
+```predict
+Q: The agent's work is finished and the tests pass, but you answer "no" to the last question. What is in your folder?
++ Exactly what was there before >> The agent worked only on the copy. As long as nobody says yes, nothing is written.
+- The agent's changes, you have to undo them >> It would be so if the tools wrote to the disk directly.
+- The tests of the agent, but not the code >> Nothing at all is written.
+```
 
 ```build
 === task
-`fix(folder, task, model, ask)` returns `(code, text)`. Run the agent on a copy, with `edit_file` guarded by `ask(question)`. If it did not finish: code 1. Run the tests on the result: if they fail, code 1. Then show warnings and diff in the question to `ask`; on no, write nothing (code 1); on yes, save (code 0). `main` knows `demo FOLDER` and `fix FOLDER TASK`.
+Two lines in `fix` are wrong:
+
+1. `files` should be a **copy** of `before`.
+2. `result` should come from running the tests on `files`, not from trusting the agent.
 === starter
 from diffview import show_diff, warnings
 from diskproject import load_project, save_changes
@@ -118,3 +173,9 @@ def main(argv: list[str]) -> int:
     print(USAGE)
     return 2
 ```
+
+## What you have built
+
+A small coding agent that finds a bug, repairs it, checks its own work, and asks before it writes. When you watch Claude Code or Cursor now, you will recognise each step. They have a better model and more tools, but the loop is yours.
+
+Your tools live inside your program. If somebody wants to use them from another assistant, they have to write them again. The next project, **An MCP server**, solves exactly this.

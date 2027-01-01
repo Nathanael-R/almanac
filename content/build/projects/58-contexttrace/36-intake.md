@@ -1,5 +1,5 @@
 ---
-title: Take documents in, and let them go
+title: Upload, replace and delete documents
 stage: One running service
 file: intake.py
 node: upload
@@ -7,21 +7,76 @@ gives: Uploading, replacing and deleting a document, each safe to repeat
 prod: You don't want large files going through your own server. Give the browser a presigned URL, let it upload straight to S3, and have it tell you when it's done.
 deep: architecture | security | reliability
 ---
-Your `accept_upload` from the first step already knows what to refuse. Now it gets a database behind it, and three cases a real customer brings:
+In lesson 1 you wrote `accept_upload`, which decides what to do with a file. It still does that. But real customers do more than upload new files:
 
-- **The same file again.** Nothing to do. Say so.
-- **The same name, new content.** The leave policy changed. That is a new version of one document, not a second document. Otherwise the assistant finds both and quotes the old one.
-- **Delete it.** Then it must be gone everywhere: the row, the passages, the file.
+| What happens | What should happen |
+|---|---|
+| the same file again | nothing, answer with 200 |
+| the same **name**, new content | a new version of the same document |
+| the same content after a failure | try again |
+| delete | remove everything: row, passages, jobs, file |
+
+The second case is the most important. If the new handbook became a second document, the assistant would find both, and quote the old one half of the time.
+
+## Insert or update, in one statement
+
+"If it exists, change it, otherwise create it" sounds like two steps. But between two steps, another request can slip in. SQL can do both at once, if the table has a `UNIQUE` rule:
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("create table documents (id integer primary key, tenant text, name text, hash text, unique (tenant, name))")
+sql = """insert into documents (tenant, name, hash) values (?, ?, ?)
+on conflict (tenant, name) do update set hash = excluded.hash returning id"""
+print("id", db.execute(sql, ("acme", "handbook.txt", "v1")).fetchone()[0])
+print("id", db.execute(sql, ("acme", "handbook.txt", "v2")).fetchone()[0])
+print(db.execute("select * from documents").fetchall())
+```
+
+```output
+id 1
+id 1
+[(1, 'acme', 'handbook.txt', 'v2')]
+```
+
+The document keeps its number, and only the content changes. `excluded` means the values that should have been inserted.
+
+## Whose document is it?
+
+`DELETE ... WHERE id = ?` has a hole. Numbers are easy to guess, and anyone could delete the documents of others. So always ask for the owner as well. `rowcount` tells you whether anything was found:
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("create table documents (id integer, tenant text)")
+db.execute("insert into documents values (1, 'acme')")
+print(db.execute("delete from documents where id = ? and tenant = ?", (1, "globex")).rowcount)
+print(db.execute("delete from documents where id = ? and tenant = ?", (1, "acme")).rowcount)
+```
+
+```output
+0
+1
+```
 
 ```predict
-Q: `handbook.txt` is replaced. The new version takes a minute to index. What should people get in that minute?
-+ Answers from the old version >> A slightly old answer beats "I could not find that". So the upload leaves the old passages alone. They are replaced in one move, when the new ones are ready.
-- Nothing, because the old version is wrong >> Then every update of a document is a small outage. And if indexing fails, the outage does not end.
+Q: `handbook.txt` is replaced. It takes a minute until the new version is searchable. What should people get in this minute?
++ Answers from the old version >> A slightly old answer is better than "I could not find that". So the upload leaves the old passages alone. They are replaced when the new ones are ready.
+- Nothing, because the old version is wrong >> Then every update is a small outage. And if something fails, it does not end.
+- An error message >> Nobody has made a mistake.
 ```
 
 ```build
 === task
-`upload` returns `(status, body)`. Over 1,000,000 bytes → 413. Otherwise let `accept_upload` decide, inside one transaction. A document that **failed** may be uploaded again with the same content. On 201: save the row (same tenant and name → update it), the file and a pending job. The body has `id`, `filename`, `status`. `remove` deletes a tenant's document with its chunks and jobs, plus files nobody uses any more. It returns `False` if the tenant has no such document.
+In `upload`:
+
+1. More than `LARGEST` bytes: return 413 with a `detail`.
+2. Look only at documents with the same tenant **and** file name, and leave out those that have `failed`. Give them to `accept_upload` as `known`.
+3. With 201, save the document (insert or update), the file and a pending job, all in **one** transaction.
+
+In `remove`: delete the document only if it belongs to the tenant, and return `False` if there is none. Then delete its chunks and jobs, and all files that no document uses any more.
 === starter
 from store import Store
 from uploads import accept_upload, fingerprint
@@ -110,4 +165,8 @@ def remove(store: Store, tenant: str, doc: int) -> bool:
     return True
 ```
 
-Deleting is a promise, often a legal one. The passages are copies of the document, and so is every cached answer. That is why the cache in the answer pipeline will carry the version of the index in its key.
+## What you have now
+
+Documents can come, change and go, and each of these actions may be repeated. Deleting is a promise, often one required by law. The passages are copies too, and they go with the document. (Stored answers are copies as well. You will see in lesson 38 how they become invalid.)
+
+For each upload, there is now a job in the database, waiting for a worker.

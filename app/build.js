@@ -125,7 +125,11 @@ const inline = (t) => t && (/[A-Z0-9]/.test(t.name.slice(1)) ? t.name : t.name.t
 export const linkTerms = (s) => s.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, slug, text) => { const t = terms.get(slug); return `<button class="term" data-term="${esc(slug)}">${esc(text || inline(t) || slug)}</button>`; });
 const plainTerms = (s) => s.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, slug, t) => t || inline(terms.get(slug)) || slug);
 setTermLinker(linkTerms, plainTerms);
-const rich = (s) => md(linkTerms(s));
+// Example code in a lesson is coloured, and what it prints is labelled so nobody takes it for code.
+const paintCode = (html) => html.replace(/<pre><code class="language-(python|output)">([\s\S]*?)<\/code><\/pre>/g, (_, lang, code) => (lang === 'output'
+  ? `<pre class="code printed" aria-label="What it prints"><code>${code}</code></pre>`
+  : `<pre class="code" aria-label="Example"><code>${highlight(code.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&'), 'python')}</code></pre>`));
+const rich = (s) => paintCode(md(linkTerms(s)));
 export const richInline = (s) => mdInline(linkTerms(s));
 const TERM_GROUPS = [
   { id: 'foundations', label: 'Model Foundations & Architecture', short: 'Foundations', desc: 'How language models work under the hood: tokens, neural nets, transformers, attention, sampling, and pretraining.' },
@@ -794,7 +798,10 @@ export async function stepPage(main, x, text) {
   };
 
   let n = 0, drawn = false;
+  // Text after the exercise is the recap, so it is shown below the task and not in front of it.
+  const recap = blocks.slice(blocks.indexOf(b)).filter((k) => k.kind === 'md').map((k) => h('div', { class: 'talk recap', html: rich(k.text) }));
   const lessonFlow = blocks.flatMap((k) => {
+    if (k.kind === 'md' && blocks.indexOf(k) > blocks.indexOf(b)) return null;
     if (k.kind === 'md') { const now = !drawn; drawn = true; return [h('div', { class: 'talk', html: rich(k.text) }), now && drawings(places.step[s.slug]), now && stepQuote(s)]; }
     if (k.kind === 'predict') return choices(k, `${s.slug}?${n++}`, h('p', { class: 'ask', html: richInline(k.q) }));
     if (k.kind === 'work') return choices(k, `${s.slug}?${n++}`, h('div', { class: 'chat' }, h('p', { class: 'who' }, k.who), h('p', { class: 'bubble', html: richInline(k.text.replace(/^"|"$/g, '')) })));
@@ -832,6 +839,7 @@ export async function stepPage(main, x, text) {
     prevStepRecall(prev),
     ...lessonFlow,
     taskCard,
+    ...recap,
     prodExtra,
     checkBar,
     ...deepItems,

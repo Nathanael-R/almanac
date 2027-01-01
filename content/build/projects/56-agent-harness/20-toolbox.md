@@ -1,18 +1,73 @@
 ---
-title: Fifty tools, five on the table
+title: Tool search: fifty tools, five on the table
 stage: The parts that do the work
 file: toolbox.py
 gives: An agent that finds tools instead of carrying them all
 prod: The big model providers now have tool search built in. With dozens of tools in the prompt, each turn costs more, and the model starts to mix up the ones with similar names.
 deep: tool-use#Many tools | harness#Tools on demand
 ---
-Every tool you hand an agent comes with a name, description, and parameter schema that get resent on every single turn. Once you wire up fifty office tools, two problems hit at once: your prompt balloons in cost before the conversation even begins, and the model starts confusing look-alike actions such as `close_ticket` and `close_task`. That is [[tool-overload]].
+Every tool has a name, a description, and a list of arguments. All of this is sent again at each step. With five tools nobody notices. With fifty, two things go wrong: every step gets expensive, and the model mixes up `close_ticket` and `close_task`. This is called [[tool-overload]].
 
-The fix is to keep the desk uncluttered. Start the agent with only a handful of core tools (like `save_file` and `send_mail`) plus one discovery tool, `search_tools`. When a task needs weekly sales data, the agent searches the cupboard, pulls only the matching tools onto the end of its menu, and leaves the rest out of sight.
+The solution is the same as for skills. The agent starts with a few tools on the table, the **core**. One more tool, `search_tools`, looks for others in the cupboard.
+
+## Find a tool by its words
+
+Split the question and the description into words, and count how many appear in both. With sets, that is one sign, `&`:
+
+```python
+import re
+
+def words(text):
+    return set(re.findall(r"\w+", text.lower()))
+
+want = words("sales rows of the week")
+for text in ["sales rows: all rows of one week", "book room: a meeting room", "list meetings: of a day"]:
+    print(text, "->", sorted(want & words(text)))
+```
+
+```output
+sales rows: all rows of one week -> ['of', 'rows', 'sales', 'week']
+book room: a meeting room -> []
+list meetings: of a day -> ['of']
+```
+
+The third one shows a problem: "of" is in both, and it says nothing. So such little words are removed first. The class does that already, in `score`.
+
+If nothing fits, say so. A search that returns three tools by chance is worse than none, because the model will use one of them.
+
+## New tools go to the end
+
+You know from **Prompt lab** that a provider charges less if a request begins exactly as the last one did ([[prompt-cache]]). The list of tools stands right at the beginning. So where should a newly found tool go?
+
+```python
+before = ["save_file", "send_mail"]
+appended = before + ["sales_rows"]
+in_order = sorted(appended)
+print(appended[:2] == before, appended)
+print(in_order[:2] == before, in_order)
+```
+
+```output
+True ['save_file', 'send_mail', 'sales_rows']
+False ['sales_rows', 'save_file', 'send_mail']
+```
+
+Sorted by name it looks tidier, but the beginning has changed, and everything after it has to be paid in full.
+
+```predict
+Q: The model calls `start_payroll`, a tool that is not on the table. It has guessed the name. What should happen?
+- Run it, since the tool exists >> It has never seen what the tool does. It starts the payroll because the name sounded right.
++ Refuse, and say that it should use `search_tools` >> Then it reads the description first, and can decide whether this is the right one.
+- Stop the whole task >> A wrong guess is no disaster if the answer is helpful.
+```
 
 ```build
 === task
-`menu()` returns the names of the visible tools: the core ones first, then found ones **in the order they were found**. `search(words, k)` ranks the hidden tools by how many of the words appear in name and description, makes the best `k` with at least one hit visible, and returns their lines `name: description`, or `"No tool fits."`. `call` runs a visible tool. For others it raises `ValueError`: use `search_tools`.
+Three things in `Toolbox` are wrong:
+
+1. `search` should keep only tools with a score above 0.
+2. Found tools go to the end of `self.visible`, without sorting.
+3. `call` should raise a `ValueError` for a tool that is not visible, and mention `search_tools`.
 === starter
 import re
 
@@ -84,6 +139,12 @@ class Toolbox:
             raise ValueError(f"{name} is not on the menu. Look for it with search_tools.")
         return str(self.tools[name]["run"](**args))
 ```
+
+## What you have now
+
+A tidy desk with a large cupboard behind it. The big providers have built this search into their own services by now.
+
+The agent finds instructions and tools. Next comes the question of what it is allowed to do with them.
 
 ```play Look for a tool
 text words = who has holiday this week :: The model searches for

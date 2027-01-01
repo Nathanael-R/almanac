@@ -1,25 +1,73 @@
 ---
-title: Stop one noisy tenant from starving everyone else
+title: Quotas: one loud customer must not stop the rest
 stage: The parts that do the work
 file: quotas.py
-gives: Per-tenant sliding-window token quotas that prevent noisy-neighbour outages
+gives: A limit for each customer, with an honest time to wait
 prod: All your customers share the same limit at Anthropic or OpenAI. If one of them starts a huge import, it can use the lot, and everyone else gets 429 errors. Give each customer their own limit, in Redis or in an API gateway.
 deep: reliability#Limits protect you as well | privacy-and-governance#Questions a big customer will ask
 ---
-When you host an AI platform for a hundred companies, your upstream model providers give *you* one shared rate limit (tokens per minute and requests per minute). If you do not enforce per-tenant quotas at your own front door, one customer kicking off an automated script at 9 a.m. can burn your entire shared token allowance, and suddenly every other tenant starts seeing `429 Too Many Requests` errors.
+Monday, nine o'clock. A customer starts a script that is to summarise 50,000 documents. At 9:02, the chat of all the other customers stops working. What is the connection?
 
-A sliding-window quota tracker isolates tenants cleanly. For each tenant, it remembers `(timestamp, tokens)` entries inside the last `window_s` seconds, evicts expired entries before checking, and rejects a new request with a clear `retry_after` wait time whenever adding it would breach that tenant's token ceiling, keeping one noisy neighbour completely contained.
+At your provider, you have **one** limit for tokens per minute, and all your customers share it. The script has used it up. This is called a [[noisy-neighbour]], as in a house with thin walls.
 
 ```predict
-Q: Customer A starts a 50,000-document backfill on your multi-tenant AI platform. Within two minutes, Customer B's live support chat starts failing with 429 errors. What is missing?
-- A larger context window >> Context length does not change upstream tokens-per-minute limits.
-+ Per-tenant rate and token quotas isolating each customer's share of your upstream provider limit >> Without per-tenant isolation, one customer's burst consumes the shared provider quota for everyone.
-- More retries in Customer B's frontend >> Retrying into an exhausted upstream quota creates a retry storm and makes the outage worse.
+Q: What protects the other customers?
+- A higher limit at the provider >> It is used up too, only two minutes later.
++ A limit for each customer at your own door >> Then the loud one hits their own limit, and the others notice nothing.
+- That the others try again more often >> Then everybody sends even more, and it gets worse.
 ```
+
+## A sliding window
+
+For each customer, remember when they used how many tokens. Only the last 60 seconds count. What is older drops out:
+
+```python
+history = [(0, 60), (25, 30)]
+for now in [30, 59, 60, 85]:
+    recent = [(at, tokens) for at, tokens in history if at > now - 60]
+    print("second", now, "->", sum(t for _, t in recent), "tokens in the last 60 seconds")
+```
+
+```output
+second 30 -> 90 tokens in the last 60 seconds
+second 59 -> 90 tokens in the last 60 seconds
+second 60 -> 30 tokens in the last 60 seconds
+second 85 -> 0 tokens in the last 60 seconds
+```
+
+This is called a **sliding window**, because it moves along with time.
+
+## Say when to come back
+
+"Too much, please try later" is not a helpful answer. The program at the other end does not know when, and tries again at once, and again. You can calculate it. Go through the entries from the oldest, and see when enough of them have dropped out:
+
+```python
+limit, wanted, now = 100, 50, 30
+history = [(10, 60), (25, 30)]
+used = sum(t for _, t in history)
+for at, tokens in history:
+    used -= tokens
+    print(f"when the entry from second {at} drops out, {used} are left")
+    if used + wanted <= limit:
+        print("come back in", at + 60 - now, "seconds")
+        break
+```
+
+```output
+when the entry from second 10 drops out, 30 are left
+come back in 40 seconds
+```
+
+And if somebody wants more at once than their limit allows at all? Then no waiting helps. In this case, return the whole window.
 
 ```build
 === task
-Write class `TenantQuota(window_s: int, limits: dict[str, int], default_limit: int)` with `allow(tenant: str, tokens: int, now: int) -> dict`. Evict that tenant's entries with `ts <= now - window_s`. Let `limit = limits.get(tenant, default_limit)` and `used = sum(t for _, t in history)`. If `used + tokens <= limit`, record `(now, tokens)` and return `{"allowed": True, "remaining": limit - used - tokens, "retry_after": 0}`. Otherwise do not record it; compute `retry_after` as the fewest seconds until enough oldest entries expire to fit `tokens` (or `window_s` if `tokens > limit`), and return `{"allowed": False, "remaining": max(0, limit - used), "retry_after": retry_after}`.
+Two things are wrong in `allow`:
+
+1. Entries never expire. First keep only those with `ts > now - window_s`, and store this list.
+2. `retry_after` is always the whole window. Calculate how long it takes until enough old entries have dropped out. If `tokens` alone is more than the limit, it stays at the whole window.
+
+Requests that are refused are not written down.
 === starter
 class TenantQuota:
     def __init__(self, window_s: int, limits: dict[str, int], default_limit: int):
@@ -72,6 +120,14 @@ class TenantQuota:
                     break
         return {"allowed": False, "remaining": max(0, limit - used), "retry_after": retry}
 ```
+
+## What you have now
+
+Thick walls between the customers. If one goes wild, they get a polite refusal with a time, and nobody else notices.
+
+With several servers, these lists would be in a shared place such as Redis. The calculation stays the same.
+
+Your customers can now work in peace. But can they also trust you?
 
 ```work Jordan, enterprise SRE
 "Why can't we just buy a higher rate limit tier from our model provider instead of building per-tenant quotas?"

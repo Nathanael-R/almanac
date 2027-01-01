@@ -1,16 +1,76 @@
 ---
-title: Guess ahead, then check
+title: Speculative decoding: guess, then check
 stage: The parts that do the work
 file: speculative.py
 gives: The same text, two to three times faster
 prod: In vLLM you turn on [[speculative-decoding]] with `speculative_config`. It helps most with text that's easy to predict, like code. It helps least when the server is already busy.
 deep: inference#Speculative decoding, in numbers | inference#The other tricks
 ---
-Writing is slow because each token needs one pass through the large model. But the large model can **check** five tokens in the time it takes to write one. So let a small, fast model guess the next few. The large one checks them all at once, keeps the correct beginning, and adds one of its own.
+A model writes one token after the other. For each one, it goes through all its billions of numbers. This cannot be done in parallel, because the third word depends on the second.
+
+But there is something odd about it: **checking** is faster than writing. If you show the model five finished tokens, it can say in a single pass whether it would have written the same. It does not have to wait for the one before, because it is already there.
+
+So let a small, fast model guess the next few tokens. The large one checks them all at once, and keeps the beginning that is right. This is called [[speculative-decoding]].
+
+## One round
+
+```python
+sentence = "the cat sat on the mat and slept".split()
+big = lambda tokens: sentence[len(tokens)]
+draft = ["the", "cat", "lay", "on"]
+
+tokens = []
+for guess in draft:
+    if big(tokens) != guess:
+        print("wrong guess:", guess)
+        break
+    tokens.append(guess)
+tokens.append(big(tokens))
+print(tokens)
+```
+
+```output
+wrong guess: lay
+['the', 'cat', 'sat']
+```
+
+Two guesses were right. At the third, the large model disagreed, and everything after that is worthless, since it was built on a mistake. The large one adds the right word itself. Result: three tokens in one pass, instead of three passes.
+
+## The quality stays the same
+
+```predict
+Q: The small model is quite bad. Will the text be worse as a result?
+- Yes, because it writes part of it >> It only suggests. Who decides?
++ No, the text is exactly the one the large model would have written >> Every token has been approved by it. Bad guesses cost time, and never quality.
+- Only sometimes >> It is always the same text.
+```
+
+How much faster it becomes depends on how often the guess is right:
+
+```python
+from speculative import speculate
+
+big = lambda t: "abcdefghijkl"[len(t)] if len(t) < 12 else "."
+half = lambda t: big(t) if len(t) % 2 == 0 else "?"
+for name, small in [("perfect", big), ("half right", half), ("useless", lambda t: "?")]:
+    print(name, "->", speculate(big, small, [], 10)[1], "passes for 10 tokens")
+```
+
+```output
+perfect -> 2 passes for 10 tokens
+half right -> 5 passes for 10 tokens
+useless -> 10 passes for 10 tokens
+```
+
+Even in the worst case, there is one token per pass, as without guessing.
 
 ```build
 === task
-`big(tokens)` and `small(tokens)` return the next token. Until `n` new tokens exist: let `small` guess `ahead` tokens, keep them as long as they equal what `big` would write, then add `big`'s own next token. Count one `pass` per round. Return `(new tokens, passes)`, at most `n` tokens.
+`speculate` writes one token per pass. In each round, do this before:
+
+1. Let `small` guess `ahead` tokens. Each guess builds on those before, so call `small(tokens + draft)`.
+2. Keep the guesses as long as they are the same as what `big(tokens)` says. Stop at the first wrong one.
+3. Return at most `n` tokens, since the last round may have produced too many.
 === starter
 def speculate(big, small, start: list[str], n: int, ahead: int = 4) -> tuple[list[str], int]:
     tokens, passes = list(start), 0
@@ -47,6 +107,12 @@ def speculate(big, small, start: list[str], n: int, ahead: int = 4) -> tuple[lis
         passes += 1
     return tokens[len(start):len(start) + n], passes
 ```
+
+## What you have now
+
+The same text, two to three times faster. In the experiment you can see how good the small model has to be. For text that is easy to predict, such as code, it helps a lot. If the server is full anyway, it helps less, because there is no spare power for guessing.
+
+So far, each prompt was read completely. But many of them begin in the same way.
 
 ```play How good must the guesser be?
 look :: When the guesser is bad, guessing further ahead makes it worse.

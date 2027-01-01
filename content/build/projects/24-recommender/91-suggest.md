@@ -1,18 +1,62 @@
 ---
-title: One list from three ideas
+title: Combine several rankings into one
 stage: The working program
 file: suggest.py
 gives: Suggestions for anybody, new or old
 prod: Real recommenders also have business rules, such as hiding items that are out of stock or not showing the same author five times. Keep them together in one step at the end, so the product and legal teams can see what they do.
 deep: hybrid-and-reranking#Combine by rank, not by score | embeddings#Other uses
 ---
-You now have three separate signals for what a reader might enjoy next: starter picks for brand-new visitors, articles close to their overall taste vector, and items other readers opened right after their latest article. Bringing those signals together into one list is trickier than adding their raw scores, because a cosine similarity of `0.82` and a co-reading count of `14` live on completely different scales.
+You have three sources of suggestions: articles close to the reader's taste, articles that others read together with the latest one, and favourites for newcomers. A reader wants to see **one** list. How do you combine them?
 
-The clean fix (the same trick behind hybrid search) is [[rrf]] (Reciprocal Rank Fusion): ignore the raw numbers and combine each item's **rank position** in both lists using `1 / (10 + place)`. Items that rank near the top of both lists rise straight to the front, newcomers fall back smoothly to starter favourites, and a final diversity pass keeps the top five from feeling repetitive.
+## Scores cannot be added
+
+The first list has similarities, such as 0.93. The second has scores from counting, such as 0.31. They measure different things. If you add them, the list with the larger numbers simply wins.
+
+But every list has an order. So forget the scores and use the **places**. An article gets points from each list it appears in: `1 / (10 + place)`. This is called [[rrf|reciprocal rank fusion]]:
+
+```python
+close = ["f2", "f3", "f4"]
+friends = ["e1", "f3"]
+points = {}
+for ranking in (close, friends):
+    for place, key in enumerate(ranking, 1):
+        points[key] = points.get(key, 0) + 1 / (10 + place)
+for key, p in sorted(points.items(), key=lambda pair: -pair[1]):
+    print(key, round(p, 3))
+```
+
+```output
+f3 0.167
+f2 0.091
+e1 0.091
+f4 0.077
+```
+
+`f3` was second in both lists and is now first. Two sources agreeing means more than one first place. The 10 makes sure that the difference between place 1 and 2 is not too big. (`enumerate(ranking, 1)` starts counting at 1.)
+
+## The whole path
+
+| Step | From |
+|---|---|
+| Is there a usable profile? If not: `starters` | lesson 1 and 5 |
+| 12 articles close to the profile | lesson 2 |
+| what others read with the **newest** article | lesson 4 |
+| join both lists by place | here |
+| choose 5 with some variety | lesson 3 |
+
+```predict
+Q: A reader has read exactly one article, and it has been deleted since. What should they see?
+- An error, the data is broken >> The data is fine. Deleting articles is a normal event.
+- An empty box >> An empty box is a wasted one.
++ The favourites for newcomers >> `taste` returns `None`, because there is nothing usable. So this person is treated as new, although the history is not empty.
+```
 
 ```build
 === task
-`suggest(history, others, k)`: without a known history, return `starters`. Otherwise take the 12 `nearest` to the reader's `taste`, and the `also_read` list for the **newest** article, without anything already read. An id gets `1 / (10 + place)` from each list that contains it, places from 1. Hand all of them, with the sum as score divided by the highest sum, to `mix`, and return `k` ids.
+Two lines in `suggest` are wrong:
+
+1. Return the `starters` whenever there is no **profile**, not only when the history is empty.
+2. Ask `also_read` for the **newest** article, which is the last in `known`, and leave out everything the reader has read already.
 === starter
 from library import RATINGS, VECTORS
 from nearest import nearest
@@ -71,3 +115,9 @@ def suggest(history: list[str], others: list[list[str]], k: int = 5, trade: floa
     top = max(points.values())
     return mix([(key, p / top) for key, p in points.items()], VECTORS, k, trade)
 ```
+
+## What you have now
+
+One function for everybody: new readers, faithful readers, and people whose articles have disappeared. In a real shop, this is also where the business rules belong, such as hiding what is sold out.
+
+The suggestions look good. But you built them, so of course you think so. How do you find out whether they really are?

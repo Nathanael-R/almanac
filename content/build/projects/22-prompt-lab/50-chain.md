@@ -1,16 +1,69 @@
 ---
-title: One job per prompt
+title: Prompt chaining: one job per prompt
 stage: The parts that do the work
 file: chain.py
 gives: Small prompts in a row, with a check after each
 prod: This is **prompt chaining**, and the check between two steps is a **gate**. When something goes wrong, the log shows you which step did it. With one huge prompt, all you know is that the answer was bad.
 deep: prompting#Chains: one job per prompt | orchestration
 ---
-"Read the message, find the order number, look up the rule, write a friendly reply in French" is four jobs. One prompt does all of them half well. Four prompts do each one well, and between them you can check the result with ordinary code.
+"Read the message, find the order number, look up the rule, and write a friendly reply in French." That is four jobs in one prompt. The model does all of them half well, and if the result is bad, you do not know which part failed.
+
+Split it up. Each step gets its own small prompt, and the result of one is the input of the next. This is **prompt chaining**.
+
+## A gate after each step
+
+The great advantage lies between the steps. There, ordinary code can check the result: is this really an order number? Such a check is called a **gate**. If it fails, try the step once more. If it fails again, stop. Otherwise the last step writes a friendly letter about an order that does not exist.
+
+A step here is a tuple of three things, its name, the function that does the work, and the function that checks it:
+
+```python
+steps = [
+    ("find number", lambda text: "".join(c for c in text if c.isdigit()), lambda r: len(r) == 4),
+    ("write reply", lambda number: f"We are looking into order {number}.", lambda r: len(r) < 80),
+]
+value = "Where is order 1042?"
+for name, do, ok in steps:
+    value = do(value)
+    print(name, "|", value, "|", ok(value))
+```
+
+```output
+find number | 1042 | True
+write reply | We are looking into order 1042. | True
+```
+
+## Python's `for ... else`
+
+You need to know whether a loop ended because a try succeeded or because there were no tries left. Python has a rare but fitting tool. The `else` after a `for` runs only if the loop was **not** left with `break`:
+
+```python
+for tries in [["bad", "good"], ["bad", "bad"]]:
+    for result in tries:
+        if result == "good":
+            print("success")
+            break
+    else:
+        print("no try worked")
+```
+
+```output
+success
+no try worked
+```
+
+```predict
+Q: A step returns a bad result and is tried again. What should the second try get as its input?
+- The bad result, so that the model can improve it >> Then the step works on something broken, and mistakes pile up.
++ The same input as the first try >> The step has to do its job again, from the last value that was good.
+- The very first message of the chain >> The earlier steps succeeded. Their work should not be lost.
+```
 
 ```build
 === task
-`steps` is a list of `(name, do, ok)`. Run `do(value)`, and test the result with `ok(result)`. If it is not ok, try that step again, up to `retries` more times. If it still fails, stop. The result of one step is the value of the next. Return `{"value", "failed", "log"}`: the last good value, the name of the failed step or `None`, and `(name, try number, ok?)` for every try.
+`run_chain(steps, value, retries)` returns the last good value, the name of the failed step (or `None`), and a log of every try. Two things are wrong:
+
+1. A bad result must not replace `value`. Only a good one may. (The line that does this after a good check is there already.)
+2. If no try of a step succeeded, stop, and return the value, the name of the step and the log.
 === starter
 def run_chain(steps: list, value, retries: int = 1) -> dict:
     log = []
@@ -58,6 +111,12 @@ def run_chain(steps: list, value, retries: int = 1) -> dict:
             return {"value": value, "failed": name, "log": log}
     return {"value": value, "failed": None, "log": log}
 ```
+
+## What you have now
+
+A chain that never builds on a bad result, and a log that shows which step failed. This is easier to repair than any giant prompt.
+
+You decided on the steps in advance. That works if you know them. Sometimes the next step depends on what the last one found, and then the model has to choose for itself.
 
 ```play Follow one message through the chain
 look :: Take the order number out of the message and see where the chain stops.

@@ -1,5 +1,5 @@
 ---
-title: Open it to the world
+title: The API: open it to the world
 stage: One running service
 file: api.py
 node: guard
@@ -7,17 +7,78 @@ gives: A web page and an API that anyone with a token can use
 prod: FastAPI would handle the routing and write the docs for you. You'd still have to decide who the caller is, what they're allowed to see, and how much an error message gives away.
 deep: deployment | security | python-and-services
 ---
-The last file. Everything behind it trusts what this file says about **who is asking**, so there is one rule: the tenant comes from the token, never from the request.
+This is the last file. It turns your functions into a service that other people can reach over the network. An interface of this kind is called an **API**. Everything behind it trusts what this file says about **who is asking**. So there is one rule above all others: the customer is determined by the token, and never by the request.
+
+## What can be asked
+
+| Request | Result |
+|---|---|
+| `GET /` and `GET /live` | the page, and "I am alive". Open to all |
+| `GET /documents` | the list of your own documents |
+| `POST /documents?name=...` | upload |
+| `DELETE /documents/<id>` | 204, or 404 if you have no such document |
+| `POST /ask` | question in, answer out |
+| `GET /answers` | the last 20 answers |
+
+The word at the beginning is the method: `GET` reads, `POST` sends something, and `DELETE` removes. An address is taken apart like this:
+
+```python
+from urllib.parse import parse_qs, urlparse
+
+url = urlparse("/documents?name=leave%20policy.txt")
+print(url.path, "|", parse_qs(url.query).get("name", [""])[0])
+print("/documents/12".rsplit("/", 1)[1])
+```
+
+```output
+/documents | leave policy.txt
+12
+```
+
+## Who is it?
+
+The token is in a header, as `Bearer t-acme`. If it is missing or unknown, the answer is 401. There must be **no default**:
+
+```python
+tokens = {"t-acme": "acme"}
+for header in ["Bearer t-acme", "Bearer guess", ""]:
+    token = header.removeprefix("Bearer ")
+    print(repr(header), "| friendly:", tokens.get(token, "acme"), "| right:", tokens.get(token))
+```
+
+```output
+'Bearer t-acme' | friendly: acme | right: acme
+'Bearer guess' | friendly: acme | right: None
+'' | friendly: acme | right: None
+```
+
+With a friendly default, every stranger becomes Acme.
+
+## Errors that give nothing away
+
+If something unexpected happens, the text of the exception may contain table names, file paths, even passwords. This belongs in your log. The outside world gets a plain sentence and the status 500.
 
 ```predict
-Q: A request says `{"tenant": "globex", "question": "..."}` and carries Acme's token. Whose documents are searched?
-+ Acme's >> The token proves who they are. The body only says what they would like. Ignore the tenant in the body.
-- Globex's >> Then anybody reads anybody's documents by changing one word. This bug has a name, broken access control, and it leads the OWASP list of web risks.
+Q: A request contains `{"tenant": "globex", "question": "..."}`, and Acme's token. Whose documents are searched?
++ Acme's >> The token proves who it is. What the request says about itself is only a claim, so ignore it.
+- Globex's >> Then anybody could read everything by changing one word. This kind of mistake leads the list of the most common security problems on the web.
+- Nobody's, it is an error >> You could do it that way. But the extra field does no harm if you ignore it.
 ```
 
 ```build
 === task
-`respond` returns `(status, content type, bytes)`. Open to all: `GET /` (the page) and `GET /live`. Everything else needs `Authorization: Bearer <token>`, otherwise 401. Each tenant has a `Bucket(20, 1)`; empty → 429. `GET /documents` lists the tenant's own. `POST /documents?name=...` uploads the body. `DELETE /documents/<id>` → 204, or 404. `POST /ask` takes `{"question": ...}`: empty or longer than 1,000 letters → 422. `GET /answers` shows the last 20. An unexpected error → 500 without details, and the details go to `log`.
+In `respond`:
+
+1. Answer `GET /live` without a token.
+2. Return 401 if the token is missing or unknown.
+3. Each tenant has a `Bucket(20, 1, clock)`. If it is empty, return 429.
+4. After an unexpected exception, write the details to `service.log`, and return 500 with a plain sentence.
+
+In `route`:
+
+1. Show only the tenant's own documents and answers, without internal fields.
+2. Add uploading and deleting (`upload` and `remove` do the work).
+3. For `/ask`, take the tenant from the token. Return 422 if the JSON is broken, or if the question is not a text of 1 to 1,000 characters.
 === starter
 import json
 from urllib.parse import parse_qs, urlparse
@@ -148,6 +209,12 @@ def respond(service: Service, method: str, target: str, headers: dict, raw: byte
         return reply(500, {"detail": "Something went wrong on our side"})
 ```
 
-**It is a product now.** Download the finished code or your own from the project's page and run `python serve.py`. It opens on `localhost:8090` with a page where you upload a file, watch it go from `pending` to `ready`, and ask about it. `python serve.py exam` runs the exam.
+## What you have built
 
-To make it real, replace two functions: `toolkit.embed` with an embedding service and `toolkit.model` with a language model. Then find a new abstention threshold with `pick_threshold`, because every model scores differently. No other file changes, and that is how you know the parts are cut in the right places.
+A complete product. Download the code from the project page and run `python serve.py`. It opens on `localhost:8090`, with a page where you can upload a file, watch it go from `pending` to `ready`, and ask about it. `python serve.py exam` runs the exam.
+
+To make it real, replace two functions in `toolkit.py`: `embed` with an embedding service, and `model` with a language model. Then find a new line for refusals with `pick_threshold`, because every model scores differently. No other file changes, and this shows that you have cut the parts in the right places.
+
+If somebody asks you in an interview about a project, you now have a story: what went wrong, what you measured, and what you changed.
+
+This service asks **one** provider for its answers. In a company with twenty such services, everyone would build their own retries, budgets and keys. The next project, **An LLM gateway**, does that once for all of them.

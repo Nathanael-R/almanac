@@ -1,7 +1,7 @@
 ---
 title: A vector database from scratch
 level: Medium
-summary: Pinecone, Qdrant, and pgvector all solve one core problem: finding the closest matches among millions of vectors in milliseconds. Build your own from scratch so index types, recall knobs, and crash recovery become clear engineering choices.
+summary: Search by meaning compares a question with thousands or millions of vectors. You build a database that does this quickly, can be changed while it runs, survives a crash, and answers over HTTP.
 teaches: Exact and approximate search, clustering, HNSW, recall, filtering, tombstones
 milestones: The parts that do the work :: It finds near vectors fast | The working program :: It survives a crash and answers over HTTP
 run: python run.py
@@ -23,21 +23,35 @@ seen = sum(r[1] for r in res) / len(qs) / len(vs)
 view.bars([("Right neighbours found", rec, f"{rec:.0%}", "good" if rec > .9 else "bad"), ("Vectors compared", seen, f"{seen:.0%}")])
 ```
 
-## Where you see this in real products
+## What you will build
 
-Whenever a product needs to search by meaning rather than exact keywords, a vector index is sitting right underneath the surface:
+A [[vector-database]] stores [[embedding|embeddings]], lists of numbers that stand for the meaning of a text or a picture. It answers one question: which stored items are closest to this one? Pinecone, Qdrant and pgvector are well-known examples. You build your own, without any library.
 
-- **Search, RAG, and recommendations.** Vector databases retrieve relevant knowledge-base chunks for AI assistants, power "visually or semantically similar" product recommendations, and catch near-duplicate records across large catalogs.
-- **Three common shapes in the stack.** Depending on scale and infrastructure, teams run vector search as a managed service (Pinecone, Qdrant, Weaviate, Milvus), as a database extension inside existing Postgres (`pgvector`), or as an in-process library (`FAISS`). Every one of them trades off memory, speed, and recall using the same index ideas you build here.
+## Before you start
 
-## What to look for on an engineering team
+You need to know what an embedding and a dot product are. **Support message sorter** explains both. The later lessons use files and JSON, as in **Chat client**. The helper file `points.py` contains 3,000 invented vectors to try things on.
 
-Open the database migrations or index config and look for parameters like `hnsw`, `ivfflat`, `m`, `ef_search`, `nprobe`, or `lists`. Then ask a question that surprisingly few teams can answer: *have we measured our approximate index's recall against exact brute-force search?* A misconfigured index can drops the right document 20% of the time while returning results in three milliseconds, making everyone blame the LLM. Also check scale honestly: if the dataset holds fewer than 100,000 vectors, an exact scan inside Postgres is often fast enough, simpler to operate, and 100% accurate with zero index tuning.
+## How the lessons connect
 
-## Production stack, trade-offs, and what blows up
+1. **The simple way.** Compare with everything, which is always right (lesson 1).
+2. **Two faster ways.** Group similar vectors (lesson 2) and search a few groups (lesson 3), or walk from neighbour to neighbour (lesson 4). Both sometimes miss something, and you measure how much.
+3. **What real users need.** Search only in their own documents (lesson 5), and change or delete entries (lesson 6).
+4. **A real database.** Survive a power cut (lesson 7), combine all parts (lesson 8), and make it available to other programs (lesson 9).
 
-The pure-Python clustered index and write-ahead log you build here show how approximate search works; in production, teams pick `pgvector`/`pgvectorscale` inside `Postgres`, hybrid engines (`Elasticsearch`, `Vespa`), or dedicated stores (`Qdrant`, `Turbopuffer`, `Pinecone`). The trade-off is operational unity versus scale: `Postgres` gives you ACID transactions, joins, and row-level ACLs in one place, while dedicated stores handle huge corpora with lower tail latency at the cost of dual-write sync bugs.
+## Why this matters at work
 
-- **Applying metadata or permission filters after top-K ANN retrieval:** when a user can see only 2% of documents, post-filtering returns empty results, or leaks unauthorized snippets if ACLs lag source edits.
-- **Letting deleted-document tombstones pile up without compaction:** recall silently degrades and memory swells until latency spikes or an uncompacted node OOMs under load.
-- **Dual-writing primary records and vectors without an outbox:** deleted or edited documents linger in the index, making the app cite stale prices or revoked policies.
+Whenever a product searches by meaning, there is a vector index underneath: assistants that answer from documents, "similar products", the search for duplicates.
+
+Look for words such as `hnsw`, `ivfflat`, `ef_search` or `lists` in the settings of your team's database. Then ask: how many of the true results does our index find? Few teams have measured it. If the index misses the right document in one case out of five, everybody blames the language model.
+
+And ask how many vectors there are. Below about 100,000, comparing them all is often fast enough, and it is never wrong.
+
+## In production
+
+Many teams use `pgvector`, an extension of the Postgres database they already have, so documents and vectors stay together. Special vector databases handle larger amounts and are faster, but then the same data lives in two places and has to be kept in step.
+
+What goes wrong most often:
+
+- **Filtering after the search.** Someone who may see only 2% of the documents often gets an empty page.
+- **Deleted entries are never cleaned up.** The search gets slower and worse, week after week.
+- **A document is deleted, its vector is not.** The assistant keeps quoting a contract that no longer exists.

@@ -1,7 +1,7 @@
 ---
 title: Tokenizer from scratch
 level: Small
-summary: Language models never actually read letters or words. They read integer IDs produced by a tokenizer. Build the same byte-pair encoder used inside GPT and Llama, and token bills, context limits, and strange model blind spots immediately click into place.
+summary: A language model never sees letters or words. It sees numbers called tokens. Build the program that makes them, the same way GPT and Llama do it, and use it to predict what a request costs and whether it fits.
 teaches: Tokens, UTF-8, byte pair encoding, special tokens, token budgets
 milestones: The parts that do the work :: You can turn any text into numbers and back | The working program :: You train, save and use your own tokenizer from the command line
 run: python run.py
@@ -21,23 +21,35 @@ view.tokens([vocab[i].decode("utf-8", "replace") for i in ids])
 view.figures([("Tokens", len(ids)), ("Bytes", len(words.encode())), ("Characters", len(words))])
 ```
 
-## Where you see this in real products
+## What you will build
 
-Once you know how text gets sliced into tokens, a surprising number of everyday AI engineering details suddenly make sense:
+A [[tokenizer]]: a program that turns text into numbers for a language model, and turns the model's numbers back into text. You train it on a text, save it in a file, and use it from the command line.
 
-- **API bills and latency.** Model providers meter both input and output in tokens, and languages or formats that split into more pieces (like non-Latin scripts, URLs, or dense JSON) cost more and run slower.
-- **Context windows and rate limits.** A "200k context window" or a "tokens-per-minute" quota is counted in tokens, not words or characters, so a single pasted log file can burn through your budget faster than expected.
-- **Document chunking for search.** Every embedding model has a hard token ceiling, which is why retrieval pipelines slice documents by token count rather than character length.
-- **Fine-tuning pipelines.** Training data has to be encoded with the exact tokenizer and special control tokens the base model was pretrained with, or the model cannot tell where a user turn ends and an assistant turn begins.
+## Before you start
 
-## What to look for on an engineering team
+You should be comfortable with functions, loops, lists, dictionaries and classes in Python. If not, do **Your first program** first. You need no knowledge of AI.
 
-In production codebases, teams rarely maintain a custom tokenizer: you will usually see `tiktoken`, `sentencepiece`, `tokenizer.json`, or Hugging Face's `AutoTokenizer`. When you join a team, two questions save hours of debugging: *does our token counter match the exact model we are calling*, and *do we count tokens before sending the request?* Estimating with the wrong tokenizer (or using a rough word-count heuristic) is one of the most common reasons long customer documents crash in production with a "context length exceeded" error.
+## How the lessons connect
 
-## Production stack, trade-offs, and what blows up
+1. **Text as numbers.** Every text can be written as bytes, but that gives far too many of them (lesson 1).
+2. **Shorter by merging.** You find pairs that often stand together and give each its own number. Doing that repeatedly is called training (lessons 2 and 3).
+3. **There and back.** You apply the learned rules to new text, and turn numbers into text again (lessons 4 and 5).
+4. **Using it with a model.** You mark who is speaking in a chat, and work out cost and length before you send anything (lessons 6 and 7).
+5. **A finished tool.** You make training fast, put everything in one object, and add commands (lessons 8 to 10).
 
-The pure-Python byte-pair encoder you build here is clear enough to trace line by line, but far too slow for live traffic; production stacks run compiled Rust or C++ implementations such as `tiktoken`, Hugging Face `tokenizers`, or `SentencePiece`. The trade-off is throughput and exactness versus portability: native tokenizers encode megabytes per second and match provider billing to the exact integer, whereas lightweight JS/Python approximations or character heuristics are easier to bundle in edge runtimes but drift wildly on code, JSON, and non-Latin scripts.
+## Why this matters at work
 
-- **Swapping models without swapping the tokenizer:** token budgets, chunk boundaries, and rate-limit pre-checks silently drift off by 20–40%, causing sudden `context_length_exceeded` 400s on long documents.
-- **Mutating the prompt prefix or control tokens between calls:** changing even a single leading token invalidates provider prompt caching, multiplying input costs and time-to-first-token across every turn.
-- **Slicing strings by character or byte instead of tokens:** splitting mid-UTF-8 sequence corrupts emoji and multilingual text, while splitting mid-word degrades retrieval quality and fine-tuning loss.
+- **Price and speed.** Providers charge per token, for what you send and for what you get back.
+- **Limits.** A "200,000 token context window" or a limit of tokens per minute is counted in tokens, not in words.
+- **Splitting documents.** Search systems cut documents into passages, and the models behind them accept only so many tokens at once.
+- **Fine-tuning.** Training data has to be prepared with exactly the tokenizer the model was made with.
+
+## In production
+
+Teams rarely write their own tokenizer. They use `tiktoken`, `sentencepiece` or Hugging Face `tokenizers`, which do the same as yours but in Rust or C++, and therefore much faster. Look for a file called `tokenizer.json`. Two questions are worth asking in a new team: *does our token counter belong to the model we call?* and *do we count before we send?*
+
+What goes wrong most often:
+
+- **The model was changed, the tokenizer was not.** All counts are off, and long documents suddenly fail with `context_length_exceeded`.
+- **Text is cut by characters.** A cut in the middle of an emoji leaves a broken character, and a cut in the middle of a sentence confuses the model.
+- **The beginning of the prompt changes on every call.** Providers can reuse work for a beginning they have seen before. One different token at the front makes that impossible.

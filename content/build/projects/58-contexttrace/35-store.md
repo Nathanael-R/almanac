@@ -1,5 +1,5 @@
 ---
-title: Give it a memory that survives a restart
+title: A database that survives a restart
 stage: One running service
 file: store.py
 node: store
@@ -7,27 +7,69 @@ gives: Documents, jobs and answers are still there after a crash
 prod: You could move these tables to Postgres with pgvector as they are. The lock below would become `SELECT ... FOR UPDATE SKIP LOCKED`, and you'd use migrations to change the tables.
 deep: architecture | reliability | python-and-services
 ---
-So far every part kept its things in a list or a dict. Stop the process and all of it is gone. A real service keeps its **state** in a database, and nothing else in the process matters: you can kill it at any moment and start another.
+Until now your parts have kept everything in lists and dictionaries. If the program ends, all of it is gone. A real service must be able to be stopped and started at any time. So everything that has to last goes into a [[database-schema|database]]. We use SQLite, which is part of Python and keeps everything in one file.
 
-Five tables are enough:
+Five tables are enough. You know most of them already:
 
-- `documents`: what a customer uploaded, and which version of it is **live**
-- `files`: the original bytes. In production these go to S3.
-- `jobs`: work that is still to do
-- `chunks`: passages with their vectors, per version
-- `answers`: every answer given, with its trace
+| Table | Contains | From lesson |
+|---|---|---|
+| `files` | the uploaded bytes | 1 and 2 |
+| `documents` | name, owner, status, live version | 1 and 14 |
+| `jobs` | the work still to do | 12 |
+| `chunks` | the passages with their vectors | 5 and 7 |
+| `answers` | every answer with its trace | 24 |
 
-The most important part is not the tables. It is `tx`, the **transaction**: either everything inside it happens, or nothing does.
+## All or nothing
+
+The most important part is not the tables. It is the [[transaction]]. An upload writes a document and a job. If the program dies between the two, there is a document that says `pending` for ever, because nobody has a job for it. A transaction makes sure that both are written, or neither:
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:", isolation_level=None)
+db.execute("create table documents (name text)")
+db.execute("BEGIN IMMEDIATE")
+db.execute("insert into documents values ('handbook.txt')")
+print("inside:", db.execute("select count(*) from documents").fetchone()[0])
+db.execute("ROLLBACK")
+print("after going back:", db.execute("select count(*) from documents").fetchone()[0])
+```
+
+```output
+inside: 1
+after going back: 0
+```
+
+`BEGIN` starts it, `COMMIT` makes everything valid, and `ROLLBACK` undoes everything. You want to write `with store.tx() as db:`, and the rest should happen by itself. You know the tool for this from the tracing lesson: `@contextmanager`, with `yield` in the middle.
+
+## Rows as dictionaries
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.row_factory = sqlite3.Row
+row = db.execute("select 1 as id, 'handbook.txt' as name").fetchone()
+print(type(row).__name__, "->", dict(row))
+```
+
+```output
+Row -> {'id': 1, 'name': 'handbook.txt'}
+```
+
+With plain dictionaries, the rest of your program never notices which database is behind it.
 
 ```predict
-Q: An upload writes the document row. The process dies before it writes the job row. There was no transaction. What does the customer see tomorrow?
-+ `pending`, forever >> The document exists, but no job will ever pick it up. No error, no log line. With one transaction neither row would exist, and the customer would simply upload again.
-- An error, because the job is missing >> Nobody looks for a missing job. Things that never started do not raise errors.
+Q: An upload writes the row for the document. Before it writes the row for the job, the program dies. There was no transaction. What does the customer see tomorrow?
++ `pending`, for ever >> The document exists, but nobody has the job of processing it. No error, no message. With a transaction, neither would exist, and the customer would simply upload it again.
+- An error, because the job is missing >> Nobody looks for a missing job. Things that never began do not report errors.
+- The finished document >> Nobody has worked on it.
 ```
 
 ```build
 === task
-`tx` starts with `BEGIN IMMEDIATE`, hands out the connection, and ends with `COMMIT`. If anything inside raises, it does `ROLLBACK` and lets the error continue. `rows` returns a list of plain dicts. Both hold the lock, because the web server uses several threads.
+1. `tx` takes the lock, runs `BEGIN IMMEDIATE`, and hands out `self.db`. If there is an error inside, it runs `ROLLBACK` and raises the error again. Otherwise it runs `COMMIT`.
+2. `rows` takes the lock as well, and returns a list of plain dictionaries.
 === starter
 import sqlite3, threading
 from contextlib import contextmanager
@@ -100,7 +142,7 @@ def _restart():
         with s.tx() as db: _add(db, "a.txt")
         s.db.close(); s = Store(p); out = _names(s); s.db.close(); return out
 === hint
-`with self.lock:` around everything. Then `BEGIN IMMEDIATE`, and `try: yield self.db` / `except BaseException: ROLLBACK; raise` / `else: COMMIT`.
+Put `with self.lock:` around everything. Then `BEGIN IMMEDIATE`, and `try: yield self.db`, `except BaseException:` with `ROLLBACK` and `raise`, and `else:` with `COMMIT`.
 === solution
 import sqlite3, threading
 from contextlib import contextmanager
@@ -145,4 +187,10 @@ class Store:
             return [dict(r) for r in self.db.execute(sql, values)]
 ```
 
-Values always travel separately from the SQL, as `?`. Building the statement with an f-string lets a file named `x'); DROP TABLE documents; --` run its own SQL.
+## What you have now
+
+A memory that survives crashes and never contains half of something. The **lock** is there because a web server works with several threads, and they share this connection.
+
+One rule for everything that follows: values are always passed separately, with `?` in the SQL. If you put them into the text yourself, a file called `x'); DROP TABLE documents; --` can run commands of its own. This is the well-known [[sql-injection|SQL injection]].
+
+Now the first part moves into this database: the upload.

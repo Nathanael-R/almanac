@@ -1,18 +1,77 @@
 ---
-title: Write, one word at a time
+title: Write text one word at a time
 stage: The parts that do the work
 file: generate.py
 gives: The generation loop inside every chatbot
 prod: `max_tokens` in a model API is the limit on this loop, and `stop_reason` (or `finish_reason`) tells you why it ended. Check it before you use the reply. If it ran out of tokens, the text stops halfway and any JSON in it is broken.
 deep: sampling#From scores to a token, step by step | model-apis#Every way a reply can end
 ---
-You now have every ingredient of a real text generator: a model that scores what might come next, temperature to sharpen or soften those scores, and `top_p` to trim the weird tail. Putting them into one loop (ask for probabilities, pick a single word, append it, and feed the updated sequence back in) gives you the exact generation loop running inside every chatbot.
+You have a model that says what may come next, and two functions that prepare the choice. Writing text means using them again and again:
 
-Watching this loop work also explains one of the strangest habits of language models. There is no outline hidden backstage and no backspace key: once the model emits a shaky first word, that word becomes part of the prompt for the next step, so the model keeps writing as if it meant to say it all along. That is also why every loop needs clear exits: a stop token, a dead end, or a hard word limit.
+1. Ask the model what can follow the **last** word.
+2. Apply temperature and top-p.
+3. Pick one word by chance, and add it to the text.
+4. Start again at 1, with the longer text.
+
+Every chatbot works like this. It also explains a strange habit: a model has no plan and no way to delete. If the first words of an answer are wrong, they are part of the text now, and the model goes on as if it had meant them.
+
+## Picking by chance
+
+`rng.choices` picks from a list, and the weights say how likely each item is. `rng` is a **random generator**. If you start it with the same number, the seed, it makes the same "random" choices again, which is very useful for tests:
+
+```python
+import random
+
+rng = random.Random(3)
+print(rng.choices(["days", "weeks"], [0.7, 0.3], k=10))
+print(random.Random(3).choices(["days", "weeks"], [0.7, 0.3], k=3))
+```
+
+```output
+['days', 'days', 'days', 'days', 'days', 'days', 'days', 'weeks', 'days', 'days']
+['days', 'days', 'days']
+```
+
+It always returns a list, so for a single word you take item `[0]`.
+
+## From probabilities back to scores
+
+Your `softmax` expects scores, but the counting model gives probabilities. The logarithm `math.log` undoes `exp`, so it turns a probability back into a score. With temperature 1, you get exactly what you started with:
+
+```python
+import math
+from softmax import softmax
+
+probs = [0.75, 0.25]
+scores = [math.log(p) for p in probs]
+print([round(p, 2) for p in softmax(scores, 1)])
+print([round(p, 2) for p in softmax(scores, 0.5)])
+```
+
+```output
+[0.75, 0.25]
+[0.9, 0.1]
+```
+
+## Every loop needs an end
+
+There are three reasons to stop: the text is complete (here, the model wrote a full stop), nothing can follow, or a limit is reached. Real APIs have the same three. `max_tokens` is the limit, and a field such as `stop_reason` tells you which one applied.
+
+```predict
+Q: Someone calls `next_probs` once, before the loop, and uses the result in every round. What does the text look like?
+- The same as before, only faster >> The last word changes in every round, so the possible next words change too.
++ Every word is chosen as if it followed the first one >> The model never sees what it has written. This is also why output is slow and expensive: one full pass through the model for each token.
+- It stops after one word >> The loop goes on, but with the wrong probabilities.
+```
 
 ```build
 === task
-Write until `limit` new words are made, or until `.` is written, or until nothing can follow. Use the temperature on the logs of the probabilities, then `top_p`, then pick with `rng`.
+`write(model, start, limit, temperature, p, rng)` returns the finished text. At the moment it adds a single word, always the most likely one. Turn it into a loop that makes at most `limit` new words. In each round:
+
+1. Ask for the probabilities after the last word. If there are none, stop.
+2. Put the words into a list `options`, and turn their probabilities into scores with `math.log`. Apply `softmax` with the temperature.
+3. Join words and chances into a dictionary with `dict(zip(...))`, and apply `top_p`.
+4. Pick one with `rng.choices`, and add it. If it is `.`, stop.
 === starter
 import math
 from counts import next_probs
@@ -64,6 +123,12 @@ def write(model, start: list[str], limit: int, temperature: float, p: float, rng
             break
     return " ".join(words)
 ```
+
+## What you have now
+
+A program that writes. Its sentences are often odd, because it remembers only one word. But the loop is the real one, and a large model would fit into the same place.
+
+When you play with the settings, you form an opinion about what is "better". The next lesson replaces that opinion with a measurement.
 
 ```play Five tries at the same start
 look :: Find the point where it stops repeating itself, and the point where it stops making sense.

@@ -1,5 +1,5 @@
 ---
-title: Decide what to fix next
+title: Error analysis: decide what to fix next
 stage: Ship it and keep it healthy
 file: triage.py
 node: release
@@ -7,18 +7,59 @@ gives: Every failure tells you which part to improve
 prod: Set aside an hour a week to read answers that went wrong, and write down why: bad search, bad chunk, unclear prompt, broken tool. Otherwise you can spend months debating which model to use while the real problem is in search.
 deep: rag#When an answer is wrong | datasets#From raw logs to a training file | fine-tuning#Should you? | distillation-and-preferences#A cascade in production | the-job#The life of one feature | career#Tell a project in two minutes
 ---
-It is live. People press thumbs down. Do you need a better model, a new prompt, [[fine-tuning]]? The answer is in your traces, because each failure broke at *one* place. Sorting failures by cause is [[error-analysis]], and it is the habit that separates people who improve systems from people who change them.
+It is Monday morning, and there are 30 bad answers from last week. A colleague says: "We need a better model." That is what nearly everybody says first, and it is usually wrong. A better model does not help if the document is missing, or if the search has not found it.
+
+Your traces know better. In each case the chain broke at **one** particular place. Go through it from the front, and stop at the first break. Whatever came after it never had a chance.
+
+| Question, in this order | If not, the cause is |
+|---|---|
+| Is there a document with the answer? | `missing_document` |
+| Did the search find it? | `retrieval` |
+| Was it among the best that went to the model? | `ranking` |
+| Did the system answer at all? | `refused` |
+| Then the model had everything, and was wrong | `generation` |
+
+```python
+trace = {"right": "h#3", "found": ["h#1", "h#3"], "kept": ["h#1"]}
+print("found by search:", trace["right"] in trace["found"])
+print("sent to the model:", trace["right"] in trace["kept"])
+```
+
+```output
+found by search: True
+sent to the model: False
+```
+
+Here the right chunk was found and then sorted out. A new model would change nothing. The reranker needs attention.
+
+Somebody has to look up by hand which chunk would have been right. For 30 cases, that takes about an hour. No other hour teaches you so much about your system.
+
+## Count the causes
+
+```python
+from collections import Counter
+
+causes = Counter(["retrieval", "generation", "retrieval", "ranking"])
+print(sorted(causes.items(), key=lambda pair: (-pair[1], pair[0])))
+```
+
+```output
+[('retrieval', 2), ('generation', 1), ('ranking', 1)]
+```
+
+The most frequent cause is your plan for the week. This is [[error-analysis]].
 
 ```predict
-Q: The right passage was never found, and the answer was wrong. Would a stronger model help?
-- Yes, stronger models know more >> It might guess better, from memory, without a source. You do not want that here.
-+ No, it never saw the passage >> Search comes first. The best reader cannot read a page nobody gave them.
-- Only after fine-tuning >> Fine-tuning teaches style and habits. It is a poor way to teach facts that change next month.
+Q: The right passage was never found, and the answer was wrong. Would a more powerful model help?
+- Yes, it knows more >> It might guess better, from memory and without a source. That is exactly what you do not want.
++ No, it never saw the passage >> The best reader cannot read a page that nobody has given them.
+- Only after special training >> Training teaches a style. It is a poor way to teach facts that change next month.
 ```
 
 ```build
 === task
-`diagnose` returns the **first** thing that broke: `"missing_document"`, `"retrieval"`, `"ranking"`, `"refused"`, `"generation"` or `"ok"`. Then `priorities` counts the causes of all failures, largest first, ties by name.
+1. `diagnose(t)` returns `"ok"` if `t["correct"]` is true. Otherwise it returns the first cause, in the order of the table. `t["right"]` is `None` if no document has the answer.
+2. `priorities(traces)` counts the causes of all failures, without `"ok"`, as a list of pairs. The most frequent comes first, and equal ones are sorted by name.
 === starter
 def diagnose(t: dict) -> str:
     """t: right (id of the right chunk or None), found (ids from search), kept (ids sent to the model),
@@ -67,6 +108,12 @@ def priorities(traces: list[dict]) -> list[tuple[str, int]]:
     causes = Counter(cause for cause in map(diagnose, traces) if cause != "ok")
     return sorted(causes.items(), key=lambda pair: (-pair[1], pair[0]))
 ```
+
+## What you have now
+
+A method instead of a feeling. Each of these failures also becomes a new test question for stage 6, so it cannot return unnoticed. Your system gets better with each mistake, and this cycle is called a [[data-flywheel]].
+
+Take a moment. You have written 34 parts, and each does one thing well. In the last stage they become **one** program: a service with a database, a worker and a web page.
 
 ```play A week of thumbs down
 look :: The most frequent cause decides next week. Is it really the model?

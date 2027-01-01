@@ -1,7 +1,7 @@
 ---
 title: Prompt lab
 level: Small
-summary: Zero-shot, few-shot, chain of thought, self-consistency, and ReAct: implement every major prompting pattern as clean, testable code, then benchmark which ones actually earn their extra tokens.
+summary: Everybody has an opinion about good prompts. Here you build the main techniques one by one, as small functions, and then let them compete to see which are worth their price.
 teaches: Prompt structure, few-shot, chain of thought, self-consistency, chaining, ReAct, versions, comparison
 milestones: The parts that do the work :: Every technique is a small function you can test | The working program :: One command says which prompt wins and what it costs
 run: python run.py
@@ -25,22 +25,35 @@ else:
 view.figures([("Your code reads", got, "good" if got == right else "bad"), ("Right answer", right), ("Tokens", cost)])
 ```
 
-## Where you see this in real products
+## What you will build
 
-Prompt engineering sounds informal until you see how much production leverage lives in how a task is framed, decomposed, and verified:
+A small laboratory for prompts. A [[prompt]] is the text you send to a language model. You build the well-known techniques, and a program that asks the same questions with each of them, counts the right answers, and tells you which prompt to use.
 
-- **The first line of quality work.** Nearly every AI feature begins life as a prompt, and teams routinely get 20-point accuracy gains by tightening instructions, adding well-chosen few-shot examples, or splitting one overloaded prompt into two focused steps long before fine-tuning becomes worthwhile.
-- **Cost-versus-accuracy trade-offs.** Techniques like chain-of-thought reasoning or majority voting can lift reliability on tricky tasks, yet they multiply output tokens and latency. Measuring both accuracy and token cost side by side tells you when a fancier pattern actually pays for itself.
-- **Engineering interviews and design reviews.** "How would you improve a flaky prompt?" is one of the most common AI engineering questions. The strongest answer always starts with measurement: lock down a repeatable test set first, then change one variable at a time.
+The model is a stand-in, `pupil.py`. It reacts to prompts in the way studies describe for real models, for example by calculating better when it may write down the steps. That makes every result repeatable, and free.
 
-## What to look for on an engineering team
+## Before you start
 
-Look for where prompts live, ideally in versioned template files or a prompt registry like Langfuse or Braintrust rather than buried as multi-line string literals scattered across application code. Ask three simple questions: *which prompt version is running in production right now, who can edit it, and what evaluation suite ran before the last change shipped?* If nobody can answer those three questions, bringing prompts under version control and automated comparison is one of the highest-impact improvements you can make in your first week.
+You need functions, lists and dictionaries. It helps to have done **Chat client**, but it is not required. Regular expressions appear in several lessons, and each new pattern is explained.
 
-## Production stack, trade-offs, and what blows up
+## How the lessons connect
 
-The pure-Python prompt functions and CLI comparator you build here capture the heart of disciplined iteration; in production, teams version prompts alongside code or in registries like `Langfuse`, `Braintrust`, or `PromptLayer`, compose multi-step chains in `LangGraph` or plain typed functions, and optimize instructions systematically with `DSPy`. The trade-off is agility versus governance: editing prompts in an external UI lets product teams ship copy tweaks without deploys, whereas keeping prompts in Git guarantees code review, atomic schema lockstep, and clean rollbacks.
+1. **Write one good prompt.** Give it clear parts (lesson 1) and fitting examples (lesson 2).
+2. **Get better answers to hard questions.** Let the model think first (lesson 3), and ask several times (lesson 4).
+3. **Split up big jobs.** One step after another with checks (lesson 5), or with tools (lesson 6).
+4. **Work like an engineer.** Give prompts versions (lesson 7), let them compete (lesson 8), and stop bad ones before they reach users (lesson 9).
 
-- **Stacking self-consistency voting or long chain-of-thought on hot paths:** multiplying calls by 5–7x for a 2% accuracy gain explodes p99 latency and blows past monthly token budgets.
-- **Injecting dynamic user data or timestamps at the top of the prompt:** breaking the static prefix invalidates provider prompt caching, erasing 50–90% cost savings on long few-shot templates.
-- **Optimizing a prompt by eyeballing three cherry-picked examples:** fixing one embarrassing bug silently regresses twenty working cases that nobody re-checked, creating whack-a-mole quality drift.
+## Why this matters at work
+
+Nearly every AI feature begins as a prompt, and better instructions often bring more than a more expensive model. In interviews, a common question is "how would you improve this prompt?" A strong answer starts with measuring: collect test cases, change one thing, and compare.
+
+In a new team, ask: which version of the prompt is running now, who may change it, and what was tested before the last change? If nobody knows, you have found your first useful project.
+
+## In production
+
+Teams keep prompts in Git next to the code, or in tools such as Langfuse and Braintrust. In Git, every change is reviewed. In a tool, colleagues who do not program can work on the texts too.
+
+What goes wrong most often:
+
+- **An expensive technique is used everywhere.** Five calls for each question bring 2% more right answers and cost five times as much.
+- **Something that changes stands at the top.** A date in the first line prevents **prompt caching**, and the whole prompt is paid for in full each time.
+- **A prompt is judged by three examples.** One embarrassing case is fixed, and twenty others get worse without anybody noticing.

@@ -1,8 +1,8 @@
 ---
 title: Your first program
 level: Start here
-summary: Build a working company help desk from scratch: no AI yet, and no prior Python needed. By the end you will read Python with confidence and see the exact moment where hand-written rules hit a wall and a language model takes over.
-teaches: Names, functions, loops, lists, dictionaries, files, errors, objects, a real command-line program
+summary: Build a working company help desk from scratch. You need no Python and no AI knowledge. Each lesson adds one new idea to the same program, and at the end you will see exactly where hand-written rules stop working and a language model becomes useful.
+teaches: Variables, functions, decisions, lists, loops, dictionaries, files, errors, objects, a command-line program
 milestones: The words of the language :: You can read and write the Python that every later project uses | A program that works :: It reads your answers from a file and learns what it is missing
 run: python run.py
 ---
@@ -21,20 +21,44 @@ view.bars([(e["q"], score(clean(words), clean(e["q"])), f"{score(clean(words), c
 view.say(reply(words, faq))
 ```
 
-## How to work here
+## Who this is for
 
-If this is your very first time writing code, you are in the right place. Every lesson gives you one small, self-contained job so you never have to stare at a blank screen. Start by reading the short explanation at the top, then click **Run** on the starter code right away. It is already close to working on purpose. Use **Watch it run** to step through the program line by line and see what each variable holds as the computer thinks. From there, tweak the code a little at a time until every check turns green.
+This project is the start of the course. You do not need to have written code before. If you already know Python, read the titles below, do the lessons whose topic you are unsure about, and go on to the tokenizer.
 
-Expect to make plenty of mistakes along the way. That is how every engineer actually works, and it is why the automated checks are here: they catch slips immediately, nobody is grading you, and nothing you type can break anything.
+## What you will build
 
-## What you will understand by the end
+A help desk for a company. Someone types a question, the program finds the closest question it knows and gives the stored answer. If nothing is close enough, it says so and writes the question down for the team.
 
-Even the largest production AI systems follow the same four-step skeleton you are about to build here: clean up messy user input, search for the closest match, decide whether the match is trustworthy enough to answer, and record the gaps so the system improves next week. Once you have written those four pieces by hand, the leap to modern AI stops feeling like magic. In [[rag]], your word-matching function turns into an [[embedding]] search, and your fixed handbook replies become a language model that writes an answer grounded in the passages you found.
+That takes four pieces, and each group of lessons adds one:
 
-## Production stack, trade-offs, and what blows up
+1. **Talk to a person.** Variables, functions and lists let the program greet someone and show what it knows (lessons 1 to 3).
+2. **Compare two sentences.** You clean up what people type and count the words two sentences share (lessons 4 and 5).
+3. **Find and decide.** You store questions with their answers, find the closest one, and refuse when it is not close enough (lessons 6 to 8).
+4. **Become a real program.** It reads its answers from a file, remembers what it could not answer, and runs from the command line (lessons 9 to 12).
 
-The pure-Python help desk you build here keeps its FAQ in a plain text file and matches words with a loop; in production, teams graduate to Postgres full-text search (`tsvector`), `Elasticsearch`/`OpenSearch`, or hybrid keyword-plus-vector search behind a web service like `FastAPI` or `Express`. The core trade-off is simplicity versus recall: keyword search inside your existing database is cheap, deterministic, and trivial to debug, whereas adding semantic search and an LLM answerer catches paraphrased questions at the cost of latency, token spend, and hallucination risk.
+## How a lesson works
 
-- **Setting the confidence threshold too low:** the bot replies with a confident, irrelevant policy instead of escalating, eroding user trust far faster than an honest "I don't know."
-- **Skipping input normalization and size caps:** one pasted email chain or stray control character crashes the parser or triggers catastrophic regex backtracking that stalls the server.
-- **Ignoring the unanswered-question log:** the same ten gaps repeat every week while support load never drops, leaving the team blind to what users actually ask.
+Every lesson in this course has the same shape:
+
+1. **An explanation** of one new idea, with small examples and what they print.
+2. **A question** to check that the idea has landed. Answer it before you go on. If you get it wrong, read the reply, because it tells you what to look at again.
+3. **An exercise.** The editor is never empty. You get code that almost works, a description of what it should do, and automatic checks. Press **Run tests** straight away to see which checks fail, then change a little at a time.
+4. **A short summary** of what you have now, and why the next lesson follows.
+
+Use **Watch** whenever you are unsure what a line does. It goes through the program step by step and shows what every variable holds.
+
+You will make mistakes, and that is a normal part of programming at every level. The checks are there to find them early. Nothing you type can break anything.
+
+## Where this leads
+
+Large AI products follow the same steps as this help desk: clean up the input, search for the closest match, decide whether it is good enough, and record what was missing. In later projects the word counting becomes an [[embedding]] search, and the stored replies become text written by a language model from the passages you found. That combination is called [[rag]].
+
+## In production
+
+A real help desk would not keep its answers in a text file or compare words with a loop. Teams use the full-text search in Postgres, or a search engine such as Elasticsearch or OpenSearch, behind a web service. Keyword search like yours is cheap, fast and easy to check. Adding search by meaning and a language model catches questions in other words, and costs more time and money per question. It can also invent things.
+
+Three mistakes to know about, all of which you will meet in small form here:
+
+- **The limit for answering is too low.** The bot gives a confident answer to a different question. People lose trust in it much faster than after an honest "I don't know".
+- **Input is not cleaned or limited.** Someone pastes a whole e-mail chain, and the program becomes slow or crashes.
+- **Nobody reads the list of unanswered questions.** The same ten gaps come back every week.

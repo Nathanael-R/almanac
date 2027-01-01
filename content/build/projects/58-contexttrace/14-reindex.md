@@ -9,9 +9,7 @@ deep: deployment#Changing an index without anyone noticing | chunking#Keep it cu
 repo: chunking.py
 probe: def reindex_document_with_headings :: You already embed before you delete, so a failed embedding loses nothing. That was a good instinct.
 ---
-Suppose HR uploads an updated employee handbook. The tempting shortcut is to delete the old chunks, re-embed the new PDF, and insert the fresh rows, but while those embedding calls are in flight, the handbook vanishes from search, and anyone asking about annual leave gets a flat "I could not find that."
-
-Instead, build the new version beside the live one and flip a single pointer once every chunk is ready. Assigning version numbers at the *start* of each job also protects against a sneaky race: if two edits kick off back to back and the older job finishes late, checking the version stops it from overwriting newer text, while keeping one previous version gives you an instant rollback.
+The personnel department uploads a new version of the handbook. The simple way: delete the old chunks, calculate the new vectors, and save the new chunks. During this minute, the handbook does not exist. Whoever asks about leave right now is told: "I could not find that." And if the embedding service fails in the middle, the minute becomes a night.
 
 ```play Someone asks during the update
 look :: In which case does somebody hear “no such document”?
@@ -26,9 +24,63 @@ gone = way == "delete then add" and 2 <= t < 8
 view.message("ContextTrace", "I could not find that in the documents." if gone else "You get 25 days of leave.", "bad" if gone else "good")
 ```
 
+## Build first, then switch
+
+The better way: build the new version **next to** the old one. As long as it is not complete, everybody gets the old one. Then change a single number, `live`, and everybody gets the new one. There is no moment in between.
+
+```python
+index = {"handbook": {"live": 1, "next": 2, "versions": {1: ["20 days"]}}}
+entry = index["handbook"]
+
+entry["versions"][2] = ["25 days"]
+print("while building:", entry["versions"][entry["live"]])
+entry["live"] = 2
+print("after switching:", entry["versions"][entry["live"]])
+```
+
+```output
+while building: ['20 days']
+after switching: ['25 days']
+```
+
+Such a change that happens completely or not at all is called **atomic**.
+
+## Who was first?
+
+Two versions are uploaded shortly after one another. Two workers begin. The first is slow, and finishes last. If it now simply sets `live`, the old text replaces the new one.
+
+So the number is given out at the **start** of the work, not at the end. Whoever started later has the higher number, and so the newer text. A lower one must not replace a higher one:
+
+```python
+live = 0
+for version, text in [(2, "newest, finished first"), (1, "older, finished last")]:
+    if version < live:
+        print("refused:", text)
+    else:
+        live = version
+        print("live:", text)
+```
+
+```output
+live: newest, finished first
+refused: older, finished last
+```
+
+Keep the previous version for a while. If the new one is bad, you can go back in a second, which is called a [[rollback]].
+
+```predict
+Q: A new version arrives, but cutting it results in no chunks at all, because the file is a scanned picture. What should `publish` do?
+- Make it live, since it is the newest >> Then the handbook is empty, and nobody finds anything.
++ Refuse, and keep the old one >> An empty result is nearly always a mistake. Yesterday's handbook is better than none.
+- Delete the document >> Nobody asked for that.
+```
+
 ```build
 === task
-Write the swap. New chunks get the next `version` number. Only when **all** are ready does `live` move to it. An older job that finishes late must not replace a newer version.
+`publish(index, doc, version, chunks)` accepts everything so far.
+
+1. Return `False` if there are no chunks, or if `version` is lower than the one that is live.
+2. At the end, delete all but the two highest versions.
 === starter
 def start_version(index: dict, doc: str) -> int:
     """index[doc] = {"live": 1, "next": 2, "versions": {1: [...]}}"""
@@ -99,6 +151,12 @@ def live_chunks(index: dict, doc: str) -> list:
     entry = index.get(doc)
     return entry["versions"].get(entry["live"], []) if entry else []
 ```
+
+## What you have now
+
+A document can be replaced while a hundred people ask about it. This pattern, building beside it and then switching over, is used for whole services as well.
+
+The fourth stage is finished: documents become searchable by themselves. Now for the heart of the project, the answer. It begins with the question of who may see what.
 
 ```work Marta, database admin
 "We're changing the embedding model. Can we do the [[migration]] on Friday evening with some downtime?"

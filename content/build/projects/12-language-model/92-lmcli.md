@@ -1,18 +1,78 @@
 ---
-title: Train it on a book of your own
+title: Train it on your own text, and score it honestly
 stage: The working program
 file: cli.py
 gives: A language model for any text file, with an honest score
 prod: Put some text aside before you train, and don't let the model see it. Training runs report a loss for both parts, and the one on the held-back text tells you how the model will do on something new.
 deep: machine-learning | evaluation
 ---
-Up to now your model has only learned from a tiny built-in sample. Here you turn it into a real command-line tool that can train on any text file you point it at (a favourite novel, old blog posts, or your own notes), save the learned counts to disk, write new sentences on demand, and score how well it predicts text.
+The built-in sample has about 80 words. With a whole book the model becomes much more fun. This lesson adds the commands `train`, `write` and `score`, in the same style as your tokenizer.
 
-The catch is keeping that score honest. If you train on 100% of a book and then ask for the model's perplexity on the exact same words, it will look brilliant simply because it memorised every sentence. Instead, your `train` command holds back the **last tenth** of the file before learning a single word, then scores the finished model on that unseen slice.
+## Keep some text aside
+
+Suppose you train on a complete book and then measure the perplexity on the same book. The result will be excellent and worthless, because the model has already seen every sentence. A mistake of this kind is called [[data-leakage]].
+
+So you split the text **before** training. The first nine tenths are for learning, and the last tenth is only for measuring:
+
+```python
+words = list(range(20))
+cut = len(words) * 9 // 10
+print(cut)
+print(words[:cut][-3:], words[cut:])
+```
+
+```output
+18
+[15, 16, 17] [18, 19]
+```
+
+`//` divides and rounds down to a whole number.
+
+## Preparing the text
+
+The model needs words, and it must know where a sentence ends. `words_of` writes everything in small letters, keeps `.`, `!` and `?` as separate words, and turns all three into a full stop, because the writing loop waits for exactly that sign.
+
+A short form of `if` and `else` fits into one line and gives a value:
+
+```python
+print(["." if w in ".!?" else w for w in ["hi", "!", "ok", "?"]])
+```
+
+```output
+['hi', '.', 'ok', '.']
+```
+
+## Saving the model
+
+JSON does not allow tuples as keys, but your contexts are tuples. So the file holds a **list of pairs**, context and counts, and `load_model` builds the dictionary from it again:
+
+```python
+import json
+
+counts = {("on", "the"): {"mat": 2}}
+text = json.dumps([[list(k), v] for k, v in counts.items()])
+print(text)
+print({tuple(k): v for k, v in json.loads(text)})
+```
+
+```output
+[[["on", "the"], {"mat": 2}]]
+{('on', 'the'): {'mat': 2}}
+```
+
+```predict
+Q: Model A reports a perplexity of 5 on its own training text. Model B reports 60 on text it has never seen. Which is better?
+- A, 5 is lower >> The two numbers measure different things, so you cannot compare them.
++ You cannot tell >> Measure both on the same unseen text. A may simply have learned its book by heart.
+- B, since it was measured honestly >> The measurement is honest, but that alone does not make the model better.
+```
 
 ```build
 === task
-`words_of(text)` makes lower-case words, with `. ! ?` as separate words, all written as `.`. `main` knows `train FILE OUT [ORDER]`, `write MODEL [START...]` and `score MODEL FILE`, with exit codes as in the tokenizer: 2 for usage, 1 for errors. `train` prints the score on the held-out tenth.
+Two lines are wrong:
+
+1. In `words_of`, turn `.`, `!` and `?` all into `.`
+2. In the `train` command, learn only from the words before `cut`. The score is computed on the rest.
 === starter
 import json, random, re
 from collections import Counter
@@ -59,8 +119,8 @@ def main(argv: list[str]) -> int:
         return 1
     return 0
 === lines
-model = NGram(order).learn(words) :: It has already seen the part you are about to test it on. That is [[data-leakage]], and the score looks wonderful.
-w :: `!` and `?` never end a sentence, because `compose` waits for a full stop.
+model = NGram(order).learn(words) :: It has already seen the part you are about to test it on, so the score looks wonderful and means nothing.
+w :: `!` and `?` never end a sentence this way, because `compose` waits for a full stop.
 === check
 Sentences end in one way :: words_of("Hi there! OK?") == ["hi", "there", ".", "ok", "."]
 Train, write and score :: _run()[0] == [0, 0, 0]
@@ -132,3 +192,9 @@ def main(argv: list[str]) -> int:
         return 1
     return 0
 ```
+
+## What you have built
+
+A language model you can train on any text, with a score you can defend. You also know what happens in a chatbot between the prediction and the text on the screen, and what its settings change.
+
+What is missing is a better way to learn than counting. In **A neural network that learns**, the next project, you build the method that all modern models are trained with.

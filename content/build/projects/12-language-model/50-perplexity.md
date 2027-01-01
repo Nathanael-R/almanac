@@ -1,18 +1,72 @@
 ---
-title: Is it a good model?
+title: Perplexity: measure how good the model is
 stage: The parts that do the work
 file: perplexity.py
 gives: One number for how surprised a model is by real text
 prod: Training dashboards usually show **cross-entropy loss**, which is the logarithm of perplexity. Look at the validation loss. If it keeps going down on text the model hasn't seen, training is working.
 deep: maths-you-use#Logs: surprise | machine-learning#Leakage: the silent cheat
 ---
-Reading a few generated sentences gives you a gut feel for a language model, yet gut feel cannot tell you whether yesterday's tweak actually made the model better or just got lucky on three prompts. You need a single repeatable number. The idea is simple: hand the model real text it has never seen, and measure how surprised it is by each word that actually appears.
+You change something in your model. Is it better now? Reading a few sentences will not tell you, because you might just have been lucky. You need a number that you can compare.
 
-[[perplexity]] turns that average surprise into something intuitive: the effective number of equally likely choices the model feels it is guessing between at each step. A perplexity of 1 means it predicted every word with 100% certainty; a perplexity of 2 is like flipping a fair coin; a perplexity of 10 means it was as torn as picking among ten candidates. Lower is always better.
+## A good model is rarely surprised
+
+Take real text and go through it word by word. At each step, ask the model how likely it thought the word that really came. A good model gave it a high probability.
+
+Turn that into **surprise** with `-log(probability)`:
+
+```python
+import math
+
+for chance in [1.0, 0.5, 0.1, 0.001]:
+    print(chance, round(0 - math.log(chance), 2))
+```
+
+```output
+1.0 0.0
+0.5 0.69
+0.1 2.3
+0.001 6.91
+```
+
+Something certain is no surprise at all. The less likely it was, the larger the number.
+
+## From surprise to perplexity
+
+Average the surprise over all words, so that long and short texts can be compared. Then take `math.exp` of the average. The result is the [[perplexity]]:
+
+```python
+import math
+
+for chances in [[1.0, 1.0], [0.5, 0.5], [0.1, 0.1]]:
+    average = sum(-math.log(c) for c in chances) / len(chances)
+    print(chances, "->", round(math.exp(average), 2))
+```
+
+```output
+[1.0, 1.0] -> 1.0
+[0.5, 0.5] -> 2.0
+[0.1, 0.1] -> 10.0
+```
+
+You can read it as a number of choices. A perplexity of 2 means that the model was as unsure as between two equally likely words. At 10 it was as unsure as between ten. Lower is better, and 1 is perfect.
+
+## A word it never expected
+
+If the model gave a word the probability 0, then `log(0)` is an error, and one unknown word would ruin the measurement. So any probability below a small value, the **floor**, is raised to it. That is a simple form of **smoothing**.
+
+```predict
+Q: Which text should you use to measure the model?
+- The text it learned from >> It has seen those word pairs, so it looks better than it is.
++ A text it has never seen >> Only this shows how it will do on something new. You will meet this rule in every project about quality.
+- It makes no difference >> Compare the two in the demo below the exercise. The gap is large.
+```
 
 ```build
 === task
-Average `-log(probability)` over all steps, then take `exp` of that. A word the model thought impossible gets the tiny probability `floor` instead of 0.
+`perplexity(model, words, floor)` returns the perplexity of a text.
+
+1. `next_probs(model, a)` may not contain the word `b`. Use 0 in that case, and raise every probability to at least `floor` with `max`.
+2. Return `math.exp` of the **average** surprise, not the sum.
 === starter
 import math
 from counts import next_probs
@@ -42,6 +96,12 @@ def perplexity(model, words: list[str], floor: float = 0.001) -> float:
     surprise = [-math.log(max(next_probs(model, a).get(b, 0), floor)) for a, b in zip(words, words[1:])]
     return math.exp(sum(surprise) / len(surprise))
 ```
+
+## What you have now
+
+A number you can trust more than your impression. When you see a chart of a training run, it usually shows the **[[loss]]**. That is the average surprise, before `exp`, so you already know how to read it: lower is better, and what counts is the value on text the model has not seen.
+
+You can build a model, use it and measure it. Now improve it, and let the number tell you whether you succeeded.
 
 ```play Seen and unseen text
 look :: Compare the two numbers. The gap is what it learned by heart.

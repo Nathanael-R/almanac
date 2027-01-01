@@ -1,18 +1,67 @@
 ---
-title: Two programs that find each other
+title: One program, two roles: server and host
 stage: The working program
 file: cli.py
 gives: A server you can add to Claude, and a host to test it with
 prod: To use your server in Claude Desktop or another MCP client, add one entry to its config: `{"mcpServers": {"weather": {"command": "python", "args": ["/full/path/run.py", "serve"]}}}`.
 deep: mcp
 ---
-An MCP server is meant to be launched behind the scenes by a host application like Claude Desktop, reading JSON-RPC lines on standard input and writing replies to standard output. That makes testing awkward unless you also have a small host of your own to talk to it from the terminal.
+An MCP server is a strange program. Nobody starts it by hand, and if you do, it sits there silently and waits for JSON. To try it out, you need a host. So your program gets both roles:
 
-So this command-line tool wears two hats. Run `serve` and it acts as the quiet MCP server an assistant app launches; run `approve` or `ask` and it plays the host, connecting to the server, checking a saved `approved.json` file before invoking any tool, and passing `key=value` arguments cleanly. If a tool has not been approved yet, it refuses with exit code `1` and tells you the exact command to run next.
+| Command | Role |
+|---|---|
+| `serve` | is the server. An app starts this |
+| `approve get_weather` | is a host: shows the tool, and remembers your approval |
+| `ask get_weather city=Oslo` | is a host: calls the tool |
+
+`approve` and `ask` start a server of their own in the background, by calling the same program with `serve`.
+
+## An approval must last
+
+`approve` runs, and then the program ends. The next command is a new program and knows nothing of it. So the approvals have to be in a file, `approved.json`. If you forget to save them, `approve` says "allowed", and the next `ask` refuses. That kind of mistake is confusing, because every part looks right on its own.
+
+## Arguments as text
+
+From the command line you get texts such as `city=Oslo`. Cut them at the equals sign, but only at the **first** one. The value may contain one as well:
+
+```python
+for part in ["city=Oslo", "query=a=b"]:
+    print(part.split("="), part.split("=", 1))
+```
+
+```output
+['city', 'Oslo'] ['city', 'Oslo']
+['query', 'a', 'b'] ['query', 'a=b']
+```
+
+The second argument of `split` says how many cuts are allowed at most.
+
+## An error that shows the way
+
+If a tool is not approved, "Permission denied" would be correct, and useless. Better to say what to type next:
+
+```python
+tool = "get_weather"
+print(f"{tool} is not approved. To allow it: python run.py approve {tool}")
+```
+
+```output
+get_weather is not approved. To allow it: python run.py approve get_weather
+```
+
+```predict
+Q: You add your server to an app, and it reports "invalid JSON" at the start. What do you check first?
+- The version of the protocol >> That would give a clear error message, not broken JSON.
++ Whether something writes to standard output that is not a message >> A forgotten `print`, a banner of a library, or a warning. Everything except messages belongs in the log.
+- The network >> There is none. The app talks to your program directly.
+```
 
 ```build
 === task
-`main(argv, connect)` knows `serve`; `approve TOOL`; and `ask TOOL key=value...`. `connect()` returns `(send, receive)`. Approvals live in `approved.json`. Unapproved tools end with code 1 and a sentence that says which command to type. `arguments(pairs)` turns `["city=Oslo"]` into a dict, and raises `ValueError` for a part without `=`.
+Two details are wrong:
+
+1. In `arguments`, cut only at the first `=`.
+2. After `host.approve(...)`, save the approvals with `save(host.approved)`.
 === starter
 import json, os, sys
 from hosting import Host
@@ -152,3 +201,11 @@ def main(argv: list[str], connect=None) -> int:
         return 1
     return 0
 ```
+
+## What you have built
+
+An MCP server, and the host that uses it. To add it to Claude Desktop, put one entry into its settings:
+
+`{"mcpServers": {"weather": {"command": "python", "args": ["/full/path/run.py", "serve"]}}}`
+
+The weather tool is harmless. The next project, **Ask your data in plain words**, gives a model a far more powerful tool, a database, and so the question of what it may do becomes much more serious.

@@ -1,8 +1,8 @@
 ---
 title: A voice agent
 level: Large
-summary: In text chat, a two-second wait barely registers; on a phone call, one second of dead air feels broken. Build the real-time voice pipeline that detects speech, streams across stages, budgets every millisecond, and stops instantly when the caller interrupts.
-teaches: Voice activity, end of turn, latency budgets, streaming between stages, barge-in
+summary: In a chat, nobody minds waiting two seconds. On the phone, one second of silence feels as if the line were dead. You build the part of a voice agent that decides when to speak, how to be fast, and when to be quiet.
+teaches: Voice activity, the end of a turn, latency budgets, streaming between stages, interruptions
 milestones: The parts that do the work :: It knows when to speak and when to stop | The working program :: It handles a whole call from a sound file
 run: python run.py
 brief: voice-agent
@@ -25,21 +25,37 @@ view.figures([("The caller waits", f"{wait / 1000:.1f} s", "good" if wait <= 100
 if len(parts) > 1: view.say("Too impatient: a short pause was taken for the end, and the agent cut the caller off.", "bad")
 ```
 
-## Where you see this in real products
+## What you will build
 
-Voice AI feels magical when conversation flows naturally, and painfully awkward the moment turn-taking or latency slips by a few hundred milliseconds:
+Somebody calls a restaurant. "I would like a table for... er... Thursday." A machine answers. If it speaks too early, it cuts the caller off at "er". If it waits too long, they ask: "Hello? Are you still there?" And if they say "No, Friday!" in the middle of its answer, it has to stop talking at once.
 
-- **Phone lines and hands-free assistants.** Airlines, clinics, banks, and restaurants deploy voice agents for scheduling and triage, while car dashboards, smart speakers, and live voice modes in chat apps rely on the same real-time audio loop.
-- **Modular pipelines versus speech-to-speech models.** Many production systems chain specialized components together (Deepgram or Whisper for transcription, an LLM for reasoning, ElevenLabs or Cartesia for speech synthesis, all coordinated by LiveKit, Pipecat, or Vapi), while newer native audio models collapse those hops into one streaming model. Either way, turn detection and interruption handling still make or break the experience.
+People do all this without thinking. A program has to be taught. You build this part: hear when somebody speaks, answer in under a second, stop when interrupted, and remember what the caller really heard.
 
-## What to look for on an engineering team
+What was said is not recognised here, and no voice is produced. For that there are finished models. The difficult part, which decides whether a conversation feels natural, lies in between, and that is what you write.
 
-Skip the architecture slides on day one and ask to listen to **ten recordings of real customer calls**. Within twenty minutes you will hear edge cases no dashboard reveals: an impatient endpointing timer cutting off a caller halfway through reading an account number, awkward two-second silences, or an agent politely arguing with background TV noise. After listening, pull up the **p95 time from "caller finishes speaking" to "first audio byte played."** In voice AI, that single latency distribution *is* the user experience.
+## Before you start
 
-## Production stack, trade-offs, and what blows up
+You need lists, functions and classes. You do not have to know anything about sound. Generators, functions with `yield`, are explained when you need them.
 
-The pure-Python audio loop you build here processes prerecorded chunks offline; production voice stacks stream over **WebRTC** via **LiveKit Agents**, **Pipecat**, **Vapi**, or **Twilio Media Streams**, chaining streaming STT (**Deepgram**, **AssemblyAI**), fast LLMs, and TTS (**Cartesia**, **ElevenLabs**) or native speech-to-speech APIs (**OpenAI Realtime**, **Gemini Live**). Raw WebSockets are simpler on a server, yet WebRTC wins on real mobile and phone networks because UDP jitter buffers, echo cancellation, and packet-loss concealment avoid TCP head-of-line stalls.
+## How the lessons connect
 
-- **Voice turn-taking collisions and broken barge-in:** Failing to immediately cancel in-flight LLM and TTS streams when VAD fires makes the agent talk over callers and argue with its own speaker echo.
-- **Buffering full sentences before TTS:** Waiting for the full LLM reply instead of streaming clause-by-clause pushes time-to-first-audio past two seconds, causing callers to hang up.
-- **Skipping regional colocation:** Routing audio across continents between telephony, STT, LLM, and TTS burns 400–600 ms on network hops before the model generates a single token.
+1. **Listen** (lesson 1): when does somebody speak, and when are they finished?
+2. **Be fast** (lessons 2 and 3): where does the time go, and how can you begin to speak early?
+3. **Be polite** (lesson 4): stop when somebody interrupts.
+4. **The program** (lessons 5 to 7): read real recordings, lead a whole call, and test it.
+
+## Why this matters at work
+
+Doctors' offices, airlines and restaurants let such agents answer the phone. Cars and loudspeakers have them too. Some systems consist of three models in a row: speech to text, a language model, text to speech. Others use one model that hears and speaks. In both cases, somebody has to decide whose turn it is.
+
+If you join such a team, do not look at diagrams on the first day. Ask for ten recordings of real calls, and listen to them. After twenty minutes, you will know what goes wrong.
+
+## In production
+
+The sound travels over WebRTC, and tools such as LiveKit Agents, Pipecat or Vapi connect the parts. The important number is the time from "the caller has finished" to "the first sound is heard", and not the average, but the slowest five percent ([[p95]]).
+
+What goes wrong most often:
+
+- **The agent does not stop.** It goes on speaking while the caller is speaking, or hears its own voice and answers itself.
+- **It waits for the complete answer** before it begins to speak, and the caller hangs up.
+- **The computers are far apart.** If the sound travels between continents, half a second is gone before any model has begun.

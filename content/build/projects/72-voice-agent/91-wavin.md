@@ -6,13 +6,60 @@ gives: Your listener works on real recordings
 prod: This is the [[sample-rate|sample rate]]. Phone lines send 8,000 numbers a second, in pieces of 20 ms, while [[speech-to-text|speech-to-text]] models want 16,000. If you mix them up, the voices play at the wrong speed and the transcript is nonsense.
 deep: multimodal
 ---
-Sound in a computer is a long row of numbers, thousands per second, each saying where the air pressure is. A WAV file is that row with a short label in front.
+So far, you have been given the loudness. Where does it come from? Sound is moving air. A microphone measures the pressure, thousands of times per second, and writes down a number each time. A WAV file is a long row of such numbers, with a small label at the front that says how to read them.
 
-How loud is a piece of it? The plain average is about 0, since the numbers swing around zero. So square them, take the average, and take the root. This is called **RMS**.
+How many numbers per second there are is called the [[sample-rate]]. A telephone uses 8,000, and many models for [[speech-to-text]] want 16,000. The number is on the label. If you simply assume one, everything is twice as fast or twice as slow, and nobody understands a word.
+
+## How loud is a piece?
+
+The obvious idea is the average. But the numbers swing around zero, up and down:
+
+```python
+import math
+
+wave = [0.5, -0.5, 0.5, -0.5]
+print("average:", sum(wave) / len(wave))
+print("RMS:    ", math.sqrt(sum(x * x for x in wave) / len(wave)))
+```
+
+```output
+average: 0.0
+RMS:     0.5
+```
+
+Up and down cancel each other out. A scream would have a loudness of 0. So **square** each number first, which makes all of them positive. Then take the average, and the root. This is called **RMS**, root mean square, and is used wherever something swings.
+
+## Numbers in 16 bits
+
+In the file, each number is stored as a whole number from -32768 to 32767. If you write one yourself, it must fit in there:
+
+```python
+for x in [0.5, 1.0, 5.0]:
+    print(x, "->", int(x * 32767), "| limited:", int(max(-1.0, min(1.0, x)) * 32767))
+```
+
+```output
+0.5 -> 16383 | limited: 16383
+1.0 -> 32767 | limited: 32767
+5.0 -> 163835 | limited: 32767
+```
+
+The last number is too large, and Python would raise an error when storing it. `max` and `min` limit the value first. You know this from a cheap loudspeaker: if it is too loud, it is cut off and sounds rough.
+
+```predict
+Q: A recording has two channels, left and right. The numbers in the file take turns: left, right, left, right. What happens if you ignore this?
+- Nothing, they are nearly the same >> There are twice as many numbers as you expect for each second.
++ You believe the recording is twice as long >> So all your times are wrong. First make one channel out of two, by taking the average of each pair.
+- Only the left channel is heard >> You read both, one after the other.
+```
 
 ```build
 === task
-`loudness(path, ms)` returns one number from 0 to 1 per piece of `ms` milliseconds. Read the rate from the file. Only 16-bit files: otherwise raise `ValueError`. For stereo, average the channels. The last, shorter piece counts too. `write_wav(path, samples, rate)` writes numbers from -1 to 1 and cuts off what is louder.
+Three mistakes are in `wavin.py`:
+
+1. `loudness` assumes 16,000 numbers per second. Use the `rate` from the file. A piece must have at least one number.
+2. It takes the plain average. Calculate the RMS.
+3. `write_wav` crashes for values above 1. Limit them to -1 to 1.
 === starter
 import math, sys, wave
 from array import array
@@ -95,3 +142,9 @@ def write_wav(path: str, samples: list[float], rate: int = 8000) -> None:
         w.setframerate(rate)
         w.writeframes(numbers.tobytes())
 ```
+
+## What you have now
+
+A bridge from real recordings to your listener. It works with every WAV file in 16 bits, so also with your own voice, if you record it with your phone and convert it.
+
+Next, the agent has to put everything together, moment by moment.

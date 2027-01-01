@@ -6,20 +6,68 @@ gives: 5%, 25%, 50%, 100%, or back to zero, without a meeting
 prod: Teams that release small changes many times a day tend to have fewer outages than teams that do one big release a month. When something breaks, there's less to look through.
 deep: deployment#Rolling back, really | incidents
 ---
-Put it together. First a [[smoke-test]]: does the new version answer at all? If not, no user ever sees it. Then in stages, and after each stage the judge speaks.
+A release now goes through several stops, like a train. At each one, it can turn back:
 
-[[rollback]] must be **boring**: the old version is still running, so you only move the traffic back. No building, no searching for the old code, no discussion. You look for the cause afterwards, in peace.
+1. **Smoke test**: does the new version answer at all? If not, no user ever sees it. The name comes from electronics: switch it on, and see if smoke comes out ([[smoke-test]]).
+2. **5%** of the users. The judge looks at the numbers.
+3. **25%, 50%, 100%**, with the judge at each stage.
+
+## Going back must be boring
+
+A [[rollback]] is the most important ability of all. It is easy here because the old version **is still running**. You only send the users back to it. Nothing has to be built, and nobody has to discuss anything.
 
 ```predict
-Q: At 5%, the new version has clearly more errors. A colleague says: "I know what it is, I'll fix it in ten minutes." What do you do?
-- Wait ten minutes >> Users keep getting errors, and quick fixes under stress are often the second mistake.
-+ Roll back now, then fix >> Going back takes seconds. The fix comes as a new release and passes all the gates again.
-- Go to 25% to get better numbers >> You know enough. More people would suffer for a number.
+Q: At 5%, the new version clearly has more errors. A colleague says: "I know what it is, I will fix it in ten minutes." What do you do?
+- Wait ten minutes >> People keep getting errors, and quick repairs under stress are often the second mistake.
++ Go back now, then repair >> Going back takes seconds. The repair comes as a new release and passes all the gates again.
+- Go to 25%, to get better numbers >> You know enough. More people would suffer for a number.
 ```
+
+## See the difference
+
+Look at three versions. 1.5 is good, 1.6 has a mistake, and 1.7 does not even start:
+
+```python
+from releasetrain import release
+from world import traffic
+
+for version in ["1.5", "1.6", "1.7"]:
+    result = release(version, "1.4", traffic)
+    print(version, "->", [f"{s['percent']}% {s['verdict']}" for s in result["stages"]], "| running:", result["running"])
+```
+
+```output
+1.5 -> ['5% go on', '25% go on', '50% go on', '100% go on'] | running: 1.5
+1.6 -> ['5% roll back'] | running: 1.4
+1.7 -> [] | running: 1.4
+```
+
+1.6 was stopped at 5%. And how many people noticed it?
+
+```python
+from releasetrain import release
+from world import traffic
+
+seen = release("1.6", "1.4", traffic)["stages"][0]["new"]
+print(seen["errors"], "errors in", seen["n"], "requests, out of 4000")
+```
+
+```output
+9 errors in 160 requests, out of 4000
+```
+
+Without stages, 6% of all requests would have failed, until somebody noticed.
+
+## Everything except yes is a no
+
+The judge knows three answers: "go on", "wait" and "roll back". If after 4,000 requests the answer is still "wait", something is strange. So only a clear "go on" leads further.
 
 ```build
 === task
-`release(new, old, call, stages=(5, 25, 50, 100))` returns `{"running", "stages"}`. `call(version, user, number)` is True for a good answer and may raise. First a smoke test with 5 calls to the new version: any exception means that `old` keeps running. Per stage, 4,000 requests from 1,000 users go to `version_for(user, percent)`. Judge the new one with all numbers so far. On `"roll back"`, stop. `"wait"` at the end of a stage also means going back.
+Two mistakes are in `release`:
+
+1. In the smoke test, only `KeyError` is caught. A version that does not start can raise any error.
+2. The verdict of the judge has no effect. Everything except `"go on"` ends the release, and the old version keeps running.
 === starter
 from canarysplit import judge, version_for
 
@@ -86,3 +134,9 @@ def release(new: str, old: str, call, stages: tuple = (5, 25, 50, 100)) -> dict:
             return {"running": old, "stages": record}
     return {"running": new, "stages": record}
 ```
+
+## What you have now
+
+A release without a meeting and without fear. Teams that work like this release small changes many times a day, and have fewer outages than those who do it once a month. If something goes wrong, there is little to search through.
+
+What is still missing is the way to use it.

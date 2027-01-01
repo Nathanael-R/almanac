@@ -9,20 +9,61 @@ deep: evaluation#A case is a small contract | evaluation#Slices | retrieval-eval
 repo: retrieval_eval.py
 probe: expected_facts :: This function reads `expected_facts`, but your cases are written with `expected_answer`. That is the `KeyError` you would hit.
 ---
-Real users rarely ask neat, single-fact questions. Someone asks, "How much leave do I get, and how early must I ask?", a question that requires both `25 days` and `14 days`, often sitting in two different chunks. If your evaluator scores a hit whenever *any* relevant chunk turns up, that half-baked result looks like a win while the employee walks away missing half the answer.
+"How much leave do I get, and how early must I ask?" People like to ask two things at once. The answer needs two facts, "25 days" and "14 days", and they may be in two different chunks. If your test is satisfied as soon as **one** right chunk is found, this question counts as solved, while the person got only half an answer.
 
-To finish the `multi_fact_cases` check you started, we need two things: a loader that validates every test case up front (catching typos like `expected_answer` instead of `expected_facts` before they silently skew scores), and a `coverage` helper that checks every required fact across all retrieved chunks and tells you exactly which ones went missing.
+So write down for each question which facts are needed, and check every one of them.
+
+## Compare the facts
+
+The facts may be spread over several chunks, so join all the texts first. Capitals and line breaks should make no difference:
+
+```python
+def clean(text):
+    return " ".join(text.lower().split())
+
+texts = ["You get 25  Days.", "Tell your manager."]
+joined = clean(" ".join(texts))
+facts = ["25 days", "14 days"]
+missing = [f for f in facts if clean(f) not in joined]
+print(joined)
+print("missing:", missing, "| covered:", 1 - len(missing) / len(facts))
+```
+
+```output
+you get 25 days. tell your manager.
+missing: ['14 days'] | covered: 0.5
+```
+
+Return what is missing, too, and not only the number. "0.5, missing: 14 days" leads you directly to the problem.
+
+## Test data has mistakes too
+
+A colleague adds a question, and by mistake calls the field `expected_answer` instead of `expected_facts`. What happens? That depends on how you read it:
+
+```python
+case = {"question": "How early must I ask?", "expected_answer": "14 days"}
+facts = case.get("expected_facts", [])
+missing = [f for f in facts if f not in "nothing useful at all"]
+print("facts:", facts, "| missing:", missing, "| looks perfect:", not missing)
+```
+
+```output
+facts: [] | missing: [] | looks perfect: True
+```
+
+There is no error, and a test case that checks nothing counts as passed. So check **all** cases when they are loaded, before a single one is used, and name the broken one.
 
 ```predict
-Q: Your function reads `case["expected_facts"]`, your cases contain `expected_answer`. What is the best repair?
-- Use `case.get("expected_facts", [])` >> The crash is gone, and now a case with no facts scores a perfect 1.0. A wrong number with no error is worse than a crash.
-+ Check all cases when they are loaded, and name the broken one >> The mistake shows up at once, in the right place, once.
-- Rename the key where it crashed >> It fixes today. The next spelling mistake brings you back here.
+Q: Reading `case["expected_facts"]` fails with a `KeyError`. A colleague replaces it with `case.get("expected_facts", [])`, and the error is gone. Is that good?
+- Yes, the test runs again >> It runs, but what does it say about this question?
++ No, a case without facts now always passes >> A wrong number without an error is worse than a crash. The mistake is in the data, so it has to be reported there.
+- Yes, if somebody writes it down >> Nobody will read the note when the score is discussed.
 ```
 
 ```build
 === task
-`load_cases` raises `ValueError` naming the case number if a case lacks `question` or has no `expected_facts`. `coverage` returns the share of facts found in the texts, ignoring upper case and extra spaces, plus the list of missing ones.
+1. `load_cases(cases)` should raise a `ValueError` with the number of the case (counted from 1) if `question` or `expected_facts` is missing or empty.
+2. `coverage(facts, texts)` should ignore capitals and extra spaces. It returns the share of facts that were found, and the list of those missing.
 === starter
 def load_cases(cases: list[dict]) -> list[dict]:
     return cases
@@ -66,6 +107,12 @@ def coverage(facts: list[str], texts: list[str]) -> tuple[float, list[str]]:
     missing = [f for f in facts if clean(f) not in joined]
     return 1 - len(missing) / len(facts), missing
 ```
+
+## What you have now
+
+A fair test for questions with several parts. Look at them separately from the simple ones. Such a group is called a [[slice]], and an average over everything hides what is going on in it.
+
+Now you have numbers before and after a change. If the new one is higher, is the new version better?
 
 ```play How many chunks does a two-fact question need?
 look :: Find the smallest number that covers both facts.

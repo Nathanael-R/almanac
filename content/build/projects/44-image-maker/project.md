@@ -1,7 +1,7 @@
 ---
 title: Image maker
 level: Medium
-summary: Start with pure random static, remove a slice of noise step by step, and watch a coherent image emerge. Build the core diffusion mechanics by hand (including seeds, guidance, inpainting, and provenance), right down to a real PNG file.
+summary: Take a picture that is nothing but noise, remove a little of it, again and again, and in the end there is a drawing. You build this process yourself, with all the controls people know from image tools, down to a real PNG file.
 teaches: Diffusion, noise schedules, denoising, seeds, guidance, latents, inpainting, provenance, copying checks
 milestones: The parts that do the work :: Noise in, picture out, in the direction you ask for | The working program :: Words become a PNG file that says how it was made
 run: python run.py
@@ -18,21 +18,33 @@ path = make(want, seed, int(steps), keep_all=True)
 show(path[0], "Pure noise"); show(path[len(path) // 2], "Halfway"); show(path[-1], "The result")
 ```
 
-## Where you see this in real products
+## What you will build
 
-Iterative denoising is one of the most creative ideas in modern AI, and its engineering patterns stretch well beyond making pretty pictures:
+A program that gets the words "a box" and draws a box. The pictures are only 8 by 8 dots, and it knows four kinds of shapes: boxes, crosses, stripes and corners. But it works like Stable Diffusion or Midjourney, and has the same controls: seed, steps, guidance, negative prompt. You will know what they really do.
 
-- **Image, video, and audio generators.** Tools like Midjourney, Stable Diffusion, and Flux all build on diffusion or closely related flow-matching schedules, and modern video and music generators apply the same step-by-step refinement across time as well as space. (Some newer multimodal models also generate images autoregressively, token by token, much like text.)
-- **Everyday product workflows.** E-commerce teams swap messy product photo backgrounds, design teams generate ad concepts and variations, document pipelines clean stains off scanned pages through inpainting, and ML teams synthesize edge-case training images when real photos are scarce.
+## Before you start
 
-## What to look for on an engineering team
+You need lists and a little arithmetic with square roots. Softmax from **Attention, by hand** appears again, and is explained once more. Do not be put off by the formulas. Each of them is worked through with numbers.
 
-Outside of frontier research labs, you will rarely train an image generator from scratch. Instead, your job is operating it reliably: running generation as an **asynchronous job queue** so slow GPU calls never block web requests, screening both prompts and generated outputs for safety and copyright copying, and attaching provenance metadata that records how an asset was created. A sharp diagnostic question to ask any team is: *if we need to reproduce an image we generated last month, can we?* If the answer is no, they are not logging the random seed, model version, guidance scale, and step count alongside each asset.
+## How the lessons connect
 
-## Production stack, trade-offs, and what blows up
+1. **The principle.** Add noise in exact amounts (lesson 1), guess what was underneath (lesson 2), and work your way out step by step (lesson 3).
+2. **The controls.** Pull the picture towards your words (lesson 4), and save work with a smaller version (lesson 5).
+3. **Editing.** Change only one part of a picture (lesson 6).
+4. **A product.** Write a file that says where it comes from (lesson 7), check the results (lesson 8), and make every picture repeatable (lesson 9).
 
-The pure-Python pixel denoiser you build here strips diffusion down to its math; in production, teams run **Diffusers**, **ComfyUI** pipelines, or **TensorRT**-compiled Flux and SDXL checkpoints on GPU clusters (Modal, Replicate, RunPod), or call managed APIs like **OpenAI Image**, **Black Forest Labs**, and **Google Imagen**. Managed APIs eliminate cold starts, VRAM tuning, and safety-classifier maintenance, while self-hosting wins on per-image cost at scale, custom LoRA styles, and strict data residency when customer assets cannot leave your VPC.
+## Why this matters at work
 
-- **Running generation synchronously in web workers:** A 12-second GPU render holds open HTTP threads, exhausts connection pools, and cascades into 504 timeouts across unrelated endpoints.
-- **Skipping seed, guidance, and checkpoint pinning:** Updating a minor scheduler or model revision silently shifts brand colors and layouts, making last month's approved campaign assets impossible to reproduce.
-- **Weak output screening and missing C2PA provenance:** One memorized trademark, copyrighted character, or NSFW artifact slipping into a public catalog triggers legal takedowns and platform bans.
+Shops replace the background of product photos, agencies try out ideas, and teams create training pictures for rare situations. Hardly anybody trains such a model themselves. The daily work is to run one reliably. Long jobs must not block a website, results have to be checked, and it must be possible to say how a picture was made.
+
+Ask in such a team: can we make last month's picture again? If the answer is no, somebody forgot to save the seed and the settings.
+
+## In production
+
+Teams rent the service of a provider, or run open models such as Flux on their own graphics cards. The first is simple. The second is cheaper for large amounts, and the pictures stay in the company.
+
+What goes wrong most often:
+
+- **The website waits for the picture.** It takes ten seconds, all connections are busy, and other pages stop working too.
+- **The settings are not saved.** After an update, the same words give a different picture.
+- **Nobody checks the results.** A well-known character or a trademark appears in the shop.

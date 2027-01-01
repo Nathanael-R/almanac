@@ -6,15 +6,74 @@ gives: A Dockerfile you understand line by line, and a check for the usual mista
 prod: A lot of container trouble starts in the Dockerfile: huge images that are slow to start, a `.env` file copied in by mistake, everything running as `root`. Use a multi-stage build, a pinned base image, a normal user and a `.dockerignore`.
 deep: deployment
 ---
-"But it works on my laptop!" "Then we'll ship your laptop." That is a [[container]]: your code, the right Python and all libraries, packed into one **image**. It runs the same everywhere.
+"But it works on my laptop!" "Then we will send your laptop to the customer." This is roughly what a [[container]] is. Your code, the right Python and all libraries are packed into one **image**. It runs the same everywhere.
 
-A `Dockerfile` is the recipe. Each line makes a **layer**, and unchanged layers are reused. That is why the libraries come before the code: your code changes all day, the libraries once a month.
+The recipe for it is called a `Dockerfile`. This is the one for your service:
 
-Read `DOCKERFILE` in the solution. You will write files like it for the rest of your career.
+```python
+from container import DOCKERFILE
+
+print(DOCKERFILE)
+```
+
+```output
+FROM python:3.13-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .
+RUN useradd --create-home app && chown app /app
+USER app
+EXPOSE 8080
+CMD ["python", "run.py", "serve"]
+```
+
+Read it line by line:
+
+- `FROM`: begin with a small system on which Python 3.13 is installed.
+- `COPY requirements.txt` and `RUN pip install`: first the libraries.
+- `COPY . .`: then your code.
+- `USER app`: from here on as a normal user, not as the administrator `root`.
+- `CMD`: this runs at the start.
+
+## Why the libraries first?
+
+Each line makes a **layer**. When building again, Docker uses the old layer, as long as nothing has changed in it **or in one before it**. Your code changes ten times a day, the libraries once a month. If the code came first, all the libraries would be installed again every time.
+
+## Four more traps
+
+- **`FROM python`** without a number, or with `:latest`, means "the newest". Today that works. In spring, there is a new one, and nothing does.
+- **Keys** in `ENV` or `ARG` are in the image for ever. Whoever has the image can read them.
+- **Root**: whoever breaks into the program is the administrator at once.
+- **`CMD python run.py`** without brackets starts a shell first, and that one swallows the `SIGTERM`. Then all your work on the polite shutdown was for nothing.
+
+Each of these can be recognised in the text. So write a check:
+
+```python
+for line in ["FROM python:3.13-slim", "FROM python", "ARG API_KEY"]:
+    word, _, rest = line.partition(" ")
+    print(word, "|", rest, "|", ":" in rest)
+```
+
+```output
+FROM | python:3.13-slim | True
+FROM | python | False
+ARG | API_KEY | False
+```
+
+```predict
+Q: Somebody writes `ENV API_KEY=abc` and in the next line removes it again. Is the key gone?
+- Yes, the last line counts >> For the running program, yes. But the image consists of layers.
++ No, it is still in the layer before >> Every layer stays readable. A secret must never get in there in the first place.
+- Yes, as long as the image is private >> For how long, and for whom?
+```
 
 ```build
 === task
-`dockerfile_problems(text)` returns a list with a short text for each of these: `no fixed version` (FROM without a tag, or `latest`), `runs as root` (no USER line), `secret in the image` (ENV or ARG with KEY, SECRET, TOKEN or PASSWORD), `code before libraries` (`COPY .` before `pip install`), `shell form` (CMD not as a list, so SIGTERM never reaches Python).
+`dockerfile_problems` overlooks two cases:
+
+1. `FROM python` without any version. Report `no fixed version` there too.
+2. Keys in `ENV` **and** `ARG`, whatever they are called. The pattern `SECRET` searches for typical words in `rest`.
 === starter
 import re
 
@@ -130,3 +189,9 @@ def dockerfile_problems(text: str) -> list[str]:
         problems.append("runs as root")
     return problems
 ```
+
+## What you have now
+
+A recipe that you understand line by line, and a check that finds the usual mistakes. You will read many such files in your working life.
+
+In the package there should be a program. Now it becomes a service.

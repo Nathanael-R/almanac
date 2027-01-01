@@ -1,18 +1,76 @@
 ---
-title: Walk through friends of friends
+title: Graph search: walk from neighbour to neighbour
 stage: The parts that do the work
 file: graph.py
 gives: The idea behind HNSW, the index most systems use
 prod: In [[hnsw]], `m` is how many neighbours each vector is linked to, and `ef_search` is how many candidates it keeps while searching. The H stands for hierarchical: there are a few sparse layers on top for getting close quickly.
 deep: vector-databases#HNSW, with your hands
 ---
-Another way: connect every vector to its nearest neighbours. To search, start anywhere, always step to the friend closest to the target, and stop when no friend is closer. Like asking for directions in each village.
+You are looking for a house in an unknown region. In every village you ask which neighbouring village is closest to it, go there, and ask again. You reach your goal without ever seeing a map of everything. A graph index works the same way.
 
-The danger is a dead end. So keep not one position, but the best few.
+## Everybody knows their neighbours
+
+When the index is built, each vector is connected to a few of its nearest ones, its **friends**. To search, start anywhere and always go to the friend that is closest to the question. Here with numbers on a line, looking for 9:
+
+```python
+friends = {0: [1, 2], 1: [0, 3], 2: [0, 5], 3: [1], 5: [2, 8], 8: [5, 9], 9: [8]}
+here, target = 0, 9
+while True:
+    best = min(friends[here], key=lambda f: abs(f - target))
+    print("at", here, "-> best friend", best)
+    if abs(best - target) >= abs(here - target):
+        break
+    here = best
+```
+
+```output
+at 0 -> best friend 2
+at 2 -> best friend 5
+at 5 -> best friend 8
+at 8 -> best friend 9
+at 9 -> best friend 8
+```
+
+It stops when no friend is closer than the current place.
+
+## Dead ends
+
+This simple walk can get stuck. Perhaps a place has no friend that is closer, although the goal lies behind a small detour. The remedy: do not keep one position but the best **few**, say `ef` of them. If one path ends, continue with the next best.
+
+So you need three collections:
+
+- `best`: the best `ef` points seen so far, sorted
+- `seen`: everything you have looked at, so that nothing is compared twice
+- `expanded`: points whose friends you have already visited
+
+The loop takes the first point in `best` that is not yet expanded, adds its unseen friends, sorts, and cuts the list to `ef`. If every point in `best` is expanded, you are done.
+
+```python
+best, expanded = [4, 7, 2], {4}
+print([i for i in best if i not in expanded])
+new = [9, 1]
+print(sorted(best + new, reverse=True)[:3])
+```
+
+```output
+[7, 2]
+[9, 7, 4]
+```
+
+Cutting the list gives you the stopping rule for free. Bad candidates fall out before anyone visits them.
+
+```predict
+Q: You double `ef`. What happens?
++ The search finds more and takes longer >> More candidates mean more detours that can lead to the goal, and more comparisons.
+- The index gets larger >> `ef` belongs to the search. The size depends on how many friends each point has.
+- It gets faster, because it is less often stuck >> It is stuck less often, but every extra candidate costs time.
+```
 
 ```build
 === task
-Walk the graph from `start`. Keep the `ef` best visited points. Always expand the best point not yet expanded, and stop when it is worse than the worst of a full list of `ef`. Return `(best positions, how many were compared)`.
+`walk(vectors, friends, query, start, ef)` works like the first example: greedy, with a single position. Rewrite it with the three collections. Return the list `best` and the number of points seen.
+
+A small helper is useful: `score = lambda i: dot(vectors[i], query)`.
 === starter
 from points import dot
 
@@ -53,6 +111,12 @@ def walk(vectors, friends: dict[int, list[int]], query, start: int, ef: int) -> 
         seen |= set(new)
         best = sorted(best + new, key=score, reverse=True)[:ef]
 ```
+
+## What you have now
+
+The core of [[hnsw]], the index behind most vector databases. The real one adds a few sparse layers on top, like motorways, to get near the goal quickly. Its settings are the ones you know: `m` is the number of friends, and `ef_search` the number of candidates.
+
+Both fast methods work well as long as everybody searches everything. In a real product, hardly anybody does.
 
 ```play A map of friends
 look :: Sweep the search effort. Where does more work stop finding more?

@@ -1,5 +1,5 @@
 ---
-title: See what one request really did
+title: Tracing: see what one request really did
 stage: Run it for real
 file: tracing.py
 node: trace
@@ -7,34 +7,93 @@ gives: "It was slow" becomes "the reranker was slow"
 prod: In a real system these would be OpenTelemetry traces, and you'd look at them in Langfuse, LangSmith, Datadog or Jaeger. Put the trace ID in error messages and support tickets, so whoever picks one up can go straight to the step that failed.
 deep: observability#Trace the whole request | observability#From complaint to cause in five minutes | observability#What not to log | maths-you-use#Averages lie about speed
 ---
-When a user reports, "ContextTrace took six seconds and gave me a weird answer at 14:02," guesswork will not fix it. Was the embedding API stalling, did the reranker time out, or did the language model get fed the wrong chunks? A [[trace]] turns that mystery into a clear timeline of one request from start to finish. This is literally where ContextTrace gets its name.
+A user writes: "At 14:02 I waited six seconds, and the answer was strange." What happened? Was the search slow? Did the reranker fail? Did the model get the wrong chunks? With a normal log you search for hours, because the lines of a hundred requests are all mixed up.
 
-Each trace is built from nested [[span|spans]]: an outer `ask` span wrapping inner steps like `embed`, `search`, `rerank`, and `model`, recording start times, end times, and errors even when something crashes mid-flight. Pair those durations with `percentile` (like p95 instead of a misleading average), and you can see immediately what is slowing down your slowest users.
+A [[trace]] is the record of **one** request, from beginning to end. It consists of [[span|spans]]: each step is a span with a name, a start and an end. (This is where ContextTrace has its name from.)
 
-```play One request, taken apart
-select slow = nothing, reranker, model :: What is slow today
-===
-from tracing import Tracer
-import view
-now = [0.0]
-t = Tracer(clock=lambda: now[0])
-work = [("embed question", 90), ("search", 40), ("rerank", 1900 if slow == "reranker" else 120), ("model", 4200 if slow == "model" else 1300), ("check citations", 5)]
+## Measure a block of code
+
+With `with` you can put something around a block of code. You know this from `with open(...)`. You can write such a thing yourself: everything before `yield` happens at the start, and everything after it at the end:
+
+```python
+from contextlib import contextmanager
+
+@contextmanager
+def step(name):
+    print("start", name)
+    try:
+        yield
+    finally:
+        print("end", name)
+
 try:
-    with t.span("ask"):
-        for name, ms in work:
-            with t.span(name):
-                now[0] += ms / 1000
-except Exception as e:
-    view.say(f"The tracer stopped: {e}", "bad")
-if t.spans and t.spans[0].get("end") is not None:
-    view.lanes([(s["name"], s["start"], max(s["end"], s["start"] + .03), f"{(s['end'] - s['start']) * 1000:.0f} ms", "bad" if s["end"] - s["start"] > 1.8 and s["name"] != "ask" else "") for s in t.spans])
-    top = max(t.spans[1:], key=lambda s: s["end"] - s["start"])
-    view.say(f"Most time went to: {top['name']}.")
+    with step("search"):
+        raise TimeoutError
+except TimeoutError:
+    print("the error still arrives")
+```
+
+```output
+start search
+end search
+the error still arrives
+```
+
+The word `finally` is important. That part runs **even if there is an error inside**. Without it, a failed step would have no end, and the failed step is the very one you are looking for.
+
+## Which step belongs to which?
+
+`ask` contains `search` and `model`. So each span remembers its **parent**. A list of the steps that are currently open is enough. The last one in it is the parent:
+
+```python
+open_steps, parents = [], {}
+for action, name in [("in", "ask"), ("in", "search"), ("out", "search"), ("in", "model")]:
+    if action == "in":
+        parents[name] = open_steps[-1] if open_steps else None
+        open_steps.append(name)
+    else:
+        open_steps.pop()
+print(parents)
+```
+
+```output
+{'ask': None, 'search': 'ask', 'model': 'ask'}
+```
+
+## Averages lie about speed
+
+Nine requests take one second each, and one takes thirty:
+
+```python
+import math
+
+times = sorted([1] * 9 + [30])
+print("average:", sum(times) / 10)
+for p in [50, 90, 95]:
+    print(f"p{p}:", times[math.ceil(p / 100 * 10) - 1])
+```
+
+```output
+average: 3.9
+p50: 1
+p90: 1
+p95: 30
+```
+
+Nobody waited 3.9 seconds. The [[p95]] says: 95 of 100 requests were at least this fast. It shows what your unlucky users experience.
+
+```predict
+Q: At 14:00, p95 doubled, but p50 stayed the same. What does that tell you?
+- Everything has become slower >> Then p50 would have risen too.
++ Only some of the requests are affected >> Perhaps very long documents, one customer, or requests that are repeated. Open the slowest traces since 14:00.
+- It is a mistake in the measurement >> It is a typical picture, and it says a lot.
 ```
 
 ```build
 === task
-Finish `Tracer.span`. It records name, `parent` (the name of the span around it, or None), start and end, and it writes `end` **even when the code inside fails**, with the error's type in `error`. Then `percentile(values, 95)`: sort, and take the value at position `ceil(p / 100 * n)`.
+1. In `Tracer.span`, take the parent from `self.open`, and add the name to that list while the step is running.
+2. Use `try`, `except` and `finally`: on an error, write its type into `error` and raise it again. In every case, set `end` and remove the name from the list.
+3. `percentile(values, p)` returns the value at position `ceil(p / 100 * n)`, counted from 1, of the sorted values.
 === starter
 import math, time
 from contextlib import contextmanager
@@ -122,6 +181,33 @@ class Tracer:
 def percentile(values: list[float], p: float) -> float:
     ordered = sorted(values)
     return ordered[max(0, math.ceil(p / 100 * len(ordered)) - 1)]
+```
+
+## What you have now
+
+A timeline of each request. In the experiment, make one step slow, and find it. Note one thing: do not write your users' texts into the trace by default. Otherwise you have a second place from which private data can get out.
+
+The trace says how long something took. It can also say what it cost.
+
+```play One request, taken apart
+select slow = nothing, reranker, model :: What is slow today
+===
+from tracing import Tracer
+import view
+now = [0.0]
+t = Tracer(clock=lambda: now[0])
+work = [("embed question", 90), ("search", 40), ("rerank", 1900 if slow == "reranker" else 120), ("model", 4200 if slow == "model" else 1300), ("check citations", 5)]
+try:
+    with t.span("ask"):
+        for name, ms in work:
+            with t.span(name):
+                now[0] += ms / 1000
+except Exception as e:
+    view.say(f"The tracer stopped: {e}", "bad")
+if t.spans and t.spans[0].get("end") is not None:
+    view.lanes([(s["name"], s["start"], max(s["end"], s["start"] + .03), f"{(s['end'] - s['start']) * 1000:.0f} ms", "bad" if s["end"] - s["start"] > 1.8 and s["name"] != "ask" else "") for s in t.spans])
+    top = max(t.spans[1:], key=lambda s: s["end"] - s["start"])
+    view.say(f"Most time went to: {top['name']}.")
 ```
 
 ```work Ines, on call

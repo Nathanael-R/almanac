@@ -1,25 +1,77 @@
 ---
-title: Speak HTTP
+title: Speak HTTP, and answer health checks
 stage: Run it for real
 file: server.py
 gives: Any program in any language can call it, and Kubernetes can look after it
 prod: You'd use FastAPI or a Go server for the routing. You'd still have to choose the size limit, decide what each health check means, and make sure you can shut down without cutting anyone off.
 deep: deployment | python-and-services#The shape of an AI service
 ---
-The last layer turns bytes into requests. Two of its paths are not for users at all. They are for the system that runs your container:
+Your gateway is a Python object, and only Python programs on the same computer can use it. The last layer turns bytes from the network into requests, and answers back into bytes. Then any program in any language can call it.
 
-- **`/live`**: "Is this process stuck?" If not answered, it is killed and restarted.
-- **`/ready`**: "Should it get traffic now?" If not, it is left alone until it says yes.
+## Check from cheap to expensive
+
+First the path, then the method, then the size, then the content. If somebody sends 5 gigabytes to a path that does not exist, you do not want to have read them.
+
+| Problem | Status |
+|---|---|
+| unknown path | 404 |
+| known path, wrong method | 405 |
+| more than 1,000,000 bytes | 413 |
+| not valid JSON | 400 |
+
+```python
+paths = {"/live": "GET", "/v1/chat": "POST"}
+for method, path in [("GET", "/v2"), ("GET", "/v1/chat"), ("POST", "/v1/chat")]:
+    print(method, path, 404 if path not in paths else 405 if paths[path] != method else 200)
+```
+
+```output
+GET /v2 404
+GET /v1/chat 405
+POST /v1/chat 200
+```
+
+## Two paths that are not for people
+
+A program that runs in the cloud is watched by another one, for example Kubernetes. That one asks two different questions:
+
+- **`/live`**: "Are you stuck?" Whoever does not answer is restarted.
+- **`/ready`**: "Should I send you requests?" Whoever says no is left alone, until it says yes.
 
 ```predict
 Q: Both providers are down. What should `/ready` say?
-- "No", because we cannot answer anything >> All your servers say no at the same moment. The load balancer has nobody left, and callers get a bare connection error instead of your clear 503 with a waiting time.
-+ "Yes", we are fine and can explain the problem >> Report only what restarting or avoiding **this one** server would improve. A health check that asks other systems turns their outage into yours: a [[cascading-failure]].
+- "No", because we cannot answer anything >> All your servers say no at the same moment. Nobody is left to receive requests, and callers get a bare connection error instead of your clear 503 with a waiting time.
++ "Yes", we are fine, and can explain the problem >> Report only what avoiding **this one** server would improve. A health check that asks other systems turns their outage into yours: a [[cascading-failure]].
+```
+
+## How a server stops politely
+
+With every new version, the old server is stopped. If it simply disappears, everybody in the middle of an answer is cut off. So it first sets `draining = True`, and `/ready` says no. New requests go elsewhere, it finishes the ones it has, and only then ends.
+
+## Bytes
+
+The network knows only bytes. For streams, you need a generator that turns each piece into bytes:
+
+```python
+def as_bytes(frames):
+    for f in frames:
+        yield f.encode()
+
+print(list(as_bytes(["data: hi\n\n"])))
+```
+
+```output
+[b'data: hi\n\n']
 ```
 
 ```build
 === task
-`respond` returns `(status, headers, body)`, where the body is bytes or, for streams, an iterator of bytes. Paths: `GET /live` always 200; `GET /ready` 200, or 503 while `gateway.draining`; `GET /metrics` as text; `POST /v1/chat` through `gateway.door`; `POST /v1/stream` as `text/event-stream`. More than 1,000,000 bytes → 413 `too_large`. Broken JSON → 400 `bad_request`. Unknown path → 404 `not_found`. Known path, wrong method → 405 `wrong_method`.
+`respond` returns `(status, headers, body)`. The body is bytes, or an iterator of bytes for a stream.
+
+1. Check in the order of the table. The codes are `not_found`, `wrong_method`, `too_large` and `bad_request`.
+2. `GET /live`: always 200. `GET /ready`: 200, or 503 while `gateway.draining`. `GET /metrics`: the metrics as `text/plain`.
+3. `POST /v1/chat`: through `gateway.door`.
+4. `POST /v1/stream`: the stream as `text/event-stream`. Call `gateway.stream` directly in `respond`, so that an error before the first word still becomes a proper status.
 === starter
 import json
 from errors import GatewayError
@@ -114,6 +166,8 @@ def respond(gateway, method: str, path: str, headers: dict, raw: bytes):
         return as_json(e.status, e.body())
 ```
 
-**How a server stops well.** It gets a signal, sets `draining = True`, and `/ready` says no. New requests go elsewhere. It finishes what it has, and only then exits. Without this, every deployment cuts off everyone who was in the middle of an answer.
+## What you have now
 
-The file `serve.py` is given: it connects `respond` to Python's own web server. Download the project from its page, run `python serve.py`, and your gateway answers on `localhost:8080`.
+A real service. The file `serve.py` is ready made and connects your function with Python's own web server. Download the project from its page, run `python serve.py`, and your gateway answers on `localhost:8080`. It prints a key for the team "search", with which you can try it.
+
+You believe that it survives an outage. Do you know?

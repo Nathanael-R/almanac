@@ -1,7 +1,7 @@
 ---
 title: Recommendations
 level: Small
-summary: Build the engine behind "you might also like": represent a reader's taste with embeddings, balance relevance with variety, welcome brand-new visitors, and spot items that do not belong.
+summary: Build what is behind "you might also like". You find out what a reader enjoys, offer something fitting without being boring, welcome newcomers, and test whether any of it works.
 teaches: User profiles, similarity, diversity, co-occurrence, cold start, anomaly detection, offline evaluation
 milestones: The parts that do the work :: Each idea behind a recommendation, on its own | The working program :: Suggestions for anybody, with a number that says how good they are
 run: python run.py
@@ -22,21 +22,33 @@ view.say("You read: " + ", then ".join(TITLES[i] for i in h)); score = dict(near
 view.bars([(TITLES[i], score[i], f"{score[i]:.2f}") for i in ids], "For you")
 ```
 
-## Where you see this in real products
+## What you will build
 
-Embeddings power far more than chat search. Ranking items by vector similarity and co-occurrence is one of the highest-leverage patterns in modern software:
+A small online magazine with 24 articles and 80 readers needs a box that says "you might also like". You build the program that fills it: five suggestions for every visitor, even for people it has never seen.
 
-- **Feeds, storefronts, and media.** Whether someone is browsing news articles, shopping for shoes, queuing songs, or watching short videos, most of what they open comes from a recommendation pipeline combining user taste, diversity rules, and popularity signals.
-- **Hidden helpers inside everyday AI apps.** Features like "similar support tickets," "people who read this policy also checked," near-duplicate listing detection, and flagging an unusual expense all rely on the exact same geometry: turning items into vectors, measuring distance, and spotting outliers.
+## Before you start
 
-## What to look for on an engineering team
+You need lists, dictionaries and functions. Each article is already described by an [[embedding]], a list of numbers for its meaning. **Support message sorter** introduces those. In short: similar articles have similar numbers, and the dot product measures how similar.
 
-Start by asking **which metric the ranking system actually optimizes**. Pure click-through rate rewards sensational headlines that leave readers disappointed, so mature teams pair clicks with deeper signals like completion time, saves, and seven-day retention. Next, ask how they handle the **cold start** problem: what does a brand-new user see five seconds after signing up, and how does a newly published item get a fair shot before it has any interaction history? Finally, check how offline test scores compare against live A/B experiments, because diversity and novelty rarely show up in simple hit-rate numbers alone.
+## How the lessons connect
 
-## Production stack, trade-offs, and what blows up
+1. **Use the texts.** Describe a reader by what they have read (lesson 1), find articles nearby (lesson 2), and avoid five that are nearly the same (lesson 3).
+2. **Use the crowd.** See what others read together (lesson 4), and what to show somebody new (lesson 5).
+3. **A side step.** The same numbers also reveal what does **not** belong (lesson 6).
+4. **Combine and test.** Make one list out of all ideas (lesson 7), measure it on the past (lesson 8), and give it a command line (lesson 9).
 
-The pure-Python taste vector and diversity reranker you build here represent the exact two-stage funnel behind modern feeds; in production, teams separate fast candidate generation (`FAISS`, `ScaNN`, `Vespa`, or two-tower models on `Redis`/`Qdrant`) from heavy feature-rich rerankers (`LightGBM`, `XGBoost`, or neural rankers) fed by a feature store like `Feast`. The trade-off is freshness versus compute: precomputing nightly top-N lists is cheap and sub-10 ms at read time, whereas real-time session reranking reacts to the item a user clicked five seconds ago at higher infrastructure cost.
+## Why this matters at work
 
-- **Skipping diversity reranking and recency decay:** a single accidental click locks the feed into ten near-duplicate items forever, collapsing engagement and turning users away.
-- **Leaving cold-start users or brand-new items without a popularity/exploration fallback:** new signups see empty or bizarre screens, and fresh catalog items never accumulate the clicks needed to enter co-occurrence tables.
-- **Evaluating only on offline historical clicks:** feedback loops reward already-popular items, causing silent popularity collapse where offline hit-rate rises while live retention drops.
+Shops, news sites, music and video services all depend on recommendations. The same method finds similar support tickets, duplicate listings and unusual payments.
+
+In a team that runs such a system, ask what it is built to increase. If only clicks count, loud headlines win and readers are disappointed. Good teams also look at whether people finish reading, and whether they come back.
+
+## In production
+
+With millions of articles, the work is divided into two stages. A fast search collects a few hundred candidates, and a slower model puts them in order. Some teams calculate the lists every night, which is cheap. Others do it at the moment of the visit, and can react to the last click.
+
+What goes wrong most often:
+
+- **One click by accident, and the page shows nothing else.** Without variety and forgetting, the list gets stuck.
+- **Newcomers see an empty or strange page.** Someone forgot to plan for people without a history.
+- **The test only rewards what is popular already.** The numbers rise while the readers leave.

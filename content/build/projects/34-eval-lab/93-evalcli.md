@@ -1,18 +1,65 @@
 ---
-title: Run it on every pull request
+title: Run the evaluation on every change
 stage: The working program
 file: cli.py
 gives: A tool that tests a version, keeps the result, and blocks a bad release
 prod: Put `python run.py compare main.json branch.json` in a GitHub Actions workflow. If it exits with `1`, the pull request can't be merged. That's [[ci-cd]] for an AI feature.
 deep: evaluation | deployment
 ---
-Running an eval once in a notebook is helpful; saving every run alongside its metadata (which version ran, how many cases were in the suite, and how long it took) turns it into engineering evidence you can actually trust a month later. Without that record, an old JSON file with *"83%"* inside tells nobody what was tested.
+A test that has to be started by hand is forgotten when it matters most. So the evaluation becomes a command that another program can start: the [[ci-cd]] system, which checks every change to the code before it is accepted.
 
-Here you wire the whole lab into three commands: `init` writes a starter suite, `run` executes a version and prints both its confidence interval and every individual failure, and `compare` hands two saved runs to your gatekeeper. Note the subtle exit-code difference: a finished `run` returns `0` even when cases fail (it only measured), whereas `compare` returns `1` the moment a regression blocks the release.
+## Three commands
+
+| Command | Does | Exit code |
+|---|---|---|
+| `init suite.jsonl` | writes a file with sample questions | 0 |
+| `run suite.jsonl b out.json` | tests version b and saves everything | 0, even if questions fail |
+| `compare old.json new.json` | decides about the release | 0 for yes, 1 for no |
+
+Note the difference between `run` and `compare`. `run` **measures**. If half of the questions fail, the measurement still worked, so it returns 0. `compare` **judges**, and here a "no" has to be visible in the exit code. The CI system does not read the text.
+
+```python
+def compare(ok):
+    print("It may go out." if ok else "Blocked: spanish fell from 90% to 40%")
+    return 0 if ok else 1
+
+print("exit code", compare(False))
+```
+
+```output
+Blocked: spanish fell from 90% to 40%
+exit code 1
+```
+
+## A result needs a description
+
+Six weeks later somebody finds a file that says "83%". Of what? So save what was tested along with the result: the version, how many cases there were, and how long it took. These entries must be **true**. A fixed number that somebody typed in once is worse than none:
+
+```python
+import json
+
+results = [{"id": "q1", "passed": 1.0}, {"id": "q2", "passed": 0.0}]
+info = {"version": "b", "cases": len(results), "results": results}
+print(json.dumps(info))
+```
+
+```output
+{"version": "b", "cases": 2, "results": [{"id": "q1", "passed": 1.0}, {"id": "q2", "passed": 0.0}]}
+```
+
+```predict
+Q: `run` finds that 5 of 12 questions fail. Which exit code should it return, and why?
++ 0, because the measurement worked >> How good is good enough is decided by `compare`. If `run` failed at every wrong answer, you could never save a first result.
+- 1, because questions failed >> Then the CI system would stop before the comparison even begins.
+- 5, the number of mistakes >> That is a creative idea, but others read any number except 0 as "crashed".
+```
 
 ```build
 === task
-`main` knows `init SUITE` (writes the sample cases), `run SUITE VERSION OUT` (runs, saves JSON, prints the rate with its range, then the failures) and `compare OLD NEW`. Return 0 when all is well, 1 when a release is blocked **or** something is wrong, 2 for usage. A finished `run` is 0 even with failures: it measures, it does not judge.
+Two lines are wrong:
+
+1. In `run`, save the real number of cases.
+2. In `compare`, return 1 if the verdict is not ok.
 === starter
 import json, time
 from gatekeeper import judge
@@ -144,3 +191,9 @@ def main(argv: list[str]) -> int:
         return 1
     return 0
 ```
+
+## What you have built
+
+A complete evaluation: questions in a file, fair marking, honest statistics, a look at each group, and a decision that is made automatically. Put `python run.py compare main.json branch.json` into your CI system, and a bad version can no longer slip through.
+
+Keep it at hand. In the next project, **A coding agent**, a model changes files by itself, and it uses the same idea: it runs the tests after each change to find out whether the change was any good.

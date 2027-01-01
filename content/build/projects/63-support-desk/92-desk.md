@@ -1,18 +1,74 @@
 ---
-title: Open the desk
+title: The desk: layers around the model
 stage: A desk that is open
 file: desk.py
 gives: One method that a website, an app or a phone line can call
 prod: Look at the order here: rules first, then the model, then checks on what it said. In most real agents, calling the model is one line in the middle.
 deep: architecture | security
 ---
-Everything comes together. Read the solution as a list of layers. Before the model: is a colleague already on it? Does this need a person anyway? After the model: does the answer promise something false? Was a rule touched that needs a person?
+Now everything comes together in `message(customer, text)`. A website, an app or a telephone system can call this one method. Look at the order:
 
-Each layer is simple and misses things. Together they rarely do. That is [[defense-in-depth]].
+| When | Question | From lesson |
+|---|---|---|
+| before the model | does a colleague have the case already? | 8 |
+| before the model | does this need a person anyway? | 7 |
+| **the model** | one turn with its tools | 4 and 5 |
+| after the model | does the answer promise something false? | 6 |
+| after the model | did a rule say "ask", or was the limit reached? | 2 and 5 |
+
+The model is one line in the middle. That is typical of good agents.
+
+Each of these layers is simple, and each one misses something. Together they rarely do. This principle is called [[defense-in-depth]].
+
+## Why look at the history?
+
+If you replace an answer, you have to replace it in the history too. A list has a last element, and you can change it:
+
+```python
+messages = [{"role": "user", "content": "Refund please"}, {"role": "assistant", "content": "I have refunded you!"}]
+messages[-1]["content"] = answer = "I am passing this to a colleague."
+print(answer)
+print(messages[-1])
+```
+
+```output
+I am passing this to a colleague.
+{'role': 'assistant', 'content': 'I am passing this to a colleague.'}
+```
+
+With `a = b = value`, both get the same value.
+
+```predict
+Q: The customer reads "I am passing this to a colleague", but in the stored history it still says "I have refunded you!". What happens?
+- Nothing, the customer never sees the history >> But somebody else reads it.
++ In the next turn the model believes that it has promised the money, and the colleague reads it as well >> For a model, the history is the truth. So it must contain exactly what was sent.
+- The program crashes >> It keeps running, and that is why nobody notices.
+```
+
+## What was really paid?
+
+Whether a promise is false depends on what **this** customer was paid. The helper `_paid` asks the database. In the example, one customer has got money, and the other has not:
+
+```python
+from promises import false_promises
+
+answer = "39 € are on their way to you."
+print("ada:", false_promises(answer, [3900]))
+print("ben:", false_promises(answer, []))
+```
+
+```output
+ada: []
+ben: ['39 € are on their way to you.']
+```
 
 ```build
 === task
-Complete `SupportDesk.message(customer, text)`. It returns `{"case", "answer", "state"}`. If a colleague has the case, only store the message. If `needs_person` says so, do not ask the model. If the answer has false promises or the belt was handed over, send `HANDED` and give the case to a person with a summary.
+Three things are wrong in `message`:
+
+1. The first question asks for the wrong state. It is about whether a **person** has the case.
+2. The check for false promises uses a fixed amount. Use what was really paid to this customer.
+3. If the answer is replaced by `HANDED`, it must be replaced in the history as well.
 === starter
 from casebook import Casebook
 from deskloop import turn
@@ -117,3 +173,9 @@ class SupportDesk:
         self.book.save(case, messages)
         return {"case": case, "answer": answer, "state": self.book.state(case)}
 ```
+
+## What you have now
+
+A complete desk in one method. If a reply from the bank gets lost, it still pays only once. If somebody wants another person's money, they get nothing. And all this without a single sentence in the prompt.
+
+How do you know that it stays this way when somebody changes the prompt or the model?

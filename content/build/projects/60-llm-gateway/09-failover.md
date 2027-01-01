@@ -1,18 +1,81 @@
 ---
-title: Somebody else answers
+title: Failover: somebody else answers
 stage: Stays up
 file: failover.py
 gives: A provider goes down, and your users do not notice
 prod: Send a little real traffic, say 1%, to your second provider all the time. If you never use your [[fallback]], you'll find out on the worst possible day that the key has expired or the prompt doesn't work on that model.
 deep: reliability#Circuit breakers and fallbacks | reliability#Rehearse
 ---
-Now put the last three files together: go down the list of candidates, skip the ones whose breaker is open, retry each a little, and move on when it stays broken.
+The parts of this stage are ready, and now they become one function. It goes through the list of candidates, skips those whose breaker is open, tries each of them a little, and moves on when it stays broken. This is called a [[fallback]], or failover. When it works, your users do not notice that a provider is down.
 
-The result is the innermost `app`. All the layers of the next stages will be wrapped around it.
+The result is the innermost `app`. All the other layers will be wrapped around it.
+
+## Which errors are a reason to move on?
+
+This decision is the heart of the lesson:
+
+| Error | Move on? | Tell the breaker |
+|---|---|---|
+| busy, broken, no reply | yes | failure |
+| our key does not work there | yes, the other key may be fine | failure |
+| the request is wrong | **no**, raise it | healthy: it answered |
+
+If you move on for **every** error, "your text is too long" is sent to every provider in turn.
+
+## One deadline for all of them
+
+If each model got its own 30 seconds, three models would take 90. Calculate the deadline once, before the loop.
+
+## A trap: functions made in a loop
+
+`with_retries` needs a function that it can call. You create it inside the loop, and there Python has a surprise:
+
+```python
+late, bound = [], []
+for name in ["alpha", "beta"]:
+    late.append(lambda: name)
+    bound.append(lambda name=name: name)
+print([f() for f in late])
+print([f() for f in bound])
+```
+
+```output
+['beta', 'beta']
+['alpha', 'beta']
+```
+
+The first version looks up `name` only when it is called, and by then the loop is over. With `name=name`, the value is stored immediately.
+
+`replace` makes a copy of a frozen object with some fields changed. You need it to add the failed models to the reply:
+
+```python
+from dataclasses import replace
+from messages import Reply
+
+r = Reply("hi", "beta-large", "beta", 3, 2)
+print(replace(r, attempts=("alpha-large",)).attempts, r.attempts)
+```
+
+```output
+('alpha-large',) ()
+```
+
+```predict
+Q: Alpha rejects a request with 400, because it contains something not allowed. What should the gateway do?
+- Ask Beta, perhaps it is less strict >> Sometimes that would even work, and then the same request behaves differently from day to day.
++ Give the error to the caller at once >> The request has to be changed. Asking others costs time and money, and hides the cause.
+- Try Alpha again >> It will say the same thing.
+```
 
 ```build
 === task
-`make_caller` returns `app(req)`. All candidates share one deadline: now + `patience`. Each try gets at most `per_try` seconds. Failures that `can_retry` count against the breaker, and so does `gateway_misconfigured`; then go on to the next model. An answer or any other error counts as healthy, and that error goes straight to the caller. The reply lists in `attempts` the models that failed first. If nobody is left: raise the last error, or 503 `all_down` if every breaker was open.
+Complete `app(req)` inside `make_caller`:
+
+1. One deadline for everything: now + `patience`. Each try gets at most `per_try` seconds, and never more than what is left.
+2. Skip a model if the deadline has passed or if its breaker does not `allow` it.
+3. Errors that `can_retry`, and `gateway_misconfigured`: `record(False)`, note the model as failed, and go on. All others: `record(True)`, and raise.
+4. After an answer: `record(True)`, and return the reply with the failed models in `attempts`.
+5. If nobody is left, raise the last error, or 503 `all_down` if there was none.
 === starter
 from dataclasses import replace
 from errors import GatewayError, can_retry
@@ -104,6 +167,14 @@ def make_caller(routes, adapters, breakers, clock, rand, patience=30.0, per_try=
         raise last
     return app
 ```
+
+## What you have now
+
+The second stage: a provider fails, and your users do not notice. In the experiment you can watch it, ten minutes with an outage in the middle.
+
+One piece of advice for real life: always send a little traffic to the second provider, perhaps 1%. Otherwise you find out on the worst possible day that the key there has expired.
+
+So your gateway does not give up. A program that never gives up can become expensive, though.
 
 ```play Stage 2, running: ten minutes with an outage
 pick what = 529:Alpha says “overloaded”, slow:Alpha does not answer at all, 429:Alpha limits us :: From minute 2 to 7

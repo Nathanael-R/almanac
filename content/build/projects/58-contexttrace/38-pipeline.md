@@ -1,5 +1,5 @@
 ---
-title: From question to answer, every layer in place
+title: The pipeline: from question to answer
 stage: One running service
 file: pipeline.py
 node: model
@@ -7,24 +7,75 @@ gives: The whole answer path in one readable function
 prod: This is the function that LangChain and LlamaIndex hide from you. Many teams end up writing their own, because each line affects quality, cost or safety and they want to be able to change it.
 deep: architecture | advanced-retrieval | reliability
 ---
-Fourteen of your files meet here. The order is not a matter of taste:
+Fourteen of your files come together here. Each does one thing, and the pipeline decides on the **order**. And the order is not a question of taste:
 
-1. **Cache** first, because it is nearly free.
-2. **Who may see what** before search, never after.
-3. **Search twice, fuse, rerank**: from many candidates to a few good ones.
-4. **Decide** before the model is called. A refusal then costs nothing.
-5. **Model** behind a [[circuit-breaker]].
-6. **Check the citations and clean the links** before anybody sees the text.
+| # | Step | Why here |
+|---|---|---|
+| 1 | cache | it is nearly free |
+| 2 | permissions | before the search, never after it |
+| 3 | search twice, merge, rerank | from many candidates to a few good ones |
+| 4 | is it good enough? | before the model: a refusal then costs nothing |
+| 5 | breaker, then the model | do not call a dead service |
+| 6 | clean links, check citations | before anybody sees the text |
+| 7 | save the answer with its trace | always, whatever happened |
+
+## A chain of early exits
+
+At several points the path can end. The clearest way to write this is a function that returns as soon as the result is certain:
+
+```python
+from abstention import decide
+
+def think(scores, provider_up):
+    if decide(scores) != "answer":
+        return "abstained"
+    if not provider_up:
+        return "unavailable"
+    return "answered"
+
+print(think([0.2], True), think([0.9], False), think([0.9], True))
+```
+
+```output
+abstained unavailable answered
+```
+
+For each exit, there is a state. `abstained` means: we do not know. `unavailable` means: we would know, but the model is down. For the user, these are two very different messages.
+
+## Prepare the careful answer first
+
+Begin with a result that says no, and change it only when everything has gone well. `{**out, ...}` makes a copy with some fields replaced:
+
+```python
+out = {"state": "abstained", "answer": "I could not find that.", "sources": ["handbook"]}
+print({**out, "state": "unavailable", "answer": "I cannot write an answer right now."})
+```
+
+```output
+{'state': 'unavailable', 'answer': 'I cannot write an answer right now.', 'sources': ['handbook']}
+```
+
+The sources stay in every case. Many people only wanted to find the right paragraph.
+
+## When does a stored answer become invalid?
+
+The key for the cache contains the version of the index: how many documents this customer has, and the highest `live` number. If a document is added, changed or deleted, this value changes, and all old answers are no longer found. Nobody has to delete them.
 
 ```predict
-Q: The model provider is down. The search still works. What does the user get?
-- An error page >> It is honest, but it throws away the useful half. You have already found the passages.
-+ The passages it found, and a sentence saying no answer could be written >> This is [[graceful-degradation]]. Many people only wanted to find the right paragraph.
+Q: The model provider is down, but the search works. Should the answer "I cannot write an answer right now" be stored in the cache?
+- Yes, then the next one is faster >> Faster, and wrong.
++ No, only real answers belong there >> Otherwise people would still get this message for an hour after the provider is back.
+- Yes, but only for one customer >> For that customer it would be just as wrong.
 ```
 
 ```build
 === task
-`ask` returns `state`, `answer`, `sources`, `cached`, `ms`, `cost`, and saves a row in `answers` for **every** question. States: `answered`; `abstained` (weak passages, `NOT FOUND`, or a citation problem); `unavailable` (breaker open, or the model raised: record it, and still return the sources). Only `answered` goes into the cache, under the tenant and the version of its index.
+The starter searches and asks the model. Add what makes it safe:
+
+1. `passages`: load only the **live** version of **this tenant's** documents.
+2. `think`: put the search, the reranking and the model into spans, and cope with no chunks at all. Build the careful `out` first. Return it if `decide` says no, or as `unavailable` with the text `DOWN` if the breaker is open or the model raises an exception. Tell the breaker how it went.
+3. Calculate the cost, clean the text with `safe_answer`, and return `out` if it contains `NOT FOUND` or if `check_citations` finds a problem.
+4. `ask`: look in the cache first, store only `answered` results, and save **every** question in the table `answers`.
 === starter
 import json
 from abstention import decide
@@ -213,6 +264,14 @@ class Pipeline:
                        (tenant, start, question, out["state"], out["ms"], out["cost"], json.dumps(trace.spans)))
         return out
 ```
+
+## What you have now
+
+The heart of ContextTrace, in a function you can read from top to bottom. In the experiment, follow a known question and an unknown one. How far does each of them get?
+
+Libraries such as LangChain offer something like this ready-made. Many teams write their own in the end, because every line affects quality, cost or safety, and they want to be able to change it.
+
+Does the complete system do what its parts promise?
 
 ```play Follow one question through your pipeline
 look :: Compare the known and the unknown question. How far does each one get before the answer is decided?

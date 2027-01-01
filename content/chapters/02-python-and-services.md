@@ -1,16 +1,35 @@
 ---
 title: The engineering you stand on
 part: Foundations
-minutes: 20
+minutes: 18
 summary: Async calls, validation, HTTP and tests. Most AI outages are ordinary software problems.
 book: 1:35-46
 terms: software engineering full-stack API latency concurrency
 ---
+In [the last chapter](#/c/the-job) you saw that an AI engineer builds a dependable product around a model. Most of what makes it dependable is ordinary software, and most outages are ordinary software problems. This chapter covers the few skills that matter more here than elsewhere, because a model is slow, sometimes fails, and never says exactly the same thing twice.
+
+After this chapter you can:
+
+- run many slow calls at the same time, without overloading anybody
+- say why one careless line can freeze a service for all users
+- check data at the border, and test a program whose answers vary
+- lay out a small AI service in layers you can test
+
+You should have written some Python: functions, loops and lists. `async` is explained as we go. If the word is new to you, read the first three sections slowly and run every program.
+
 ## Waiting is the workload
 
-When an AI service feels slow, people often assume the server is working hard. Usually the opposite is true: a single model call can take anywhere from half a second to several minutes, and nearly all of that time is spent sitting idle on a network socket waiting for bytes to come back.
+When an AI service feels slow, people often assume the server is working hard. Usually the opposite is true. A single model call can take anywhere from half a second to several minutes, and nearly all of that time your program does nothing. It waits for an answer to come back over the network.
 
-If your code awaits one call at a time, a hundred-item evaluation or batch job wastes almost its entire runtime staring at the clock. Python's `asyncio` lets a single process keep many network waits in flight at once, handing control to another task the moment one pauses on I/O.
+If you wait for one call before you start the next, a hundred calls take a hundred times as long. Think of a cook who puts a pan on the stove and stares at it until it boils, then starts the next pan. A better cook starts all the pans, and looks after whichever one needs it.
+
+Python does this with `asyncio`. Three words are enough to read the program below:
+
+- `async def` marks a function that is allowed to wait.
+- `await` means: wait here, and let others work in the meantime.
+- `asyncio.gather(...)` starts many such functions together and collects their answers in the original order.
+
+Here `asyncio.sleep(0.2)` stands in for a model call that takes 0.2 seconds. How long will ten of them take, one after the other, and together?
 
 ```python run Ten calls, one at a time and then together
 import asyncio, time
@@ -29,7 +48,11 @@ answers = await asyncio.gather(*(call_model(i) for i in range(10)))
 print(f"together:      {time.time() - start:.1f}s", answers[:2])
 ```
 
-Going from sequential to unbounded concurrency swings straight to the other failure mode: fire 500 requests at once and the provider immediately replies with `429 Too Many Requests`, or your own service runs out of sockets and memory. The practical middle ground is a semaphore, which lets you say "run as fast as possible, but never have more than `limit` calls in flight together." You will reach for this pattern in every ingestion job and every evaluation run you write.
+The work is the same, and the time is a tenth, because the waiting overlaps.
+
+That raises a new problem. Start 500 calls at once, and the provider answers `429 Too Many Requests`, or your own service runs out of connections and memory. You want something in between: as fast as possible, but never more than, say, eight calls at a time. The tool for that is a **semaphore**. Picture a box with eight tickets. A call takes a ticket before it starts, and puts it back when it is done. If the box is empty, the call waits. In Python, `async with sem:` does the taking and the putting back.
+
+You will use this in every job that processes many items, so write it once yourself:
 
 ```exercise Limit concurrency
 Finish `run_all` so that no more than `limit` calls run at the same time, and results come back in the original order.
@@ -86,6 +109,8 @@ print(results, "peak:", peak)
 
 ## Blocking inside async
 
+All of this works only if every function plays along. This section is about the one that does not.
+
 `asyncio` is cooperative multitasking on a single thread. It only gets to switch to another user's request when the current function hits an `await`. If you call an ordinary, synchronous network or file library inside an `async def` handler, the event loop cannot switch away: the whole worker freezes until that blocking call finishes.
 
 This bug is sneaky because it passes every local test you run by yourself. You send one request, it returns cleanly, and everything looks fine. Then ten users hit the service at once, one slow upload stalls the loop for two seconds, and health checks start timing out across completely unrelated endpoints.
@@ -96,55 +121,9 @@ In a **Document pipeline** ingestion API or an **LLM gateway** proxy, it is easy
 
 Keep one rule tattooed on the back of your mind: inside `async def`, never call anything slow that you do not `await`.
 
-## Validate at the edges
-
-Every service has boundaries where messy outside data enters: HTTP requests from browsers, webhooks from third parties, rows from legacy files, and JSON returned by language models. Treat model output with the exact same healthy suspicion you give a public web form. A model is happy to invent a field name, return `"twenty"` where you expected `20`, or send `top_k=500` when a client misbehaves.
-
-Validating with strict types right at the boundary turns baffling downstream crashes into clear, immediate errors that name the exact field that broke. Once data crosses that gate, the rest of your code can relax and trust the shape it is working with.
-
-```python Pydantic at the boundary
-from pydantic import BaseModel, Field
-
-class Question(BaseModel):
-    text: str = Field(min_length=3, max_length=2000)
-    top_k: int = Field(default=3, ge=1, le=20)
-
-Question(text="How many leave days?", top_k=500)  # raises, with the field named
-```
-
-## Tests when outputs vary
-
-Engineers new to AI often give up on automated testing too early because "the model says something slightly different every time." The trick is to design your system so the unpredictable part is as thin as possible, and push everything else into plain, deterministic code.
-
-When you separate prompt assembly, chunking, validation, retry logic, and metric calculations from the actual network call, most of your codebase can be tested with fast, exact unit tests that run in milliseconds on every commit. You save statistical evaluations for the one thing that genuinely varies: whether the model's answers are good.
-
-| Layer | How to test it |
-|---|---|
-| Chunking, parsing, prompt building, metrics | Normal unit tests, exact answers |
-| Code that calls the model | A fake client that returns recorded responses |
-| Quality of the model's answers | An evaluation set with a pass rate, covered in Part 5 |
-
-```note contexttrace Separate pure logic from live I/O
-A common early mistake in a **Document pipeline**, **Chat client**, or **LLM gateway** repo is letting test files turn into manual scripts that require a live database, object store, and model API, with no real assertions. Keep pure logic (text splitting, retry backoff, token budgeting, and streaming frame parsers) in standalone modules with zero I/O imports. Those modules can carry dozens of fast, deterministic `pytest` unit tests on every commit, leaving live API calls strictly for thin integration checks and scheduled eval runs.
-```
-
-## The rest of the toolkit
-
-Most AI incidents in production have nothing to do with prompts or weights. They are ordinary software failures: a missing index, a hung request, an unreviewed config change, or a worker that ran out of memory. Five everyday tools carry almost all of the weight:
-
-- **Postgres**: transactions, indexes, `EXPLAIN ANALYZE`, and clean migrations. One well-run Postgres database covers the vast majority of AI products without extra infrastructure.
-- **Queues**: anything that takes more than a few seconds, such as PDF ingestion or bulk re-embedding, does not belong inside a web request. Hand it to a background worker and return immediately.
-- **Docker**: keeps local development, CI, and production running the same Python version, system libraries, and PDF parsers so bugs do not appear only after deploy.
-- **Git and CI**: prompts, schemas, and evaluation scripts are code. Put them in version control and review changes with the same discipline you apply to business logic.
-- **SQL and pandas**: you will spend a surprising share of your career querying production logs, slicing failure rates, and checking distributions before deciding what to fix next.
-
-```note production Boring stack vs dedicated infrastructure
-One async web service (FastAPI with `httpx.AsyncClient`, or Node/TypeScript with the provider SDK) backed by Postgres (`FOR UPDATE SKIP LOCKED` for background jobs) comfortably carries most AI products past tens of thousands of daily requests. Only add a dedicated broker (Redis/ARQ, Celery, SQS) or a durable workflow engine (Temporal) when job volume, long-running multi-hour retries, or cross-service fan-out outgrow a single database queue. Every extra moving part multiplies what can page you at 3 a.m.
-```
-
 ## Three kinds of waiting
 
-Not all slow work behaves the same way, and reaching for the wrong concurrency tool is what causes most "the server is crawling even though CPU usage is 5%" mysteries. Match the tool to what the code is actually waiting on.
+Not all slow work behaves the same way, and reaching for the wrong concurrency tool is what causes most "the server is crawling even though CPU usage is 5%" mysteries. So what do you do with code that cannot `await`? Match the tool to what the code is actually waiting on.
 
 | Work | Example | Tool |
 |---|---|---|
@@ -152,7 +131,7 @@ Not all slow work behaves the same way, and reaching for the wrong concurrency t
 | A blocking library you cannot change | An old SDK, a file parser | A thread: `await asyncio.to_thread(fn, …)` |
 | Heavy calculation in Python | Parsing 5,000 PDFs | Separate processes, or a worker service |
 
-Think of an event loop as one juggler keeping a hundred balls in the air as long as each touch takes a fraction of a millisecond. The instant one ball has to be *held* for two seconds, every other ball hits the floor. Run the snippet below and watch how a single `time.sleep` freezes a heartbeat that should tick every 50 ms.
+Think of an event loop as one juggler keeping a hundred balls in the air as long as each touch takes a fraction of a millisecond. The instant one ball has to be *held* for two seconds, every other ball hits the floor. The program below measures it. `heartbeat` stands for all the other users: it wants a turn every 50 ms. Run it and watch how a single `time.sleep` freezes a heartbeat that should tick every 50 ms.
 
 ```python run See one blocking call freeze everybody
 import asyncio, time
@@ -177,11 +156,15 @@ for name, handler in (("polite", polite), ("rude", rude)):
 If you call synchronous `requests`, `boto3`, a PDF parser, or a local tokenizer inside an `async def` route, that single worker stops serving every other request until the call finishes. Under 20 concurrent users, a few 800 ms blocking calls queue up fast enough that Kubernetes liveness and readiness probes time out, triggering rolling restarts while CPU sits near 10%. Use truly async clients, wrap unavoidable sync libraries in `asyncio.to_thread`, or declare the route with plain `def`.
 ```
 
+With the polite handler, nobody waits longer than about 60 ms. With the rude one, everybody waits 300 ms, although only one request did anything wrong.
+
 ## One failure among many
+
+So far every call has succeeded. In real life some do not.
 
 When you fire off 200 model calls in a batch, something will eventually fail: a transient timeout, a rate limit, or a malformed response. By default, `asyncio.gather` raises the very first exception it hits, which throws away the other 199 answers you already waited and paid for.
 
-In batch processing and evaluations, partial failure is normal. Pass `return_exceptions=True` so exceptions come back as ordinary values in your results list; then you can save the good answers, inspect the failures, and retry only the ones that broke.
+In batch processing and evaluations, partial failure is normal. Pass `return_exceptions=True` so exceptions come back as ordinary values in your results list; then you can save the good answers, inspect the failures, and retry only the ones that broke. In the example, every fourth call fails:
 
 ```python run Keep the good results
 import asyncio
@@ -202,7 +185,29 @@ Inside a live user request you usually want the opposite behaviour. If a page ne
 
 Two more habits save real money in production. Put an explicit timeout around every `await` that leaves your process (`async with asyncio.timeout(30)`), because hung network connections can otherwise sit open forever. And when a user closes their browser tab mid-generation, let that cancellation propagate through to the upstream model call so you are not paying for tokens nobody will ever read.
 
+## Validate at the edges
+
+The answers that did arrive are the next concern. Can your program trust them?
+
+Every service has boundaries where messy outside data enters: HTTP requests from browsers, webhooks from third parties, rows from legacy files, and JSON returned by language models. Treat model output with the exact same healthy suspicion you give a public web form. A model is happy to invent a field name, return `"twenty"` where you expected `20`, or send `top_k=500` when a client misbehaves.
+
+Validating with strict types right at the boundary turns baffling downstream crashes into clear, immediate errors that name the exact field that broke. Once data crosses that gate, the rest of your code can relax and trust the shape it is working with.
+
+The usual library for this in Python is **Pydantic**. You describe the data as a class, with a type and a range for each field. Creating an object checks everything:
+
+```python Pydantic at the boundary
+from pydantic import BaseModel, Field
+
+class Question(BaseModel):
+    text: str = Field(min_length=3, max_length=2000)
+    top_k: int = Field(default=3, ge=1, le=20)
+
+Question(text="How many leave days?", top_k=500)  # raises, with the field named
+```
+
 ## The shape of an AI service
+
+You have now met the parts: waiting, failing and checking. The question is where each belongs.
 
 When prompts, HTTP parsing, database queries, and SDK calls all live inside one route handler, testing even a simple retry rule becomes painful. A clean three-layer split keeps every piece small, readable, and easy to test without touching the network.
 
@@ -233,7 +238,27 @@ async def test_retries_once_on_invalid_json():
     assert "not json" in str(model.seen[1])      # the retry shows the model its mistake
 ```
 
+## Tests when outputs vary
+
+Look at the last test again. It checks a feature that uses a model, without calling a model. That is the idea behind testing everything in this field.
+
+Engineers new to AI often give up on automated testing too early because "the model says something slightly different every time." The trick is to design your system so the unpredictable part is as thin as possible, and push everything else into plain, deterministic code.
+
+When you separate prompt assembly, chunking, validation, retry logic, and metric calculations from the actual network call, most of your codebase can be tested with fast, exact unit tests that run in milliseconds on every commit. You save statistical evaluations for the one thing that genuinely varies: whether the model's answers are good.
+
+| Layer | How to test it |
+|---|---|
+| Chunking, parsing, prompt building, metrics | Normal unit tests, exact answers |
+| Code that calls the model | A fake client that returns recorded responses |
+| Quality of the model's answers | An evaluation set with a pass rate, covered in Part 5 |
+
+```note contexttrace Separate pure logic from live I/O
+A common early mistake in a **Document pipeline**, **Chat client**, or **LLM gateway** repo is letting test files turn into manual scripts that require a live database, object store, and model API, with no real assertions. Keep pure logic (text splitting, retry backoff, token budgeting, and streaming frame parsers) in standalone modules with zero I/O imports. Those modules can carry dozens of fast, deterministic `pytest` unit tests on every commit, leaving live API calls strictly for thin integration checks and scheduled eval runs.
+```
+
 ## Streaming to a browser
+
+Tests make a service correct. It must also feel quick, although the model is slow.
 
 A ten-second model response feels broken if the user stares at a blank spinner, yet feels snappy if the first words appear after half a second. Server-sent events (SSE) are the simplest way to stream tokens to a browser: they are just ordinary HTTP responses made of lines starting with `data:`, separated by blank lines.
 
@@ -248,6 +273,32 @@ Because most AI backends already rely on Postgres for users, documents, permissi
 - **Use `INSERT … ON CONFLICT`** so retried jobs and duplicate webhooks are harmless instead of crashing with uniqueness errors.
 - **Use `FOR UPDATE SKIP LOCKED`** when you need multiple workers pulling jobs from a Postgres table without stepping on each other.
 - **Migrate big tables in safe steps:** add a nullable column first, backfill it in manageable batches, and add the `NOT NULL` constraint or index only after the data is in place.
+
+## The rest of the toolkit
+
+Concurrency, validation and tests are what is special about AI services. The rest is what every service needs.
+
+Most AI incidents in production have nothing to do with prompts or weights. They are ordinary software failures: a missing index, a hung request, an unreviewed config change, or a worker that ran out of memory. Five everyday tools carry almost all of the weight:
+
+- **Postgres**: transactions, indexes, `EXPLAIN ANALYZE`, and clean migrations. One well-run Postgres database covers the vast majority of AI products without extra infrastructure.
+- **Queues**: anything that takes more than a few seconds, such as PDF ingestion or bulk re-embedding, does not belong inside a web request. Hand it to a background worker and return immediately.
+- **Docker**: keeps local development, CI, and production running the same Python version, system libraries, and PDF parsers so bugs do not appear only after deploy.
+- **Git and CI**: prompts, schemas, and evaluation scripts are code. Put them in version control and review changes with the same discipline you apply to business logic.
+- **SQL and pandas**: you will spend a surprising share of your career querying production logs, slicing failure rates, and checking distributions before deciding what to fix next.
+
+```note production Boring stack vs dedicated infrastructure
+One async web service (FastAPI with `httpx.AsyncClient`, or Node/TypeScript with the provider SDK) backed by Postgres (`FOR UPDATE SKIP LOCKED` for background jobs) comfortably carries most AI products past tens of thousands of daily requests. Only add a dedicated broker (Redis/ARQ, Celery, SQS) or a durable workflow engine (Temporal) when job volume, long-running multi-hour retries, or cross-service fan-out outgrow a single database queue. Every extra moving part multiplies what can page you at 3 a.m.
+```
+
+## What to remember
+
+- A model call is mostly waiting. Let the waits overlap with `asyncio`, and limit them with a semaphore.
+- Inside `async def`, never call anything slow without `await`. It freezes everybody on that worker.
+- In a batch, keep the good results and retry the failed ones. In a live request, fail together.
+- Check everything that comes from outside, and that includes the model's answers.
+- Keep the unpredictable part thin. Then nearly all of your code can be tested exactly.
+
+Next is [the maths you use](#/c/maths-you-use), with every idea tied to a place where you will meet it. To practise this chapter, build [the chat client](#/b/chat-client).
 
 ```quiz
 Q: A FastAPI route is `async def` and calls `boto3` directly. What happens under load?

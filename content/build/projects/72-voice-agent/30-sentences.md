@@ -1,18 +1,76 @@
 ---
-title: Start speaking after the first sentence
+title: Speak after the first sentence
 stage: The parts that do the work
 file: sentences.py
 gives: Speech that starts early and still sounds natural
 prod: A [[text-to-speech|TTS]] engine needs a whole phrase to sound natural. One word at a time sounds robotic, but waiting for the full reply leaves a long silence. Many apps speak a short first phrase quickly, then carry on sentence by sentence.
 deep: model-apis#Stream anything a person waits for | ai-ux#Streaming, properly
 ---
-When a language model streams a reply, tokens trickle out in ragged fragments like `"Your"`, `" appoint"`, `"ment is"`. Handing tiny fragments straight to a voice synthesizer produces choppy, unnatural speech, yet waiting until the entire paragraph finishes before speaking leaves the caller staring at dead silence for seconds.
+A language model writes its answer in small pieces: `"Your"`, `" appoint"`, `"ment is"`. When should the voice begin?
 
-The sweet spot is a streaming sentence buffer. As chunks arrive, you accumulate them and yield each complete sentence the moment you see `.`, `!`, or `?` followed by whitespace, never waiting for the stream to end. Waiting for that trailing space also avoids a classic audio glitch: splitting `"It costs 3.50 euros."` right on the decimal point into `"It costs 3"` and `"50 euros."`.
+- **At every piece**: "Your appoint" sounds chopped. A voice needs a whole sentence to know how to stress it.
+- **At the end**: it sounds good, but the caller waits for seconds.
+
+In between is the solution: collect pieces until a **sentence** is complete, speak it, and go on collecting.
+
+## Give away something before you are finished
+
+A normal function returns its result when everything is ready. With `yield`, it hands over one result, pauses, and goes on when the next one is wanted. This is called a **generator**:
+
+```python
+def cook():
+    for dish in ["soup", "rice"]:
+        print("  cooking", dish)
+        yield dish
+
+for dish in cook():
+    print("eating", dish)
+```
+
+```output
+  cooking soup
+eating soup
+  cooking rice
+eating rice
+```
+
+The soup is eaten before the rice is cooked. That is just what you need here: the first sentence is spoken while the model is still writing the second.
+
+## Where does a sentence end?
+
+At a full stop? Look at this:
+
+```python
+import re
+
+text = "It costs 3.50 euros. OK?"
+print(text.split("."))
+print(re.split(r"(?<=[.!?])\s", text))
+```
+
+```output
+['It costs 3', '50 euros', ' OK?']
+['It costs 3.50 euros.', 'OK?']
+```
+
+The price has a dot too. So a sentence ends only where a **space** follows. The pattern `(?<=[.!?])\s` means: a space with one of these signs in front of it.
+
+This has a consequence. After "It costs 3." you do not know yet whether the sentence is finished. You have to wait for the next piece.
+
+```predict
+Q: The model has written "Your table is booked." and nothing comes after it. When does your generator hand over this sentence?
+- At once, since there is a full stop >> The rule says that a space must follow. There is none.
++ At the end, when it is certain that nothing else comes >> So after the loop, hand over what is left in the buffer. If you forget it, the last sentence is never spoken.
+- Never >> Only if you forget the rest after the loop.
+```
 
 ```build
 === task
-Read pieces of text and yield whole sentences as soon as they are complete: they end with `.`, `!` or `?` **followed by a space**. Yield what is left at the end. Never yield empty text.
+`sentences` waits for the whole text, and then cuts at every dot. Rewrite it:
+
+1. Keep a `buffer`, and add each piece to it.
+2. As long as there is a finished sentence in it (a `.`, `!` or `?`, followed by a space), hand it over with `yield`, and remove it from the buffer.
+3. After the loop, hand over what is left, unless it is empty.
 === starter
 import re
 
@@ -50,3 +108,9 @@ def sentences(pieces):
     if buffer.strip():
         yield buffer.strip()
 ```
+
+## What you have now
+
+A voice that begins after the first sentence, and leaves prices whole. The same few lines are useful wherever something should be processed while it is still being created.
+
+The agent is speaking now. And the caller says: "No, wait!"

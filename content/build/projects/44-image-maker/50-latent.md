@@ -1,16 +1,64 @@
 ---
-title: Work on a small version
+title: Latents: work on a small version
 stage: The parts that do the work
 file: latent.py
 gives: Four times less work, and an idea of what it costs
 prod: This is what "latent" means in latent diffusion. Real models learn how to shrink and unfold the picture, and they shrink it much more than you did. Small print and distant faces suffer first.
 deep: image-generation#Why it happens in a small space | neural-networks
 ---
-A photo with 1024 × 1024 dots has three million numbers, and every step touches all of them. So shrink the picture first, do the whole noise business in the small version, and unfold it at the end. The small version is called the **latent**.
+A picture with 1,024 × 1,024 dots in three colours has over three million numbers. Each of the twelve steps has to work through all of them. So there is an obvious idea: shrink the picture first, do all the work in the small version, and enlarge it at the end. The small version is called the **latent**, and it is the reason why image models run on ordinary graphics cards.
+
+## Shrink
+
+Every block of 2 × 2 dots becomes one, their average. The dots are in one flat list, so you have to calculate where they are. The dot in row `y` and column `x` is at `y * size + x`:
+
+```python
+size = 4
+picture = [1, 1, 0, 0,
+           1, 1, 0, 0,
+           0, 0, 4, 4,
+           0, 0, 4, 4]
+x, y = 2, 2
+print([picture[y * size + x], picture[y * size + x + 1], picture[(y + 1) * size + x], picture[(y + 1) * size + x + 1]])
+print([(x, y) for y in range(0, size, 2) for x in range(0, size, 2)])
+```
+
+```output
+[4, 4, 4, 4]
+[(0, 0), (2, 0), (0, 2), (2, 2)]
+```
+
+The second line shows the corners of all blocks, in steps of 2.
+
+## Unfold
+
+On the way back, each small dot is written into four places. Two neighbouring rows of the large picture share one row of the small one. `//` divides and rounds down:
+
+```python
+print([(large, large // 2) for large in range(6)])
+```
+
+```output
+[(0, 0), (1, 0), (2, 1), (3, 1), (4, 2), (5, 2)]
+```
+
+## What is lost?
+
+An average cannot be turned back. Large areas survive, but fine stripes of one dot each become a uniform grey. To know how much is lost, shrink a picture, unfold it, and compare it with the original.
+
+```predict
+Q: An image model draws beautiful landscapes, but text on signs is unreadable. What does this have to do with the latent?
+- Nothing, the model cannot spell >> That is part of it as well. But small letters have a second problem.
++ Fine details such as letters are smaller than what the latent can hold >> They disappear when it is shrunk, and cannot be brought back. Text in large letters works much better.
+- The latent only knows landscapes >> It is only a smaller version of any picture.
+```
 
 ```build
 === task
-`shrink` replaces each 2 × 2 block with its average. `unfold` writes each value into a 2 × 2 block again. `loss` is the average absolute difference between a picture and the same picture shrunk and unfolded. `size` is the number of dots per row.
+1. `shrink` should visit the corners of all blocks, in steps of 2.
+2. `unfold` should read row `y // 2` and column `x // 2` of the small picture.
+
+`loss` is finished and uses both.
 === starter
 def shrink(picture: list[float], size: int) -> list[float]:
     def block(x, y):
@@ -49,6 +97,12 @@ def loss(picture: list[float], size: int) -> float:
     back = unfold(shrink(picture, size), size // 2)
     return sum(abs(a - b) for a, b in zip(picture, back)) / len(picture)
 ```
+
+## What you have now
+
+A quarter of the work, and a clear idea of what it costs. Real models do not calculate simple averages, but have **learned** how to shrink and unfold, so they lose much less. The principle is the same.
+
+You can now make whole pictures. Most people in companies want something else: to change a picture they already have.
 
 ```play What survives?
 pick which = corner:A large shape, box:Thin lines, stripes:Very fine stripes :: Picture

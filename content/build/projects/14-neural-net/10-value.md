@@ -1,18 +1,76 @@
 ---
-title: A number that remembers
+title: Numbers that remember how they were made
 stage: The parts that do the work
 file: value.py
 gives: Arithmetic that records how each result was made
 prod: In PyTorch this is a tensor with `requires_grad=True`. The history it keeps is the **computation graph**. Storing that history is why training a model takes several times more memory than using one.
 deep: neural-networks#One neuron | neural-networks#Why training needs far more memory than using
 ---
-**What is a [[neural-network]]?** A formula with many adjustable numbers, called [[parameters|weights]]. Training means nudging the weights until the formula's answers are right.
+**What is a [[neural-network]]?** A formula with many adjustable numbers, called weights or [[parameters]]. You put in some numbers, such as "how many links does this message have?", and you get a number out, such as "how much does it look like spam?". At first the weights are random and the answers are wrong. Training changes the weights step by step until the answers are right.
 
-To know which way to nudge, you need to know how each weight influenced the result. So our numbers will remember which numbers they were made from.
+To change a weight in the right direction, you must know how it influences the result. So this lesson builds numbers that remember where they came from.
+
+## Slope: what happens if I change this a little?
+
+Take `result = a * b` with `a = 2` and `b = 3`. What happens to the result if you raise one of them by a tiny amount?
+
+```python
+def result(a, b):
+    return a * b
+
+print(result(2, 3))
+print(round((result(2.001, 3) - result(2, 3)) / 0.001, 3))
+print(round((result(2, 3.001) - result(2, 3)) / 0.001, 3))
+```
+
+```output
+6
+3.0
+2.0
+```
+
+If `a` grows a little, the result grows **3 times** as much, and 3 is the value of `b`. If `b` grows, the result grows twice as much, and 2 is the value of `a`. This factor is called the **slope**.
+
+- In a **product**, the slope towards one number is the value of the other.
+- In a **sum**, both slopes are 1. If one part grows by 1, the sum grows by 1.
+
+## A class that keeps this information
+
+A `Value` holds a number, and in addition the numbers it was made from, its **parents**, and the slope towards each. `grad` is still empty. The next lesson fills it.
+
+You want to write `a + b` with such objects. Python looks for a method called `__add__` when it sees a `+`, and `__mul__` when it sees a `*`:
+
+```python
+class Money:
+    def __init__(self, amount):
+        self.amount = amount
+
+    def __add__(self, other):
+        return Money(self.amount + other.amount)
+
+print((Money(3) + Money(4)).amount)
+```
+
+```output
+7
+```
+
+The class also has `tanh`, which squeezes any number into the range from -1 to 1. It is already finished. It bends the line, and without such a bend many layers together could do no more than a single one. Functions with this job are called **activation functions**.
+
+```predict
+Q: `c = a * b` with `a = 4` and `b = 10`. You raise `a` by 0.1. By how much does `c` change?
+- 0.1 >> That would be the slope of a sum.
++ 1.0 >> The slope towards `a` is the value of `b`, so the change is 10 times 0.1.
+- 0.4 >> 4 is the slope towards `b`, not towards `a`.
+```
 
 ```build
 === task
-Finish `+` and `*`. Each returns a new `Value` that knows its two parents, and the **slope** towards each: how much the result changes when that parent grows a little.
+Finish `__add__` and `__mul__`. The results are already right, but they forget where they came from. Pass three things to `Value(...)`:
+
+1. the result,
+2. the two parents as `(self, other)`,
+3. the two slopes, in the same order as the parents.
 === starter
 import math
 
@@ -66,3 +124,9 @@ class Value:
 
     __radd__, __rmul__ = __add__, __mul__
 ```
+
+## What you have now
+
+After a calculation such as `(a + b) * c`, the result knows its parents, they know theirs, and so on back to the beginning. PyTorch does the same and calls it the **computation graph**. Keeping all of it is one reason why training a model needs much more memory than using one.
+
+Now you can walk along this trail, from the result back to every number that took part.

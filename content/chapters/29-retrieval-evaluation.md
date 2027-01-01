@@ -1,23 +1,42 @@
 ---
 title: Evaluating retrieval and RAG
 part: Evaluation
-minutes: 20
+minutes: 12
 summary: Score the search and the answer separately, or you will fix the wrong one.
 book: 4:200-208; 6:257-268
 terms: retrieval evaluation context precision recall NDCG MRR faithfulness relevance
 ---
+Your [RAG system](#/c/rag) answers 70% of [your test questions](#/c/evaluation) correctly. What do you improve on Monday, the prompt or the search? If the search did not find the right page, the best prompt in the world cannot help. If it did, a better search changes nothing. One number for the whole system cannot tell you which it is. You need two.
+
+After this chapter you can:
+
+- measure the search and the answer separately
+- choose the metric that fits how the results are used
+- create labels in about an hour, without favouring your present system
+- say at which step the right passage gets lost
+
+You need the chapters on [RAG](#/c/rag) and [evaluation](#/c/evaluation).
+
 ## Two systems, two scores
+
+Think of a student who takes an exam with open books. A wrong answer can have two reasons. The student opened the wrong page, or read the right page and misunderstood it. You would help them in two quite different ways.
+
+In a RAG system, the **retriever** opens the page, and the **generator** reads it. Each has its own question:
 
 ```flow
 Question -> Retriever | did it find the evidence? -> Generator | did it use the evidence faithfully? -> Answer | did it help?
 ```
 
-One end-to-end score tells you something is wrong but not where.
+So first we measure the search alone, without any model that writes. This is quick and costs almost nothing. Then we measure what the model makes of it.
 
 ## Retrieval metrics
 
+The search returns a list. How good is it? In the lab you can move the relevant results up and down, and see how the numbers react:
+
 ```lab ranking
 ```
+
+Each metric answers another question. The "@k" means that you look only at the first *k* results:
 
 | Metric | Question it answers | Use it when |
 |---|---|---|
@@ -26,6 +45,10 @@ One end-to-end score tells you something is wrong but not where.
 | Precision@k | How much of what we sent was useful? | Context is costly or distracting |
 | MRR | How high is the first good result? | People read from the top |
 | nDCG@k | Is the whole order good? | Relevance has degrees |
+
+An example. A question needs two passages, and your search returns five results. The first of the two is in second place, and the other one is missing. Hit@5 is 1, because at least one is there. Recall@5 is 1/2, because half of what was needed was found. Precision@5 is 1/5. And the reciprocal rank is 1/2, because the first good result is in place 2. **MRR** is the average of this last number over all questions.
+
+For a language model, recall is usually the most important. What it does not see, it cannot use. Now write two of them yourself:
 
 ```exercise Recall@k and MRR
 `results` is a list of `(retrieved_ids, relevant_ids)`. Return the mean recall at `k` and the mean reciprocal rank over the full lists.
@@ -51,49 +74,11 @@ runs = [(["a", "x", "b"], {"a", "b"}), (["x", "y", "c"], {"c"}), (["x", "y", "z"
 print(evaluate(runs, 2))
 ```
 
-## Label by document, not by substring
-
-```note contexttrace Why substring checks mislead retrieval evals
-In a retrieval benchmark for **ContextTrace** or an **Eval lab** runner, the quickest grader to write checks whether an expected answer string appears verbatim inside a retrieved chunk. That breaks in both directions: rephrasing `"every Thursday"` as `"on Thursdays"` turns a true hit into a false miss, while an unrelated chunk mentioning `"14 days"` scores a false hit, the same trap that breaks brittle exact-string assertions in an **Invoice extractor** or **Prompt lab** harness. Label the source passage instead by storing the document ID and character span holding the answer; any chunk overlapping that span counts as relevant, so your labels survive chunking experiments intact.
-```
-
-## Answer metrics
-
-- **Faithfulness**: is every claim supported by the retrieved text? Split the answer into claims and check each one.
-- **Correctness**: does it agree with a reference answer?
-- **Citation accuracy**: does the cited source say that?
-- **Refusal**: on unanswerable questions, did it decline? On answerable ones, did it decline wrongly?
-
-An answer can be faithful and wrong if the source is outdated, or correct and unfaithful if the model knew it anyway. Measure both.
-
-## Read the combination
-
-| Retrieval | Answer | Look at |
-|---|---|---|
-| Good | Good | Harder cases |
-| Good | Bad | Prompt, order, conflicting sources, model |
-| Bad | Good | Leakage from general knowledge. Risky |
-| Bad | Bad | Chunking, hybrid search, query rewriting |
-
-## Build labels in an hour
-
-1. Take 40 real questions. If you have none, ask three colleagues to write ten each *without looking at the documents*.
-2. For each, run several different searches (keyword, vector, and a colleague's intuition) and put the results together. This is called **pooling**. Judging only what your current system returns means other systems can never look better.
-3. Mark each passage: 2 = answers it, 1 = helps, 0 = no use.
-4. Write down the document and the exact sentence that answers it.
-5. Mark questions that the collection cannot answer. Keep them.
-
-Two people should label the first ten and compare. If you disagree about what "relevant" means, so will your metric.
-
-A model can do a first pass of the judging and you check the doubtful ones. It is quick and good enough for comparing versions, if you have validated it as in the next chapter.
-
-```note pitfall Unpooled labels penalise better retrievers
-If you judge only chunks returned by today's vector search and treat every unjudged passage as irrelevant, testing hybrid search or a stronger reranker will score *worse* precisely when it surfaces better evidence you never labelled. Teams routinely discard genuine 10–15% recall gains because stale, unpooled labels punish newly discovered passages. Re-pool top candidates from every system you compare, or judge unlabelled top-k hits before declaring a winner.
-```
-
 ## nDCG by hand
 
-nDCG rewards good results near the top and accepts degrees of relevance. Each result earns its grade, divided by a discount that grows with the position. Then divide by the best possible order.
+The last row of the table, nDCG, looks complicated, and is built from three simple ideas. A very good result counts more than a fairly good one. A result further down counts less. And the total is divided by the best that was possible, so that 1.00 means "perfect".
+
+The program calculates it for three lists. The grades are 2 (answers it), 1 (helps) and 0 (no use). The second list found everything, but the best results come last. The third found only one good result, in first place. Which of those two gets the higher score?
 
 ```python run nDCG, step by step
 import math
@@ -106,9 +91,45 @@ for name, order in {"best first": [2, 2, 1, 0], "best third": [0, 1, 2, 2], "one
     print(f"{name:21s} gains {[2 ** g - 1 for g in order]}  nDCG@4 {ndcg(order, everything, 4):.2f}")
 ```
 
-"Best third" found everything and still scores lower. If you feed all four to a language model, the order matters less, and Recall@4 is the more honest metric. **Choose the metric from how the results are used.**
+"Best third" gets 0.63, and "one good, rest noise" gets 0.56. They are surprisingly close, although one found everything and the other a third of it. For a person who reads from the top, that is fair. For a model that receives all four passages anyway, it is not: for this, Recall@4 is the more honest number.
+
+**So choose the metric according to how the results are used**, and not according to which sounds most scientific.
+
+## Label by document, not by substring
+
+All these metrics need to know which passages are the right ones. There is a tempting shortcut: call a passage right if the expected answer occurs in it. "14 days" is in the text, so it is a hit.
+
+It goes wrong in both directions. A passage may say "two weeks" and be right. Another may say "14 days" about something completely different.
+
+So note down *where* the answer is: which document, and which sentence. Then a chunk is right if it contains this place. This has a second advantage. If you [cut your documents](#/c/chunking) differently next month, all your labels remain valid.
+
+```note contexttrace Why substring checks mislead retrieval evals
+In a retrieval benchmark for **ContextTrace** or an **Eval lab** runner, the quickest grader to write checks whether an expected answer string appears verbatim inside a retrieved chunk. That breaks in both directions: rephrasing `"every Thursday"` as `"on Thursdays"` turns a true hit into a false miss, while an unrelated chunk mentioning `"14 days"` scores a false hit, the same trap that breaks brittle exact-string assertions in an **Invoice extractor** or **Prompt lab** harness. Label the source passage instead by storing the document ID and character span holding the answer; any chunk overlapping that span counts as relevant, so your labels survive chunking experiments intact.
+```
+
+## Build labels in an hour
+
+Creating labels sounds like weeks of work. For a first set, an hour is enough:
+
+1. **Take 40 real questions.** If you have none, ask three colleagues for some, *without letting them look at the documents*. Otherwise they use the words of the documents, and the search has an easy time.
+2. **Search in several ways** for each question: by keyword, by vector, and by hand. Put all the results together. This is called **pooling**.
+3. **Mark each passage**: 2 answers the question, 1 helps, 0 is no use.
+4. **Write down** the document and the exact sentence.
+5. **Keep the questions that have no answer** in your documents, and mark them as such.
+
+Let two people mark the first ten questions, and compare. If they do not agree on what "relevant" means, your metric will not know either.
+
+Why the trouble with several searches in step 2? If you mark only what your present system finds, everything else counts as wrong. A better search that finds something new would be punished for it:
+
+```note pitfall Unpooled labels penalise better retrievers
+If you judge only chunks returned by today's vector search and treat every unjudged passage as irrelevant, testing hybrid search or a stronger reranker will score *worse* precisely when it surfaces better evidence you never labelled. Teams routinely discard genuine 10–15% recall gains because stale, unpooled labels punish newly discovered passages. Re-pool top candidates from every system you compare, or judge unlabelled top-k hits before declaring a winner.
+```
 
 ## From a metric to a decision
+
+Your search probably has several stages: keywords and vectors, then [fusion, then a reranker](#/c/hybrid-and-reranking). If you know in which place the right passage was after each stage, you can see where it gets lost.
+
+The program has six questions. Each line says where the first right passage stood at each stage, and `None` means that it was not there at all. Before you run it, look at question 3. At which stage was it lost?
 
 ```python run Where is the evidence lost?
 # rank of the first right passage at each stage; None = not there
@@ -125,15 +146,30 @@ for i, q in enumerate(questions, 1):
     elif q["reranked"] is None or q["reranked"] > 5: print(f"question {i}: found at {q['fused']}, lost in ranking. Look at the reranker and its input limit")
 ```
 
-This little report names your next task. Build it before you try the next clever retrieval idea.
+After the fusion, 83% of the questions have their passage among the first 50. After the reranker, only 50% have it among the first five. So two questions are lost by the *ranking*, and only one by the *search*. This tells you what to do next: look at the reranker, and leave the embedding model alone.
+
+Build this little report before you try the next clever idea.
 
 ```note production Fast IR checks vs full RAG eval suites
 For search tuning (chunking, BM25 weights, embeddings, rerankers), lightweight offline scripts using `ranx` or `pytrec_eval` evaluate thousands of queries in seconds at zero token cost. Full RAG suites (Ragas, TruLens, DeepEval, Braintrust) add LLM-judged faithfulness and citation checks, trading speed and determinism for end-to-end coverage. Run fast deterministic retrieval recall checks on every PR, and schedule expensive LLM-judged faithfulness suites nightly or before major releases.
 ```
 
+## Answer metrics
+
+Now to the second half. The right passages are there. What does the model make of them? Four questions:
+
+- **Faithfulness**: is every claim supported by the passages?
+- **Correctness**: does the answer agree with the known right answer?
+- **Citation accuracy**: does the cited source really say that?
+- **Refusal**: does it decline when the documents have no answer, and *only* then?
+
+The first two are easily confused. An answer can be faithful and wrong, if the source is out of date. It can also be correct and unfaithful, if the model knew it already and did not use your documents. The second case feels like a success. It is luck, and it will not last. So measure both.
+
 ## Faithfulness, claim by claim
 
-Answer: "Part-timers get leave in proportion to hours, must request it 14 days ahead, and can carry over 5 days."
+How do you measure faithfulness? Not for the whole answer at once, because an answer is often half right. Take it apart into claims, and check each one.
+
+"Part-timers get leave in proportion to hours, must request it 14 days ahead, and can carry over 5 days."
 
 | Claim | Source says | Verdict |
 |---|---|---|
@@ -141,15 +177,48 @@ Answer: "Part-timers get leave in proportion to hours, must request it 14 days a
 | 14 days ahead | "two weeks' notice" | Supported, in other words |
 | Carry over 5 days | Nothing | **Not supported** |
 
-Score: 2 of 3. The middle row is why text matching is not enough, and the last is why reading the answer is not enough: it sounds just as sure as the others. Report both the share of supported *claims* and the share of *answers* with no unsupported claim. The second is what the user feels.
+Two of three are supported. The middle row shows why comparing words is not enough: "two weeks" and "14 days" are the same. The last row shows why reading the answer is not enough either. The invented claim sounds just as sure as the others.
+
+Report two numbers: the share of supported *claims*, and the share of *answers* without any unsupported claim. The second is the one your users feel, because one invented sentence spoils the whole answer.
 
 ## Test the refusals
 
-You need two numbers. Of the unanswerable questions, how many were refused? Of the answerable ones, how many were refused wrongly? Improving one usually damages the other. Include **near misses**, such as asking for the policy of a country you do not cover, because those are the questions that produce convincing nonsense.
+The fourth question needs two numbers of its own. Of the questions that *cannot* be answered, how many did the system decline? And of those that *can* be answered, how many did it decline for no reason?
+
+You need both, because improving one usually harms the other. A system that always says "I don't know" gets full marks for the first.
+
+Take care with the questions that have no answer. "Who won the football match?" is too easy. Use **near misses**: ask for the leave policy of a country for which you have no document. There are pages about leave, they look right, and the model is tempted to use them. Those are the questions that produce convincing nonsense.
+
+## Read the combination
+
+You now have a score for the search and one for the answer. Read them together, for each question:
+
+| Retrieval | Answer | Look at |
+|---|---|---|
+| Good | Good | Harder cases |
+| Good | Bad | Prompt, order, conflicting sources, model |
+| Bad | Good | Leakage from general knowledge. Risky |
+| Bad | Bad | Chunking, hybrid search, query rewriting |
+
+The third row deserves attention, because it looks like good news. The search found nothing, and the answer was right all the same. The model took it from its general knowledge. Next time the general knowledge will not agree with your documents, and nobody will notice.
+
+Return to the question from the beginning. "70% correct" gave you no direction. This table does.
 
 ## Keep it alive
 
-Collections change. A question about the holiday calendar has a new right answer in January. Give each case a "valid until" or re-check date, and run a weekly job that confirms the quoted sentence still exists in the document. When it does not, either the document changed or your import broke. Both are worth knowing.
+A set like this gets old. In January, "When is the next company holiday?" has a new right answer, and your evaluation marks the correct reply as wrong.
+
+So give each case a date on which somebody should look at it again. And let a small program run every week that checks whether the noted sentence is still in the document. If it is not, there are two possible reasons. Either the document has changed, or your import is broken. You want to know about both.
+
+## What to remember
+
+- Measure the search and the answer separately. Otherwise you may repair the wrong one.
+- For a language model, recall is usually the metric that counts.
+- Label the place in the document, and collect results from several searches before you mark them.
+- Follow the right passage through all stages to see where it is lost.
+- Check answers claim by claim, and test refusals with near misses.
+
+Checking claims by hand is slow. [The next chapter](#/c/llm-judges) lets a model do it, and checks the model. To practise, build [the eval lab](#/b/eval-lab).
 
 ```quiz
 Q: A question needs two facts and only one was retrieved. Which metric hides this?

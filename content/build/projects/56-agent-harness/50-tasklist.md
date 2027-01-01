@@ -1,18 +1,69 @@
 ---
-title: A list that keeps it on course
+title: A task list that keeps the agent on course
 stage: The parts that do the work
 file: tasklist.py
 gives: An agent that does not stop at step three of five
 prod: Most coding agents show you a checklist like this. It reminds the model what it's meant to be doing after dozens of steps, and you can see how far it has got.
 deep: agent-loop#Planning | harness#A list, and a check at the end
 ---
-Forty steps into a multi-part task, the user's original prompt is buried under tool calls and search results. Left to its own memory, an agent often finishes step three of five, loses track of the remaining two, and cheerfully declares victory. Keeping a live checklist pulls the remaining work right back to the bottom of the context window, where the model pays closest attention.
+An agent has a task with five parts. After forty steps, the task is far up in the conversation, buried under results. It has finished three parts, and reports proudly: "Done!" It does not lie. It has lost sight of the rest.
 
-A checklist only helps if the agent cannot fudge it. Without a few rules in code, models will mark three tasks as active at once, or drops a tricky unfinished item just to make the list look complete. Enforcing valid states, one active item at a time, and no vanishing work keeps the plan honest.
+You know what helps: a list. The agent writes one at the beginning, and updates it after each part. So the open points appear again and again at the **end** of the conversation, where the model pays most attention.
+
+```python
+MARKS = {"open": "[ ]", "doing": "[>]", "done": "[x]"}
+items = [("get the numbers", "done"), ("write the report", "doing"), ("check it", "open")]
+print("\n".join(f"{MARKS[state]} {text}" for text, state in items))
+print("left:", [text for text, state in items if state != "done"])
+```
+
+```output
+[x] get the numbers
+[>] write the report
+[ ] check it
+left: ['write the report', 'check it']
+```
+
+## Rules, because lists can be cheated
+
+A list only helps if it is honest. Models find the same shortcuts as people, so three rules are checked in code:
+
+1. Only the states `open`, `doing` and `done` exist.
+2. Only **one** task can be `doing`. If everything is in progress, the list says nothing.
+3. An unfinished task must not **disappear**. The easiest way to finish a list is to delete what is difficult.
+
+For the third rule, compare the new list with what was open before:
+
+```python
+left = ["write the report", "check it"]
+new = [("write the report", "done")]
+gone = [text for text in left if text not in [t for t, _ in new]]
+print("missing:", gone)
+```
+
+```output
+missing: ['check it']
+```
+
+## First check everything, then change something
+
+If a new list breaks a rule, the old one must stay as it was. So check everything first, and only store the new one in the very last line.
+
+```predict
+Q: Halfway through, the agent finds out that a task is no longer necessary. The rule does not let it delete the task. Is the rule too strict?
+- Yes, it should be allowed to delete it >> Then it could also delete all the difficult ones, and nobody would see the difference.
++ No. It can mark the task as done and say in its answer why it was not needed >> The decision is visible then, and a person can disagree.
+- Yes, lists only get in the way >> Without a list, it would have forgotten the last two parts.
+```
 
 ```build
 === task
-`put(items)` replaces the list with `[text, state]` pairs. States are `open`, `doing`, `done`. Raise `ValueError` for another state, for more than one `doing`, and if **an unfinished task has disappeared** from the list. A failed `put` changes nothing. `left()` returns the texts not yet done. `show()` gives one line each: `[ ]`, `[>]` or `[x]`, then the text.
+Two rules are missing in `put`:
+
+1. Raise a `ValueError` if more than one item is `doing`.
+2. Raise a `ValueError` if a task from `self.left()` is missing in the new list, and name it.
+
+Both checks come before `self.items = new`.
 === starter
 class Tasks:
     MARKS = {"open": "[ ]", "doing": "[>]", "done": "[x]"}
@@ -85,3 +136,9 @@ class Tasks:
     def show(self) -> str:
         return "\n".join(f"{self.MARKS[state]} {text}" for text, state in self.items)
 ```
+
+## What you have now
+
+A plan that cannot quietly get shorter. You see such lists in most coding assistants. They are for the model, and just as much for you, because you can see how far it is.
+
+And if you see that it is going the wrong way?

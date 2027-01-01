@@ -1,18 +1,70 @@
 ---
-title: Is it good, varied, and your own?
+title: Measure quality, variety and copying
 stage: The working program
 file: quality.py
 gives: Three numbers for a thing people judge by eye
 prod: Teams use models that score how well a picture fits its words, and they also ask people to choose between two pictures. The check for copied images is the one the lawyers will ask you about.
 deep: image-generation#Judging pictures | evaluation
 ---
-"Looks nice" does not survive a thousand pictures a day. Three questions can be measured. Does it show what was asked? Are the pictures different from each other? Is one of them simply a training picture?
+"Looks nice" works for ten pictures. With a thousand a day, you need numbers. Beauty is hard to measure, but three other questions can be answered, and they are at least as important.
 
-Your small model will score badly on the last one. It knows 38 pictures by heart, and that is an honest lesson: **a model with too little data copies**.
+1. **Match**: does the picture show what was asked for?
+2. **Variety**: are the pictures different, or always the same one?
+3. **Copies**: is it something new, or simply a picture from the training data?
+
+The third question is the one that lawyers ask.
+
+## How similar are two pictures?
+
+Take the average difference per dot. To judge a new picture, look for the most similar one in the album:
+
+```python
+from album import ALBUM
+
+def distance(a, b):
+    return sum(abs(x - y) for x, y in zip(a, b)) / len(a)
+
+new = [v * 0.98 for v in ALBUM["cross"][4]]
+nearest, kind = min(((q, kind) for kind, qs in ALBUM.items() for q in qs), key=lambda pair: distance(new, pair[0]))
+print(kind, round(distance(new, nearest), 3), distance(new, nearest) == 0)
+```
+
+```output
+cross 0.02 False
+```
+
+The nearest one is a cross, so it shows a cross. And the distance is tiny, so it is practically a copy. But it is **not exactly** 0. A check with `== 0` would call a photocopy an original. So use a small limit.
+
+## Count different pictures
+
+The same problem appears with variety. Two pictures that differ only in the third decimal are the same for any person. Round before you compare:
+
+```python
+made = [[0.99, -1.0], [1.0, -0.98], [-1.0, 1.0]]
+print(len({tuple(p) for p in made}), "different without rounding")
+print(len({tuple(round(v) for v in p) for p in made}), "different with rounding")
+```
+
+```output
+3 different without rounding
+2 different with rounding
+```
+
+A set contains everything only once. Lists cannot be in a set, so each picture is turned into a tuple.
+
+```predict
+Q: Your little model gets nearly 100% for copies. Why?
+- The check is wrong >> It is right, and it says something true about this model.
++ It knows only 38 pictures, and knows them by heart >> A model with too little data copies. With millions of pictures it has to learn general rules, but single pictures can still be memorised.
+- The seed was always the same >> Different seeds give different pictures, but all of them come from the album.
+```
 
 ```build
 === task
-`distance` is the average absolute difference per dot. `report(made, wanted, album)` returns the shares `match` (the nearest album picture has the wanted kind), `variety` (different pictures among those made, after rounding, divided by their number) and `copies` (nearest album picture closer than `line`).
+In `report`, two comparisons are too exact:
+
+1. Count a picture as a copy if the distance is **below** `line`, not only if it is 0.
+2. For the variety, round every value before you collect the pictures in the set.
 === starter
 def distance(a: list[float], b: list[float]) -> float:
     return sum(abs(x - y) for x, y in zip(a, b)) / len(a)
@@ -50,6 +102,12 @@ def report(made: list[list[float]], wanted: str, album: dict, line: float = 0.05
     variety = len({tuple(round(v) for v in p) for p in made})
     return {"match": match / len(made), "variety": variety / len(made), "copies": copies / len(made)}
 ```
+
+## What you have now
+
+Three numbers that you can calculate for every picture, automatically. Teams also use models that judge how well a picture fits the words, and they ask people which of two pictures they prefer.
+
+What is still missing is the program that people will actually use.
 
 ```play Judge twelve pictures
 select want = box, cross, stripes, corner :: Asked for

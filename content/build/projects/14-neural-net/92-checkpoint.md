@@ -1,18 +1,74 @@
 ---
-title: Save the network, even if the power fails
+title: Save the network safely
 stage: The working program
 file: checkpointing.py
-gives: Hours of training survive a crash, and the model can move to another machine
+gives: A trained network that survives a crash and can move to another machine
 prod: Big training runs save a [[checkpoint]] every few minutes, because with a thousand machines something is always breaking. Writing to a temporary file and renaming it is the usual way to avoid ending up with half a file.
 deep: neural-networks | reliability
 ---
-A trained network is a list of numbers plus its shape. Saving it is one line, and that line has a hole: if the process dies while writing, the old file is gone and the new one is half a file.
+When your program ends, the trained weights are gone. You need to save them in a file. A trained network is just a list of numbers and its shape, so this seems easy.
 
-So write to a **second** file and rename it at the end. A rename is all or nothing.
+## What belongs in the file
+
+- **sizes**, for example `[2, 4, 1]`, to build the same network again,
+- **weights**, all adjustable numbers in order,
+- **info**, any notes, such as the epoch they come from.
+
+A saved state of a model is called a [[checkpoint]].
+
+## The dangerous moment
+
+`open(path, "w")` empties the file immediately, before a single new number is written. If the power fails now, the old version is gone and the new one is incomplete. You have nothing.
+
+The solution is an old trick. Write to a **second** file, and give it the right name only when it is complete. Renaming is done by the operating system in a single step: either it happened, or it did not.
+
+```python
+import os
+
+with open("notes.txt", "w") as f:
+    f.write("old")
+with open("notes.txt.tmp", "w") as f:
+    f.write("new and complete")
+os.replace("notes.txt.tmp", "notes.txt")
+
+with open("notes.txt") as f:
+    print(f.read())
+print(os.path.exists("notes.txt.tmp"))
+```
+
+```output
+new and complete
+False
+```
+
+At every moment there was one complete `notes.txt`. An operation that happens entirely or not at all is called **atomic**.
+
+## Check when loading
+
+`load_net` builds a network of the saved size and replaces its random weights with the saved ones, pair by pair with `zip`. But `zip` stops at the shorter list without complaining:
+
+```python
+print(list(zip(["w1", "w2", "w3"], [0.5, 0.7])))
+```
+
+```output
+[('w1', 0.5), ('w2', 0.7)]
+```
+
+If the file has too few numbers, some weights would stay random and nobody would notice. So compare the lengths first.
+
+```predict
+Q: The program crashes while it writes `net.json.tmp`. What is in `net.json`?
+- Half of the new version >> Nobody has written to that file.
++ The complete old version >> It is replaced only after the new file is finished. You lose the latest progress, but not everything.
+- Nothing >> That is what happens if you write directly to `net.json`.
+```
 
 ```build
 === task
-`save_net` writes sizes, weights and `info` as JSON to `path + ".tmp"`, then moves it over `path` with `os.replace`. `load_net` returns `(net, info)`. It raises `ValueError` when the number of weights does not fit the sizes.
+1. In `save_net`, write to `path + ".tmp"` instead of `path`.
+2. After the file is closed, move it into place with `os.replace`. Watch the indentation: it must come after the `with` block.
+3. In `load_net`, raise the `ValueError` if the number of weights in the network and in the file differ.
 === starter
 import json, os, random
 from network import Net
@@ -89,3 +145,9 @@ def load_net(path: str):
         w.value = v
     return net, data["info"]
 ```
+
+## What you have now
+
+A way of saving that never leaves you with half a file. Use it whenever a program replaces something valuable. Large training runs save a checkpoint every few minutes, because with thousands of machines something is always breaking.
+
+One step is left: from a file with your data to a prediction.

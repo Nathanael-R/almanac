@@ -1,18 +1,77 @@
 ---
-title: A complete attention layer, with its memory
+title: Multi-head attention with learned tables
 stage: The working program
 file: layer.py
 gives: The layer every model repeats, in a slow and a fast version that agree
 prod: Servers like vLLM only run the fast version. The people who write them still test it against the slow one, to check that both give the same numbers.
 deep: transformers | inference
 ---
-So far every head looked at the raw vectors. A real layer first multiplies them by three learned tables: one makes the **queries** (what am I looking for?), one the **keys** (what do I offer?), one the **values** (what do I pass on?). A fourth table mixes the heads' results.
+Up to now each word used its raw vector as query and as key. Then a word can only look for things that are like itself. In "it was tired", *it* should look for a noun, not for another *it*. So a real layer has learned tables that turn one vector into three different ones.
 
-The layer has two ways to run. `__call__` takes the whole text. `step` takes only the newest word and remembers the rest: the [[kv-cache]].
+## A table turns a vector into another vector
+
+Multiplying a vector by a table, a **matrix**, gives a new vector. Every number of the result is a dot product with one **column** of the table:
+
+```python
+vector = [1, 2]
+table = [[1, 0, 2],
+         [0, 1, 1]]
+print(list(zip(*table)))
+print([sum(x * w for x, w in zip(vector, column)) for column in zip(*table)])
+```
+
+```output
+[(1, 0), (0, 1), (2, 1)]
+[1, 2, 4]
+```
+
+`zip(*table)` turns rows into columns. Two numbers went in, and three came out.
+
+## The whole layer
+
+| Step | Function |
+|---|---|
+| 1. Make q, k and v with three tables | `matmul` |
+| 2. Cut each into heads | `split_heads` |
+| 3. In every head, let word `i` look at words `0` to `i` | `attend` |
+| 4. Put the heads together | `join_heads` |
+| 5. Mix the results of the heads with a fourth table | `matmul` with `self.out` |
+
+Step 5 is easy to forget. Without it, the results of the heads stay side by side and never meet.
+
+## The mask for free
+
+In step 3 you do not need minus infinity. You simply hand over only the words that are allowed:
+
+```python
+words = ["the", "animal", "was", "tired"]
+for i in range(3):
+    print(words[i], "sees", words[:i + 1])
+```
+
+```output
+the sees ['the']
+animal sees ['the', 'animal']
+was sees ['the', 'animal', 'was']
+```
+
+## Two ways that must agree
+
+`__call__` runs a whole text. `step` runs only the newest word and keeps the rest in `memory`, which is the KV cache. Both must give the same numbers. That is an excellent test: the slow version is easy to understand, and it checks the fast one.
+
+```predict
+Q: You change the last word of a text. Which results of the layer may change?
+- All of them >> The earlier words cannot see the last one.
++ Only the result for the last word >> Because of the mask, nothing earlier depends on it. That is exactly what makes the KV cache possible.
+- None >> The last word looks at itself, so its own result changes.
+```
 
 ```build
 === task
-`matmul(rows, matrix)` multiplies. `MultiHead(vectors)` makes q, k and v, splits them into heads, lets word `i` look at words `0..i`, joins the heads and applies `out`. `step(vector, memory)` does the same for one new word. `memory` is a dict that starts empty and keeps the keys and values per head.
+Two lines in `__call__` are wrong. `matmul` and `step` are finished, and `step` is a useful model.
+
+1. Word `i` may only look at keys and values from `0` to `i`.
+2. The joined result must be multiplied by `self.out`.
 === starter
 from attend import attend
 from heads import join_heads, split_heads
@@ -93,3 +152,9 @@ class MultiHead:
             done.append([attend(q3[h][0], keys, values)])
         return matmul(join_heads(done), self.out)[0]
 ```
+
+## What you have now
+
+The real thing: multi-head attention with learned tables, in a slow and a fast version that agree. (They are not learned yet. They contain random numbers.)
+
+One step remains until this is a language model.

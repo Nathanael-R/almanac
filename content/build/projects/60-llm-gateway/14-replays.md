@@ -1,20 +1,76 @@
 ---
-title: The same request twice is one request
+title: Idempotency: the same request twice is one request
 stage: Nobody spends it all
 file: replays.py
 gives: A caller can repeat a request safely, without paying twice
 prod: You may know this header from Stripe. The keys are kept for about a day in a store that all servers share. A unique index on (team, key) settles who goes first: the request that adds the row is the one that runs.
 deep: reliability#Do it once | reliability#Exactly once does not exist
 ---
-The phone sends a request, the answer is written and paid for, and then the train enters a tunnel. The phone never sees the reply, so it tries again. Without help you now pay twice, and if the request *did* something, it does it twice.
+A phone sends a request. The answer is written and paid for, and then the train enters a tunnel. The phone never gets the answer, so it sends the request again. You pay twice. And if the request has **done** something, it is done twice.
 
-The caller can prevent this by sending a name for the attempt: an [[idempotency-key]]. Same name, same answer.
+You cannot see this from the request alone. Perhaps the person really wants to ask the same thing again. So the caller has to help, and gives each intention a name, the [[idempotency-key]]. The same name means the same request:
 
-This layer goes around the **door**, not the app, because what it repeats is the whole reply with its status.
+```python
+seen = {}
+
+def door(name, work):
+    if name in seen:
+        return seen[name], "replayed"
+    seen[name] = work()
+    return seen[name], "new"
+
+print(door("order-7", lambda: "answer 1"))
+print(door("order-7", lambda: "answer 2"))
+```
+
+```output
+('answer 1', 'new')
+('answer 1', 'replayed')
+```
+
+The second time, the work is not done at all.
+
+## Four questions that make it difficult
+
+**What if the same name comes with other content?** That is a mistake on the caller's side. Say so (409), instead of sending the wrong answer. For this you store a fingerprint of the body:
+
+```python
+import hashlib, json
+
+def mark(body):
+    return hashlib.sha256(json.dumps(body, sort_keys=True).encode()).hexdigest()[:12]
+
+print(mark({"a": 1, "b": 2}) == mark({"b": 2, "a": 1}), mark({"a": 1}) == mark({"a": 2}))
+```
+
+```output
+True False
+```
+
+`sort_keys` makes sure that the order of the fields does not matter.
+
+**What if the first one is still running?** Then there is a name, but no answer yet. Say "in progress" (409), and do not start a second one.
+
+**Should errors be stored?** Not if they can pass. Otherwise a short outage would be repeated to the caller for a whole day.
+
+**What if two teams use the same name?** `1` is a popular name. So the caller belongs in the key.
+
+```predict
+Q: Why does this layer go around the door, and not around the `app` like the others?
+- Because it was written later >> The order in which you write them does not matter.
++ Because it repeats the complete answer, with status and headers >> Also, a repeat costs nothing this way: no budget, no coins, not even reading the body.
+- Because the app has no headers >> True, but that is only the practical reason.
+```
 
 ```build
 === task
-Without the header `idempotency-key`, do nothing special. With it: first time, run the door and keep the reply for `ttl` seconds. Again with the same body: return the kept reply plus the header `x-replayed: true`. Same key but another body → 409 `key_reused`. Same key while the first is still running → 409 `in_progress`, retry after 1 second. Keep only replies below 500, and not 402 or 429. The keys of different callers must not mix.
+Complete `layer(headers, raw)`:
+
+1. Without the header `idempotency-key`: simply call the door.
+2. The key consists of the `authorization` header and the name. Do the following under the lock.
+3. If there is an entry younger than `ttl`: another body gives 409 `key_reused`. No reply yet gives 409 `in_progress` with `retry-after: 1`. Otherwise return the stored reply, with the header `x-replayed: true`.
+4. If there is none, store an entry without a reply. Then call the door, **outside** the lock.
+5. Keep replies below 500, except 402 and 429. In all other cases, and after a crash, remove the entry.
 === starter
 import hashlib, json, threading
 from errors import GatewayError
@@ -116,6 +172,14 @@ def with_replays(door, clock, ttl: float = 86_400.0):
                 seen.pop(key, None)
     return layer
 ```
+
+## What you have now
+
+The third stage: whatever goes wrong, nobody pays twice, and no team can spend everything. In the experiment, four teams share one provider, and one of them behaves badly.
+
+A database can do the same with a unique index on team and name: the request that manages to add the row is the one that runs. That works for many servers too.
+
+Now that the money is safe, make the gateway fast.
 
 ```play Stage 3, running: four teams share one provider
 pick what = quiet:A normal afternoon, loop:The data team deploys a loop, tunnel:The mobile app repeats every request :: What happens

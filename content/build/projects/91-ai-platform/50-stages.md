@@ -1,18 +1,72 @@
 ---
-title: New versions, customer by customer
+title: Release in rings, the careful ones last
 stage: The parts that do the work
 file: stages.py
 gives: Changes that reach the careful customers last
 prod: Microsoft calls these **rings**, and you'll also hear "progressive delivery". Cautious customers get changes last. Some contracts even ask for two weeks' notice before you change the model, or the right to stay on the old one for a while.
 deep: deployment#Releasing | deployment#Rolling back, really | deployment#Canary, with numbers
 ---
-A new model release can score higher on your overall benchmark and still break one big customer's workflow. Shipping to every tenant at once turns a localized quirk into an all-hands fire. Instead, platforms release in concentric **rings**: ring 0 for your own team, ring 1 for volunteers, ring 2 for most accounts, and ring 3 for cautious enterprises, while always respecting a customer's `pinned` version.
+A new model is better on average. For one large customer, however, it changes the layout of their reports, and three hundred people cannot work. "Better on average" does not help them.
 
-Moving from one ring to the next should depend on *evidence*, not the calendar. Stay on the current ring until at least `need` answers have been graded; if quality holds within `0.02` of the old baseline, advance to `ring + 1`, and if it dips further, return `-1` to halt and roll back automatically.
+So a new version does not reach everybody at once. The customers stand in **rings**:
+
+| Ring | Who |
+|---|---|
+| 0 | your own team |
+| 1 | volunteers who like new things |
+| 2 | most customers |
+| 3 | the careful ones, such as banks |
+
+A release has a number that says how far it has got:
+
+```python
+customers = {"we": 0, "beta": 1, "acme": 2, "bank": 3}
+for reached in [0, 2, -1]:
+    print(f"ring {reached}:", [c for c, ring in customers.items() if ring <= reached])
+```
+
+```output
+ring 0: ['we']
+ring 2: ['we', 'beta', 'acme']
+ring -1: []
+```
+
+With -1 nobody has it. This is how you take it back: a single number, and everybody has the old version again.
+
+## Some want to stay
+
+Some contracts say: "The model may only change if we agree." Such customers are **pinned** to a version. This is stronger than any ring.
+
+## When does it go on?
+
+```predict
+Q: The new version has been in ring 1 for a week. Ten answers were checked, and all of them were good. Does it go on to ring 2?
+- Yes, a week is long enough >> The calendar does not know how good it is.
++ No, ten answers prove nothing >> What counts is evidence, and not time. In ring 1 there are few people, so it may take a while.
+- Yes, 10 out of 10 is perfect >> With 10 coins, "heads" 8 times is not that rare either.
+```
+
+So there are three possible answers:
+
+```python
+from stages import next_ring
+
+for answers, quality in [(50, 0.99), (500, 0.90), (500, 0.80)]:
+    print(answers, "answers,", quality, "->", next_ring(1, answers, quality, old=0.91))
+```
+
+```output
+50 answers, 0.99 -> 1
+500 answers, 0.9 -> 2
+500 answers, 0.8 -> -1
+```
+
+Too few answers: stay. About as good as before: go on. Clearly worse, by more than 0.02: -1, back.
 
 ```build
 === task
-`version_for` returns the new version if the customer's ring is at most `release["ring"]`, and the customer has no `pinned` version. `next_ring` returns the ring after this one if at least `need` answers were judged and quality is no more than 0.02 below the old one; `-1` (take it back) if it is lower than that; the same ring if there are too few answers.
+1. `version_for(customer, release)` gives everybody the new version. If the customer is `pinned`, that version applies. Otherwise they get the new one only if their `ring` is not above the ring of the release.
+2. `next_ring` always goes on. With fewer than `need` answers it stays. If the quality is more than 0.02 below the old one, it returns -1. Otherwise it goes one ring further.
 === starter
 def version_for(customer: dict, release: dict) -> str:
     return release["new"]
@@ -44,6 +98,14 @@ def next_ring(ring: int, answers: int, quality: float, old: float, need: int = 2
         return ring
     return -1 if quality < old - 0.02 else ring + 1
 ```
+
+## What you have now
+
+A way to change things without frightening anybody. Your own team notices mistakes first, and the bank last.
+
+But do not promise anybody that they can stay on an old version for ever. The provider will switch it off one day.
+
+You have all the rules. In the second stage, a product is made out of them.
 
 ```work Kofi, backend
 "Acme wants to stay on the old model for ever. Can we pin them?"

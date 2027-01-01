@@ -1,18 +1,68 @@
 ---
-title: Work on real files without losing any
+title: Work on a copy and save without losing anything
 stage: The working program
 file: diskproject.py
 gives: The agent works on a copy, and your folder changes only in one careful step
 prod: An agent can work for several minutes while you keep typing in the same folder. Checking whether a file has changed since it was last read stops the agent from writing over your work.
 deep: coding-agents | security
 ---
-Your tools work on a dict of files. Now real folders. The agent gets a **copy** in memory. Only at the end, after you have said yes, the changes go to disk.
+Your tools work with a dictionary of files. This was no shortcut. It is a good design, because the agent can do what it likes in there, and your real folder does not change. Only two steps are missing: loading the folder, and saving the changes at the end.
 
-Between reading and writing time passes. You may have edited the same file yourself. Writing over it would destroy your work without a word.
+## Loading: not everything
+
+A project folder contains a lot that the agent should not see: thousands of files of installed libraries, the hidden folder `.git`, files called `.env` with passwords, and pictures. `os.walk` goes through all folders, and you can tell it where not to go:
+
+```python
+import os
+
+os.makedirs("demo/src"), os.makedirs("demo/.git")
+for path in ["demo/src/a.py", "demo/.git/config", "demo/README.md"]:
+    open(path, "w").close()
+
+for root, dirs, names in os.walk("demo"):
+    dirs[:] = [d for d in dirs if not d.startswith(".")]
+    print(root.replace(os.sep, "/"), sorted(names))
+```
+
+```output
+demo ['README.md']
+demo/src ['a.py']
+```
+
+`dirs[:] = ...` changes the list **itself**, and `os.walk` looks at this list to decide where to go next. With `dirs = ...` you would only create a new list, and nobody would notice.
+
+## Saving: somebody else may have been faster
+
+The agent works for five minutes. Meanwhile you correct something in the same file. If the agent simply writes its version now, your work is gone, without a word.
+
+So before writing, compare the file on the disk with what you loaded in the beginning. If it is different, stop:
+
+```python
+loaded, on_disk, new = "a = 1", "a = 1  # mine", "a = 2"
+print("safe to write" if on_disk == loaded else "changed by someone else, stop")
+```
+
+```output
+changed by someone else, stop
+```
+
+## All or nothing
+
+Check **all** files first, and only then write. If you check and write one after another, and the third file is a problem, two have already been changed. A half-finished change is often worse than none.
+
+```predict
+Q: The agent changes two files. In the meantime you have edited the second one. What should be in your folder afterwards?
+- The first file changed, the second one yours >> That is half a change. The two probably belong together.
+- Both changed by the agent >> Then your own work is lost.
++ Nothing changed, and a message that names the second file >> Nobody has lost anything, and you can decide what to do.
+```
 
 ```build
 === task
-`load_project(folder)` returns `{"path/with/slashes": text}`. Skip hidden folders, `node_modules`, links, files over 200,000 bytes and files that are not text. `save_changes(folder, before, after)` writes only what changed. First check **all** files: if one on disk is no longer as in `before`, raise `RuntimeError` naming it, and write nothing. It returns the changed paths.
+Two lines are missing:
+
+1. In `load_project`, tell `os.walk` to leave out folders that begin with a dot, and `node_modules`.
+2. In `save_changes`, stop if `current` is no longer the same as `before.get(path)`.
 === starter
 import os
 from tools import safe_path
@@ -122,3 +172,9 @@ def save_changes(folder: str, before: dict[str, str], after: dict[str, str]) -> 
             f.write(after[path])
     return changed
 ```
+
+## What you have now
+
+The agent can work on real projects without a risk to your own changes. You will meet this check again under the name **optimistic locking**: nobody is locked out, but before saving you look whether somebody else was faster.
+
+Before anything is written, a person should see what will change.

@@ -1,18 +1,74 @@
 ---
-title: Names out, answer back in
+title: Mask personal data before the model sees it
 stage: The parts that do the work
 file: redaction.py
 gives: A model that helps without ever seeing who it is about
 prod: Patterns work well for emails, phone numbers and credit cards. Names are harder, so tools like Microsoft Presidio add a small language model for them. Keep the lookup table on your server, and don't log it or send it to the model.
 deep: privacy-and-governance#Reversible masking | privacy-and-governance#Collect less
 ---
-Customer support emails are packed with [[pii]]: email addresses, phone numbers, and credit card numbers that identify a real person. The language model does not need to know Ada's actual card number or inbox address to draft a helpful refund reply, and sending raw personal data to a third-party model API creates privacy risk you do not need.
+A customer writes: "I am ada@example.com, my card is 4111 1111 1111 1111, please refund me." A model should write a friendly answer. Does it need the card number for that? No. But as soon as you send the text, the number is with another company, and perhaps in its logs.
 
-Reversible masking gives you the best of both worlds. Before the prompt leaves your server, replace each sensitive match with a numbered placeholder such as `[EMAIL_1]` or `[CARD_1]` (giving identical values the same tag so the model can still follow who is who) and keep the mapping locally so `unmask` cleanly restores the real values in the final reply.
+Data that identifies a person is called [[pii]]. The best protection is not to give it away in the first place.
+
+## Replace, and put back
+
+So before sending, each value is replaced by a label. The model works with the labels. In its answer, you put the real values back:
+
+```python
+from redaction import mask, unmask
+
+text, found = mask("I am ada@example.com. Please write to ada@example.com or call +47 912 34 567.")
+print(text)
+print(found)
+print(unmask("I have written to [EMAIL_1].", found))
+```
+
+```output
+I am [EMAIL_1]. Please write to [EMAIL_1] or call [PHONE_1].
+{'[EMAIL_1]': 'ada@example.com', '[PHONE_1]': '+47 912 34 567'}
+I have written to ada@example.com.
+```
+
+The table `found` stays on your server. The model never sees it.
+
+## Why the numbers?
+
+If two people occur in a text, both would be `[EMAIL]`. The model could not tell them apart, and you would not know which one to put back. So each different value gets its own number, and the same value always the same one.
+
+`re.sub` can do this, because it accepts a function instead of a fixed text. It is called for each match, and returns the replacement:
+
+```python
+import re
+
+labels = {}
+def swap(m):
+    if m.group() not in labels:
+        labels[m.group()] = f"[NUM_{len(labels) + 1}]"
+    return labels[m.group()]
+
+print(re.sub(r"\d+", swap, "7 and 12 and 7"))
+print(labels)
+```
+
+```output
+[NUM_1] and [NUM_2] and [NUM_1]
+{'7': '[NUM_1]', '12': '[NUM_2]'}
+```
+
+```predict
+Q: A card number is a long row of digits. So is a phone number. In which order do you look for them?
+- It does not matter >> The first one takes what it finds. What is left for the second?
++ The card first, because its pattern is more special >> Otherwise a part of the card number is taken for a phone number. In general: the more exact pattern goes first.
+- The phone first, because it is more frequent >> How often something occurs is not important here.
+```
 
 ```build
 === task
-`mask` replaces mail addresses, phone numbers and card numbers with `[EMAIL_1]`, `[PHONE_1]`, `[CARD_1]` and returns the text and a mapping from label to value. The same value gets the same label. `unmask` puts them back.
+`mask` replaces everything with the same label at the moment, and forgets the values.
+
+1. Use a function in `re.sub` that gives each different value a number of its own, counted separately for each kind: `[EMAIL_1]`, `[EMAIL_2]`, `[CARD_1]`.
+2. Return the text and a dictionary from label to value.
+3. `unmask` puts the values back.
 === starter
 import re
 
@@ -59,6 +115,12 @@ def unmask(text: str, found: dict[str, str]) -> str:
         text = text.replace(label, value)
     return text
 ```
+
+## What you have now
+
+A model that can help without knowing whom. Patterns work well for things with a fixed form. Names are more difficult, and for them there are special small models.
+
+What goes in is clean. Now look at what comes out.
 
 ```play Try your own text
 text text = Hi, I'm Ada (ada@example.com, +234 801 234 5678). My card 4111 1111 1111 1111 was charged twice. :: A support mail

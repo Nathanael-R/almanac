@@ -1,18 +1,64 @@
 ---
-title: Would they have read it?
+title: Offline evaluation: test it on the past
 stage: The working program
 file: replay.py
 gives: A score for a recommender, before anybody sees it
 prod: This replay only knows about things people found without your help, so it can't tell you how a new suggestion would do. Use it to drop the bad ideas cheaply, then run an [[ab-test]] on the good ones.
 deep: retrieval-evaluation | agents-and-experiments#A/B tests, in practice
 ---
-Go back in time. Take away the last article somebody read, ask for five suggestions, and look whether it is among them. Do that for all readers: the [[hit-rate]].
+You want to know whether the suggestions are any good, before real readers see them. You do have something valuable: a record of what 80 people actually read. So go back in time.
 
-One number alone says nothing. Compare it with something simple: always suggest the five most read articles. Many clever systems lose to that.
+## Hide the last article
+
+Take away the last article that somebody read. Ask for five suggestions based on the rest. Is the hidden article among them? That is a **hit**. The share of readers with a hit is called the [[hit-rate]].
+
+```python
+history = ["a1", "a2", "b1"]
+rest, hidden = history[:-1], history[-1]
+print(rest, hidden)
+
+suggestions = ["b1", "c2", "a4"]
+print(hidden in suggestions, 0 + (hidden in suggestions))
+```
+
+```output
+['a1', 'a2'] b1
+True 1
+```
+
+`history[:-1]` is everything but the last. And as you know, `True` counts as 1 when you add.
+
+## 40%: is that good?
+
+Nobody can say, without something to compare it with. So build a simple rival, a **baseline**: always suggest what is read most. Many clever systems lose against that. Yours must beat it, or it is not worth running.
+
+## No peeking
+
+There is one mistake that makes any test worthless. The recommender must not see the hidden article anywhere, not in the history you pass, and also not in the data about other readers. If the tested person is still in there, `also_read` finds the answer. This is called [[data-leakage]]. The test shows a splendid number, and on the first real day it is gone.
+
+```python
+readers = {"ada": ["a1", "b1"], "ravi": ["a1", "c1"], "mei": ["b1"]}
+name = "ada"
+print([h for other, h in readers.items() if other != name])
+```
+
+```output
+[['a1', 'c1'], ['b1']]
+```
+
+```predict
+Q: Yesterday the hit rate was 34%. After a small change it is 91%. What do you do first?
+- Announce it >> Jumps like that are nearly always a mistake in the test.
++ Look for a leak >> The better the number, the harder you should look. Can the recommender see the hidden article somewhere?
+- Go back to the old version >> You do not know yet whether the change is bad. First find out what happened.
+```
 
 ```build
 === task
-`replay(readers, suggest, k)` hides the last article of every history with at least two, calls `suggest(rest, others, k)`, and returns the share of hits. `others` are the histories of **everybody else**, never of the reader being tested. `most_read` is the simple rival: the `k` most frequent articles in `others` that are not in the history.
+`most_read` is finished. In `replay`, two lines let the answer leak out:
+
+1. `others` should contain the histories of everybody **except** the tested reader.
+2. Pass `suggest` the history **without** its last article.
 === starter
 from collections import Counter
 
@@ -62,6 +108,12 @@ def replay(readers: dict[str, list[str]], suggest, k: int = 5) -> float:
         hits += history[-1] in suggest(history[:-1], others, k)
     return hits / tested if tested else 0.0
 ```
+
+## What you have now
+
+A number for your recommender, and a simple rival to compare it with. The test has a limit. It only knows what people found without your help, so it cannot tell how they would react to something new. Use it to sort out weak ideas cheaply, and then try the good ones on real readers in an [[ab-test]].
+
+All that is missing is a way to use it without writing Python.
 
 ```play Clever against simple
 range k = 1 10 1 5 :: Suggestions on the page

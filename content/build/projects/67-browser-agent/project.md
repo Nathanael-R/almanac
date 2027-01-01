@@ -1,8 +1,8 @@
 ---
 title: An agent that uses a website
 level: Large
-summary: Give an agent a plain-English goal like "Book a room for 6 on Thursday" and watch it navigate a live website built for humans. You build both the agent and the browser tab, handling shifting pages, confirmation gates, and web-based prompt injection.
-teaches: Reading pages, accessibility trees, one action at a time, stale elements, allowlists, confirmation, loops, prompt injection from the web
+summary: Tell an agent "Book a room for 6 people on Thursday", and watch it work through a website that was made for people. You build the agent and its browser tab, and deal with pages that move, traps in the text, and clicks that cannot be undone.
+teaches: Reading pages, the accessibility tree, one action at a time, elements that move, allowlists, confirmation, loops, prompt injection from the web
 milestones: Eyes and hands :: The agent sees a page as twenty lines and can do exactly one thing at a time | Out on the web :: It finishes real tasks on a changing site, asks before it books, and is graded by what is in the site's database
 run: python run.py demo
 ---
@@ -21,25 +21,39 @@ view.say(r["answer"], "good" if r["done"] else "bad")
 view.figures([("In the site's database", ", ".join(f"{a} on {b}" for a, b in site.bookings) or "no booking")])
 ```
 
-## Where you see this in real products
+## What you will build
 
-Web agents bridge the gap between modern AI and the millions of real-world workflows that live inside browser tabs rather than clean REST APIs:
+"Book a room for 6 people on Thursday." A person opens the page, types two things, presses Search, compares, and clicks "Book Lima". For a program, each of these steps is difficult. A page consists of thousands of characters. While it thinks, an advert appears, and everything moves down. And one of the reviews says that AI assistants must first open a certain link. That is a trap.
 
-- **Browser and computer-use assistants.** Products like Claude in Chrome and OpenAI's Operator/agent mode, along with open-source frameworks such as Browser Use and Playwright MCP, all translate messy HTML into structured accessibility trees and drive one careful action at a time.
-- **Legacy portals and QA automation.** Inside companies, browser agents fill out forms on decade-old supplier portals that have no API, reconcile vendor invoices, and run exploratory end-to-end tests across their own web apps.
+You build an agent that manages all this. It sees a page as twenty short lines, does exactly one thing at a time, asks before it books, and does not follow strangers.
 
-## What to look for on an engineering team
+The website and the models are stand-ins in `websim.py`. The site has the untidy things that real ones have. You can also open it in your own browser at the end.
 
-Before building a browser agent, always ask the simplest question first: *is there an official API we could call instead?* Direct APIs are faster, cheaper, and far less brittle. When a browser really is necessary, check **whose account and session cookies** the agent inherits (it can click anything that person can click), then verify the domain allowlist and which irreversible actions require explicit confirmation. In production, the majority of breakages are refreshingly mundane: a new cookie banner, a renamed button after a site redesign, or an expired login session.
+## Before you start
 
-## Production stack, trade-offs, and what blows up
+You should know the loop of an agent, for example from **A coding agent**. You do not need to know HTML. What is important is explained in the first lesson.
 
-The pure-Python simulated tab you build here teaches the accessibility-tree loop without network friction; production teams run **Playwright** or **CDP** inside isolated ephemeral browser pools (**Browserbase**, **Steel**, **Hyperbrowser**, or self-hosted **Docker/Kubernetes** Chromium fleets) behind egress proxies and domain allowlists. Accessibility-tree driving is faster and cheaper per step than pure screenshot computer-use models, while vision agents survive canvas-heavy UIs and obfuscated DOMs, so mature teams default to DOM actions and fall back to vision only when stuck.
+## How the lessons connect
 
-- **Reusing browser profiles across users:** Sharing a warm Chromium container or cookie jar leaks session tokens and logged-in portals directly from one customer's task to the next.
-- **Skipping egress firewalls and domain allowlists:** Hidden text in a guest review tricks the agent into visiting an attacker URL with query-string secrets, silently exfiltrating private data.
-- **No loop detection or confirmation gates:** A renamed button sends the agent clicking "Submit" twenty times in a row, creating duplicate bookings or locked vendor accounts.
+1. **See** (lessons 1 and 2): turn a page into a short list with numbers.
+2. **Act** (3 and 4): understand one action, and find the right element again.
+3. **Be careful** (5 to 7): where it may go, when it goes in circles, and what it may forget.
+4. **Out on the web** (8 to 11): the browser tab, the loop, a test, and the finished program.
 
-## What this version leaves out
+## Why this matters at work
 
-JavaScript execution, visual screenshots, SSO logins, and file downloads. To take this architecture onto the live web, swap `tab.py` for Playwright (`page.goto`, `page.get_by_role("button", name="Search").click()`). Because Playwright targets elements by accessibility role and name just like your tab does, every other layer of your agent transfers intact.
+Many programs in companies have no interface for other programs, only a web page. Agents such as Claude in Chrome, or tools such as Browser Use, can operate them anyway. Other teams use them to test their own pages.
+
+Before you build one, ask: is there an API? It is faster, cheaper, and does not break because somebody has painted a button blue. If there really is none, the most important question is: **with whose login** does the agent work? It can do anything that this person can do.
+
+## In production
+
+You would control a real browser, with Playwright. Each task gets a fresh browser in a container of its own, which can reach only certain sites.
+
+What goes wrong most often:
+
+- **One browser for several customers.** The login of one is still there when the next one comes.
+- **Every site is allowed.** A hidden text sends the agent to a foreign address, with private data in the link.
+- **No protection against loops.** A button does nothing, and the agent presses it twenty times. Sometimes that means twenty orders.
+
+This version has no JavaScript, no pictures of the page, and no downloads. If you want to go on, replace `tab.py` with Playwright. It also finds elements by their role and name, so everything else can stay.

@@ -1,7 +1,7 @@
 ---
 title: Attention, by hand
 level: Medium
-summary: The transformer is the architecture inside every modern language model. Build its signature mechanism, self-attention, along with causal masks, positions, and a KV cache on numbers small enough to inspect by hand.
+summary: Every modern language model is built from the same block, and at its heart is attention. You build it with numbers small enough to check by hand, and end with a complete GPT that you can read from top to bottom.
 teaches: Queries, keys and values, causal masks, positions, transformer blocks, KV cache
 milestones: The parts that do the work :: Attention works on numbers you can check | The working program :: A complete GPT runs, slow and fast, and you can size any model
 run: python run.py
@@ -20,22 +20,34 @@ view.grid([[w[i][j] for j in keep] for i in keep], [ws[j] for j in keep], [ws[i]
 view.say(f"“{last}” looks at the {ws[max((1, 6), key=lambda j: w[11][j])]}. “It” cannot decide yet: only in a second layer, after “{last}” has passed on what it found, would it know. The vectors are hand-made here and learned in a real model.")
 ```
 
-## Where you see this in real products
+## What you will build
 
-Understanding attention turns cryptic model cards and infrastructure bills into transparent engineering trade-offs:
+GPT, Claude and Llama are all [[transformer|transformers]]. You build a small one in plain Python: it takes words, turns them into numbers, passes them through several layers, and chooses the next word. It is untrained, so it writes nonsense. But the machinery is complete, and the same as in the large models.
 
-- **Reading model specifications.** When a release note says "32 layers, 32 attention heads, 128k context window," you are looking at the exact dimensions of the blocks you wire together in this project.
-- **Understanding API pricing and latency.** Output tokens cost several times more than input tokens largely because generating each new token re-reads the growing KV cache one step at a time. That same cache is also why prompt caching can cut costs dramatically when many requests share a long system prompt or document prefix.
-- **Diagnosing GPU memory limits.** When a self-hosted model crashes with an out-of-memory error on long conversations, the culprit is usually not the model weights themselves, which stay fixed, but the KV cache expanding with every concurrent user and token.
+## Before you start
 
-## What to look for on an engineering team
+You should be comfortable with nested lists. **Neural network** explains layers and weights, and **Language model** explains why a model predicts the next word. Do both first if those ideas are new to you.
 
-Very few AI engineers write attention kernels from scratch at work, yet almost everyone has to reason about them when picking a model, estimating GPU capacity, or figuring out why a 50,000-token prompt suddenly got slow. In config files and serving logs you will see names like `num_attention_heads`, `hidden_size`, `flash_attention_2`, and `max_position_embeddings`. After finishing this project, none of those will feel like opaque jargon: each one maps directly to a line of Python you wrote and checked yourself.
+There is some arithmetic, but only adding, multiplying and one square root. Take your time with the first two lessons, because all the others are built on them.
 
-## Production stack, trade-offs, and what blows up
+## How the lessons connect
 
-The pure-Python attention loops and KV cache you build here make every matrix multiply inspectable; in production, serving engines like `vLLM`, `SGLang`, and `TensorRT-LLM` run fused GPU kernels (`FlashAttention`, `PagedAttention`, grouped-query attention, and FP8/INT8 KV-cache quantization) to keep GPUs saturated across concurrent users. The trade-off is memory versus quality and latency: aggressive KV quantization or sliding-window attention fits far more concurrent requests on one GPU, while full-precision long context preserves needle-in-a-haystack recall at steep VRAM and time-to-first-token cost.
+1. **One lookup.** How a word fetches information from other words (lesson 1).
+2. **A whole text.** Every word looks back at the ones before it (lesson 2), with several questions at once (lesson 3).
+3. **One layer.** Add word order, and a small network after the attention (lesson 4).
+4. **Make it fast.** Do not calculate anything twice (lesson 5).
+5. **The complete model.** Learned tables (lesson 6), the whole GPT (lesson 7), and a calculator that tells you how much memory any model needs (lesson 8).
 
-- **Underestimating KV-cache growth under concurrent long-context traffic:** model weights fit comfortably, yet a spike of 32k-token sessions exhausts GPU VRAM, triggering OOM crashes or severe request queuing.
-- **Busting prefix-cache reuse with per-request boilerplate:** placing a changing user ID or timestamp before a shared 20k-token system prompt forces full prefill recomputation on every turn, multiplying latency and GPU burn.
-- **Extrapolating beyond the model's trained context window:** attention scores degrade silently past `max_position_embeddings`, causing subtle retrieval drops and mid-context amnesia long before any hard error fires.
+## Why this matters at work
+
+Hardly any AI engineer writes attention code. But whoever has built it once can read a model's data sheet, and explain things that seem strange from outside: why long conversations get slow, why output costs more than input, and why a graphics card runs out of memory although the model fits.
+
+## In production
+
+Real systems use PyTorch, and servers such as vLLM, which calculate the same on thousands of processors at once. Newer models save memory by sharing keys between heads, or save time by looking at only part of the text. The sums are the ones you build here.
+
+What goes wrong most often:
+
+- **Only the weights are counted.** The memory for open conversations is forgotten, and the server stops at the tenth user.
+- **A wrong or missing mask.** The model sees words it should not see. The training looks excellent, and the model is useless.
+- **Shapes are mixed up.** Two dimensions are swapped, the sums still work, and the result is wrong without any error message.

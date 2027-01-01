@@ -1,18 +1,61 @@
 ---
-title: Break it on purpose
+title: A drill: break it on purpose
 stage: Run it for real
 file: drill.py
 gives: You know how it behaves on a bad day, because you have already had one
 prod: Companies call this a **game day**. You start with a simulation, move on to a test system, and one day try it in production, during office hours with everyone watching. Often you learn that an alarm is missing, or that nobody can find the runbook.
 deep: reliability#Rehearse | reliability#Promise something, then spend it
 ---
-You promise the other teams: "99% of valid requests get an answer". That is an [[slo]]. Before you write it down, find out whether it is true when something breaks.
+You want to promise the other teams: "99% of valid requests get an answer." Such a promise is called an [[slo]]. Before you write it down, find out whether it is still true when something breaks. And you would rather find that out on a Tuesday morning, with coffee, than at three o'clock at night.
 
-One question decides everything: which failures count? If a team sends rubbish, your 400 is the **right** answer. If a team is over its budget, 402 is too. Only what is *your* fault uses up your promise.
+Companies call this a **game day**: they cause an outage on purpose, and watch what happens. You do it in a simulation.
+
+## Which failures count?
+
+Everything depends on this question. If a team sends rubbish, your 400 is the **right** answer. If its budget is used up, so is 402. Only what is **your** fault uses up your promise:
+
+```python
+statuses = [200, 200, 400, 402, 503]
+valid = [s for s in statuses if not 400 <= s < 500]
+print("all:  ", statuses.count(200) / len(statuses))
+print("valid:", round(valid.count(200) / len(valid), 2), "of", len(valid))
+```
+
+```output
+all:   0.4
+valid: 0.67 of 3
+```
+
+And an answer after 40 seconds is an answer, but not a good one. So "good" means: status 200, **and** fast enough.
+
+## The p95, exactly
+
+In the metrics you had only counts. Here you have all the times, so you can calculate it precisely:
+
+```python
+import math
+
+times = sorted([1.0] * 94 + [9.0] * 6)
+print("average:", sum(times) / len(times))
+print("p95:", times[math.ceil(0.95 * len(times)) - 1])
+```
+
+```output
+average: 1.48
+p95: 9.0
+```
+
+```predict
+Q: You promise 99%, with 100,000 requests a month. In the first week, 700 fail. What do you do?
+- Nothing, 700 are still below 1,000 >> For this week. The month has three more, and only 300 are left.
++ Go more slowly with risky changes, because 700 of the 1,000 allowed failures are already used up >> These allowed failures are called the **error budget**. While some is left, you may take risks. When it is used up, stability comes first.
+- Promise 100% from now on >> Nobody can keep that, and trying would make every change impossible.
+```
 
 ```build
 === task
-`replay` sends `traffic`, a list of `(second, headers, raw)`, through `door`. It sets `clock.now` to each second (from `start`), and returns a list of `(second, status, seconds it took)`. `report` returns `{"valid", "good", "share", "p95", "kept"}`. Valid is every request except 4xx. Good is a 200 within `slow` seconds. `kept` says whether `share >= promise`. Without valid requests the share is 1.0.
+1. `replay(door, traffic, clock, start)`: for each `(second, headers, raw)`, set `clock.now` to `start + second`, call the door, and note `(second, status, seconds it took)`. Measure from the beginning of **this** request.
+2. `report(results, promise, slow)`: valid is everything except 4xx. Good is 200 within `slow` seconds. Return `valid`, `good`, `share`, `p95` (of the valid ones, calculated as above) and `kept`. If nothing is valid, the share is 1.0 and the p95 is 0.0.
 === starter
 def replay(door, traffic, clock, start: float = 1_000_000.0) -> list[tuple]:
     out = []
@@ -66,6 +109,14 @@ def report(results: list[tuple], promise: float = 0.99, slow: float = 10.0) -> d
     return {"valid": len(valid), "good": good, "share": share, "p95": p95, "kept": share >= promise}
 ```
 
+## What you have built
+
+You began with a list of the ways to fail, and ended by causing them one after another. In the last experiment, your whole gateway runs for an hour, and you choose the disaster. That is what a platform team does, in 23 files.
+
+If you want to go on, ask what happens with **two** gateway servers. Which of your parts keep their state in memory, and would count wrongly then? (The buckets, the breakers, the cache and the replays. For two of these it matters.)
+
+The gateway remembers money, but no people. In the next project, **An assistant with a memory**, you build something that remembers who it is talking to.
+
 ```play Game day: your whole gateway, one hour, one disaster
 pick what = none:A quiet hour, alpha:Alpha is down for 20 minutes, silent:Alpha accepts requests and never answers, both:Both are down for 2 minutes, key:Our key for Alpha expires, loop:The data team deploys a loop :: The disaster
 look :: Read the log lines at the bottom as if you were on call and knew nothing. Could you tell what happened? Which disaster breaks the promise, and could any gateway have kept it?
@@ -102,5 +153,3 @@ view.lanes(lanes, "Who answered, over the hour", 60)
 odd = [l for l in log if l["failed"] or l["status"] != 200] or log
 view.table(["Minute", "Team", "Status", "Code", "Model", "Failed first", "ms"], [(round((l["at"] - 1_000_000) / 60, 1), l["team"], l["status"], l["code"] or "", l["model"] or "", ", ".join(l["failed"] or []), l["ms"]) for l in odd[:6]], "The first unusual log lines" if odd is not log else "The first log lines")
 ```
-
-You started with a list of ways to fail, and ended by causing them one after another. That is the whole job of a platform team, in 23 files.

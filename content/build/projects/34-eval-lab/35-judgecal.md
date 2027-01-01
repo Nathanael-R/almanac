@@ -1,25 +1,70 @@
 ---
-title: Grade the model judge before trusting it
+title: Check an LLM judge before you trust it
 stage: The parts that do the work
 file: judgecal.py
-gives: A calibration check that catches lenient or biased LLM judges before they run in CI
+gives: A test that catches judges who say yes to everything
 prod: A judge that says yes to everything gives you a lovely pass rate and lets bad answers through. Before you let one block releases, have people label 50 to 100 examples and see how often the judge agrees. Pay most attention to the bad answers it passed.
 deep: llm-judges#Validate against people | llm-judges#Correct the score of an imperfect judge | llm-judges#Known biases
 ---
-Deterministic graders (`contains_answer`, `number_close`) are rock-solid for structured fields, yet open-ended summaries, tone checks, and faithfulness require a model judge. The catch is that an [[llm-judge|LLM judge]] is itself a fallible classifier: it can rubber-stamp fluent hallucinations (high false-pass rate) or penalise concise correct answers.
+Is this summary faithful to the text? Is this reply polite? Code cannot decide that. So teams ask a language model to do the grading, an [[llm-judge]]. It is quick and can judge nearly anything. But it is a model as well, and it makes mistakes. Before the judge examines others, it has to pass an exam itself.
 
-Before you let a judge gate pull requests, you grade the judge against human labels. Computing raw agreement alone is misleading: if 90% of your examples already pass, a lazy judge that always outputs `True` scores 90% agreement while catching **zero** real bugs! Measuring true-positive rate (TPR), true-negative rate (TNR: how many real failures it actually catches), and false-pass count exposes a rubber-stamping judge immediately.
+## Compare it with people
+
+Let people grade 50 to 100 answers, and let the judge grade the same ones. Then compare. The obvious number is how often they agree, and it can be badly misleading:
+
+```python
+human = [True] * 90 + [False] * 10
+lazy_judge = [True] * 100
+agree = sum(h == j for h, j in zip(human, lazy_judge)) / 100
+caught = sum(not h and not j for h, j in zip(human, lazy_judge))
+print(f"agreement {agree:.0%}, bad answers caught: {caught} of 10")
+```
+
+```output
+agreement 90%, bad answers caught: 0 of 10
+```
+
+This judge approves everything. It agrees in 90% of cases, simply because most answers are good. It has never found a mistake.
+
+## Ask two questions separately
+
+- Of the answers that people found **good**, how many did the judge pass? This is the *true positive rate*, **TPR**.
+- Of the answers that people found **bad**, how many did it reject? This is the *true negative rate*, **TNR**.
+
+You count four cases:
+
+| | judge: good | judge: bad |
+|---|---|---|
+| **human: good** | tp | fn |
+| **human: bad** | fp | tn |
+
+Then `TPR = tp / (tp + fn)`, and `TNR = tn / (tn + fp)`. The lazy judge has a TPR of 1.0 and a TNR of 0.0, and is found out at once. `fp`, the **false passes**, are the most dangerous ones: bad answers that reach your users with a stamp of approval.
+
+`True` and `False` can be counted directly:
+
+```python
+pairs = [(True, True), (True, False), (False, True), (False, False), (False, True)]
+print(sum(h and j for h, j in pairs), sum(not h and j for h, j in pairs))
+```
+
+```output
+1 2
+```
 
 ```predict
-Q: On 100 human-labelled answers, 90 are good and 10 are bad. Your LLM judge always outputs `True`. What is its agreement, and should you ship it?
-- 90% agreement, strong enough for CI >> A judge that says `True` to everything catches 0 out of 10 real bugs; its true-negative rate (TNR) is 0%.
-+ 90% agreement but 0% true-negative rate: never ship it >> Class imbalance hides rubber-stamping behind high raw accuracy; always check TNR (failure catch rate) separately.
-- 50% agreement >> Raw agreement is 90/100, which is exactly why raw agreement alone is a dangerous metric.
+Q: A judge has a TPR of 0.60 and a TNR of 0.98. What is it like?
+- It approves too much >> Then the TNR would be low.
++ It is very strict: it finds nearly all bad answers, but rejects many good ones too >> Your system looks worse than it is, and people will look for mistakes that do not exist.
+- It is guessing >> With guessing, both would be around 0.5.
 ```
 
 ```build
 === task
-Write `calibrate_judge(pairs: list[tuple[bool, bool]], min_tnr: float = 0.85, min_tpr: float = 0.85) -> dict` where each pair is `(human_pass, judge_pass)`. Compute `agreement`, `tpr` (share of `human_pass == True` that the judge also passed, or `1.0` if none), `tnr` (share of `human_pass == False` that the judge also failed, or `1.0` if none), `false_passes` (count where `not human_pass and judge_pass`), and `trusted` (`tpr >= min_tpr and tnr >= min_tnr` and `bool(pairs)`). Round rates to 4 decimals.
+`calibrate_judge(pairs, min_tnr, min_tpr)` receives pairs of `(human_pass, judge_pass)`. At the moment it only looks at the agreement.
+
+1. Count `tp`, `tn`, `fp` and `fn`.
+2. Calculate `agreement`, `tpr` and `tnr`, rounded to 4 decimals. If there is nothing to divide by, a rate is 1.0.
+3. `false_passes` is `fp`. `trusted` is true only if **both** rates reach their minimum. Without any pairs, all numbers are 0 and `trusted` is `False`.
 === starter
 def calibrate_judge(pairs: list[tuple[bool, bool]], min_tnr: float = 0.85, min_tpr: float = 0.85) -> dict:
     if not pairs:
@@ -55,6 +100,12 @@ def calibrate_judge(pairs: list[tuple[bool, bool]], min_tnr: float = 0.85, min_t
         "trusted": tpr >= min_tpr and tnr >= min_tnr,
     }
 ```
+
+## What you have now
+
+An exam for the examiner. Repeat it when you change the judge's prompt or its model.
+
+You now have marks you can rely on. The next step is to look behind the total.
 
 ```work Maya, tech lead
 "Our new LLM judge has 92% agreement with human reviewers, so let's wire it into GitHub Actions today."

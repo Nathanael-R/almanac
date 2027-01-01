@@ -1,22 +1,66 @@
 ---
-title: May this version go out?
+title: Release rules: may this version go out?
 stage: The working program
 file: gatekeeper.py
 gives: A clear yes or no, with reasons, that nobody has to argue about
 prod: This is an [[eval-gate]]. Agree on the rules before release day. Once everyone is in a hurry, there's always a reason to make an exception.
 deep: evaluation | agents-and-experiments | deployment
 ---
-Two runs lie side by side. The new one passes 11 of 12, the old one 8 of 12. Ship it? Three questions come first:
+It is Friday, and the new version is ready. One group got a little worse, but the customer is waiting. In this situation there is always a reason to make an exception. So write the rules down **before**, as code. Such an automatic decision is called an [[eval-gate]].
 
-1. Did it **finish**? A crash is not a wrong answer, it is a missing one.
-2. Did a whole **group** get worse? A better average can hide that Spanish no longer works.
-3. Is the difference larger than **chance**?
+## Three rules that can block
 
-The first two can block. The third decides what you may claim.
+1. **Something crashed.** A crash means that you do not have a result for this case.
+2. **Cases are missing.** If somebody removes the hard questions, the result gets better. So everything that was in the old run must be in the new one too.
+3. **A group got clearly worse**, whatever the average says.
+
+Missing cases are easy to find with sets:
+
+```python
+before = [{"id": "q1"}, {"id": "q2"}, {"id": "q3"}]
+after = [{"id": "q1"}, {"id": "q3"}]
+print({r["id"] for r in before} - {r["id"] for r in after})
+```
+
+```output
+{'q2'}
+```
+
+## What you may claim
+
+"It may go out" and "it is better" are two different statements. For the second, use the ranges from lesson 3. Only if they do **not overlap** may you speak of a difference:
+
+```python
+from interval import wilson
+
+for old, new, n in [(8, 9, 12), (20, 36, 40)]:
+    low1, high1 = wilson(old, n)
+    low2, high2 = wilson(new, n)
+    print(f"{old}/{n}: {low1:.2f} to {high1:.2f}   {new}/{n}: {low2:.2f} to {high2:.2f}   better: {low2 > high1}")
+```
+
+```output
+8/12: 0.39 to 0.86   9/12: 0.47 to 0.91   better: False
+20/40: 0.35 to 0.65   36/40: 0.77 to 0.96   better: True
+```
+
+In the first line, the ranges overlap widely. In the second, even the lowest value of the new version is above the highest of the old one.
+
+This rule is careful. Real but small improvements are sometimes not recognised. That is the better kind of mistake here.
+
+```predict
+Q: The new version passes all rules, and the claim is "no clear difference". May it go out?
+- No, only improvements may be released >> Then you could never release a cheaper or faster version of equal quality.
++ Yes, but nobody should announce that it is better >> Nothing speaks against it. There is only no proof of an improvement.
+- Yes, and the claim can be ignored >> It matters as soon as somebody writes about it to a customer.
+```
 
 ```build
 === task
-`judge(before, after)` returns `{"ok", "reasons", "claim"}`. Block when any case in `after` has an `error`; when a case is missing in `after`; or when a tag's rate falls by more than `drop` (0.2). `claim` is `"better"`, `"worse"` or `"no clear difference"`: compare the two `wilson` ranges, and speak of a difference only when they do not overlap.
+Most of `judge` is finished. Two lines are wrong:
+
+1. `lost` should contain the ids that are in `before` but not in `after`.
+2. Say `"better"` only if the lower end of the new range is above the upper end of the old one.
 === starter
 from interval import wilson
 from report import by_tag
@@ -88,3 +132,9 @@ def judge(before: list[dict], after: list[dict], drop: float = 0.2) -> dict:
         claim = "worse"
     return {"ok": not reasons, "reasons": reasons, "claim": claim}
 ```
+
+## What you have now
+
+A decision with reasons, the same on a quiet Monday as on a hectic Friday. The rules can be changed, of course, but in an open discussion, and not in the hour before a release.
+
+It only helps if it runs every time, and that is the last lesson.

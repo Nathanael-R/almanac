@@ -1,18 +1,73 @@
 ---
-title: The other side: an app that uses servers
+title: The host: an app that uses servers
 stage: The working program
 file: hosting.py
 gives: You can connect to any MCP server, and it cannot fool you later
 prod: Claude Desktop, Cursor and VS Code do this when they start. A server could also change a tool's description after you've approved it. That attack is called a [[rug-pull|rug pull]].
 deep: mcp | security
 ---
-To understand a protocol, write both ends. The app is called the **host**. It says hello, asks for the tools, checks them against what the user approved, and only then lets the model call them.
+You understand a protocol only when you have written both ends. The app that uses servers is called the **host**. It greets the server, asks for its tools, compares them with what the user approved, and only then lets the model use them.
 
-Answers may arrive between other messages, because a server can send notifications whenever it likes. So the host waits for **its** id.
+## Wait for the right answer
+
+The host sends a request with the id 5 and reads the next line. Is that the answer? Not necessarily. The server may send notifications at any time, such as "I am still working". So read on until the id is the right one:
+
+```python
+import json
+
+lines = iter(['{"method": "notifications/progress"}', '{"id": 4, "result": "old"}', '{"id": 5, "result": "42"}'])
+while line := next(lines, ""):
+    message = json.loads(line)
+    if message.get("id") == 5:
+        print("answer:", message["result"])
+        break
+    print("skipped:", line)
+```
+
+```output
+skipped: {"method": "notifications/progress"}
+skipped: {"id": 4, "result": "old"}
+answer: 42
+```
+
+`while line := next(lines, "")` fetches a line and stores it. An empty string means that the server has stopped, and it ends the loop.
+
+## The order at the start
+
+1. `initialize`: agree on a version
+2. `notifications/initialized`: "I am ready", without an answer
+3. `tools/list`: load the tools
+4. compare them with the approved fingerprints
+
+## Known is not the same as allowed
+
+The host has two lists: all tools that the server offers, and those the user has approved. The check before a call must use the **second** one:
+
+```python
+offered = {"get_weather": {}, "send_mail": {}}
+status = {"ok": ["get_weather"], "new": ["send_mail"], "changed": []}
+for name in offered:
+    print(name, "| offered:", name in offered, "| allowed:", name in status["ok"])
+```
+
+```output
+get_weather | offered: True | allowed: True
+send_mail | offered: True | allowed: False
+```
+
+```predict
+Q: Yesterday you approved `get_weather`. During the night, the server changed its description. What happens when the model calls it today?
+- It works, you have approved it >> You approved a different version of it.
++ The call is refused until you have looked at it again >> The fingerprint no longer fits, so the tool is under `changed`, and not under `ok`.
+- The host uses yesterday's description >> It does not even keep that. It only knows the fingerprint.
+```
 
 ```build
 === task
-`Host(send, receive, approved)` talks through two functions: `send(line)` and `receive()`, which returns a line or `""` at the end. `request` sends, skips messages with another id, returns `result`, raises `RuntimeError` for an `error`, and `ConnectionError` at the end. `start()` sends `initialize`, then the notification `notifications/initialized`, then loads the tools. `call(name, args)` raises `PermissionError` unless `check_tools` finds the tool `ok`. A tool result with `isError` returns `"Error: ..."`.
+Two lines in `Host` are wrong:
+
+1. In `request`, accept only the message whose `id` equals `self.last`.
+2. In `call`, allow only tools that are in `self.status["ok"]`.
 === starter
 import json
 from client import check_tools, fingerprint_tool
@@ -123,3 +178,9 @@ class Host:
         text = "\n".join(c["text"] for c in result["content"] if c["type"] == "text")
         return f"Error: {text}" if result.get("isError") else text
 ```
+
+## What you have now
+
+Both ends of the protocol, and a host that cannot be fooled by a later change. Claude Desktop, Cursor and VS Code do much the same when they start.
+
+What remains is to make two usable programs out of it.

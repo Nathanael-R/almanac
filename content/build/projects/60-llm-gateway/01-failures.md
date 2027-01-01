@@ -1,31 +1,74 @@
 ---
-title: Decide how it fails
+title: Error codes: decide how it fails
 stage: One door
 file: errors.py
 gives: One list of everything that can go wrong, in words a caller can act on
 prod: When you try out a gateway, read its error codes first. `402`, `429` and `503` each need a different reaction, and other teams will write code and alerts around yours. That makes them hard to change later.
 deep: reliability#Assume failure | model-apis
 ---
-Five teams at your company call models. Each has its own keys, its own retry code and its own surprise on the invoice. You are building the one service they will all go through: an [[llm-gateway]].
+Most people begin with the case where everything works. For a gateway, it is better to begin with the opposite. Every other file will need errors, and the teams will write code that reacts to yours. So first decide what can go wrong, and what you say about it.
 
-Most people start with the happy path. Start with failure, because every other file will need it. Two providers fail in different ways, and a caller only has three possible reactions:
+## Only three reactions
+
+However many errors there are, the caller can do only one of three things:
 
 | The caller should | Our status | Example |
 |---|---|---|
-| fix the request | 400, 401, 404 | the text is too long |
+| change the request | 400, 401, 404 | the text is too long |
 | wait, then try again | 429, 503, 504 | the provider is overloaded |
 | call us | 500, 502 | **our** key has expired |
+
+A good error tells them which one it is. The [[status-code]] does this for programs.
+
+## An exception that carries more than a text
+
+Your own exception is a class that inherits from `Exception`. You can give it any fields you like:
+
+```python
+class ShopError(Exception):
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+
+try:
+    raise ShopError("sold_out", "There are no tickets left")
+except ShopError as e:
+    print(e.code, "|", e)
+```
+
+```output
+sold_out | There are no tickets left
+```
+
+The **code** is for programs, and never changes. The **message** is for people, and may be reworded at any time. If you send only the message, somebody will write `if "no tickets" in text`, and your next correction of the wording breaks their program.
+
+## Translate, do not pass on
+
+The provider has error codes as well. But they are the answer to **your** request, not to that of the team. Some have to be translated.
 
 ```predict
 Q: The provider answers 401: our provider key has expired. What do we tell the calling team?
 - 401, the same as we got >> They would think *their* key is wrong, replace it, and lose an hour. It is not their problem.
-+ 500, "the gateway is set up wrongly" >> Their request was fine. A [[status-code]] says whose turn it is, and here it is ours.
++ 500, "the gateway is set up wrongly" >> Their request was fine. A status says whose turn it is, and here it is ours.
 - 200, with an apology in the text >> Then their code stores the apology as if it were an answer.
 ```
 
 ```build
 === task
-`GatewayError` carries a status, a short code, a message and perhaps `retry_after`. `from_provider` translates a `ProviderFault` into one: no reply → 504 `provider_timeout`; 429 → 503 `provider_busy` with its `retry_after`; 401 or 403 → 500 `gateway_misconfigured`; other 4xx → 400 `rejected`; the rest → 502 `provider_error`. `can_retry` is true only for the three that may pass by themselves.
+`GatewayError` has a status, a short code, a message and perhaps `retry_after`.
+
+1. `body()` should return `{"error": {"code": ..., "message": ...}}`.
+2. `from_provider(name, fault)` translates a `ProviderFault`:
+
+| `fault.status` | Our status | Our code |
+|---|---|---|
+| `None` (no reply) | 504 | `provider_timeout` |
+| 429 | 503 | `provider_busy`, with its `retry_after` |
+| 401, 403 | 500 | `gateway_misconfigured` |
+| other 4xx | 400 | `rejected` |
+| everything else | 502 | `provider_error` |
+
+3. `can_retry` is true only for `provider_timeout`, `provider_busy` and `provider_error`.
 === starter
 from world import ProviderFault
 
@@ -85,4 +128,8 @@ def can_retry(error: GatewayError) -> bool:
     return error.code in {"provider_timeout", "provider_busy", "provider_error"}
 ```
 
-Notice what you did **not** pass on: the provider's raw reply. It can contain account names, internal addresses and parts of the prompt. Those belong in your logs, not in another team's error page.
+## What you have now
+
+One list of everything that can go wrong, in words a caller can act on. Notice what you did **not** pass on: the raw reply of the provider. It can contain account names or parts of a prompt. That belongs in your log.
+
+Now that you can say no properly, look at what comes in.

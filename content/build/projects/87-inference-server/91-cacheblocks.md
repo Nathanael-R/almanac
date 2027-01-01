@@ -1,18 +1,73 @@
 ---
-title: Share the card's memory in small blocks
+title: Share the memory in small blocks
 stage: The working program
 file: cacheblocks.py
 gives: Many more people fit on one card, because nobody reserves what they do not use
 prod: vLLM is built on this idea, called paged attention, and it comes from operating systems. Before that, servers set aside room for the longest possible answer for everyone, and most of it was never used.
 deep: inference | self-hosting
 ---
-Every running answer needs a [[kv-cache]] that grows with each token. How long will the answer be? Nobody knows. Reserving the maximum wastes most of the card.
+Every running answer needs its part of the [[kv-cache]], and it grows with each token. How long will the answer be? Nobody knows. If you reserve enough for the longest possible one, most of it stays unused, and the card is "full" with five people.
 
-So cut the memory into **blocks** of, say, 16 tokens, and hand out one more only when it is needed. Two people whose prompts begin the same can even **share** the first blocks. This is how a [[prompt-cache]] works inside.
+An idea from operating systems helps: divide the memory into small **blocks**, for example for 16 tokens each. Everybody gets only as many as they need right now, and one more when it is full.
+
+## How many blocks does a prompt need?
+
+Round **up**, since a half-full block is also taken. In Python there is a short trick for this, with two minus signs:
+
+```python
+for tokens in [1, 16, 17, 32]:
+    print(tokens, "tokens ->", -(-tokens // 16), "blocks")
+```
+
+```output
+1 tokens -> 1 blocks
+16 tokens -> 1 blocks
+17 tokens -> 2 blocks
+32 tokens -> 2 blocks
+```
+
+`//` rounds down. With a minus in front, this becomes rounding up.
+
+## Two people, one block
+
+If two prompts begin in the same way, they can **share** the first blocks. You know this from the last lesson, and the same rule applies: the key contains everything from the beginning.
+
+```python
+from cacheblocks import Blocks
+
+b = Blocks(10, size=4)
+rules = [1, 2, 3, 4]
+print("a shares", b.start("a", rules + [7]), "tokens | free:", b.free)
+print("b shares", b.start("b", rules + [8]), "tokens | free:", b.free)
+b.stop("a")
+print("a has gone | free:", b.free)
+b.stop("b")
+print("b has gone | free:", b.free)
+```
+
+```output
+a shares 0 tokens | free: 8
+b shares 4 tokens | free: 7
+a has gone | free: 8
+b has gone | free: 10
+```
+
+Look at the third line. `a` had two blocks, but only one became free, because the other is still being read by the second person. So for each block there is a counter of how many are using it. It is given back only at 0.
+
+```predict
+Q: Nobody checks whether there are enough free blocks before somebody new comes in. What happens on a real card?
+- The new one gets fewer >> With half of its memory, no answer can be calculated.
++ The memory overflows, and everybody is thrown out >> "Out of memory" affects the whole program. So check first, and if it is not enough, take nothing at all.
+- The card becomes slower >> Unlike your computer, it has nowhere to put things aside.
+```
 
 ```build
 === task
-`Blocks(total, size)`. `start(who, prompt)` takes the blocks for a list of tokens. A **full** block whose content and everything before it is the same as a stored one is shared. It returns the number of shared tokens, or `None` if there is not enough room, and then nothing is taken. `grow(who)` adds one token and returns `False` when a new block is needed and none is free. `stop(who)` gives everything back; a shared block becomes free only when nobody uses it.
+Three mistakes are in `Blocks`:
+
+1. The key of a block contains only its own tokens. It has to contain everything from the beginning.
+2. `start` takes blocks even if there are not enough. Return `None` if `need` is larger than what is free.
+3. `stop` releases a block even if somebody else is still using it. Do so only at 0.
 === starter
 import itertools
 
@@ -144,3 +199,9 @@ class Blocks:
                 self.free += 1
         del self.length[who]
 ```
+
+## What you have now
+
+A memory manager like the one that made vLLM famous. There it is called "paged attention". Before that, up to 80% of the reserved memory was never used.
+
+Now somebody has to decide who gets these blocks.

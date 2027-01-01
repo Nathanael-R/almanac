@@ -1,18 +1,62 @@
 ---
-title: No team can crowd out the others
+title: Token buckets: no team crowds out the others
 stage: Nobody spends it all
 file: buckets.py
 gives: One team's burst slows down that team only
 prod: Providers limit both tokens **and** requests per minute, for your whole company. You can usually give teams more in total than the provider allows, because they're rarely all busy at once. With several servers, keep the buckets in Redis and update them with a small script, so it happens in one step.
 deep: reliability#Limits protect you as well | architecture#The gateway
 ---
-A budget protects the month. It does not protect the next minute. The data team starts a job with 5,000 documents, the provider's limit is reached in seconds, and now the *support chat* gets errors. That is the [[noisy-neighbour]] problem.
+The data team starts a job with 5,000 documents. It has enough budget. But the provider allows your company only a certain number of tokens per minute, and after a few seconds they are used up. Now the **support chat** gets errors, although it has done nothing. This is the [[noisy-neighbour]].
 
-Picture a bucket for each team. It holds as many coins as the team may use in a minute, and refills all the time. A request takes coins, one per token. Not enough coins? Then the bucket can say exactly how long to wait. This is a [[token-bucket]].
+So each team needs a limit per minute as well. You know the picture of the [[token-bucket]] from ContextTrace: a bucket with coins, that fills up again steadily. Here one coin is one token.
+
+## Store when, calculate how much
+
+No background job has to fill anything. Store how many coins there were, and **when**. The rest follows from the time that has passed:
+
+```python
+full = 600
+coins, at = 100, 0
+for now in [0, 10, 30, 36_000]:
+    print(f"after {now} s:", min(full, coins + (now - at) * full / 60))
+```
+
+```output
+after 0 s: 100.0
+after 10 s: 200.0
+after 30 s: 400.0
+after 36000 s: 600
+```
+
+With 600 a minute, that is 10 a second. `min` keeps the bucket from overflowing. Without it, a team that has slept all night would have ten hours' worth of coins, and send everything at nine o'clock.
+
+You will meet this trick often in programming: do not store something that can be calculated from the time.
+
+## The exact waiting time
+
+```python
+have, need, per_minute = 40, 100, 600
+print((need - have) / (per_minute / 60), "seconds")
+```
+
+```output
+6.0 seconds
+```
+
+Never answer "come back in a minute" to everybody, or they will all come back at the same moment. And if a request is larger than the full bucket, it can never pass, no matter how long it waits. This has to be a different answer: infinity, in Python `math.inf`.
+
+```predict
+Q: `take` subtracts the coins even if the answer is no. A client asks again every second. What happens?
+- Nothing, no is no >> Look at the number of coins.
++ It falls further and further below zero, and never gets through >> It is punished for asking. A refusal must not cost anything.
+- It gets through faster >> The other way round.
+```
 
 ```build
 === task
-Each team's bucket starts full with `per_minute` coins, and refills at that rate per minute, never above full. `take` returns 0 and takes the coins, or takes nothing and returns the seconds until there are enough. A request larger than a full bucket can never pass: return `math.inf`. `give_back` puts coins back, never above full.
+1. `_now(team)`: the coins at this moment. A new team starts with a full bucket, and it never gets fuller than full.
+2. `take(team, n)`: if `n` is more than a full bucket, return `math.inf`. If there are enough coins, take them and return `0.0`. Otherwise take nothing, and return the seconds until there are enough.
+3. `give_back(team, n)`: put coins back, never above full.
 === starter
 import math, threading
 
@@ -91,4 +135,8 @@ class Buckets:
             self.coins[team] = (min(self.per_minute, self._now(team) + n), self.clock())
 ```
 
-There is no background job that refills the buckets. The coins are worked out from the time that passed, only when somebody asks. You will meet this trick often: **store when, compute how much**.
+## What you have now
+
+One team's burst slows down that team only. With several servers, the buckets would be kept in Redis, so that all of them count together.
+
+You now have two questions for each request: is there room, and is there money? Next, they become a layer.

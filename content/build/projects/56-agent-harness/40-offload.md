@@ -1,18 +1,73 @@
 ---
-title: Long results go to a file
+title: Offloading: move long results into a file
 stage: The parts that do the work
 file: offload.py
 gives: A context that stays readable after fifty steps
 prod: If you leave a 200,000-character log in the conversation, you pay for it again on every turn. Cutting it off without saying so is worse, because the model thinks it has read the whole file.
 deep: harness#Long results go to a file | context-engineering#Tool results are context too
 ---
-Picture an agent calling a sales report tool that dumps 121 lines of order rows when the agent only needs the grand total at the bottom, or one customer's row in the middle. Stuffing every giant tool output straight into chat history bloats the context window, slows down reasoning, and gets billed over and over on every turn that follows.
+The agent asks for the sales of a week and gets 121 lines. It needs only the last one, with the total. But all of them are now in the conversation, and are sent again and paid for at every following step. And the important line is harder to find.
 
-The cleaner pattern is [[offloading]]: save the full output to a scratch file, show the agent just the opening lines and the final line, and leave a clear signpost with the line count and file path. That way the agent knows data was tucked away and can use `find` or `read_part` to inspect exactly what it needs, just as you would.
+What would you do with a report of 121 lines? You would put it in a folder, remember where it is, and look things up when necessary. That is [[offloading]].
+
+## Show the beginning, a note, and the end
+
+```python
+from office import sales_rows
+
+rows = sales_rows().split("\n")
+note = f"[{len(rows)} lines in all, saved in out/1a2b3c4d.txt. Use find or read_file.]"
+print("\n".join(rows[:3] + [note, rows[-1]]))
+```
+
+```output
+2026-12-07 order 4000 20 dollars
+2026-12-08 order 4001 27 dollars
+2026-12-09 order 4002 34 dollars
+[121 lines in all, saved in out/1a2b3c4d.txt. Use find or read_file.]
+TOTAL week 50: 7560 dollars, 120 orders
+```
+
+The **beginning** shows what the data looks like. The **note** says how much there is, and where the rest is. The **end** is there because totals and error messages often stand in the last line.
+
+The note is the most important part. If you cut a text without saying so, the agent believes that there were only three orders that week.
+
+The file name comes from a hash of the content. The same text gets the same name, so it is not saved twice.
+
+## Careful: a line can be endless
+
+Cutting by lines works only if there are lines. Data from the web often comes in a single one, with a million characters. So each line you show is cut as well, to 200 characters:
+
+```python
+one_line = "x" * 1_000_000
+rows = one_line.split("\n")
+print(len(rows), "line,", len("\n".join(rows[:3])), "characters shown")
+print(len("\n".join(r[:200] for r in rows[:3])), "after cutting each line")
+```
+
+```output
+1 line, 1000000 characters shown
+200 after cutting each line
+```
+
+## Count from 1
+
+`read_part` returns a piece of the file. People and models count lines from 1, and Python from 0. So line `start` is at the position `start - 1`.
+
+```predict
+Q: The agent gets a long log file. Which way of shortening it is the most dangerous?
+- Move it into a file and leave a note >> It knows then that there is more, and can look it up.
++ Cut it off after 600 characters without saying anything >> It believes that it has read everything, and concludes that there were no errors.
+- Send it completely >> That is expensive and distracting, but at least nothing is missing.
+```
 
 ```build
 === task
-`shorten` returns texts up to `limit` characters unchanged. Longer ones go into `files` under `out/<first 8 of the SHA-256>.txt`. Return the first `head` lines, a note with the number of lines and the path, and the last line. **No shown line may be longer than 200 characters**: a file can be one single line. `read_part` returns lines `start` (from 1) to `start + lines - 1`. `find` returns matching lines with their numbers, at most 20, and says how many more there are. An unknown path raises `ValueError`.
+Three things are wrong:
+
+1. In `shorten`, write the note with the number of lines and the path, as in the example.
+2. Cut each of the shown lines to 200 characters.
+3. In `read_part`, begin at line `start`, counted from 1.
 === starter
 import hashlib
 
@@ -82,6 +137,12 @@ def find(files: dict, path: str, word: str) -> str:
     more = [f"[{len(hits) - 20} more]"] if len(hits) > 20 else []
     return "\n".join(hits[:20] + more) or f"{word!r} is not in {path}"
 ```
+
+## What you have now
+
+A conversation that stays short, even if the data is large. Everything is still there, only somewhere else, and `find` gets the right line.
+
+The agent can now work through very long tasks. On a long way, though, it is easy to forget where you were going.
 
 ```play What does one long result cost?
 range steps = 1 60 1 30 :: Steps after it

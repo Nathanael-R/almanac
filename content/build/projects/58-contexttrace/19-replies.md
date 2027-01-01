@@ -1,5 +1,5 @@
 ---
-title: Read the reply before you use it
+title: Check how the reply ended
 stage: Answer, or say no
 file: replies.py
 node: model
@@ -7,20 +7,68 @@ gives: A cut-off or refused reply is never shown as an answer
 prod: Every LLM API tells you why the model stopped, and a lot of teams never look. That's how half an answer ends up saved in the database or shown to a customer as if it were finished.
 deep: model-apis#Every way a reply can end | structured-output#Valid is not correct | sampling#The controls | how-models-are-made#What each stage explains
 ---
-Seeing `200 OK` from a model API only tells you the HTTP request reached the server, not that you got a usable answer back. The reply might be sliced off mid-word because it hit your token limit (`{"answer": "You get 25 days of le`), politely declined by a safety filter, or wrapped in chatty prose and markdown code fences instead of clean JSON.
+Your program calls the model and gets the status 200, "OK". So everything went well? It only means that the transmission worked. The reply itself may be useless:
 
-That is why every reply carries a [[stop-reason]]. Checking it before you touch `json.loads` tells your code *why* a reply failed so you can react smartly: raise the token budget on truncation, stop retrying on a refusal, and ask for a retry only when the model slipped up on formatting or omitted a required field.
+- It was **cut off**, because the maximum length was reached: `{"answer": "You get 25 days of le`
+- The model **declined** to answer.
+- It wrote ordinary text, although you asked for JSON.
+- It returned JSON, but forgot a field.
+
+Every one of these cases needs a different reaction. So first find out which one it is.
+
+## Ask the reply why it ended
+
+Every provider sends a [[stop-reason]] with it. Look at it **before** you read the text. Otherwise you get an error message that is true and does not help at all:
+
+```python
+import json
+
+try:
+    json.loads('{"answer": "You get 25 days of le')
+except json.JSONDecodeError as e:
+    print(e)
+```
+
+```output
+Unterminated string starting at: line 1 column 12 (char 11)
+```
+
+An unterminated string? The real reason is that the maximum length was too small. With the same limit, the next attempt will fail as well.
+
+## Find the JSON in the text
+
+Models like to pack JSON into some friendly words. So look for the first opening and the last closing bracket:
+
+```python
+import json
+
+text = 'Of course! Here it is: {"answer": "25 days", "sources": [1]} I hope this helps.'
+start, end = text.find("{"), text.rfind("}")
+print(json.loads(text[start:end + 1]))
+print("no brackets".find("{"))
+```
+
+```output
+{'answer': '25 days', 'sources': [1]}
+-1
+```
+
+If there is no bracket, `find` returns -1. Check for that.
 
 ```predict
-Q: You ask for JSON. The reply is `{"answer": "You get 25 days of le`. What went wrong?
-- The model does not know JSON >> It knows it well. It was not allowed to finish.
-+ The output limit was reached >> The stop reason says so. Raise the limit or ask for less. Asking again unchanged fails again.
-- The network dropped the end >> Then you would have an error, not a complete response.
+Q: You ask for JSON, and the reply is `{"answer": "You get 25 days of le`. What do you do?
+- Send the same request again >> It has the same limit, so it will be cut off again.
++ Raise the maximum length, or ask for a shorter answer >> The stop reason tells you the cause, and the cause tells you the cure.
+- Add the missing characters yourself >> Then you have valid JSON with half an answer in it.
 ```
 
 ```build
 === task
-`read_reply` returns `{"ok": True, "data": …}` or `{"ok": False, "why": …}`. Reasons: `truncated`, `refused`, `not_json`, `missing:<field>`. `reply` is a dictionary with `text` and `stop_reason`.
+`read_reply(reply)` returns `{"ok": True, "data": ...}` or `{"ok": False, "why": ...}`. Check in this order:
+
+1. The stop reason `max_tokens` gives `truncated`, and `refusal` gives `refused`.
+2. Find the JSON between the first `{` and the last `}`. If there is none, if it cannot be read, or if it is not a dictionary, it is `not_json`.
+3. If a field from `NEEDED` is missing, return `missing:` and its name.
 === starter
 import json
 
@@ -70,6 +118,12 @@ def read_reply(reply: dict) -> dict:
             return {"ok": False, "why": f"missing:{field}"}
     return {"ok": True, "data": data}
 ```
+
+## What you have now
+
+The path from the question to a checked answer is complete, and the fifth stage is done. Your system answers, or says honestly that it cannot.
+
+Do you think it is good? "I think so" is not enough when customers use it. In the next stage you will prove it.
 
 ```play Feed it replies
 select kind = good, cut off, declined, chatty, field missing :: The model sends

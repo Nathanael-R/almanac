@@ -1,5 +1,5 @@
 ---
-title: Fail before the first request
+title: Check all settings at the start
 stage: Take in a document
 file: config.py
 node: store
@@ -9,20 +9,54 @@ deep: deployment#Infrastructure | privacy-and-governance#Follow the data
 repo: storage.py
 probe: raise ImportError :: `storage.py` raises `ImportError` for a missing bucket name. The reader will go looking for a missing package.
 ---
-Right now, your repo checks configuration in pieces. `database.py` refuses to boot without `DATABASE_URL` (a good example of [[fail-fast]]), while `storage.py` waits until after creating an S3 client and then raises `ImportError`, sending an on-call engineer hunting for a missing Python package instead of a missing bucket name.
+Your program needs settings: the address of the database, the name of the file store, a key for the embedding service. They are different on your laptop and on the server, and keys do not belong in the code. So they come from outside, as **environment variables**.
 
-Centralizing startup settings fixes both problems at once. When you validate every required variable in one place before the app accepts traffic, a deploy with a half-filled `.env` file fails immediately with a single `RuntimeError` listing *all* missing or blank keys, so you fix them in one go rather than one restart at a time, while keeping API keys and database passwords masked out of startup logs.
+What if one of them is missing on the server? Without a check, the program starts and looks healthy. Hours later the first customer uploads a file, and only then does it fail, far away from the real cause.
+
+It is much better if it does not start at all. This is called [[fail-fast]]: a mistake should show itself as early as possible, while the person who made it is still watching.
+
+## Collect everything, then complain once
+
+If you stop at the first missing setting, somebody adds it, starts again, sees the next one, adds it, and so on. Collect all of them, and report them together. Empty values count as missing too, since a half-filled settings file is a very common mistake:
+
+```python
+env = {"DATABASE_URL": "postgres://...", "AWS_REGION": ""}
+needed = ["DATABASE_URL", "AWS_REGION", "OPENAI_API_KEY"]
+print([name for name in needed if name not in env])
+print([name for name in needed if not env.get(name)])
+```
+
+```output
+['OPENAI_API_KEY']
+['AWS_REGION', 'OPENAI_API_KEY']
+```
+
+The first line overlooks the empty value. The second one finds it, because an empty text counts as false.
+
+## Secrets do not belong in the log
+
+At the start, programs like to print their settings. That is useful, but logs are copied, searched and kept for months. A [[secret]] in a log must be treated as stolen. So for keys and addresses with passwords, print only that they are set:
+
+```python
+settings = {"OPENAI_API_KEY": "sk-123", "AWS_REGION": "eu-west-1"}
+print(", ".join(f"{k}=set" if "KEY" in k else f"{k}={v}" for k, v in settings.items()))
+```
+
+```output
+OPENAI_API_KEY=set, AWS_REGION=eu-west-1
+```
 
 ```predict
-Q: `AWS_REGION` is missing on the server and nothing checks it. When do you find out?
-- When the server starts >> Only if somebody looks at the value at that moment. Nobody does.
-+ When the first customer uploads a file >> The setting is read at start and used much later. The error appears far from its cause.
-- Never, there is a default >> Sometimes there is, and then files land in the wrong country without a word. That is worse.
+Q: `AWS_REGION` is missing on the server, and nothing checks it. When do you find out?
+- When the server starts >> Only if somebody looks at the value at that moment, and nobody does.
++ When the first customer uploads a file >> The setting is needed only then. The error appears far away from its cause.
+- Never, there is a default value >> Sometimes there is one, and then the files end up in the wrong country without a word. That is worse.
 ```
 
 ```build
 === task
-Collect every setting in one place. `load_settings` returns the values, or raises **one** `RuntimeError` that names **all** missing ones.
+1. `load_settings(env)` should collect **all** missing or empty names from `REQUIRED`, and raise one `RuntimeError` that lists them.
+2. `describe(settings)` should show `set` instead of the value if the name contains `KEY` or `URL`.
 === starter
 REQUIRED = ["DATABASE_URL", "AWS_BUCKET_NAME", "AWS_REGION", "OPENAI_API_KEY"]
 
@@ -67,6 +101,12 @@ def describe(settings: dict) -> str:
     """For the log at start-up."""
     return ", ".join(f"{k}=set" if "KEY" in k or "URL" in k else f"{k}={v}" for k, v in settings.items())
 ```
+
+## What you have now
+
+A program that either starts correctly, or says in one sentence what is missing. The first stage is complete: files come in safely.
+
+But a whole handbook is not a good search result. In the next stage you cut it into pieces.
 
 ```play Start the server
 check db = on :: DATABASE_URL

@@ -1,18 +1,89 @@
 ---
-title: A tool people can use without reading your code
+title: Turn it into a command-line tool
 stage: The working program
 file: cli.py
 gives: Train, encode, decode and count from the command line
 prod: `tiktoken` and Hugging Face's `tokenizers` give you the same four commands. Some teams also count prompt tokens in CI, so they notice when a prompt has quietly doubled in size.
 deep: tokens | cost-and-latency
 ---
-A library of clean Python functions is great for you, but useless to a teammate (or a shell script) who just wants to count the tokens in a prompt file without opening your source code. Wrapping your tokenizer in a small command-line tool turns it into something anyone can run in a terminal or wire into a build pipeline.
+A colleague wants to know how many tokens a prompt file has. They should not have to read your code for that. So you give the tokenizer commands, as you did with the help desk:
 
-Good command-line tools follow a simple contract. When someone passes unknown arguments, show a short usage message and return exit code `2`. When a file is missing or unreadable, print a single plain `Error:` line instead of a twenty-line traceback and return `1`. Other scripts rarely parse your output text. They check that exit code to know whether to keep going or stop.
+| Command | What it does |
+|---|---|
+| `train FILE OUT [SIZE]` | learns a tokenizer from a text file |
+| `encode MODEL TEXT` | turns text into token numbers |
+| `decode MODEL ID...` | turns numbers into text |
+| `count MODEL FILE` | counts the tokens of a file |
+
+Square brackets mean that a part is optional, and three dots mean that it can be repeated.
+
+## Choosing a command with match
+
+In the help desk you used several `if` lines. With `match`, you describe the shape of the list you expect, and Python fills in the names:
+
+```python
+def tell(argv):
+    match argv:
+        case ["add", a, b]:
+            return int(a) + int(b)
+        case ["join", *words] if words:
+            return "-".join(words)
+        case _:
+            return "usage: add A B | join WORD..."
+
+print(tell(["add", "2", "3"]))
+print(tell(["join", "x", "y", "z"]))
+print(tell(["add", "2"]))
+```
+
+```output
+5
+x-y-z
+usage: add A B | join WORD...
+```
+
+- `["add", a, b]` fits a list of three with "add" in front.
+- `*words` collects any number of items, and `if words` requires at least one.
+- `_` fits everything, so it stands last and catches what nothing else did.
+
+## The number at the end
+
+`main` returns a number, the **exit code**. Other programs do not read your messages, they look at this number:
+
+- `0`: it worked.
+- `1`: the command was fine, but something failed, for example a missing file.
+- `2`: the command itself was wrong, so the usage is shown.
+
+For the second case, catch the errors that a **user** can cause and print a single line. You can name several in brackets:
+
+```python
+for text in ["12", "twelve"]:
+    try:
+        print(int(text))
+    except (ValueError, OSError) as e:
+        print(f"Error: {e}")
+```
+
+```output
+12
+Error: invalid literal for int() with base 10: 'twelve'
+```
+
+`OSError` covers problems with files. An error you did not expect still appears in full, and that is good, because then the mistake is in your code.
+
+```predict
+Q: A script runs your tool every night and stops if the exit code is not 0. Your tool returns 0 for an unknown command. What happens after someone mistypes `cuont`?
+- The script stops and reports the mistake >> It only looks at the number, and 0 means that everything went well.
++ The script carries on as if the tokens had been counted >> Nobody notices until someone misses the numbers. A wrong success is worse than a failure.
+- Python corrects the spelling >> It does not know your commands.
+```
 
 ```build
 === task
-`main(argv)` knows `train FILE OUT [SIZE]`, `encode MODEL TEXT`, `decode MODEL ID...` and `count MODEL FILE`. It prints the result and returns 0. Unknown or incomplete commands print `USAGE` and return 2. A missing file or bad content prints one line starting with `Error:` and returns 1.
+Two lines are wrong:
+
+1. An unknown or incomplete command prints the usage, but reports success. Return the right number.
+2. A missing file or bad content should print one line that starts with `Error:`. Catch `OSError`, `ValueError` and `KeyError`.
 === starter
 from tokenizer import Tokenizer
 from wordtrainer import train_words
@@ -110,3 +181,9 @@ def main(argv: list[str]) -> int:
         return 1
     return 0
 ```
+
+## What you have built
+
+A real tokenizer. It learns from text, handles every language, keeps users from faking control tokens, and can be used by people who never open its code. Try it on your own files, and compare `count` for the same text in two languages.
+
+You now know what a language model reads. The next project shows what it does with it: **A tiny language model** learns which token usually comes next, and writes its own text.

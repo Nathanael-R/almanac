@@ -1,25 +1,68 @@
 ---
-title: Ask several times and vote
+title: Self-consistency: ask several times and vote
 stage: The parts that do the work
 file: vote.py
 gives: A steadier answer, and a sign of doubt
 prod: How many votes the winner got can tell you more than the answer itself. If the samples don't agree, send that case to a person or a stronger model.
 deep: sampling#Several samples instead of one | llm-judges
 ---
-On a tricky reasoning problem, a single call to a language model can easily take a wrong turn mid-calculation and land on a silly answer. Ask the exact same question five times with fresh randomness, though, and something useful happens: wrong answers tend to scatter across different numbers, while the right answer keeps showing up again and again. Taking the majority winner is called [[self-consistency]].
+A model draws lots when it chooses its words. So the same question can lead to different answers:
 
-Paying five times as much on every request adds up fast, so two practical touches make it viable. First, stop early as soon as one answer collects enough votes to clinch the win: if the first three calls all say `7`, there is no reason to pay for calls four and five. Second, divide the winner's votes by **all** calls made, including unreadable `None` replies, so one lucky parse out of five never masquerades as 100% confidence.
+```python
+from pupil import PROBLEMS, ask
+from reasoning import read_answer
+
+prompt = PROBLEMS[2][0] + '\nWork step by step. End with "Answer: <number>".'
+print([read_answer(ask(prompt, seed))["answer"] for seed in range(12)])
+print("right:", PROBLEMS[2][2])
+```
+
+```output
+[45.0, 50.0, 45.0, 45.0, 40.0, 45.0, 45.0, 45.0, 45.0, 45.0, 45.0, 45.0]
+right: 45
+```
+
+There are many ways to make a mistake and only one to be right. So wrong answers tend to **scatter**, and the right one keeps coming back. If you take the most frequent answer, you are right more often than with a single try. This is called [[self-consistency]].
+
+## It costs five times as much
+
+Five calls cost five times the price of one. So stop as soon as the result is clear. If the first three of five agree, the last two cannot change anything.
+
+## How many agree is information too
+
+"5 of 5" and "2 of 5" may give the same winner, but you should trust them differently. A close vote is a good reason to ask a person or a stronger model.
+
+Be honest when you calculate the share. A reply without a readable answer is not a vote, but it was a call:
+
+```python
+from collections import Counter
+
+votes = Counter([4])
+calls = 5
+winner, count = votes.most_common(1)[0]
+print(winner, count / sum(votes.values()), count / calls)
+```
+
+```output
+4 1.0 0.2
+```
+
+Only one of five calls gave an answer. Divided by the votes, that looks like 100% agreement. Divided by the calls, it is 20%, and that is the truth.
 
 ```predict
 Q: Five tries give 7, 7, 12, 7, 2. What do you know?
-- The answer is 7 for certain >> Three of five agree. If the model misreads the question, all five can agree on nonsense.
-+ 7 is likely, and the model was not sure >> You use both: the winner, and how close it was.
+- The answer is certainly 7 >> Three of five agree. If the model misreads the question, all five can agree on nonsense.
++ 7 is likely, and the model was not quite sure >> You use both: the winner, and how close it was.
 - The model is broken >> Different answers to the same question are normal for a system that draws lots.
 ```
 
 ```build
 === task
-Call `ask(0)`, `ask(1)`, … up to `n` times. An answer of `None` is no vote, but it was a call. Stop as soon as one answer has `enough` votes. Return `{"answer", "share", "calls"}`, where `share` is the winner's votes divided by the **calls**. Without any vote: `None` and 0.
+`vote(ask, n, enough)` calls `ask(0)`, `ask(1)` and so on, up to `n` times. Three things need work:
+
+1. An answer of `None` is not a vote. Skip it, but it still counts as a call.
+2. Stop as soon as one answer has `enough` votes.
+3. Calculate `share` as the winner's votes divided by the **calls**.
 === starter
 from collections import Counter
 
@@ -66,6 +109,12 @@ def vote(ask, n: int = 5, enough: int = 3) -> dict:
     winner, count = votes.most_common(1)[0]
     return {"answer": winner, "share": count / calls, "calls": calls}
 ```
+
+## What you have now
+
+A steadier answer and a warning sign for doubtful cases. Use it for questions where a mistake is expensive, not for every request. And note its limit: voting only helps if the model is right more often than it makes any **particular** mistake.
+
+Up to now each question was a single task. Many real jobs contain several.
 
 ```play When does voting help?
 look :: Try it with the weak prompt first. A crowd that is wrong more often than right does not become wise.

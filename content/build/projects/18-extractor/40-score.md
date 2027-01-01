@@ -1,18 +1,64 @@
 ---
-title: How often is it right?
+title: Measure accuracy per field and per document
 stage: The parts that do the work
 file: fieldscore.py
 gives: A number per field, so you know what may run without a person
 prod: The finance team will ask how many invoices go through without anyone touching them. That's the [[straight-through-rate|straight-through rate]], and you can only work it out if you score whole documents.
 deep: evaluation#Three kinds of grader | machine-learning#Metrics match costs
 ---
-Testing an extractor on three sample invoices and saying *"looks solid"* is not an evaluation: you need real numbers against a ground-truth set before trusting it with live data. Even then, one headline percentage can mislead you badly, because different fields carry very different stakes: a mangled reference code is a minor annoyance, while a wrong payment total moves real money to the wrong place.
+You have tried the program on three invoices, and they look right. Is that enough to pay invoices automatically? To answer this, you need examples for which you **know** the right answer, and a way to count.
 
-Measuring accuracy **per field** shows you exactly where the model slips, and measuring **whole-document accuracy** tells you how often a human has to intervene. Even if five fields are each 95% accurate, the chance that all five are right on the same invoice is only about 77%, meaning nearly one document in four still needs a fix.
+## Two different questions
+
+**How reliable is each field?** A wrong reference number is annoying. A wrong total costs money. If you count per field, you see where the program is weak.
+
+**How many documents are completely right?** This is what the people in accounting want to know, because they have to open every document with a mistake in it.
+
+The two numbers differ more than you might expect:
+
+```python
+for fields in [1, 5, 10]:
+    print(f"{fields} fields at 95% each -> {0.95 ** fields:.0%} of documents without a mistake")
+```
+
+```output
+1 fields at 95% each -> 95% of documents without a mistake
+5 fields at 95% each -> 77% of documents without a mistake
+10 fields at 95% each -> 60% of documents without a mistake
+```
+
+With five fields, nearly every fourth document has an error somewhere, although "95%" sounds excellent. The share that needs no human help is called the [[straight-through-rate]].
+
+## Counting with True and False
+
+In a sum, `True` counts as 1 and `False` as 0. So you can add up comparisons directly. `all(...)` is true if every item is true:
+
+```python
+got = {"total": 5, "date": "x"}
+right = {"total": 5, "date": "y"}
+checks = [got.get(field) == right[field] for field in right]
+print(checks, sum(checks), all(checks))
+```
+
+```output
+[True, False] 1 False
+```
+
+One subtle point: if the right answer is `None` and the program says `None`, that is **correct**. Saying honestly that something is missing counts as much as finding it.
+
+```predict
+Q: Program A has 98% per field, with its mistakes spread over many documents. Program B has 96% per field, but all its mistakes are in a few unreadable scans. Which one causes less work?
+- A, 98 is more than 96 >> People correct documents, not fields. Spread mistakes touch many documents.
++ Probably B >> Few documents contain all of its mistakes, so most need no attention. Measure whole documents to be sure.
+- Both the same >> The number per field does not tell you how the mistakes are distributed.
+```
 
 ```build
 === task
-`by_field` returns the share of correct values for each field. `all_right` returns the share of documents in which **every** field is correct.
+Both functions receive two lists of dictionaries, the results and the right answers, in the same order.
+
+- `by_field(got, right)` returns, for each field, the share of documents in which it is correct.
+- `all_right(got, right)` returns the share of documents in which **every** field is correct. At the moment it returns the average over the fields, which looks far too good.
 === starter
 def by_field(got: list[dict], right: list[dict]) -> dict[str, float]:
     return {}
@@ -37,6 +83,12 @@ def by_field(got: list[dict], right: list[dict]) -> dict[str, float]:
 def all_right(got: list[dict], right: list[dict]) -> float:
     return sum(all(g.get(f) == r[f] for f in r) for g, r in zip(got, right)) / len(right)
 ```
+
+## What you have now
+
+You can say how good your program is, and in the way that matters to the people who use it. If someone tells you "95% accurate", you now ask: of the fields, or of the documents?
+
+One invoice at a time is covered. The rest of the project turns it into a job that runs every night.
 
 ```play One call, or with repair?
 look :: See which documents the second call rescues. Does a third one add anything?

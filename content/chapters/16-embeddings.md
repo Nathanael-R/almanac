@@ -6,6 +6,17 @@ summary: Search by meaning. How vectors are made, compared, chosen, and why they
 book: 3:134-136; 6:257-268
 terms: embedding semantic search vector retrieval similarity
 ---
+A model knows nothing about your company. It has never read your handbook, your contracts or yesterday's tickets. You could put them into the prompt, but which ones? With ten thousand pages, somebody first has to *find* the right three. That is what this part of the book is about, and it begins with a way of searching that understands "holiday" when the page says "annual leave".
+
+After this chapter you can:
+
+- explain what an embedding is, and how a model learned to make one
+- choose an embedding model by testing it on your own questions
+- say which searches it will get wrong, before your users find out
+- handle a million vectors without wasting memory or money
+
+You need vectors and cosine similarity from [the maths chapter](#/c/maths-you-use).
+
 ## What an embedding model does
 
 Ordinary keyword search matches letters, not ideas: if your employee handbook talks about "paid annual leave" and a new starter searches for "holiday entitlement", plain text matching comes up empty. An **embedding model** solves that by reading a piece of text and mapping it to a fixed-length vector: a point in high-dimensional space where passages with similar meaning land close together, even when they share almost no words.
@@ -21,63 +32,9 @@ response = OpenAI().embeddings.create(
 vectors = [item.embedding for item in response.data]
 ```
 
-## Choosing one
-
-Public leaderboards are a handy way to narrow a shortlist, but they rarely predict which model wins on your own internal jargon and user queries. Pick between two or three strong candidates by checking five practical things:
-
-- **Retrieval quality on your own data.** Run them head to head on 50 to 100 real questions using the retrieval metrics in chapter 29. Nothing beats measuring on your own corpus.
-- **Dimensions.** More numbers mean bigger database tables, larger RAM requirements for indexes, and slower scans. Several modern models let you truncate vectors to 512 or 256 dimensions with barely any drop in accuracy.
-- **Languages and domain.** An English-centric embedder that fumbles German, Japanese, or medical terminology drags down every downstream step, no matter how smart your chat model is.
-- **Input token limit.** Any chunk longer than the embedder's maximum input is either rejected or silently chopped off, meaning the bottom half of a long section becomes completely invisible to search.
-- **Query and document modes.** Some embedding models expect a prefix or parameter telling them whether you are embedding a short search query or a stored passage. Forgetting that flag does not throw an error; it just degrades your rankings without warning.
-
-## Where vectors fail
-
-Semantic search feels almost magical on paraphrased questions, which makes its blind spots easy to overlook until users start complaining. Vectors compress an entire paragraph into one smooth summary of its *topic*, so they tend to blur away sharp, exact details. Try probing those edges in the retrieval lab below:
-
-```lab retrieval
-```
-
-Four failure modes show up in almost every production search app:
-
-- **Exact strings:** order numbers (`INV-99214`), error codes (`ERR-4021`), SKUs, and uncommon surnames carry almost no semantic meaning for an embedder to latch onto.
-- **Negation:** `"pets are allowed"` and `"pets are not allowed"` live in the exact same neighbourhood of meaning, so their vectors often score nearly identically.
-- **Numbers:** `"14 days"` and `"41 days"` look almost indistinguishable in embedding space, even though mixing them up reverses a policy.
-- **Short, vague queries:** a one-word search like `"leave"` could mean holiday allowance, parental leave, or resigning from the company, giving the vector very little to aim at.
-
-Because these blind spots are the exact cases traditional keyword search handles well, chapter 19 puts vectors and keywords side by side in hybrid search.
-
-## Distances are not confidence
-
-One of the first instincts teams have after shipping vector search is to add a distance cut-off: "if the nearest chunk is further than `0.5`, tell the user we have nothing." That feels tidy, yet raw cosine distance is not a calibrated probability and behaves very differently depending on how a question is phrased or how dense a topic is.
-
-A single cut-off tuned on easy queries will either let irrelevant matches slip through on noisy topics or throw away genuinely right results the moment users ask harder, more indirect questions. Here is how that trap plays out in practice:
-
-```note contexttrace Why a fixed distance cut-off breaks
-When you benchmark a **ContextTrace** policy assistant or an **Image search** index on straightforward queries, true matches often cluster tightly (say, cosine distances of 0.31 to 0.47 while wrong hits start around 0.60), making a hard 0.50 cut-off look airtight. Run harder, paraphrased, or cross-modal queries over the exact same **Vector database**, and genuine matches routinely stretch out to 0.68–0.70, overlapping directly with misses. That "perfect" 0.50 threshold silently discards valid answers. Calibrate cut-offs on labelled data that includes both hard positives and unanswerable queries, and re-verify them after every model or chunking change.
-```
-
-## Changing models means starting again
-
-Every embedding model invents its own private coordinate system. Even if two models both output 1,536-dimensional vectors, "annual leave" in model A's space sits nowhere near "annual leave" in model B's space. Comparing a query embedded by one model against documents embedded by another produces pure noise, and the database will happily return nonsense without raising an error.
-
-That means upgrading an embedding model requires re-embedding your entire corpus. To do it cleanly without downtime or blind leaps of faith, run both versions in parallel until your evaluation set confirms the new model wins:
-
-```flow A safe switch
-Add a second vector column -> Fill it in the background -> Compare both on your eval set -> Move reads over -> Drop the old column
-```
-
-Make it a strict habit to store the embedding model name (and version) alongside every vector. A table containing an unlabelled mixture of two models is one of the hardest retrieval bugs to spot by eye.
-
-```note pitfall Silent model mismatch or missing query prefix ruins recall
-Swapping your query service from `text-embedding-3-small` to `text-embedding-3-large` truncated to 1,536 dimensions (or forgetting `input_type="search_query"` on Voyage, Cohere, or E5) raises zero errors because every vector still has the same shape. Yet retrieval Hit@5 silently collapses from 90% to under 15% overnight. Filter every query by `embedding_model = $model` explicitly, store the prefix mode in config, and run a canary retrieval check on service startup.
-```
-
-## Other uses
-
-Once you have a clean embedding pipeline running, search is only the first payoff. Because embeddings turn unstructured text into geometry, the exact same vectors let you spot near-duplicate tickets or documents, cluster thousands of customer comments into emerging themes, route incoming messages to the right specialised prompt in a few milliseconds, or serve as ready-made input features for a fast, lightweight classifier trained on a few hundred labelled examples.
-
 ## How it learned what "similar" means
+
+Nobody told the model that "holiday" and "leave" belong together. So where does it get that from?
 
 How does an embedding model learn where to place every sentence? Through **contrastive learning**. During training, the model sees a batch of, say, 1,000 paired items, each user question matched with the passage that answers it. The training objective pushes each question vector closer to its true passage while simultaneously pushing it away from the other 999 passages in the batch.
 
@@ -100,6 +57,54 @@ print("wrong passage in front:", round(loss([0.70, 0.80, 0.15, 0.10], 0), 4))
 ```
 
 When the wrong passages are already far away, the loss is effectively zero and the weights barely budge. All of the useful gradient comes from the hard cases where a wrong passage threatens to overtake the right one.
+
+## Cosine, dot product or distance?
+
+You now have a point for each text. To search, you measure which points are near.
+
+In vector databases you usually see three similarity metrics: cosine similarity, inner (dot) product, and Euclidean (L2) distance. Here is the clean geometric shortcut: when all vectors are normalised to unit length (`norm == 1`), all three produce the exact same ranking order. Many modern embedding APIs already return unit-length vectors, which makes the dot product the fastest choice because it skips dividing by vector lengths.
+
+If a model's vectors are *not* unit-length, follow its documentation: occasionally length carries useful information, and Euclidean distance or dot product will behave differently from cosine. In Postgres with `pgvector`, `<=>` is cosine distance, `<#>` is negative inner product, and `<->` is Euclidean distance. Whichever operator you query with, your index must be built with the matching operator class, or Postgres falls back to a full table scan.
+
+## Where vectors fail
+
+This works so well that it is easy to trust it too much.
+
+Semantic search feels almost magical on paraphrased questions, which makes its blind spots easy to overlook until users start complaining. Vectors compress an entire paragraph into one smooth summary of its *topic*, so they tend to blur away sharp, exact details. Try probing those edges in the retrieval lab below:
+
+```lab retrieval
+```
+
+Four failure modes show up in almost every production search app:
+
+- **Exact strings:** order numbers (`INV-99214`), error codes (`ERR-4021`), SKUs, and uncommon surnames carry almost no semantic meaning for an embedder to latch onto.
+- **Negation:** `"pets are allowed"` and `"pets are not allowed"` live in the exact same neighbourhood of meaning, so their vectors often score nearly identically.
+- **Numbers:** `"14 days"` and `"41 days"` look almost indistinguishable in embedding space, even though mixing them up reverses a policy.
+- **Short, vague queries:** a one-word search like `"leave"` could mean holiday allowance, parental leave, or resigning from the company, giving the vector very little to aim at.
+
+Because these blind spots are the exact cases traditional keyword search handles well, [a later chapter](#/c/hybrid-and-reranking) puts the two side by side in hybrid search.
+
+## Distances are not confidence
+
+One of the first instincts teams have after shipping vector search is to add a distance cut-off: "if the nearest chunk is further than `0.5`, tell the user we have nothing." That feels tidy, yet raw cosine distance is not a calibrated probability and behaves very differently depending on how a question is phrased or how dense a topic is.
+
+A single cut-off tuned on easy queries will either let irrelevant matches slip through on noisy topics or throw away genuinely right results the moment users ask harder, more indirect questions. Here is how that trap plays out in practice:
+
+```note contexttrace Why a fixed distance cut-off breaks
+When you benchmark a **ContextTrace** policy assistant or an **Image search** index on straightforward queries, true matches often cluster tightly (say, cosine distances of 0.31 to 0.47 while wrong hits start around 0.60), making a hard 0.50 cut-off look airtight. Run harder, paraphrased, or cross-modal queries over the exact same **Vector database**, and genuine matches routinely stretch out to 0.68–0.70, overlapping directly with misses. That "perfect" 0.50 threshold silently discards valid answers. Calibrate cut-offs on labelled data that includes both hard positives and unanswerable queries, and re-verify them after every model or chunking change.
+```
+
+## Choosing one
+
+Now that you know what these models can and cannot do, you can choose one.
+
+Public leaderboards are a handy way to narrow a shortlist, but they rarely predict which model wins on your own internal jargon and user queries. Pick between two or three strong candidates by checking five practical things:
+
+- **Retrieval quality on your own data.** Run them head to head on 50 to 100 real questions using the metrics from [the chapter on measuring retrieval](#/c/retrieval-evaluation). Nothing beats measuring on your own corpus.
+- **Dimensions.** More numbers mean bigger database tables, larger RAM requirements for indexes, and slower scans. Several modern models let you truncate vectors to 512 or 256 dimensions with barely any drop in accuracy.
+- **Languages and domain.** An English-centric embedder that fumbles German, Japanese, or medical terminology drags down every downstream step, no matter how smart your chat model is.
+- **Input token limit.** Any chunk longer than the embedder's maximum input is either rejected or silently chopped off, meaning the bottom half of a long section becomes completely invisible to search.
+- **Query and document modes.** Some embedding models expect a prefix or parameter telling them whether you are embedding a short search query or a stored passage. Forgetting that flag does not throw an error; it just degrades your rankings without warning.
 
 ## Shorter vectors, smaller numbers
 
@@ -139,6 +144,8 @@ Notice the wider engineering pattern here: *cheap and rough across everything, e
 
 ## Embedding a million chunks without tears
 
+Small vectors solve the storage. Filling the store is a task of its own.
+
 Embedding fifty handbook paragraphs in a quick script is effortless. Backfilling a million production chunks without burning unnecessary API spend or ending up with misaligned vectors calls for five quiet operational habits:
 
 1. **Batch requests sensibly:** most embedding APIs accept hundreds of texts per call, which slashes HTTP overhead. Just enforce both the per-item token limit and the total-request token limit before sending.
@@ -147,11 +154,21 @@ Embedding fifty handbook paragraphs in a quick script is effortless. Backfilling
 4. **Checkpoint as you go:** commit each completed batch to storage so a network outage or container restart at 80% only costs you the last batch, not six hours of work.
 5. **Sanity-check before saving:** assert the expected dimension count, reject zero vectors, and filter out empty strings up front. An empty string returns a perfectly valid-looking vector that mysteriously shows up in completely unrelated searches.
 
-## Cosine, dot product or distance?
+## Changing models means starting again
 
-In vector databases you usually see three similarity metrics: cosine similarity, inner (dot) product, and Euclidean (L2) distance. Here is the clean geometric shortcut: when all vectors are normalised to unit length (`norm == 1`), all three produce the exact same ranking order. Many modern embedding APIs already return unit-length vectors, which makes the dot product the fastest choice because it skips dividing by vector lengths.
+Every embedding model invents its own private coordinate system. Even if two models both output 1,536-dimensional vectors, "annual leave" in model A's space sits nowhere near "annual leave" in model B's space. Comparing a query embedded by one model against documents embedded by another produces pure noise, and the database will happily return nonsense without raising an error.
 
-If a model's vectors are *not* unit-length, follow its documentation: occasionally length carries useful information, and Euclidean distance or dot product will behave differently from cosine. In Postgres with `pgvector`, `<=>` is cosine distance, `<#>` is negative inner product, and `<->` is Euclidean distance. Whichever operator you query with, your index must be built with the matching operator class, or Postgres falls back to a full table scan.
+That means upgrading an embedding model requires re-embedding your entire corpus. To do it cleanly without downtime or blind leaps of faith, run both versions in parallel until your evaluation set confirms the new model wins:
+
+```flow A safe switch
+Add a second vector column -> Fill it in the background -> Compare both on your eval set -> Move reads over -> Drop the old column
+```
+
+Make it a strict habit to store the embedding model name (and version) alongside every vector. A table containing an unlabelled mixture of two models is one of the hardest retrieval bugs to spot by eye.
+
+```note pitfall Silent model mismatch or missing query prefix ruins recall
+Swapping your query service from `text-embedding-3-small` to `text-embedding-3-large` truncated to 1,536 dimensions (or forgetting `input_type="search_query"` on Voyage, Cohere, or E5) raises zero errors because every vector still has the same shape. Yet retrieval Hit@5 silently collapses from 90% to under 15% overnight. Filter every query by `embedding_model = $model` explicitly, store the prefix mode in config, and run a canary retrieval check on service startup.
+```
 
 ## Should you tune your own?
 
@@ -162,6 +179,20 @@ If recall is still stubbornly low because your domain speaks a dialect general m
 ```note production Hosted embedding APIs vs self-hosted open encoders
 Hosted embedding endpoints (OpenAI `text-embedding-3`, Voyage, Cohere) cost pennies per million tokens, handle traffic spikes cleanly, and take five lines to ship. They are the right default up to tens of millions of chunks. Self-host an open encoder (BGE, E5, Nomic, or Qwen3-Embedding on Hugging Face TEI or vLLM) only when compliance forbids external APIs, query latency must stay under 15 ms inside your VPC, or you have fine-tuned a domain-specific embedder.
 ```
+
+## Other uses
+
+Once you have a clean embedding pipeline running, search is only the first payoff. Because embeddings turn unstructured text into geometry, the exact same vectors let you spot near-duplicate tickets or documents, cluster thousands of customer comments into emerging themes, route incoming messages to the right specialised prompt in a few milliseconds, or serve as ready-made input features for a fast, lightweight classifier trained on a few hundred labelled examples.
+
+## What to remember
+
+- An embedding turns a text into a point. Texts with a similar meaning lie close together.
+- "Similar" means whatever the training pairs meant. Test a model on your own questions.
+- Vectors are weak on codes, numbers, names and the word "not". Keywords are strong there.
+- A distance is not a probability. Do not copy a cut-off from anywhere.
+- Never mix vectors from two models. A new model means calculating everything again.
+
+One thing was left open: what exactly do you turn into a vector? A whole handbook, a page, a sentence? That is [the next chapter](#/c/chunking), and it matters more than the choice of the model. To write a store for vectors, build [the vector database](#/b/vector-database).
 
 ```quiz
 Q: Users search for "ERR-4021" and vector search returns general error pages. Why?

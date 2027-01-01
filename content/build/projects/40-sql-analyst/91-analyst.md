@@ -1,18 +1,70 @@
 ---
-title: Ask, fail, repair, answer
+title: Repair a failed query with the error message
 stage: The working program
 file: analyst.py
 gives: A question in plain words becomes a table, with the query to check it
 prod: Show people the SQL. A wrong number looks just as convincing as a right one, and somebody reading the query might spot that it counted refunds.
 deep: tool-use | reliability
 ---
-The database is the best teacher a model can have: it says exactly what was wrong. "No such column: revenue" together with the first try is usually enough for a right second try.
+The model writes `select sum(revenue) from orders`. The database replies: "no such column: revenue". A person would read that, look at the list of columns, and correct the query. The model can do that too, if you show it the message.
 
-An **empty** result needs care too. "No orders" and "the query looked for `lagos` in small letters" look the same.
+## Ask again, but not the same thing
+
+You know the **repair loop** from the invoice reader. If you simply ask the same question again, you will probably get the same mistake again. The second request must contain the failed query and the error:
+
+```python
+card = "orders.cents INTEGER"
+sql, error = "select sum(revenue) from orders", "no such column: revenue"
+print(f"{card}\n\nThis query failed:\n{sql}\n{error}")
+```
+
+```output
+orders.cents INTEGER
+
+This query failed:
+select sum(revenue) from orders
+no such column: revenue
+```
+
+Two or three attempts are enough. If the model has not found it by then, the question or the description is the problem.
+
+## Nothing found is a result too
+
+It becomes more difficult if a query works but finds nothing:
+
+```python
+from readonly import run_query
+from shop import connect
+
+db = connect()
+print(run_query(db, "select id from orders where day = 'never'")["rows"])
+print(run_query(db, "select sum(cents) from orders where day = 'never'")["rows"])
+```
+
+```output
+[]
+[(None,)]
+```
+
+The second one surprises many people. `sum` over nothing gives **one row with an empty value**, in Python `(None,)`. People tend to read this as zero. But perhaps the model has only misspelled a city. So add a note: nothing matched, please check the query.
+
+## Always show the query
+
+A wrong number looks exactly as convincing as a right one. If the query stands next to it, somebody can see that refunds were included. So the result contains it, always.
+
+```predict
+Q: The answer to "revenue in Lagos" is empty. What is the most helpful thing to say?
+- "Revenue in Lagos: 0" >> Perhaps the query looked for `lagos` in small letters. Then 0 would be wrong.
++ "Nothing matched", with the query and advice to check the spelling >> It says honestly what is known, and how to find out more.
+- An error message >> Nothing went wrong technically. An empty result can also be the right one.
+```
 
 ```build
 === task
-`analyse(db, question, model, notes, tries)` builds the schema card, asks `model(question, schema)`, and runs the query. After an error, ask again with the failed SQL and the error added to the schema text. Return `{"sql", "columns", "rows", "cut", "tries", "error", "note"}`. After the last failure `rows` is `[]` and `error` is set. `note` is a warning when there are no rows or only an empty value.
+Two lines in `analyse` are wrong:
+
+1. After an error, extend the schema text by the failed query and the message, as in the example above.
+2. Set the note if there are no rows, or if the only row contains only an empty value.
 === starter
 from readonly import run_query
 from schemacard import schema_card
@@ -72,3 +124,9 @@ def analyse(db, question: str, model, notes: dict[str, str], tries: int = 3) -> 
         return {"sql": sql, **found, "tries": n, "error": None, "note": note}
     return {"sql": sql, "columns": [], "rows": [], "cut": False, "tries": tries, "error": error, "note": ""}
 ```
+
+## What you have now
+
+An analyst that learns from its mistakes, and says so when it finds nothing. Three attempts, and then it gives up politely.
+
+One kind of mistake cannot be found this way: a query that runs, finds something, and means something else than you do.

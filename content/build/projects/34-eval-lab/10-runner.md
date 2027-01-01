@@ -1,18 +1,82 @@
 ---
-title: Run all cases, whatever happens
+title: Run every test case, even when some crash
 stage: The parts that do the work
 file: runner.py
 gives: A complete table of results, even when some calls fail
 prod: Save what the model said on every eval run. You'll change your grader many times, and you can re-grade saved answers for free. Running the model again costs money, and the answers will come out a little different.
 deep: evaluation#One afternoon, from nothing to a first evaluation | evaluation#Record enough to repeat it
 ---
-Every [[eval]] is made of three plain pieces: a list of **cases** (inputs and expected answers), the **task** (your prompt or AI system), and a **grader** that decides whether each output passed. The runner is the harness that loops through every case, calls your system, scores the result, and hands back a structured table you can analyse.
+You have changed the prompt of your assistant. Is it better now? You try three questions, and it looks good. A colleague tries three others, and it does not. To end this, you need a fixed list of questions with known answers, and a program that asks them all.
 
-Two real-world headaches show up the moment you run more than five cases. First, if case 87 out of 200 hits a timeout, your runner must catch the exception, record it as a failed case with its error message, and keep going. Never throw away the first 86 results. Second, because language models vary from call to call, repeating each case several times exposes flaky questions that pass on Monday and fail on Tuesday.
+## Three parts of an evaluation
+
+- The **cases**: an input, the expected answer, and some tags.
+- The **task**: the system you test. Here it is a function from a question to an answer.
+- The **grader**: a function that decides whether an answer is right.
+
+```python
+from questions import CASES, version_b
+
+case = CASES[0]
+print(case)
+print(version_b(case["input"]))
+```
+
+```output
+{'id': 'c0', 'input': 'What is 17 + 25?', 'expected': '42', 'tags': ['maths']}
+42
+```
+
+The **runner** connects the three. For every case it calls the task, asks the grader, and writes down the result.
+
+## Two things that happen in real life
+
+**Something crashes.** At case 87 of 200, the network fails. If your program stops there, 86 paid results are lost. So catch the error, write it down, and go on:
+
+```python
+from questions import CASES, version_broken
+
+for case in CASES[:2]:
+    try:
+        print(case["id"], version_broken(case["input"]))
+    except Exception as e:
+        print(case["id"], f"{type(e).__name__}: {e}")
+```
+
+```output
+c0 42
+c1 TimeoutError: no answer
+```
+
+A crash counts as **not passed**. If you left it out, a system that crashes at every hard question would look excellent.
+
+**The same question passes on Monday and fails on Tuesday.** Models are not always consistent. Such a case is called **flaky**. If you ask each question several times and note the share that passed, you see which ones are shaky:
+
+```python
+results = [True, False, True, True]
+good = 0
+for r in results:
+    good += r
+print(good, good / len(results))
+```
+
+```output
+3 0.75
+```
+
+```predict
+Q: A system answers 50 questions correctly and crashes at the other 50. What should the result be?
+- 100%, all its answers were right >> Its users got no answer half of the time.
++ 50%, with a note that 50 crashed >> For users, no answer is not a right answer. And the errors tell you what to repair.
+- No result, the run is not valid >> The run is very useful. It has found a serious problem.
+```
 
 ```build
 === task
-For every case return `id`, `tags`, `output`, `passed` and `error`. If the task raises, `output` is `None`, `passed` is `False` and `error` holds the name and message. With `repeats`, run each case several times: `passed` is then the share that passed.
+`run_cases(cases, task, grade, repeats)` returns a dictionary for each case with `id`, `tags`, `output`, `passed` and `error`.
+
+1. Run each case `repeats` times, and set `passed` to the share that passed.
+2. If the task raises an exception, that try has not passed. Store `Name: message` in `error`, and go on. `output` stays `None` if there was never an answer.
 === starter
 def run_cases(cases: list[dict], task, grade, repeats: int = 1) -> list[dict]:
     results = []
@@ -51,3 +115,9 @@ def run_cases(cases: list[dict], task, grade, repeats: int = 1) -> list[dict]:
         results.append({"id": c["id"], "tags": c["tags"], "output": output, "passed": good / repeats, "error": error})
     return results
 ```
+
+## What you have now
+
+A complete table, whatever happens on the way. Always save the answers too, not only the marks. If you improve the grader later, you can mark the old answers again for free.
+
+Marking sounds easy: is the answer right? The next lesson shows how much can go wrong there.

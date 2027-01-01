@@ -1,18 +1,68 @@
 ---
-title: Tools that cannot do damage
+title: Safe tools: paths and exact edits
 stage: The parts that do the work
 file: tools.py
 gives: Reading, editing and testing, inside one folder only
 prod: Using `../` to get out of a folder is called **path traversal**, and people were doing it long before AI. Real coding agents also run in a container or VM (a [[sandbox]]), because `run_tests` runs code the model has only just written.
 deep: coding-agents#The working loop | tool-use#Shape the result | security#Sandboxes for generated code
 ---
-You might imagine a coding agent needs dozens of fancy capabilities, yet three tiny tools are enough to find and fix real bugs: read a file, edit a file, and run the test suite. The craft is not in adding more tools, but in designing guardrails that keep mistakes harmless and easy for the model to recover from.
+A coding agent needs only three tools: read a file, change a file, and run the tests. The hard part is not what they can do, but what they must **not** do. The model makes mistakes, and it may also be tricked by a text it reads. So the safety has to be in the tools.
 
-Two guardrails carry almost all the weight. First, normalise every file path and block anything that steps outside the project folder; otherwise a stray or malicious `../../.ssh/id_rsa` slips right past you. Second, require `edit_file` to match an `old` snippet that appears **exactly once**: if it matches zero times or five times, fail loudly with a clear count so the model re-reads the file instead of silently corrupting it.
+## Danger 1: a path that leads out
+
+A path can contain `..`, which means "one folder up". With enough of them, one reaches any file on the computer, for example your keys. This is called **path traversal**. `posixpath.normpath` resolves the dots, and shows where a path really leads:
+
+```python
+import posixpath
+
+for path in ["src/./price.py", "../secret", "src/../../secret", "/etc/passwd"]:
+    clean = posixpath.normpath(path)
+    print(f"{path:18} -> {clean:14} outside: {clean.startswith(('..', '/'))}")
+```
+
+```output
+src/./price.py     -> src/price.py   outside: False
+../secret          -> ../secret      outside: True
+src/../../secret   -> ../secret      outside: True
+/etc/passwd        -> /etc/passwd    outside: True
+```
+
+Look at the third one. It begins harmlessly with `src/`, and only the cleaned path shows the truth. So clean first, and then check. (`startswith` accepts several options in a tuple.)
+
+## Danger 2: a change that does not happen
+
+The model says: replace this text with that one. What if the text is not in the file, because the model remembers it slightly wrong? Python's `replace` changes nothing, and reports nothing:
+
+```python
+code = "a = 1\nb = 1\n"
+print(repr(code.replace("c = 1", "c = 2")))
+print(repr(code.replace("= 1", "= 2")))
+print(code.count("c = 1"), code.count("= 1"))
+```
+
+```output
+'a = 1\nb = 1\n'
+'a = 2\nb = 2\n'
+0 2
+```
+
+In the first case, nothing happened, and the model would believe that it did. In the second, two places were changed instead of one. So count first. Only if the text occurs **exactly once** is it clear what is meant.
+
+## Errors are written for the model
+
+An error such as "invalid edit" does not help. "The old text was found 0 times. Read the file and copy more of the surrounding text" says what to do next. The model will do it.
+
+```predict
+Q: You check for `..` at the beginning of the path, but **before** you clean it. Which path slips through?
+- `../secret` >> It begins with two dots, so it is caught.
++ `src/../../secret` >> It begins with `src`, and only the cleaned version shows that it leads outside.
+- `src/price.py` >> This one is allowed to pass.
+```
 
 ```build
 === task
-`safe_path` cleans a path and raises `ValueError` if it leaves the project. `edit_file` replaces `old` with `new` only if `old` occurs exactly once. Otherwise it raises `ValueError` saying how often it was found.
+1. `safe_path` returns the cleaned path, and raises a `ValueError` if it begins with `..` or `/`.
+2. `edit_file` counts how often `old` occurs. Unless that is exactly 1, it raises a `ValueError` with the number and advice on what to do.
 === starter
 import posixpath
 
@@ -78,3 +128,9 @@ def make_tools(files: dict[str, str], run_tests) -> dict:
 
     return {"read_file": read_file, "edit_file": edit_file, "run_tests": run_tests}
 ```
+
+## What you have now
+
+Three tools with which even a confused model can do little harm. Real coding agents add a second wall and work in a [[sandbox]], because running the tests means running code that a model has just written.
+
+The model can now ask for a tool. Who listens, does the work, and answers?

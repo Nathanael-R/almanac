@@ -1,18 +1,76 @@
 ---
-title: From your command line, and from the clock
+title: One program for people and for the clock
 stage: The working program
 file: cli.py
 gives: A program you can start by hand or let the system start
 prod: Let cron, Task Scheduler or EventBridge call `tick` every few minutes, and let your code decide what's due. Then a reboot or a missed call won't make a job run twice.
 deep: harness#Runs nobody watches | deployment
 ---
-All the pieces of your harness are ready; now they need a clean front door that both a teammate and a server scheduler can call. This CLI exposes three small commands: `do` to run a task on demand, `skills` to inspect what the agent knows how to do, and `tick` to check the clock and run any scheduled job that is due.
+Your program gets three commands:
 
-Running unattended brings three sharp edge cases you have to guard here. Persist `"running"` to `state.json` *before* the agent starts so an overlapping tick cannot double-fire, return a non-zero exit code when the agent hits its step limit so monitoring notices, and block any file path like `../../.bashrc` that tries to escape the `work/` folder.
+| Command | Who uses it |
+|---|---|
+| `do TASK...` | a person who wants something done now |
+| `skills` | a person who wants to know what it can do |
+| `tick` | the system's timer, every few minutes |
+
+`tick` looks at the clock, and starts whatever is due. Cron on Linux and the Task Scheduler on Windows can call it. If nothing is due, it simply ends.
+
+Without anybody watching, three details become important.
+
+## Write it down before you begin
+
+The note "running" has to be in the file **before** the work starts. If it is only in memory, the next `tick` two minutes later is a new program. It reads the file, sees nothing, and starts the same job a second time.
+
+## A failure must look like one
+
+You know exit codes: 0 means that it worked. The agent has reached its step limit without finishing. If the program returns 0 anyway, the timer records a success each night, while the report has been missing for weeks:
+
+```python
+for state in ["done", "limit", "stopped"]:
+    print(state, "->", 0 if state == "done" else 1)
+```
+
+```output
+done -> 0
+limit -> 1
+stopped -> 1
+```
+
+## The agent chooses the file name
+
+And so it can also choose `../../.bashrc`. You know this danger. This time real folders are involved, so ask the system where a path really leads:
+
+```python
+import os
+
+root = os.path.abspath("work")
+for path in ["report.txt", "../secret.txt"]:
+    target = os.path.abspath(os.path.join(root, path))
+    print(path, "| inside:", target.startswith(root + os.sep))
+```
+
+```output
+report.txt | inside: True
+../secret.txt | inside: False
+```
+
+Why `root + os.sep`, the folder with a slash at the end? Because `work-private` also begins with `work`.
+
+```predict
+Q: The nightly run says "done" every day, but the report has been empty since Friday. What does this teach you?
+- The model has become worse >> Perhaps. But the more important question is why nobody noticed.
++ "Done" only means that the model has stopped. Check the result too >> Does the file exist, does it contain a total, is it from today? A small check after the run would have raised the alarm on Saturday.
+- The agent should run twice a night >> Then there would be two empty reports.
+```
 
 ```build
 === task
-`main(argv, now, limit)` knows `do TASK...`, `skills` and `tick`. `do` prints one line per tool call and then the answer, and writes the agent's files into `work/`. A path that leads out of `work/` is refused with a printed line. `tick` looks at every job in `JOBS`, prints `name: run`, `name: busy` or `name: done`, and saves `state.json` **before the run starts** and again after it. Return 0 when the agent finished, 1 when it did not, 2 for usage.
+Three things are missing:
+
+1. In `write_files`, refuse a path that does not lead into `root`.
+2. In `work_on`, return 1 if the state is not `done`.
+3. In `tick`, save the state **before** the work begins.
 === starter
 import json, os
 from datetime import datetime
@@ -192,6 +250,12 @@ def main(argv: list[str], now: datetime | None = None, limit: int = 20) -> int:
     print(USAGE)
     return 2
 ```
+
+## What you have built
+
+An agent that knows its instructions, finds its tools, follows rules, listens to you, and starts work by itself in the morning. This is the pattern of professional agents. The model in the middle can be exchanged, and everything else is yours.
+
+This agent finds its data with a tool. In most companies, however, the knowledge is spread over thousands of documents. The next project is the largest in the course, and one of the most common in practice: **ContextTrace**, which answers questions from company documents.
 
 ```work Mara, operations
 "The nightly agent says 'done' every day, but the report has been empty since Friday."

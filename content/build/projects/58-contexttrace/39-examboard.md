@@ -1,5 +1,5 @@
 ---
-title: Let the whole service sit an exam
+title: An exam for the whole service
 stage: One running service
 file: examboard.py
 node: evaluate
@@ -7,19 +7,69 @@ gives: One command that says whether a change may go out
 prod: Run this in CI on any pull request that changes a prompt, model, chunk size or search setting. If the score drops or one tenant sees another's data, the pull request is blocked, the same as for a failing unit test.
 deep: evaluation | retrieval-evaluation | deployment
 ---
-Unit tests prove that each helper function behaves in isolation, yet a pipeline full of green unit tests can still ship awful answers: a prompt tweak might make the model hallucinate on unanswerable questions, or a filter bug might leak Globex's handbook into an Acme reply.
+Every single part has its tests, and all of them are green. The complete system can still give bad answers. The search finds the right chunk, the reranker keeps it, and the prompt is one word too strict, so that the model refuses. No test of a single part sees that.
 
-This exam board puts the *entire* assembled service through a real test set end to end. For every question, it checks four signals that `check_release` already knows how to gate: whether answerable questions contain every required fact *and* unanswerable ones abstain (`faithful`), whether retrieval found the facts (`hit_rate`), whether any forbidden foreign tenant words slipped into answers or sources (`leaks`), and the p95 latency in seconds.
+So let the **whole** service sit an exam: real questions go in, and finished answers come out. You have four numbers for it, and `check_release` from lesson 32 is already waiting for them.
+
+## Both kinds of right
+
+For a question with an answer, it is right to answer with all the facts. For a question that no document answers, it is right to **refuse**. Both count:
+
+```python
+from evidence import coverage
+
+cases = [(["25 days"], True, "answered", "You get 25 days [1]."),
+         (["25 days"], True, "answered", "You get some leave [1]."),
+         ([], False, "abstained", "I could not find that."),
+         ([], False, "answered", "The CEO earns 3 million.")]
+for facts, answerable, state, answer in cases:
+    if answerable:
+        ok = state == "answered" and coverage(facts, [answer])[0] == 1
+    else:
+        ok = state != "answered"
+    print(ok, "|", answer)
+```
+
+```output
+True | You get 25 days [1].
+False | You get some leave [1].
+True | I could not find that.
+False | The CEO earns 3 million.
+```
+
+The second answer is not wrong, but the fact is missing. The last one is invented.
+
+## The other numbers
+
+- **hit_rate**: did the **sources** contain all the facts? Only for questions that have an answer. If the hit rate is good and the answer is bad, the model is to blame. If both are bad, look at the search.
+- **leaks**: in how many cases did a word from another customer appear, in the answer or in the sources?
+- **p95**: the waiting time, in **seconds**. The pipeline measures in milliseconds.
+
+```python
+foreign, texts = ["Globex"], ["You get 25 days [1].", "Globex employees may work remotely."]
+print(any(word in text for word in foreign for text in texts))
+```
+
+```output
+True
+```
 
 ```predict
-Q: Someone lowers the abstention threshold. The exam now answers 11 of 12 questions instead of 8. Is that better?
-- Yes, more questions are answered >> Four of the twelve have no answer in the documents. Whoever answers those is making things up.
-+ Impossible to say from that number >> Saying "I don't know" to an unanswerable question is a **right** answer. The exam must count both kinds.
+Q: Somebody lowers the line for refusals. The system now answers 11 of 12 questions, instead of 8. Is that better?
+- Yes, more questions are answered >> Four of the twelve have no answer in the documents.
++ You cannot tell from this number >> Whoever answers these four is making something up. Only the share of **right** reactions says something.
+- No, it is always worse >> Perhaps the line really was too high. You have to look at the right number.
 ```
 
 ```build
 === task
-`examine(ask, cases, foreign)` asks every `(question, facts, answerable)`. `ask` returns what your pipeline returns. **faithful**: the share of cases handled rightly, meaning answered with every fact, or not answered when unanswerable. **hit_rate**: of the answerable cases, the share where the sources hold every fact. **leaks**: how many cases show a word from `foreign` in the answer or the sources. **p95**: in seconds. Also `wrong`: the questions that were not handled rightly.
+`examine(ask, cases, foreign)` counts every answer as right so far. Each case is `(question, facts, answerable)`.
+
+1. `faithful`: the share of cases handled rightly, as in the example.
+2. `hit_rate`: for the questions that have an answer, the share in which the sources contain every fact.
+3. `leaks`: the number of cases with a word from `foreign` in the answer or a source.
+4. `p95`: with `percentile`, in seconds.
+5. `wrong`: the questions that were not handled rightly.
 === starter
 from evidence import coverage
 from tracing import percentile
@@ -92,6 +142,12 @@ def examine(ask, cases: list[tuple], foreign: list[str] = ()) -> dict:
         "wrong": [c[0] for c, ok in zip(cases, right) if not ok],
     }
 ```
+
+## What you have now
+
+One command that says whether a change may go out. In the experiment, break your service in different ways, and see which number notices it.
+
+The system is complete and tested. But nobody can reach it yet, because it has no door.
 
 ```play Break your service and see if the exam notices
 look :: Each change looks small in a pull request. Which numbers catch it?

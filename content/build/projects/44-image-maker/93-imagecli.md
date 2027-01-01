@@ -1,18 +1,63 @@
 ---
-title: Words in, picture file out
+title: From words to a picture you can make again
 stage: The working program
 file: cli.py
 gives: A command that makes, repeats and explains pictures
 prod: On a website you wouldn't make people wait for the picture to finish. You'd give them a job ID and show the result a few seconds later. The rest stays the same: check the prompt, save the settings in the file, and mark it as AI-made.
 deep: image-generation#In a product | architecture
 ---
-The final step is the least glamorous part of an image generator, and the first one a real product team will thank you for. Before spending GPU time on a prompt, your entry point needs a clear safety boundary, refusing requests like `"passport"` or `"banknote"` regardless of capitalization, and turning away shapes the model cannot draw.
+The parts work. A product also needs an answer to three practical questions: what does the program refuse, how was a picture made, and can it be made again?
 
-Once a picture is generated, it should carry its own paper trail. By writing the prompt, seed, step count, and guidance scale right into the PNG metadata, anyone can run `recipe` weeks later to see how an image was made, or run `again` to recreate it pixel for pixel, even if the program's defaults have changed since then.
+| Command | Does |
+|---|---|
+| `make a box 7` | draws a box with the seed 7 and saves it |
+| `recipe box-7.png` | shows how this picture was made |
+| `again box-7.png new.png` | makes exactly the same one again |
+
+## Refuse before you calculate
+
+Pictures of passports or banknotes should not be made. The check takes place **before** any computing time is spent. Beware of capitals:
+
+```python
+BLOCKED = ["passport", "banknote"]
+words = "A Passport photo"
+print(any(word in words.split() for word in BLOCKED))
+print(any(word in words.lower().split() for word in BLOCKED))
+```
+
+```output
+False
+True
+```
+
+`any` is true if at least one of the values is. (A list of words is a weak protection, as you saw with the database. Real products also check the finished picture.)
+
+## Everything belongs in the recipe
+
+The same seed gives the same picture only if **all** settings are the same. If tomorrow somebody changes the standard value for guidance from 2 to 3, every old picture would come out differently. So `again` must not use today's standard values, but those written in the file. Notes in a PNG are texts, so convert them back into numbers:
+
+```python
+note = {"seed": "7", "steps": "12", "guidance": "2.0"}
+print(int(note["seed"]), int(note["steps"]), float(note["guidance"]))
+```
+
+```output
+7 12 2.0
+```
+
+```predict
+Q: You make a picture again with the same seed, steps and guidance, and it is different. What have you probably forgotten to save?
+- The time of day >> It has no influence.
++ The version of the model >> Other weights make different guesses. A complete recipe names the exact version of the model as well.
+- The name of the file >> It is chosen afterwards.
+```
 
 ```build
 === task
-`main` knows `make WORDS [seed]`, `recipe FILE` and `again FILE NEW`. `make` refuses words in `BLOCKED` and kinds it does not know (exit code 1), and writes `<kind>-<seed>.png` with the notes `made-by`, `words`, `seed`, `steps`, `guidance`. `again` reads the recipe and writes the same picture to a new file. Missing or damaged files give one sentence and 1. Usage gives 2.
+Two lines in `main` are wrong:
+
+1. The check for blocked words should ignore capitals.
+2. In `again`, use the guidance and the number of steps from the note, too.
 === starter
 from album import kind_of
 from guidance import guided
@@ -140,6 +185,12 @@ def main(argv: list[str]) -> int:
         return 1
     return 0
 ```
+
+## What you have built
+
+An image generator with all its well-known controls, honest about its origin, and able to repeat each picture. On a website, you would put the work into a queue and show the picture when it is ready, but the steps are the same.
+
+You have now built many separate parts of AI systems. The projects that follow are larger. The next one, **Agent harness**, returns to the agent, and makes it reliable enough for daily work.
 
 ```work Lea, design lead
 "The picture the customer loved is gone, and the tool gives me a different one every time."

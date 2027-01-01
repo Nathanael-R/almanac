@@ -1,18 +1,71 @@
 ---
-title: Play a recording through it
+title: Replay a recording through it
 stage: The working program
 file: cli.py
 gives: You can test a voice agent without a phone and without talking to yourself
 prod: Voice teams keep a [[golden-set]] of difficult recordings: road noise, a crying child, someone reading out digits slowly. They play them all through each new version, so a slower or more impatient one doesn't reach real callers.
 deep: evaluation | multimodal
 ---
-Testing a voice agent by calling it yourself over and over is slow, awkward, and impossible to repeat accurately: you never pause for the exact same number of milliseconds twice. Replaying a recorded WAV file through your pipeline 100 ms at a time gives you deterministic, repeatable tests you can run in a split second.
+How do you test a voice agent? You could call it. Then you change something and call again. But you never pause for exactly the same time twice, and after the fifth call you are tired of it.
 
-This CLI wraps that workflow into three commands: `demo` writes a sample WAV file, `parts` prints detected speech ranges, and `call` runs the full simulated call and reports how long the caller waited between `heard` and `speaks`. Padding the end with ten seconds of silence ensures the agent still gets to answer after the caller's last word, while catching corrupt or missing files cleanly keeps errors readable.
+So play a **recording** through it. It is the same every time, and a whole call is finished in a fraction of a second, since nobody has to wait for real time.
+
+| Command | What it does |
+|---|---|
+| `demo FILE` | writes a sample call |
+| `parts FILE` | when does somebody speak? |
+| `call FILE` | the whole conversation, with all events |
+
+## The recording ends too early
+
+A recording usually stops after the last word of the caller. But your agent needs 600 ms of silence to notice that they have finished, and then it wants to answer. So add ten seconds of silence at the end:
+
+```python
+from callflow import Call
+
+for extra in [0, 100]:
+    call = Call(lambda turn: "Thanks for calling.")
+    levels = [1] * 5 + [0.0] * extra
+    print(extra, "pieces of silence:", [e for e in map(call.frame, levels) if e])
+```
+
+```output
+0 pieces of silence: []
+100 pieces of silence: ['heard', 'speaks', 'done']
+```
+
+## Measure what the caller feels
+
+The time from `heard` to `speaks`. Go through the events once and remember when the last `heard` was. If a `goes on` comes in between, the caller has continued, and nobody has been waiting:
+
+```python
+events = [(1.1, "heard"), (1.6, "speaks"), (4.0, "done"), (6.0, "heard"), (6.2, "goes on")]
+since = None
+for at, event in events:
+    if event == "heard":
+        since = at
+    elif event == "speaks" and since is not None:
+        print("waited", round(at - since, 2), "seconds")
+        since = None
+    elif event == "goes on":
+        since = None
+```
+
+```output
+waited 0.5 seconds
+```
+
+```predict
+Q: This measures 0.5 seconds. Does the caller also feel half a second?
+- Yes, exactly that >> When does "heard" happen?
++ No, longer, since the 600 ms of silence before it are missing >> For the caller, waiting begins with their last word. For them it was 1.1 seconds. Always ask from where to where somebody has measured.
+- No, less, because they do not pay attention >> On the phone, people notice every silence.
+```
 
 ```build
 === task
-`simulate(levels, answer, think_ms)` returns `[(seconds, event)]`, and appends ten seconds of silence, so that the last answer can finish. `waits(events)` returns the seconds from the end of each `heard` to its `speaks`. `main` knows `demo FILE`, `parts FILE` (the stretches of speech) and `call FILE`. Errors 1, usage 2.
+1. `simulate` stops with the recording. Append 100 pieces of silence.
+2. `main` catches only `KeyError`. A missing file, a file that is not a sound, or one with a wrong format should end with a short text and 1. The errors for this are `OSError`, `ValueError`, `EOFError` and `wave.Error`.
 === starter
 import math, wave
 from callflow import Call
@@ -142,3 +195,11 @@ def main(argv: list[str]) -> int:
         return 1
     return 0
 ```
+
+## What you have built
+
+The heart of a voice agent: it listens, knows when it is its turn, answers quickly, and stops when somebody interrupts. And you can test all this without a telephone.
+
+Download the project, record a sentence with a pause in it, and play it through. Then change the patience, and see what happens.
+
+You have now built nearly everything that runs on your own computer. In the next project, **From your laptop to real users**, it goes out into the world, and has to survive there.

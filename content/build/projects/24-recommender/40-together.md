@@ -1,25 +1,70 @@
 ---
-title: People who read this
+title: Collaborative filtering: what is read together
 stage: The parts that do the work
 file: together.py
 gives: Links between articles that no text contains
 prod: This is a basic form of **collaborative filtering**. It only looks at what people chose together, so it can discover odd pairs like nappies and beer. It can't help with an article published this morning, because nobody has read it yet.
 deep: machine-learning | embeddings#Where vectors fail
 ---
-Embeddings compare texts. Readers know more: those who finish "Bread for beginners" often go on to "Forms people finish", and no text explains why. Count what is read together.
+People who finish "Bread for beginners" often go on to "Forms people finish". Comparing the texts would never tell you that. Something in the readers connects the two. You do not need to know why. It is enough to **count** which articles are read by the same people. This is a simple form of **collaborative filtering**.
 
-Counting alone has a flaw. One article is read by half of everybody, so it goes with everything.
+## Counting pairs
+
+```python
+from collections import Counter
+
+histories = [["bread", "forms"], ["bread", "forms", "news"], ["news"], ["news", "bread"]]
+sets = [set(h) for h in histories]
+together = Counter(key for s in sets if "bread" in s for key in s if key != "bread")
+print(sorted(together.items()))
+```
+
+```output
+[('forms', 2), ('news', 2)]
+```
+
+Read the long line like this: for every reader who has read about bread, and for everything else in their history, count one.
+
+`set(h)` is important. Somebody who opened a page forty times is still one reader.
+
+## Popular is not the same as fitting
+
+Both articles were read twice together with bread. But news was read by three people in all, and forms only by two, who both read about bread. So *forms* fits better.
+
+You have to divide by popularity. A common way is to divide by the square root of both numbers of readers, multiplied:
+
+```python
+import math
+
+readers = {"bread": 3, "forms": 2, "news": 3}
+for other in ["forms", "news"]:
+    print(other, round(2 / math.sqrt(readers["bread"] * readers[other]), 2))
+```
+
+```output
+forms 0.82
+news 0.67
+```
+
+The highest possible result is 1: both articles have exactly the same readers.
+
+## One reader is no pattern
+
+If a rare article was read by a single person, it goes perfectly with everything that person read. That is an accident. So ignore pairs that were seen fewer than `least` times.
 
 ```predict
-Q: "What a language model is" was read by 60 of 80 people. Which article is it most often read together with?
-- One that really fits >> Perhaps. But it stands in nearly every list, whatever the subject.
-+ With almost any, simply because everybody reads it >> So you must ask: more often than its popularity explains?
-- With none >> The opposite.
+Q: "What a language model is" was read by 60 of 80 people. Which article is it most often read together with, if you only count?
+- One that really fits >> Perhaps, but it stands in nearly every list, whatever the subject is.
++ Almost any, simply because everybody reads it >> So the right question is: more often than its popularity explains?
+- None >> On the contrary, it appears together with everything.
 ```
 
 ```build
 === task
-For every other article, count in how many `histories` it appears together with `item`. Ignore pairs seen fewer than `least` times. The score is `both / sqrt(readers of item × readers of the other)`. Return the `k` best `(id, score)`, highest first, then by id. Somebody who opened an article twice counts once.
+`also_read(item, histories, k, least)` returns the `k` best pairs of `(id, score)`. Two lines are wrong:
+
+1. Count each reader once, even if they opened an article several times.
+2. Leave out pairs that were seen fewer than `least` times, and divide `both` by the square root of the two numbers of readers.
 === starter
 import math
 from collections import Counter
@@ -56,3 +101,9 @@ def also_read(item: str, histories: list[list[str]], k: int = 5, least: int = 2)
     scored = [(key, both / math.sqrt(readers[item] * readers[key])) for key, both in shared.items() if both >= least]
     return sorted(scored, key=lambda p: (-p[1], p[0]))[:k]
 ```
+
+## What you have now
+
+A second source of suggestions, which can find surprising pairs. Its weakness is the opposite of the first: an article published this morning has no readers yet, so nobody can have read it together with anything.
+
+The same problem exists for people. What do you show somebody who has just arrived?

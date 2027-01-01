@@ -1,18 +1,75 @@
 ---
-title: The file you would really upload
+title: The training file, and a look inside it
 stage: The working program
 file: trainfile.py
 gives: A training file that a provider accepts, and a report that says what is in it
 prod: When fine-tuning goes badly, the data is usually to blame. Test questions got into the training file, or customers' phone numbers did, or half the rows teach the same standard reply.
 deep: datasets | fine-tuning | privacy-and-governance
 ---
-Formatting training data for a fine-tuning API is the easy part: just one JSONL line per conversation containing `system`, `user`, and `assistant` messages. The part that saves weeks of debugging is the inspection report you generate right beside it, because once weights are updated you cannot open up a model and inspect what it memorized.
+If you have a provider do the training, you upload a file. One line for each conversation, each line a small piece of JSON:
 
-Three quiet bugs ruin training files all the time: near-duplicate leaks where `"Reset my password!"` sits in training while `"reset my PASSWORD"` sits in your test set (inflating your eval score), private customer emails or phone numbers hiding inside *either* the prompt or the answer, and skewed datasets where one stock answer dominates `top_answer`.
+```python
+from tickets import ROWS
+from trainfile import write_rows
+
+print(write_rows(ROWS[2:4], "Be kind and brief."), end="")
+```
+
+```output
+{"messages": [{"role": "system", "content": "Be kind and brief."}, {"role": "user", "content": "Reset my password"}, {"role": "assistant", "content": "Done. The link is in your inbox."}]}
+{"messages": [{"role": "system", "content": "Be kind and brief."}, {"role": "user", "content": "Where is my parcel?"}, {"role": "assistant", "content": "It arrives tomorrow."}]}
+```
+
+This format is called JSONL. Writing it takes five minutes. What matters is the **report** beside it. Once a model has been trained, you cannot open it up and look at what it has learned. So you look before.
+
+## Four questions to the data
+
+**1. Has a test question got in?** Again compare only letters and digits. You have split the data already, but check it anyway. Somebody may have added rows by hand.
+
+**2. Is private data in it?** Mail addresses, phone numbers. A model can repeat what it has seen, to complete strangers:
+
+```python
+import re
+
+PRIVATE = re.compile(r"[\w.+-]+@[\w-]+\.\w+|(?:\d[ -]?){9,}")
+for text in ["Mail ada@example.com", "Call 0801 234 5678", "Order 1234"]:
+    print(bool(PRIVATE.search(text)), "|", text)
+```
+
+```output
+True | Mail ada@example.com
+True | Call 0801 234 5678
+False | Order 1234
+```
+
+```predict
+Q: Somebody checks only the customers' questions for private data, since the answers were written by your own team. What is missing?
+- Nothing, the team knows the rules >> "I have sent it to ada@example.com." Who wrote this?
++ The answers, and those are what the model learns to say >> The questions are only read. The answers are what it practises. Private data is even worse there.
+- The names of the files >> They are not in the training.
+```
+
+**3. Is one answer too frequent?** If 60% of the answers are "Done. What else can I do?", the model learns to say exactly that, always:
+
+```python
+from collections import Counter
+
+answers = Counter(["Done.", "Done.", "Tomorrow.", "Done."])
+print(answers.most_common(1), max(answers.values()) / 4)
+```
+
+```output
+[('Done.', 3)] 0.75
+```
+
+**4. How many rows and customers are there?** With twenty rows from two customers, you do not need to begin at all.
 
 ```build
 === task
-`write_rows(rows, system)` returns the text: `{"messages": [system, user, assistant]}` per line. `inspect_rows(train, test)` returns `{"rows", "customers", "leaked", "private", "top_answer"}`: `leaked` is the number of test prompts that also appear in training (compare letters and digits only, in lower case); `private` lists the prompts where prompt or answer has an email address or 9 or more digits; `top_answer` is the share of the most common answer.
+The report overlooks two things:
+
+1. `bare` returns the text unchanged. Reduce it to letters and digits in lower case.
+2. `private` looks only at the questions. Check the question and the answer.
 === starter
 import json, re
 from collections import Counter
@@ -82,3 +139,9 @@ def inspect_rows(train: list[dict], test: list[dict]) -> dict:
         "top_answer": max(answers.values(), default=0) / max(1, len(train)),
     }
 ```
+
+## What you have now
+
+A file that a provider accepts, and a report that says whether you should upload it. If a training goes wrong, the data is almost always the reason. An hour with this report saves weeks.
+
+After the training, there is a new model. And next month another one.

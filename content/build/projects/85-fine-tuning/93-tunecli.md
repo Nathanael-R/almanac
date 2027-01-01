@@ -1,18 +1,69 @@
 ---
-title: From rows to a live model
+title: The whole life of a model in four commands
 stage: The working program
 file: cli.py
 gives: The whole life of a fine-tuned model in four commands
 prod: With a hosted provider, only the `train` step changes: you upload your JSONL file and wait an hour or so. You still check the data first, record the score, decide whether to switch, and keep a way back.
 deep: fine-tuning | deployment
 ---
-Fine-tuning is not a one-off notebook experiment: it is a repeatable release cycle. This CLI puts the whole lifecycle behind four clear commands: `prepare` inspects your split and writes the JSONL training file, `train` fits a LoRA adapter at a chosen rank and step count and logs its score in the model registry, `promote` switches live traffic only if the verdict approves it, and `rollback` flips straight back to the previous model.
+Fine-tuning is not something that you do once. New tickets arrive, the base model is replaced, and everything begins again. So make a procedure of it that anybody in the team can repeat:
 
-For automation to trust this tool, the exit codes have to mean what they say: `prepare` must refuse to write the file and exit `1` whenever any leak or private record is spotted, and `promote` must exit `1` whenever the registry rejects a weak candidate.
+| Command | What it does | It ends with 1 if |
+|---|---|---|
+| `prepare FILE` | checks the rows and writes the file | something leaked, or is private |
+| `train NAME RANK STEPS` | trains and enters it in the registry | the name exists |
+| `promote NAME` | makes it live | the verdict is against it |
+| `rollback` | goes back | there is nothing to go back to |
+
+The last column is important. If another program calls these commands, it sees only this number.
+
+## How much has it learned?
+
+In this project, "learned" can be measured directly. There is the frozen matrix, and the one we would like to have. How far apart are they, before and after?
+
+```python
+from cli import distance
+from lora import apply_adapter, new_adapter, train_adapter
+from target import FROZEN, WANTED
+
+print("before:        ", round(distance(FROZEN, WANTED), 3))
+for rank in [1, 2, 4]:
+    a = train_adapter(new_adapter(8, 8, rank), FROZEN, WANTED, 300)
+    left = distance(apply_adapter(FROZEN, a), WANTED)
+    print(f"rank {rank}, after: ", round(left, 3))
+```
+
+```output
+before:         0.898
+rank 1, after:  0.295
+rank 2, after:  0.0
+rank 4, after:  0.0
+```
+
+The change we want has a simple structure, of rank 2. With rank 1 a part of it can never be reached, no matter how long you train. With 2 it works. More does not hurt here, but costs memory.
+
+The score is the share of the way that was covered:
+
+```python
+before, after = 0.8, 0.2
+print(f"{1 - after / before:.0%} of the change learned")
+```
+
+```output
+75% of the change learned
+```
+
+```predict
+Q: `prepare` finds a phone number, prints a warning, and writes the file anyway. The next command uploads it automatically. What have you gained?
+- A warning, which is better than nothing >> Who has read it?
++ Nothing, since the data is with the provider >> A check that does not stop anything is a comment. So do not write the file at all, and end with 1.
+- Time, because it was not interrupted >> The time until somebody notices.
+```
 
 ```build
 === task
-`distance(a, b)` is the average absolute difference of two tables. `main` knows `prepare FILE`, `train NAME RANK STEPS`, `promote NAME` and `rollback`. `prepare` writes the training rows only if nothing leaked and nothing is private, else code 1. `train` sets the task score to `1 - distance(tuned, WANTED) / distance(FROZEN, WANTED)`, at least 0. `promote` returns 1 when the verdict is neither `first` nor `ship`.
+1. `prepare` must not write the file if something has `leaked` or is `private`. Print why, and return 1.
+2. `promote` must return 1 if the verdict is neither `"first"` nor `"ship"`.
 === starter
 from dataset import split_rows
 from lora import apply_adapter, count_parameters, new_adapter, train_adapter
@@ -136,3 +187,11 @@ def main(argv: list[str]) -> int:
         return 1
     return 0
 ```
+
+## What you have built
+
+The complete life of a fine-tuned model: honest data, the right labels, a small correction, a strict verdict, and a way back. With a real provider, only the step `train` changes. You upload the file and wait for an hour.
+
+Download the project. Train one model with rank 1 and one with rank 4, and try to make both of them live.
+
+You have your own model. But who runs it when a hundred people ask at the same time? In the next project you build **a model server**.

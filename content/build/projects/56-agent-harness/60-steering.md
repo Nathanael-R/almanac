@@ -1,18 +1,69 @@
 ---
-title: Say something while it works
+title: Steering: correct it or stop it while it works
 stage: The parts that do the work
 file: steering.py
 gives: Corrections and a stop button that leave no mess
 prod: If you press Stop while a tool is running, the conversation has a tool call with no result. Most model APIs will refuse the next request because of it. The user just sees "something went wrong", and it's hard to work out why.
 deep: harness#Steering and stopping | ai-ux
 ---
-You watch the agent and see it going the wrong way. Two things must work: adding a sentence without starting again ([[steering]]), and stopping at once.
+The agent is on step six, and you notice that the report should be in French. Without a way to say so, you have only two options: wait until it has finished the wrong thing, or stop everything and start again. A good harness offers a third: say a sentence while it is working. This is called [[steering]].
 
-Messages wait in an inbox until the agent is between two steps. Stopping needs care. The conversation may end in the middle: a tool was requested and never answered.
+## An inbox
+
+You write at any moment, but the agent can only listen between two steps. So the messages wait in an inbox until the agent collects them. Collecting must also **empty** the inbox:
+
+```python
+inbox = ["in French, please"]
+
+def take():
+    news = list(inbox)
+    inbox.clear()
+    return news
+
+print(take())
+print(take())
+```
+
+```output
+['in French, please']
+[]
+```
+
+Without emptying, the agent would hear the same sentence before every step. And a stop button that is not reset would also stop the next task immediately.
+
+## Stopping leaves a hole
+
+Stopping is more difficult than it looks. Suppose the agent has just asked for a tool, and you press Stop. The conversation now ends with a question that has no answer:
+
+```python
+messages = [
+    {"role": "user", "content": "Write the report"},
+    {"role": "assistant", "content": "", "call": {"id": 1, "name": "sales_rows"}},
+]
+asked = [m["call"]["id"] for m in messages if "call" in m]
+answered = {m["id"] for m in messages if m["role"] == "tool"}
+print("without an answer:", [i for i in asked if i not in answered])
+```
+
+```output
+without an answer: [1]
+```
+
+Most providers refuse a conversation like that. So you stop the agent, write "please go on", and get an error that nobody understands.
+
+The solution is to **mend** the conversation. After each request without an answer, insert one that tells the truth: "Stopped by the user before it finished."
+
+```predict
+Q: Why should the inserted answer say that the user stopped it, and not simply "ok"?
+- It makes no difference, any answer satisfies the provider >> The provider, yes. But the model reads it as well.
++ With "ok", the model believes that the tool has worked >> Later it would say that the mail was sent, although it never was.
+- Because "ok" is too short >> There is no minimum length.
+```
 
 ```build
 === task
-`Inbox`: `say(text)` stores a message, `stop()` sets the brake, `take()` returns `{"stop", "texts"}` and empties both. `mend(messages)` returns a **new** list in which every assistant message with a `call` is followed by a `tool` message with the same `id`. Where it is missing, insert `{"role": "tool", "id": id, "content": "Stopped by the user before it finished."}` right after the request.
+1. `take` should empty the texts too, and not only reset the brake.
+2. `mend` should add an answer right after each request that has none: `{"role": "tool", "id": ..., "content": "Stopped by the user before it finished."}`.
 === starter
 class Inbox:
     def __init__(self):
@@ -77,3 +128,9 @@ def mend(messages: list[dict]) -> list[dict]:
             whole.append({"role": "tool", "id": m["call"]["id"], "content": "Stopped by the user before it finished."})
     return whole
 ```
+
+## What you have now
+
+A conversation in which you can have a say, and a brake that leaves nothing broken. If somebody reports that the chat "is dead after pressing stop", you know where to look.
+
+Now you have six controls, and each works by itself. Next they come together.

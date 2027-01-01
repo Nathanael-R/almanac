@@ -1,18 +1,65 @@
 ---
-title: Cut off the long tail
+title: Top-p: cut off the unlikely words
 stage: The parts that do the work
 file: nucleus.py
 gives: Variety without nonsense
 prod: Model APIs call this `top_p`. Most providers suggest changing either `top_p` or `temperature`, and leaving the other alone. If you change both, it's hard to tell which one caused what you're seeing.
 deep: sampling#The controls | sampling#Small chances, many rounds
 ---
-Even when a model is confident, softmax never gives any token a probability of exactly zero. A vocabulary of 100,000 tokens leaves tens of thousands of completely irrelevant words sitting in the long tail with tiny slivers of chance. Over a single word, a 0.05% chance of nonsense feels harmless; over a 500-token reply, you roll that die 500 times and eventually land on a bizarre word that derails the whole sentence.
+Softmax never gives a token a chance of exactly zero. With a vocabulary of 100,000 tokens, that leaves tens of thousands of unsuitable ones with a tiny chance each. For one word that hardly matters. For a long answer it does, because the model takes the risk again with every token:
 
-[[top-p]] (also called nucleus sampling) trims that tail cleanly. You sort the candidate words from most to least likely, keep just enough of them for their probabilities to reach a threshold `p` (say 0.9), and throw the rest away. Then you rescale the survivors so they add up to 1 again, keeping variety where the model is genuinely torn, while shutting the door on random junk.
+```python
+for tokens in [1, 100, 500]:
+    print(tokens, "tokens:", f"{1 - (1 - 0.002) ** tokens:.0%} chance of at least one odd word")
+```
+
+```output
+1 tokens: 0% chance of at least one odd word
+100 tokens: 18% chance of at least one odd word
+500 tokens: 63% chance of at least one odd word
+```
+
+Here the odd words have a chance of only 0.2% at each step. Over 500 tokens, a slip is more likely than not. And since a model builds on what it has already written, one odd word can derail the rest.
+
+## Keep the best, up to a limit
+
+**[[top-p]]** removes this tail. Sort the words from most to least likely. Keep adding them until their probabilities together reach the limit `p`, for example 0.9. Everything after that is dropped.
+
+| Word | Chance | Sum so far | With p = 0.9 |
+|---|---|---|---|
+| days | 0.60 | 0.60 | kept |
+| weeks | 0.25 | 0.85 | kept |
+| hours | 0.10 | 0.95 | kept, it crosses the limit |
+| cheese | 0.05 | 1.00 | dropped |
+
+The number of words kept is not fixed. If the model is sure, one or two reach the limit. If it is undecided, many do. That is the advantage over simply keeping the best ten.
+
+## Make it add up to 1 again
+
+After dropping words, the rest adds up to less than 1. Divide each by the new sum:
+
+```python
+kept = {"days": 0.60, "weeks": 0.25, "hours": 0.10}
+total = sum(kept.values())
+print({word: round(chance / total, 3) for word, chance in kept.items()})
+```
+
+```output
+{'days': 0.632, 'weeks': 0.263, 'hours': 0.105}
+```
+
+```predict
+Q: With `p = 0.5`, what is kept from `{"cheese": 0.1, "days": 0.6, "weeks": 0.3}`?
+- cheese and days, since they come first >> The order in the dictionary says nothing about how likely they are. Sort first.
++ Only days >> It is the most likely word, and with 0.6 it reaches the limit alone.
+- days and weeks >> `days` already reaches 0.5, so you stop there.
+```
 
 ```build
 === task
-Keep the most likely words until their probabilities reach `p`, including the one that crosses the line. Rescale what is left so it adds up to 1. Always keep at least one.
+`top_p(probs, p)` keeps the most likely words until their sum reaches `p`, including the word that crosses the limit. Then it rescales them so that they add up to 1. At least one word is always kept.
+
+The code keeps everything, in no useful order. Sort the words, stop at the limit, and rescale.
 === starter
 def top_p(probs: dict[str, float], p: float) -> dict[str, float]:
     kept, total = {}, 0.0
@@ -20,8 +67,8 @@ def top_p(probs: dict[str, float], p: float) -> dict[str, float]:
         kept[word] = chance
     return kept
 === lines
-in probs.items() :: The dictionary is in the order of learning, not of likelihood. Sort it, highest first, or you keep random words.
-return kept :: After dropping words, the rest adds up to less than 1. Divide by the new total. Forgetting this is a classic bug: the sampler falls off the end now and then.
+in probs.items() :: This is the order of learning. Sort by probability, highest first, as you did with the unanswered questions.
+return kept :: Nothing was dropped and nothing rescaled. Add up the chances in the loop and `break` when the sum reaches `p`. Divide by that sum at the end.
 === check
 Drops the tail :: set(top_p({"a": 0.6, "b": 0.3, "c": 0.1}, 0.8)) == {"a", "b"}
 Order does not matter :: set(top_p({"c": 0.1, "a": 0.6, "b": 0.3}, 0.5)) == {"a"} :: Sort by chance, highest first.
@@ -39,6 +86,12 @@ def top_p(probs: dict[str, float], p: float) -> dict[str, float]:
             break
     return {w: c / total for w, c in kept.items()}
 ```
+
+## What you have now
+
+Two ways to steer the choice: temperature changes the proportions, top-p removes the tail. In an API, change only one of them. If you change both, you cannot tell which one caused what you see.
+
+Everything needed to write is ready: predictions, and a careful way to choose. Put them in a loop.
 
 ```play Small chances add up
 look :: A tiny chance for each word becomes a large one over a long answer.

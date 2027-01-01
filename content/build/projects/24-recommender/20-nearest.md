@@ -1,18 +1,65 @@
 ---
-title: What is near, and not yet read
+title: Rank articles by similarity
 stage: The parts that do the work
 file: nearest.py
 gives: A ranked list for one reader
 prod: With millions of items you can't compare against each one. An approximate index finds a few hundred likely ones, and a slower model puts them in order. Search does the same thing with a [[reranker]].
 deep: vector-databases | embeddings#Cosine, dot product or distance?
 ---
-You have turned a reader's history into a single taste vector pointing towards the topics they enjoy. Now you put that profile to work: compare it against every article's vector using the dot product, sort from highest match to lowest, and return the top `k` suggestions.
+You know where a reader stands on the map. To suggest something, compare that point with every article, sort by similarity, and take the first few. That is one line of real work and two details that everybody trips over.
 
-Two small details separate a clean recommender from an awkward one. First, always filter out everything in `seen`, because the article closest to what someone just finished reading is almost always that exact same article, and recommending it straight back looks broken. Second, break score ties consistently by article ID so your results stay predictable across runs and tests.
+## Detail 1: they have read it already
+
+The article most similar to what you just read is the one you just read. So leave out what the reader knows, or the suggestions look broken.
+
+## Detail 2: sorting in two directions
+
+You want the highest score first. If two scores are equal, sort by id, so that the list is always the same. Otherwise a test may pass today and fail tomorrow. But one goes from high to low, and the other from a to z. The trick is to sort by the **negative** score:
+
+```python
+pairs = [("c", 0.5), ("a", 0.9), ("b", 0.9)]
+print(sorted(pairs, key=lambda p: (-p[1], p[0])))
+```
+
+```output
+[('a', 0.9), ('b', 0.9), ('c', 0.5)]
+```
+
+The key is a tuple. Python compares its first part, and if that is equal, the second.
+
+## The score
+
+With vectors of length 1, the dot product is the [[cosine-similarity]]: 1 for the same direction, 0 for nothing in common.
+
+```python
+from library import TITLES, VECTORS
+
+def dot(a, b):
+    return sum(x * y for x, y in zip(a, b))
+
+for key in ["f1", "f2", "a1"]:
+    print(round(dot(VECTORS["f1"], VECTORS[key]), 2), TITLES[key])
+```
+
+```output
+1.0 Bread for beginners
+0.99 Rice, five ways
+0.13 Python in an afternoon
+```
+
+```predict
+Q: You forget to leave out what the reader knows. What stands at the top of the list?
+- A random article >> The list is sorted by similarity. There is nothing random in it.
++ Very likely something they have just read >> Their profile was made from exactly these articles, so those are the closest.
+- The most popular article >> Popularity plays no role here yet.
+```
 
 ```build
 === task
-Return the `k` best `(id, score)` pairs, highest score first, without the ids in `seen`. The score is the dot product, which equals the [[cosine-similarity]] here because all vectors have length 1. For equal scores, sort by id so that the list is always the same.
+`nearest(profile, vectors, seen, k)` returns the best `k` pairs of `(id, score)`. Two things are wrong:
+
+1. Leave out ids that are in `seen`.
+2. Sort with the highest score first, and by id if the scores are equal.
 === starter
 def nearest(profile: list[float], vectors: dict, seen, k: int = 5) -> list[tuple[str, float]]:
     scored = [(key, sum(a * b for a, b in zip(profile, v))) for key, v in vectors.items() if True]
@@ -34,3 +81,9 @@ def nearest(profile: list[float], vectors: dict, seen, k: int = 5) -> list[tuple
     scored = [(key, sum(a * b for a, b in zip(profile, v))) for key, v in vectors.items() if key not in seen]
     return sorted(scored, key=lambda p: (-p[1], p[0]))[:k]
 ```
+
+## What you have now
+
+A list of fitting articles for one reader. With 24 articles you can compare them all. With millions, you would use an index that finds the likely ones quickly, as you will build in **Vector database**.
+
+Look at the list for somebody who likes bread, though. Every single suggestion is about cooking.

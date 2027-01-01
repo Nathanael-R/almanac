@@ -1,5 +1,5 @@
 ---
-title: Share it fairly
+title: Rate limits: share it fairly
 stage: Run it for real
 file: limits.py
 node: protect
@@ -7,34 +7,60 @@ gives: One customer's script cannot use up everybody's capacity
 prod: The caller gets `429 Too Many Requests` and a `Retry-After` header. The counting usually happens in the gateway or in Redis, so that all your servers share one count.
 deep: model-apis#Rate limits | reliability#Overload | reliability#Limits protect you as well
 ---
-Someone at Globex writes a loop with a bug, and it asks 50 questions a second. Your provider's limit is shared by all your customers, so Acme gets errors for Globex's mistake. This is the [[noisy-neighbour|noisy neighbour]]. The cure is a [[rate-limit]] for each customer.
+A developer at Globex has a bug in a loop, and the program asks 50 questions a second. Your provider allows a certain number of requests per minute, for **all** your customers together. After a few seconds it is used up. Now Acme gets errors, although nobody there has done anything wrong. This is known as the [[noisy-neighbour]].
 
-The usual kind is a [[token-bucket]]: a bucket with a few coins, refilled steadily. Each request takes one. An empty bucket means wait.
+The answer is a [[rate-limit]] for each customer. But a simple "one request per second" would be annoying. Somebody who opens a page with three questions sends three at once, and that is quite normal.
 
-```play Send some requests
-look :: Note the first second. Why does it let more through than the others?
-pick speed = 3:A busy person, 1:A calm person, 10:A script gone wild :: Who sends
-pick size = 5:Small, 20:Large :: The bucket
-===
-refill = 1
-from limits import Bucket
-import view
-now = [0.0]
-b = Bucket(size, refill, clock=lambda: now[0])
-rows = []
-for s in range(8):
-    ok = 0
-    for i in range(speed):
-        now[0] = s + i / speed
-        ok += b.take()[0]
-    rows.append((f"second {s + 1}", ok / speed, f"{ok} of {speed}", "good" if ok == speed else ""))
-view.bars(rows, "Requests let through")
-view.say("A full bucket allows a short burst. After that, the refill sets the pace.")
+## The bucket with coins
+
+Picture a bucket. It holds, say, 5 coins, and gets a new one every second. Each request takes a coin. If the bucket is empty, you have to wait. So short bursts are possible, but not permanent ones. This is a [[token-bucket]].
+
+Nobody has to fill the bucket every second. It is enough to calculate, when the next request comes, how much has been added since the last one:
+
+```python
+size, refill = 5, 1.0
+coins, last = 0, 100.0
+for now in [100.5, 103.0, 500.0]:
+    print(now, "->", min(size, coins + (now - last) * refill))
+```
+
+```output
+100.5 -> 0.5
+103.0 -> 3.0
+500.0 -> 5
+```
+
+`min` makes sure that the bucket does not overflow. Otherwise somebody who has been quiet all night would have thousands of coins in the morning, and could send everything at once.
+
+## Say how long to wait
+
+"No" is only half of an answer. If you know what is missing and how fast it comes in, you also know when it is enough:
+
+```python
+coins, cost, refill = 0.4, 1, 0.5
+print("wait", (cost - coins) / refill, "seconds")
+```
+
+```output
+wait 1.2 seconds
+```
+
+The other side can then wait exactly that long. In lesson 13 you wrote the client that does.
+
+```predict
+Q: Your service runs on four servers, and each has its own bucket for each customer in memory. What is the real limit?
+- The limit you have set >> Each server counts only its own requests.
++ Four times as much >> Four servers, four buckets. For a common limit, the count has to be in one place that all of them use, usually Redis.
+- A quarter of it >> The other way round.
 ```
 
 ```build
 === task
-Finish `take`. Add the coins earned since last time, never above `size`. If enough are there, take them and return `(True, 0)`. Otherwise return `(False, seconds until there are enough)`.
+Complete `take(cost)`:
+
+1. Calculate the coins earned since `self.last`, never more than `size`, and set `self.last` to now.
+2. If there are enough, take them, and return `(True, 0)`.
+3. Otherwise return `(False, seconds)` with the time until there are enough.
 === starter
 import time
 
@@ -91,6 +117,33 @@ class Bucket:
             self.coins -= cost
             return True, 0
         return False, (cost - self.coins) / self.refill
+```
+
+## What you have now
+
+A fair share for each customer. For AI services it makes sense to count tokens and not requests, because a question with a long document costs as much as a hundred short ones. That is what `cost` is for.
+
+This protects you from your customers. Now for protection from your provider.
+
+```play Send some requests
+look :: Note the first second. Why does it let more through than the others?
+pick speed = 3:A busy person, 1:A calm person, 10:A script gone wild :: Who sends
+pick size = 5:Small, 20:Large :: The bucket
+===
+refill = 1
+from limits import Bucket
+import view
+now = [0.0]
+b = Bucket(size, refill, clock=lambda: now[0])
+rows = []
+for s in range(8):
+    ok = 0
+    for i in range(speed):
+        now[0] = s + i / speed
+        ok += b.take()[0]
+    rows.append((f"second {s + 1}", ok / speed, f"{ok} of {speed}", "good" if ok == speed else ""))
+view.bars(rows, "Requests let through")
+view.say("A full bucket allows a short burst. After that, the refill sets the pace.")
 ```
 
 ```work Dele, platform

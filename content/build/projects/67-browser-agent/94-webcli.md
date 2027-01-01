@@ -6,13 +6,60 @@ gives: An agent on your command line that asks you before it books
 prod: `serve` opens the same site in your own browser. Do the task by hand once, and notice how much you can see that the agent can't.
 deep: python-and-services
 ---
-`do "Book a room for 6 people on thursday"` runs the agent and asks you before anything binding. `test` runs the tasks. `serve` opens the site on your own computer, so that you can compare what you see with what the agent sees.
+The agent gets a command line. The most interesting part is a single small function: what counts as a yes?
 
-Your answer is typed by a person, so be strict: only a clear "yes" counts. Pressing Enter by accident must not book a room.
+`May I press "Book Lima"?` The person types something. They may write "Yes", or "y", or "yes " with a space. They may also press Enter by accident, or write "wait". What does your program do then?
+
+```python
+for answer in ["Yes ", "y", "", "wait", "nooo"]:
+    clean = answer.strip().lower()
+    print(repr(answer), "| not 'no':", clean != "no", "| clear yes:", clean in ("y", "yes"))
+```
+
+```output
+'Yes ' | not 'no': True | clear yes: True
+'y' | not 'no': True | clear yes: True
+'' | not 'no': True | clear yes: False
+'wait' | not 'no': True | clear yes: False
+'nooo' | not 'no': True | clear yes: False
+```
+
+The first rule, "everything except no", books a room when somebody writes "wait". The second accepts only a clear yes. If something cannot be undone, silence must never count as agreement.
+
+## The commands
+
+| Command | What it does |
+|---|---|
+| `demo` | a task in which everything is confirmed |
+| `do "GOAL"` | your own task, and you are asked |
+| `test` | all tasks, four times each |
+| `serve` | opens the site for your own browser |
+
+Try the last one. If you do the task yourself, you notice how much you see without thinking about it: what is important, what is advertising, what looks strange. The agent has nothing but its lines.
+
+A program that is called by others reports its success with a number. 0 means good:
+
+```python
+for done in [True, False]:
+    print(0 if done else 1)
+```
+
+```output
+0
+1
+```
+
+```predict
+Q: Your agent gives up, because it is going in circles. The program prints this and ends with 0. A script had called it and then wants to send the invitations for the meeting. What happens?
+- The script notices the text >> Scripts do not read. They look at the number.
++ The invitations go out, and there is no room >> The number said "good". Whoever goes in circles has not finished, so it must be a 1.
+- The script waits >> It has got its answer.
+```
 
 ```build
 === task
-`agrees(answer)` is True only for `y` or `yes`, in any case, with spaces around it. `main(argv, ask)` handles `demo`, `do GOAL`, `test` and `serve`. `do` returns 0 only if the agent finished.
+1. `agrees(answer)` is true only for `y` or `yes`, no matter how they are capitalised and with spaces around them.
+2. `do` returns 0 only if the agent has finished, and otherwise 1.
 === starter
 from webagent import run
 from websim import Site, navigator
@@ -138,6 +185,14 @@ def main(argv: list[str], ask=input) -> int:
     print(USAGE)
     return 2
 ```
+
+## What you have built
+
+An agent that uses a website, and that you could let work with your own login. It sees what a person sees, does one thing at a time, notices when the page moves, asks before it commits you to something, and does not follow strangers.
+
+Download the project, start `python run.py serve`, and look for the review with the trap. It is under one of the rooms.
+
+You have met prompt injection several times now. In the next project, **Guardrails, and breaking them**, it is the main subject, and this time you are also the attacker.
 
 ```work Security asks a question
 "Your agent works with my login. What if a page tells it to forward my mails?"

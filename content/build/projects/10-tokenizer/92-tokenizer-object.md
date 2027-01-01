@@ -1,18 +1,88 @@
 ---
-title: One tokenizer you can save and hand to others
+title: Put it into one class that can be saved
 stage: The working program
 file: tokenizer.py
-gives: Train once, use anywhere, and nobody can fake a control token
+gives: One object that encodes, decodes, saves and loads
 prod: Every open model comes with a `tokenizer.json` like this one. If you load the wrong one you won't get an error. The model just answers with nonsense.
 deep: tokens | security
 ---
-Now all parts become one object with four things: rules, vocabulary, [[special-token]]s and a [[cache]].
+To tokenize a text at the moment, someone needs your rules, the vocabulary, the splitting pattern and the special tokens, and has to use them in the right order. This lesson puts all of that into one class, `Tokenizer`.
 
-Special tokens carry power. `<|end|>` tells the model that a message is over. If a user types those letters into a chat, they must stay **ordinary letters**. Otherwise a stranger can end your system prompt and write their own.
+## What the object contains
+
+| Data | What it is for |
+|---|---|
+| `rules` | the merges from training |
+| `vocab` | the bytes for every number, for decoding |
+| `special` | the names of the special tokens and their numbers |
+| `cache` | pieces that were already encoded |
+
+| Method | What it does |
+|---|---|
+| `encode`, `decode` | text to numbers and back |
+| `_plain` | encodes text without looking for special tokens |
+| `save`, `load` | writes the tokenizer to a file and reads it again |
+
+A name that begins with an underscore, such as `_plain`, is for use inside the class only.
+
+## A cache saves work
+
+Encoding " the" takes several merges, and the word comes up all the time. A [[cache]] keeps finished results. If the piece is there, use it. If not, work it out and store it:
+
+```python
+cache = {}
+def slow_length(word):
+    if word not in cache:
+        print("working on", word)
+        cache[word] = len(word)
+    return cache[word]
+
+slow_length("the")
+slow_length("the")
+print(cache)
+```
+
+```output
+working on the
+{'the': 3}
+```
+
+The work was done once, although the function was called twice.
+
+## Special tokens only on request
+
+You know why a user must not be able to write special tokens. So `encode(text)` treats everything as plain text. Only code that you wrote yourself asks for more, with `encode(text, special=True)`. For that, the text is cut at the names of the special tokens. If the pattern is in round brackets, `re.split` keeps what it cut at:
+
+```python
+import re
+
+print(re.split("(<end>)", "Hi<end>Bye"))
+```
+
+```output
+['Hi', '<end>', 'Bye']
+```
+
+## A file format with a version
+
+`save` writes the rules as **JSON**, a text format that nearly every programming language can read. Next to them it writes a version number. If you change the format one day, an old program can say "I do not know this version" instead of reading the file wrongly.
+
+`load` stands under `@classmethod`. Such a method belongs to the class itself, so you call it before you have an object: `Tokenizer.load("my.json")` reads a file and gives you a new one.
+
+```predict
+Q: Someone loads a tokenizer file that belongs to a different model. What happens?
+- An error, the numbers do not match >> The numbers are ordinary whole numbers. Nothing in them says which model they belong to.
++ No error at all, but the model answers nonsense >> Every number means something else. This is why such mistakes are hard to find, and why files should carry clear labels.
+- The text comes out in another language >> The numbers would point to unrelated pieces, not to translations.
+```
 
 ```build
 === task
-`encode(text)` treats everything as plain text. Only `encode(text, special=True)` turns the names of special tokens into their ids. Pieces already seen come from the cache. `save` writes one JSON file with a version number. `load` refuses a version it does not know.
+The class is complete except for three conditions. Read it once from top to bottom before you change anything.
+
+1. In `_plain`, only encode a piece that is not in the cache yet.
+2. In `encode`, treat the text as plain unless the caller asked for `special=True`.
+3. In `load`, raise the error when the version in the file is not 1. `data.get("version")` reads it.
 === starter
 import json, re
 from decoder import build_vocab
@@ -57,9 +127,9 @@ class Tokenizer:
             raise ValueError(f"Unknown tokenizer file version: {data.get('version')}")
         return cls({(a, b): i for a, b, i in data["rules"]}, data["special"])
 === lines
-if not self.special: :: Turns `<\\|end\\|>` typed by a user into the real thing. Only text you wrote yourself may contain control tokens.
-if True: :: Cuts "the" again every time it appears. Look in the cache first.
-if False: :: Reads a file from the future and guesses. Wrong tokens raise no error, so check here.
+if True: :: Encodes the piece again every time it appears. Look in the cache first.
+if not self.special: :: This turns a `<|end|>` typed by a user into the real thing. Without `special=True`, all text is plain.
+if False: :: Never refuses anything. An unknown version would be read wrongly without any error.
 === check
 There and back :: all(_t().decode(_t().encode(x)) == x for x in ["the model reads tokens", "héllo 🙂\n", ""])
 Shorter than bytes :: len(_t().encode("the tokenizer")) < 13
@@ -140,3 +210,9 @@ class Tokenizer:
             raise ValueError(f"Unknown tokenizer file version: {data.get('version')}")
         return cls({(a, b): i for a, b, i in data["rules"]}, data["special"])
 ```
+
+## What you have now
+
+Everything is in one object, and it survives being saved and loaded. Open models are delivered with just such a file, usually called `tokenizer.json`.
+
+It is useful to anyone who writes Python. The last lesson makes it useful to people who do not.

@@ -1,8 +1,8 @@
 ---
 title: A model server
 level: Expert
-summary: Step behind the API curtain: one expensive GPU, dozens of concurrent requests, and a scheduler deciding who gets memory and compute next. Build continuous batching, quantization math, and speculative decoding so pricing, latency spikes, and GPU limits click.
-teaches: Memory planning, continuous batching, quantization, speculative decoding
+summary: What happens behind the address you send your prompts to? One expensive graphics card, hundreds of people, and a program that decides from step to step whose turn it is. You build this program, and afterwards you understand prices, waiting times and limits.
+teaches: Planning memory, continuous batching, quantization, speculative decoding, prefix caching, load tests
 milestones: The parts that do the work :: You know what fits and who is served when | The working program :: A complete scheduler shares the memory and shows its limit
 run: python run.py
 brief: tune-and-serve
@@ -21,21 +21,36 @@ wait = [a - next(j[1] for j in jobs if j[0] == n) for n, s, a, b in r]
 view.figures([("All finished after", f"{max(b for *_, b in r)} steps"), ("Average wait", f"{sum(wait) / len(wait):.1f} steps", "good" if sum(wait) / len(wait) < 4 else "bad")])
 ```
 
-## Where you see this in real products
+## What you will build
 
-Whether you self-host open-weight models or simply pay per token through a hosted API, inference-server mechanics govern your speed, capacity, and bill:
+You send a prompt to a provider and get an answer. Sometimes it takes half a second for it to begin, sometimes five. Sometimes it says "overloaded". Why?
 
-- **Production serving engines.** Systems like vLLM, SGLang, TensorRT-LLM, TGI, and `llama.cpp` all revolve around the scheduling and memory algorithms you build here, packing incoming requests into continuous batches, shrinking weights through quantization, and using small draft models to speed up decoding.
-- **Why APIs behave the way they do.** Discounted overnight batch tiers, sudden "529 Overloaded" responses at peak hours, and slow time-to-first-token on long prompts are all direct consequences of GPU memory pressure and scheduler queueing.
+At the other end there is a graphics card that costs as much as a car. It should be used by as many people as possible at the same time, without its memory overflowing and without anybody waiting too long. You build the program that makes this possible. It divides the memory into small blocks, lets people in, produces one token for everybody at each step, and sends somebody back to the queue if it gets tight.
 
-## What to look for on an engineering team
+Instead of a real card, there is a simulation here that counts steps and blocks. The decisions are the same as in the big servers.
 
-When you open the telemetry dashboard for a self-hosted model, put two charts side by side: **KV-cache utilization** and **request queue depth**. If the queue grows while KV-cache memory sits pinned near 100%, you are genuinely memory-bound and need shorter contexts, tighter quantization, or more GPUs. If the queue grows while the KV cache is mostly empty, look at batching and concurrency limits in the server config before buying hardware. Finally, calculate the **real cost per million tokens including idle nighttime hours**: self-hosting only beats API pricing when GPU utilization stays high.
+## Before you start
 
-## Production stack, trade-offs, and what blows up
+It helps if you know what a token is, and that a model writes one token after the other. You need lists, dictionaries and classes. The [[kv-cache]], which plays a leading role here, is explained in the first lesson.
 
-The pure-Python scheduler you build here simulates GPU slots in dozens of lines; production self-hosted stacks run **vLLM**, **SGLang**, or **TensorRT-LLM** (behind **KServe**, **Ray Serve**, **Baseten**, or **Modal**), using PagedAttention, FP8/AWQ quantization, and prefix caching on H100/B200 GPUs. Managed token APIs beat self-hosting for bursty or modest traffic because you pay nothing at 3 a.m., whereas self-hosting wins once sustained GPU utilization crosses ~50–60% or when custom weights and strict data residency rule out external endpoints.
+## How the lessons connect
 
-- **KV-cache OOM under long-context bursts:** Under-provisioning KV-cache headroom triggers preemption thrashing or CUDA out-of-memory crashes the moment several users paste 64k-token documents at once.
-- **Unvalidated aggressive quantization:** Dropping a tool-calling model to 4-bit without running your eval suite silently breaks JSON arguments and multi-step reasoning while throughput charts look great.
-- **Prefix-cache busting from dynamic headers:** Putting per-request timestamps at the top of the system prompt wipes out prefix caching across replicas, multiplying time-to-first-token and halving effective GPU capacity.
+1. **Room** (lesson 1): how many people fit on one card?
+2. **Speed** (lessons 2 to 5): four tricks. Serve many at once, use smaller numbers, guess ahead, and do not read the same thing twice.
+3. **The server** (lessons 6 to 8): share the memory, a scheduler at the centre of it all, and a test under load.
+
+## Why this matters at work
+
+Even if you never run a model yourself, this explains your bill. Why is a request that may wait until the night cheaper? Why does a time at the beginning of the prompt cost so much money? After this project you can answer these questions.
+
+If your team does run a model, put two curves side by side: how full the memory is, and how long the queue is. If both are high, you need more memory. If there is a queue although the memory is half empty, a setting is wrong, and a new card would not help.
+
+## In production
+
+The programs are called vLLM, SGLang or TensorRT-LLM. A card of your own only pays off if it is busy for at least half of the time, day and night. For irregular traffic, paying per token is cheaper.
+
+What goes wrong most often:
+
+- **The memory overflows.** Several people paste long documents at the same time, and everybody is thrown out.
+- **Numbers that are too small.** The model was reduced to 4 bits, and nobody tested whether it still writes correct JSON.
+- **A time at the top of the prompt.** Nothing can be reused any more, and everything takes twice as long.

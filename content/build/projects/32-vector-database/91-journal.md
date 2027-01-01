@@ -1,18 +1,75 @@
 ---
-title: Never lose a write
+title: A journal that survives a power cut
 stage: The working program
 file: journal.py
-gives: What the database has confirmed is still there after a power cut
+gives: What the database has confirmed is still there after a crash
 prod: Postgres calls this the WAL and Redis calls it the AOF. Kafka is built around the same idea. You write down what you're about to do before you do it, so you can recover after a crash.
 deep: vector-databases | reliability
 ---
-Your collection lives in memory. A database must do better: once it has said "saved", the data survives. Writing the whole collection to disk after every change is far too slow.
+When a database says "saved", people rely on it. Your collection is in memory, so a crash loses everything. You could write all vectors to the disk after each change, but with a million vectors that takes many seconds, for one single change.
 
-The answer is a **journal**: append one short line per change. After a restart, read all lines and do them again. The journal is the truth, and the memory is only a fast copy of it.
+## Write down the change, not the result
+
+The solution is a **journal**. For every change, one short line is added at the end of a file: "put a", "delete b". After a restart you read all lines and do everything again, in the same order:
+
+```python
+lines = [("put", "a", 1), ("put", "b", 2), ("delete", "a", None), ("put", "b", 3)]
+data = {}
+for op, key, value in lines:
+    if op == "put":
+        data[key] = value
+    else:
+        data.pop(key, None)
+print(data)
+```
+
+```output
+{'b': 3}
+```
+
+The journal is the truth, and the memory is only a fast copy. You know the principle from the corrections in the message sorter.
+
+## "Written" is not yet written
+
+When a program writes to a file, the data waits in two places before it reaches the disk:
+
+1. in the program itself, until `flush()`,
+2. in the operating system, until `os.fsync()`.
+
+After `flush` alone, the data survives a crash of your program, but not a power cut. Only after `fsync` may you say "saved".
+
+## Half a line
+
+If the power fails during writing, the last line is incomplete. That change was never confirmed, so you may drop it. But you must also **cut it off the file**. Otherwise the next line is attached to the broken half:
+
+```python
+good, torn = b'{"n": 1}\n', b'{"n":'
+content = good + torn
+print((content + b'{"n": 2}\n').split(b"\n"))
+print((content[:len(good)] + b'{"n": 2}\n').split(b"\n"))
+```
+
+```output
+[b'{"n": 1}', b'{"n":{"n": 2}', b'']
+[b'{"n": 1}', b'{"n": 2}', b'']
+```
+
+(`b'...'` is a string of bytes, the way a file really stores it.) In the first case, the new line is lost as well.
+
+```predict
+Q: A line in the **middle** of the journal cannot be read. What should happen at the start?
+- Skip it, the others are fine >> Then a change is missing, and nobody knows which. Perhaps it was a deletion.
++ Stop with an error that names the line >> A crash can only damage the end. Damage in the middle has another cause, and a person has to look at it.
+- Start with an empty database >> That would turn a small problem into the largest possible one.
+```
 
 ```build
 === task
-`write(record)` appends one JSON line and forces it to the disk with `flush` and `os.fsync`. `read()` returns all records. It ignores a half-written **last** line and cuts it off the file; other damage raises `ValueError`. `replace(records)` swaps the whole file for a shorter one, all or nothing.
+Three times, `pass` stands where something important is missing:
+
+1. In `write`, after `flush`, force the data onto the disk: `os.fsync(self.file.fileno())`.
+2. In `read`, cut off the incomplete last line: `self.file.truncate(good)`.
+3. In `replace`, put the new file in the place of the old one with `os.replace(new, old)`. This happens completely or not at all.
 === starter
 import json, os
 
@@ -134,3 +191,9 @@ class Journal:
     def close(self) -> None:
         self.file.close()
 ```
+
+## What you have now
+
+A file that keeps what was promised. Postgres works in this way, and calls the journal the *write-ahead log*.
+
+You now have an index, a filter, tombstones and a journal. Each works alone. Putting them together brings up one new question.

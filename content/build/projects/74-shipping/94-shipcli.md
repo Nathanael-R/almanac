@@ -6,11 +6,62 @@ gives: The commands that you, the pipeline and the platform all use
 prod: If you and GitHub Actions run the same commands for migrations, checks and evals, you'll hear "it works on my laptop" a lot less. It also means nobody forgets a step.
 deep: deployment#Evaluation in CI
 ---
-`check` is the heart. The pipeline runs it for each pull request, you run it before you push. It tests the service, asks a few questions with known answers, and looks at the Dockerfile. If anything is wrong, it ends with a number other than 0, and the merge button stays grey.
+Three different users need the same functions: you on your laptop, the pipeline at GitHub, and the platform. If each of them has its own scripts, they drift apart, and you hear "but it worked on my computer" again. So there is **one** program with a command for each job:
+
+| Command | Who uses it |
+|---|---|
+| `ask`, `demo` | you, for trying it out |
+| `check` | you before pushing, and the pipeline at every change |
+| `release VERSION` | the release |
+| `files` | writes the `Dockerfile` and the workflow |
+| `serve` | the platform |
+
+## The heart is `check`
+
+It asks a few questions whose answers are known, calls your `may_release`, and looks at the `Dockerfile`:
+
+```python
+from cli import check
+from world import FakeClient
+
+print("good model:  ", check(FakeClient()))
+print("broken model:", check(FakeClient(text="Bananas.")))
+```
+
+```output
+good model:   []
+broken model: ['evaluation 0% is below 85%', 'evaluation fell from 100% to 0%']
+```
+
+An empty list means that everything is fine. That is a pleasant form for checks: you can put several lists together with `+`.
+
+## How does the pipeline find out?
+
+It cannot read. It starts your program and looks at the exit code. With 0 the merge button turns green, with everything else it stays grey:
+
+```python
+for problems in [[], ["evaluation 0% is below 85%"]]:
+    print(problems, "->", 1 if problems else 0)
+```
+
+```output
+[] -> 0
+['evaluation 0% is below 85%'] -> 1
+```
+
+This is the most frequent mistake in such programs. They print a long list of problems, end with 0, and nobody notices for weeks.
+
+```predict
+Q: The command `check` runs in the pipeline, and prints "3 problems found". The exit code is 0. What happens to the change?
+- It is stopped, because there are problems >> Who reads this text?
++ It is merged, and everybody thinks it was checked >> This is worse than no check at all, because now people rely on it.
+- The pipeline asks somebody >> It does not ask. It compares a number.
+```
 
 ```build
 === task
-`check(client)` returns a list of problems, empty if all is well. It asks every case in `CASES` through `App.handle`, calls `may_release`, and adds the problems of the `DOCKERFILE`. `main(argv, env)` handles `demo`, `check`, `ask QUESTION`, `release VERSION`, `files` and `serve`. Wrong settings: print them and return 2.
+1. `main` catches the wrong kind of error from `load_config`. Wrong settings are a `ValueError`. Then the text is printed, and the program returns 2.
+2. `check` always returns 0. If there are problems, it has to be 1.
 === starter
 import os
 import sqlite3
@@ -172,6 +223,14 @@ def main(argv: list[str], env=None) -> int:
     print(USAGE)
     return 2
 ```
+
+## What you have built
+
+A service that you can give to others with a clear conscience. It starts only with correct settings, says how it is, stops politely, takes its database along, and releases itself step by step.
+
+Download the project, and call `python run.py release 1.6`. Watch how it goes back. If you like, connect a real model. In the introduction to the project it says how.
+
+With this, the large projects are finished. The four that follow are for experts, and each goes deep in one place. The first asks: what do you do when a good prompt is no longer enough? You **fine-tune a model** of your own.
 
 ```work Friday, 16:40
 "It's a tiny change, just the prompt. Can we skip the canary and go to 100%?"

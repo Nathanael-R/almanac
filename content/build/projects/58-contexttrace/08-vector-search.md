@@ -1,5 +1,5 @@
 ---
-title: Find the nearest chunks
+title: Vector search: find the nearest chunks
 stage: Make it searchable
 file: vector_search.py
 node: search
@@ -9,26 +9,64 @@ deep: vector-databases#Exact search first | vector-databases#HNSW, with your han
 repo: chunking.py
 probe: def retrieve_chunks :: Your `retrieve_chunks` does this in SQL. It returns text only, so a caller cannot see how good the match was.
 ---
-Search is now simple: embed the question, compare it with every chunk, keep the best few. How many you keep is called [[top-k]].
+You have all the parts for a search by meaning: turn the question into a vector, compare it with every chunk, sort, and keep the best. How many you keep is called [[top-k]]. Three to five is a good start. More of them bring more noise, and cost more.
 
-```play Ask your documents
-look :: Ask in words the handbook does not use.
-text q = Can I work from my house? :: Question
-pick k = 3:3, 1:1, 8:8 :: Passages
-===
-from vector_search import search
+```python
 from toolkit import chunks_of, embed
-import view
-found = search(embed(q), chunks_of(), k)
-view.bars([(r["content"].replace("\n", ": ")[:62] + "…", r.get("score", 0)) for r in found])
-view.say(f"The model would read these {len(found)}. Look at the last one: is it helping, or is it noise?")
+from vector_search import search
+
+for r in search(embed("Can I work from my house?"), chunks_of(), 3):
+    print(round(r["score"], 2), "|", r["content"].replace("\n", ": ")[:60])
 ```
 
-Now ask something the documents cannot answer, such as the salary of the CEO. **Search always returns something.** Nearest is not the same as near. That is why you need the score, and why step 17 exists.
+```output
+0.23 | REMOTE WORK POLICY: Employees may work remotely up to three
+0.21 | REMOTE WORK POLICY: Globex employees may work remotely every
+0.16 | ANNUAL LEAVE POLICY: Full-time employees receive 25 days of
+```
+
+The word "house" is in none of the documents. That is the strength of this search. (You also see a rule of another company, Globex, among the results. That is a serious problem, and lesson 15 is about it.)
+
+## Search always finds something
+
+What happens if you ask for the salary of the CEO, which is in no document?
+
+```python
+from toolkit import chunks_of, embed
+from vector_search import search
+
+r = search(embed("What is the salary of the CEO?"), chunks_of(), 1)[0]
+print(round(r["score"], 2), "|", r["content"].replace("\n", ": ")[:60])
+```
+
+```output
+0.25 | ERROR CODES: Error E-4012 means the receipt photo could not
+```
+
+You get a result anyway, and it has nothing to do with the question. Look at the score: it is even a little **higher** than that of the right answer above. The nearest is not necessarily near.
+
+So return the score with every result, and be careful with it. On its own, it is not a reliable sign. In lesson 11 you get a better one, and in lesson 17 that one decides whether there is an answer at all.
+
+## Two small rules
+
+**Only the same model.** Chunks that were made by a different embedding model are left out, for the reason you saw in the last lesson.
+
+**A fixed order for equal scores.** If two chunks have the same score, sort them by their id. Otherwise the order may change from run to run, and later you will not know why your measurements vary.
+
+```predict
+Q: You raise k from 3 to 20, "to be on the safe side". What do you get?
+- Better answers, because nothing is missing any more >> The right one is more likely to be among them. But the model also has to find it there.
++ A better chance that the right one is included, and more noise and cost >> With 20 pieces, 19 are usually unnecessary. A measurement decides which number is best, not a feeling.
+- The same answers, only more slowly >> The model sees something different, so it can also answer differently.
+```
 
 ```build
 === task
-Return the `k` best chunks as copies with a `score`. Leave out chunks made by a **different embedding model** (`model` differs from the one asked for). Equal scores are ordered by `id`.
+`search` compares every chunk already, but it loses the scores. Return copies of the chunks:
+
+1. Leave out chunks whose `model` is different from the one asked for. If a chunk has no `model`, keep it.
+2. Give each copy a `score`.
+3. Sort by score, highest first, and by `id` if scores are equal. Return the first `k`.
 === starter
 from similarity import cosine_similarity
 
@@ -66,6 +104,25 @@ def search(vector: list[float], chunks: list[dict], k: int = 3, model: str = "to
     ]
     scored.sort(key=lambda r: (-r["score"], r["id"]))
     return scored[:k]
+```
+
+## What you have now
+
+A search that understands what is meant. It compares with every single chunk, which is exact, and fast enough for tens of thousands. You know from the vector database how to go on after that.
+
+Meaning is its strength. In the next lesson you see its weakness.
+
+```play Ask your documents
+look :: Ask in words the handbook does not use.
+text q = Can I work from my house? :: Question
+pick k = 3:3, 1:1, 8:8 :: Passages
+===
+from vector_search import search
+from toolkit import chunks_of, embed
+import view
+found = search(embed(q), chunks_of(), k)
+view.bars([(r["content"].replace("\n", ": ")[:62] + "…", r.get("score", 0)) for r in found])
+view.say(f"The model would read these {len(found)}. Look at the last one: is it helping, or is it noise?")
 ```
 
 ```work Marta, database admin

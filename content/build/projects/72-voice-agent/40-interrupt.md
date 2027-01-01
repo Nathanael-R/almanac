@@ -1,18 +1,60 @@
 ---
-title: Stop when they speak
+title: Barge-in: stop when they speak
 stage: The parts that do the work
 file: bargein.py
 gives: An agent that listens while it talks
 prod: When the caller talks over the agent, that's [[barge-in]]. People often forget to fix the transcript afterwards. If it still says "...and the fee is 50 euros", the agent thinks the caller heard the price when they didn't.
 deep: multimodal | context-engineering
 ---
-In real conversation, the moment you jump in with "Wait, I meant Friday!", the other person stops mid-sentence and listens. A voice agent that keeps droning through two queued sentences while the caller is talking feels immediately broken: it has to cut playback and clear its outgoing queue right away.
+You are explaining something, and the other person says: "No, I meant Friday!" You stop in the middle of the word. An agent that calmly finishes its two sentences seems not to be listening at all. Interrupting is called [[barge-in]].
 
-Just as important is keeping the agent's memory honest about what actually reached the caller's ears. Suppose the speaker queued `"Hello there."` (2 seconds) and `"Your table is booked for eight."` (2 seconds), and the caller interrupts at 3.0 seconds: the agent must discard the queue and record only `"Hello there. Your table is..."` in chat history so it never assumes the caller heard `"eight."`.
+Two things have to happen. The first is obvious, the second is often forgotten.
+
+## 1. Be quiet
+
+Several sentences are waiting to be spoken. All of them must go, not only the current one. Otherwise the agent stops for a moment, and then calmly continues with the next.
+
+## 2. Remember what was heard
+
+The agent wanted to say: "Your table is booked for eight. The deposit is 50 euros." After "booked", the caller interrupts. What is in the memory now? If you store the whole text, the agent believes that the caller knows about the 50 euros. Later it says "as I mentioned", and there is an argument.
+
+So work out what they heard. You know how long each sentence takes, and when the interruption came:
+
+```python
+at = 3.0
+for sentence, seconds in [("Hello there.", 2.0), ("Your table is booked for eight.", 2.0)]:
+    if at >= seconds:
+        print("heard completely:", sentence)
+    else:
+        words = sentence.split()
+        n = int(len(words) * at / seconds)
+        print("heard", n, "of", len(words), "words:", " ".join(words[:n]))
+        break
+    at -= seconds
+```
+
+```output
+heard completely: Hello there.
+heard 3 of 6 words: Your table is
+```
+
+From `at`, the length of each sentence that was completely spoken is taken away. For the one that was cut off, the share of the time gives the share of the words. This is an estimate, but much better than nothing.
+
+`int` cuts off everything after the decimal point, so it rounds down. If in doubt, assume that they heard **less**. Saying something twice is better than leaving something out.
+
+```predict
+Q: The caller interrupts at once, at second 0. What belongs in the memory?
+- The first word >> It has not been spoken yet.
++ Nothing >> The agent has not said anything. In the memory there is an empty text, and it can begin again.
+- The whole sentence, since it was planned >> What you wanted to say does not count.
+```
 
 ```build
 === task
-`say` adds a sentence and its length in seconds to the queue. `interrupted(at)` is called with the seconds since the start: return the text that was heard, and empty the queue. A sentence cut in the middle keeps the matching share of its words, rounded down, plus `...`.
+`interrupted(at)` returns everything that was planned, and the queue stays full.
+
+1. Go through the sentences and take away their length from `at`. Return only what was heard. For a sentence that was cut off: the matching number of words, rounded down, and `...` after it. If it is no word at all, leave the sentence out.
+2. Empty the queue.
 === starter
 class Speaker:
     def __init__(self):
@@ -62,6 +104,12 @@ class Speaker:
         self.queue = []
         return " ".join(heard)
 ```
+
+## What you have now
+
+An agent that listens while it speaks, and does not deceive itself about what the other person knows. This second part distinguishes good voice agents from irritating ones.
+
+You have the four parts. In the second stage they work on a real recording.
 
 ```work Yusuf, call centre
 "The agent interrupts old people all the time. Can we make it wait longer?"

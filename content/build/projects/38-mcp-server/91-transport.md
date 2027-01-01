@@ -1,18 +1,67 @@
 ---
-title: Talk through a pipe, and keep it clean
+title: Transport: talk through standard input and output
 stage: The working program
 file: transport.py
 gives: A server that a desktop app can start and talk to
 prod: "It connects and then dies" is a common complaint about home-made MCP servers. Look for a `print` first. Its text goes out in the middle of the protocol messages and breaks them.
 deep: mcp
 ---
-A desktop app starts your server as a program of its own. It writes one JSON message per line to the server's **standard input** and reads answers from its **standard output**. Nothing else may ever appear there.
+How does a desktop app talk to a server on the same computer? It needs no network. It starts the server as a program and uses the connections every program has: it writes to its **standard input**, and reads from its **standard output**. One line is one message. This way is called **stdio**.
 
-So `print` is forbidden. Yet every library you use may print something. Catch it and send it to the log, which is what standard error is for.
+## The most common mistake
+
+Standard output is also the place where `print` writes. So a harmless `print("loading...")` lands in the middle of the protocol. The app expects JSON, reads "loading...", and gives up. "It connects and then dies" is a frequent complaint, and nearly always this is the reason.
+
+You can remove your own `print` calls. But the libraries you use may print something too. So catch everything that is printed while a message is being handled:
+
+```python
+import contextlib, io
+
+noise = io.StringIO()
+with contextlib.redirect_stdout(noise):
+    print("loading...")
+    answer = 2 + 3
+print("answer:", answer)
+print("caught:", repr(noise.getvalue()))
+```
+
+```output
+answer: 5
+caught: 'loading...\n'
+```
+
+Inside the `with` block, `print` writes into `noise`. Afterwards everything is as before. What was caught goes to the log. For that there is a third connection, **standard error**, which the app does not read as a message.
+
+## One error must not end everything
+
+If something in the server fails unexpectedly, the next message must still be answered. So catch the exception, write it to the log, and reply with the code -32603, "internal error". The sender is waiting for an answer with its id.
+
+And one more thing: `handle` returns `None` for notifications. Then nothing is written. Without the check, this would happen:
+
+```python
+reply = None
+print(f"{reply}")
+```
+
+```output
+None
+```
+
+The word "None" would be sent to the app as if it were a message.
+
+```predict
+Q: Why does the text of an unexpected exception go into the log, and not into the answer?
+- Because it is too long >> The length is not the problem.
++ It is of no use to the other side, and may reveal details of your system >> The app only needs to know that it did not work. You need the details, and you read the log.
+- Because JSON-RPC forbids texts >> There is a field for a message. It just says "Internal error".
+```
 
 ```build
 === task
-`serve(handle, lines, write, log)` passes every non-empty line to `handle` and writes each answer that is not `None`, followed by a line break. Whatever is **printed** while `handle` runs goes to `log`. If `handle` raises, log it and answer with a JSON-RPC error `-32603` and the id of the request, if it had one. Go on with the next line.
+Two lines in `serve` are wrong:
+
+1. Redirect everything that is printed into `noise` while `handle` runs.
+2. Write only answers that are not `None`.
 === starter
 import contextlib, io, json
 
@@ -78,3 +127,9 @@ def serve(handle, lines, write, log) -> None:
         if reply is not None:
             write(reply + "\n")
 ```
+
+## What you have now
+
+A server that a real app can start. The lines come from anywhere: in the finished program from standard input, and in a test from a list.
+
+To try it, though, you need the other side. You could use Claude Desktop, but writing it yourself teaches you more.

@@ -1,16 +1,74 @@
 ---
-title: A diary nobody can rewrite
+title: An audit log nobody can rewrite
 stage: The parts that do the work
 file: auditlog.py
 gives: Proof of who did what, even against your own administrators
 prod: SOC 2, ISO 27001 and nearly every bank will ask you for an [[audit-log]]. Git links its entries with hashes in the same way. Keep the log somewhere your app can add to but can't edit.
 deep: privacy-and-governance#Paperwork worth having | observability#What not to log
 ---
-"Who exported our data on the 3rd?" An ordinary table answers that, until somebody with database access removes a line. So each entry contains the [[hash]] of the one before. Change one line, and every later hash is wrong.
+"Who exported our data on the third of March?" A customer asks this, perhaps their lawyer. You have a table in which it is written down. But who guarantees that nobody has removed a line from it? Your own administrators could.
+
+An [[audit-log]] must be able to prove that it has not been changed.
+
+## Every line holds on to the one before
+
+The idea is simple. Each entry gets a [[hash]], a fingerprint of its content. And this content includes the fingerprint of the **previous** entry:
+
+```python
+import hashlib
+
+previous = "start"
+for action in ["ask", "export", "ask"]:
+    mark = hashlib.sha256(f"{action}|{previous}".encode()).hexdigest()[:8]
+    print(f"{action:7} previous {previous:8} hash {mark}")
+    previous = mark
+```
+
+```output
+ask     previous start    hash 59455420
+export  previous 59455420 hash c7ab2756
+ask     previous c7ab2756 hash 48199c69
+```
+
+The first and the third line have the same content and still different fingerprints, because different things come before them. Whoever changes a line changes its fingerprint. Then it no longer fits the next line, and that one no longer fits the one after. One would have to rewrite everything from there on. Git works in the same way.
+
+## The fingerprint must cover everything
+
+If only the action is included, somebody can change **who** did it, and nobody notices. So turn the whole entry into text, except for the fingerprint itself. The order of the keys must always be the same:
+
+```python
+import json
+
+a = {"who": "ada", "action": "ask"}
+b = {"action": "ask", "who": "ada"}
+print(json.dumps(a) == json.dumps(b))
+print(json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True))
+```
+
+```output
+False
+True
+```
+
+## Check it
+
+To check it, go through all lines from the beginning and calculate everything again. Does `previous` fit the line before? Does the fingerprint match the content?
+
+```predict
+Q: Somebody removes the **last** three lines. Does your check notice this?
+- Yes, since a line is missing >> What is left is a correct chain. It is only shorter.
++ No, the rest still fits together >> So once an hour, send the newest fingerprint to another place that your administrators cannot reach. Then the gap shows up.
+- Yes, because the last fingerprint is missing >> Who knows what the last one was?
+```
 
 ```build
 === task
-`add` appends a row with `tenant, who, action, result`, `previous` (the last hash, or `"start"`) and `hash` over all of these. `intact` checks the whole chain. `for_tenant` returns only that customer's rows.
+Four things are missing in `AuditLog`:
+
+1. `_hash` covers only the action. Take the whole row except `"hash"`, as JSON with sorted keys.
+2. `add` always writes `"start"` as `previous`. It must be the hash of the last row, if there is one.
+3. `intact` checks only whether hashes exist. Go through the chain, and calculate again.
+4. `for_tenant` returns everything. A customer may see only their own rows.
 === starter
 import hashlib, json
 
@@ -78,4 +136,10 @@ class AuditLog:
         return [r for r in self.rows if r["tenant"] == tenant]
 ```
 
-One gap is left: whoever removes the **last** rows leaves a correct, shorter chain. So the newest hash is sent somewhere else every hour.
+## What you have now
+
+A diary that nobody can falsify without being noticed. Security departments ask for exactly this.
+
+Remember the gap at the end: the newest fingerprint has to be kept somewhere else as well.
+
+You can prove what happened. Can you also prove that something is **gone**?

@@ -1,11 +1,22 @@
 ---
 title: Harness engineering
 part: Agents
-minutes: 13
+minutes: 16
 summary: Skills, tools on demand, hooks, long results, steering and unattended runs. Everything around the model that makes an agent dependable.
 book: 6:275-306
 terms: agents tools planning reflection memory system failures control
 ---
+In [the agent loop](#/c/agent-loop) you built an agent in fifteen lines. Products that work for hours are built on the same loop, and they are far more reliable. What do they add? A whole set of small, ordinary mechanisms around the model. Together they are called the **harness**, like the gear with which a horse can pull a cart.
+
+After this chapter you can:
+
+- name the parts of a harness, and find the one that is to blame for a failure
+- load instructions and tools only when they are needed
+- turn important rules from requests into code
+- let an agent run at night without lying awake yourself
+
+You need [tool use](#/c/tool-use), [the agent loop](#/c/agent-loop) and [context engineering](#/c/context-engineering). This chapter puts them together.
+
 ## What a harness does
 
 Two products ship with the exact same frontier model underneath. One finishes messy multi-step work reliably; the other loops, hallucinates tool arguments, and gives up halfway. Usually the difference is the [[harness]] wrapped around the model: what information enters the context, what actions are allowed, what deterministic checks run between steps, and how errors are handled.
@@ -42,6 +53,8 @@ Teams often wonder where to draw the line between a tool, a skill, and [[mcp]]. 
 
 ## Tools on demand
 
+What is true for instructions is also true for tools: the model should see what it needs now, and not everything that exists.
+
 Every tool connected to an agent costs a few hundred tokens on *every single turn*, and once dozens of similar tools sit side by side, selection accuracy drops sharply. That failure mode is [[tool-overload]]. Fix it in strict order of simplicity rather than reaching for fancy machinery first:
 
 1. **Delete dead weight.** Inspect your production traces and disconnect tools that nobody actually calls.
@@ -50,21 +63,13 @@ Every tool connected to an agent costs a few hundred tokens on *every single tur
 
 One subtle caching rule matters enormously when you load tools dynamically: always append newly discovered tool definitions at the **end** of the tool list. Inserting or reordering tools near the beginning of the request shifts the prefix and busts your prompt cache on every single turn.
 
-## Hooks: rules in code
-
-Prompts are persuasive, not binding. If a rule truly matters (never touching production data, always redacting credentials, refusing writes outside an allowed directory), enforce it with a [[hook]]: ordinary deterministic code that your harness runs automatically around the model's actions, holding firm no matter what the model believes or what untrusted text it just read.
-
-- **Before an action (`pre-tool`)**: block forbidden calls, pause for human approval, or normalise and validate arguments before execution.
-- **After an action (`post-tool`)**: strip secrets from tool output, run a formatter on an edited file, or write a structured audit record.
-- **At the end of a turn (`stop`)**: run the test suite or linter automatically, and feed any failures straight back into the loop instead of letting the agent declare victory prematurely.
-
-Two engineering habits make hooks trustworthy. First, hooks must **fail closed**: if a security or permission hook throws an exception, the harness must refuse the action rather than letting it slip through. Second, when a hook blocks an action, return a clear one-sentence explanation telling the model *why* and what it should do instead. A cryptic `"Permission denied"` only encourages the agent to retry the same blocked call ten times in a row.
-
 ## Long results go to a file
+
+Instructions and tools go in at the start. During the work, something else fills the context.
 
 One of the quietest secrets behind strong production agents is unglamorous: they refuse to paste huge tool outputs straight into the conversation history. When an agent runs a test suite, reads a build log, or queries 500 database rows and dumps 40,000 raw tokens into its context, two bad things happen immediately: you pay to re-read those 40,000 tokens on *every remaining turn* of the run, and the wall of noise crowds out the original goal.
 
-Instead, the harness uses [[offloading]]: save the full output to a temporary file, show the model only the first few lines along with the file path and line count, and let it search or read specific slices if it needs more. Look at how much that single design choice changes token burn over a 40-step run:
+Instead, the harness uses [[offloading]]: save the full output to a temporary file, show the model only the first few lines along with the file path and line count, and let it search or read specific slices if it needs more. The program below follows a run of 40 steps. In step 5 there is one large result of 40,000 tokens. Guess how many tokens are read in total if it stays in the context, and how many if it goes to a file:
 
 ```python run Why one log file ruins a long run
 def run(steps, result_tokens, big_at, big_tokens, offload):
@@ -79,15 +84,31 @@ for name, off in (("left in the context", False), ("saved to a file", True)):
     print(f"{name:20} {paid:>9,} tokens read in total, context at the end {size:>6,}")
 ```
 
-Leaving a single big log file in the chat multiplies total tokens read by an order of magnitude, and in practice it usually degrades reasoning quality at the exact same time.
+Leaving a single big log file in the chat makes the run read more than five times as many tokens, and in practice it usually degrades reasoning quality at the exact same time.
 
 ## A list, and a check at the end
+
+A clean context keeps the agent quick. It must also keep going in the right direction.
 
 Over twenty or thirty steps, agents naturally lose track of what they originally set out to finish. Giving the agent a structured task list that it updates as it goes works surprisingly well, because rewriting the checklist pulls the remaining objectives back to the fresh end of the context window where attention is sharpest. Still, a checked-off list is only the model's *claim* that work is done. Real reliability comes from pairing that list with an independent, deterministic verification step that does not trust the model's word: unit tests pass, the expected output file exists and parses cleanly, or the invoice total matches the source ledger.
 
 A blunt but surprisingly effective pattern built on this exact insight is the **Ralph loop**: restart the agent from a completely clean context over and over with the same task prompt, letting files on disk and git state carry progress forward until an automated test suite passes. It shines on tightly verifiable coding or migration tasks, and burns money rapidly anywhere you lack a crisp automated oracle.
 
+## Hooks: rules in code
+
+A list reminds the agent of what it should do. For what it must *not* do, a reminder is not enough.
+
+Prompts are persuasive, not binding. If a rule truly matters (never touching production data, always redacting credentials, refusing writes outside an allowed directory), enforce it with a [[hook]]: ordinary deterministic code that your harness runs automatically around the model's actions, holding firm no matter what the model believes or what untrusted text it just read.
+
+- **Before an action (`pre-tool`)**: block forbidden calls, pause for human approval, or normalise and validate arguments before execution.
+- **After an action (`post-tool`)**: strip secrets from tool output, run a formatter on an edited file, or write a structured audit record.
+- **At the end of a turn (`stop`)**: run the test suite or linter automatically, and feed any failures straight back into the loop instead of letting the agent declare victory prematurely.
+
+Two engineering habits make hooks trustworthy. First, hooks must **fail closed**: if a security or permission hook throws an exception, the harness must refuse the action rather than letting it slip through. Second, when a hook blocks an action, return a clear one-sentence explanation telling the model *why* and what it should do instead. A cryptic `"Permission denied"` only encourages the agent to retry the same blocked call ten times in a row.
+
 ## Steering and stopping
+
+Hooks control the agent by rules. People want to control it as well.
 
 Long-running interactive agents cannot behave like opaque batch jobs where the user watches helplessly for three minutes. People spot wrong assumptions mid-flight and want to nudge the agent, or abort immediately. Build both controls cleanly into your harness:
 
@@ -97,6 +118,8 @@ Long-running interactive agents cannot behave like opaque batch jobs where the u
 And always keep physics in mind: clicking stop halts future steps, it does not undo actions already committed. Stage external or irreversible writes (sending emails, charging cards, merging pull requests) at the very end of a workflow behind an explicit confirmation step.
 
 ## Patterns, from simple to free
+
+All of this machinery is for a full agent. Before you build it, ask once more whether you need one.
 
 It is tempting to jump straight to a fully autonomous multi-agent loop for every problem. In production, autonomy is a cost, not a trophy: every step down this ladder buys flexibility while costing more tokens, higher latency, and harder debugging:
 
@@ -123,6 +146,8 @@ Version 1.0 appeared in March 2026, and the protocol [now belongs to the Agentic
 
 ## Runs nobody watches
 
+The hardest test for a harness is a run without anybody at the screen.
+
 Moving an agent from an interactive chat box to a 7 a.m. cron job or an incoming-webhook trigger changes the risk profile completely: nobody is sitting at the screen to notice a weird loop or answer a clarifying question. Decide five boundaries upfront before turning an unattended agent loose:
 
 - **Autonomous scope versus human queue**: define explicitly which actions may finish silently and which ones pause as drafts awaiting morning review.
@@ -137,6 +162,8 @@ Scheduling an unattended agent without a concurrency lock, hard step cap, and id
 
 ## Judge the way, not only the result
 
+How do you find out whether all this works?
+
 Checking only the final answer of an agent misses dangerous near-misses: an agent might issue the exact right refund after accidentally querying three other customers' records first, or burn forty steps guessing arguments before getting lucky. Evaluate two things together: the **end state** (is the database, file, or reply right?) and the **trajectory** (was the route there safe and sensible?).
 
 Avoid asserting one brittle, exact sequence of tool calls, because smart models find legitimate shortcuts. Instead, assert trajectory *invariants* that must always hold: it verified return eligibility *before* issuing the refund, it never queried another tenant's data, it recovered cleanly from a simulated tool error, and it finished within fifteen steps.
@@ -144,6 +171,16 @@ Avoid asserting one brittle, exact sequence of tool calls, because smart models 
 ```note contexttrace Inside Almanac's Agent harness
 Every mechanism in this chapter maps one-to-one onto **Agent harness**. `skills.py` (`catalogue` and `open_skill`) shows only trigger summaries until a task matches; `toolbox.py` (`Toolbox.search`) loads niche tools on demand; `hooks.py` (`before`, `after`, `inside_only`) enforces company rules in code around every call; `offload.py` (`shorten`, `read_part`, `find`) saves oversized outputs to files; `tasklist.py` (`Tasks`) keeps multi-step checklists visible; and `clock.py` (`decide`) schedules unattended runs with overlap locks so a slow 07:00 job never collides with the next tick.
 ```
+
+## What to remember
+
+- The model does one step of five. The other four are your harness.
+- Load skills and tools when they are needed, and add new tools at the end of the list.
+- Put long results into a file, and show the model only the beginning.
+- What must never happen belongs in a hook, not in the prompt.
+- For runs without supervision: a lock, a budget, few permissions, and an alarm if the report does *not* arrive.
+
+You now have an agent that works. How well does it work, and would you notice if it got worse? [The next chapter](#/c/evaluation) begins with measuring. To build every part of this chapter, take [the agent harness](#/b/agent-harness).
 
 ```quiz
 Q: An agent must never write to the production database. Where does this rule belong?

@@ -6,13 +6,74 @@ gives: Many workers at once, in the right order, and a report even when one fail
 prod: Let one agent do all the writing. If several write different sections, the report starts to contradict itself. They can still share the reading.
 deep: orchestration | architecture
 ---
-`waves` says who can start when. Within a wave everybody works at the same time. Tasks that depend on others do not search at all. They work with what the others found.
+All your parts come together in `run_team`:
 
-If one worker fails, the report still comes, with a visible **gap**. A report that hides what is missing is worse than none.
+| Step | Function | From lesson |
+|---|---|---|
+| who begins when? | `waves` | 1 |
+| explain the task | `brief` | 2 |
+| read | `worker` (your `investigate`) | 6 |
+| put it together | `merge_claims` | 3 |
+
+Within a wave, everybody works at the same time. Tasks that wait for others ("compare", "report") do not search at all. They work with what is there.
+
+## Who runs them at the same time?
+
+`run_team` leaves this to somebody else. It gets a function `run_all` that works like Python's `map`: it calls a function for each element. In a test, `map` itself is enough, one after the other. In the real program, it can be one that uses several threads:
+
+```python
+from concurrent.futures import ThreadPoolExecutor
+
+def work(task):
+    return f"{task} done"
+
+print(list(map(work, ["size", "rules"])))
+with ThreadPoolExecutor() as pool:
+    print(list(pool.map(work, ["size", "rules"])))
+```
+
+```output
+['size done', 'rules done']
+['size done', 'rules done']
+```
+
+The same result, in the same order. The rest of the program does not notice.
+
+## If one of them fails
+
+Three workers read, and one breaks down. Do you throw away the work of the other two? Better to wrap the worker in a function that turns an error into an empty result, with a gap:
+
+```python
+def safely(task):
+    try:
+        if task == "rules":
+            raise TimeoutError("Timeout")
+        return {"claims": [task], "gaps": []}
+    except Exception as e:
+        return {"claims": [], "gaps": [f"{task}: {e}"]}
+
+print([safely(t) for t in ["size", "rules"]])
+```
+
+```output
+[{'claims': ['size'], 'gaps': []}, {'claims': [], 'gaps': ['rules: Timeout']}]
+```
+
+The report appears anyway, and says what is missing.
+
+```predict
+Q: The brief says: "Use at most 5 searches." Is the budget safe now?
+- Yes, the worker knows about it >> A model may ignore a sentence, or miscount.
++ No, the code has to add it up and stop >> The brief helps a worker to plan. The limit is kept by the program that counts.
+- Yes, if it is written in capitals >> Shouting does not help a model to count.
+```
 
 ```build
 === task
-`run_team(goal, plan, worker, run_all, budget)`: go through `waves(plan)`. Tasks without needs are done by `worker(task, brief)`, all of a wave through `run_all(function, tasks)`, which works like `map`. Stop starting new work when the cost reaches `budget`. A worker that raises becomes a gap. Merge all claims with `merge_claims`. Return `{"lines", "sources", "gaps", "cost", "order"}`, with `order` the tasks that were started.
+Two safeguards do not work yet:
+
+1. In `safely`, **every** error of a worker must become a gap.
+2. Before each wave, check whether `cost` has reached the `budget`. If it has, start nothing more.
 === starter
 from briefing import brief
 from planning import waves
@@ -102,3 +163,9 @@ def run_team(goal: str, plan: dict[str, list[str]], worker, run_all, budget: flo
     merged = merge_claims(claims, opened)
     return {"lines": merged["lines"], "sources": merged["sources"], "gaps": gaps, "cost": cost, "order": order}
 ```
+
+## What you have now
+
+A team that reads at the same time, keeps to the plan, stays within its budget, and copes with failures. Notice that the writing is done in one place. If several agents each write a section, the report contradicts itself. You can share the reading, but not the writing.
+
+The result is still a dictionary. Nobody wants to hand that to their boss.

@@ -1,25 +1,71 @@
 ---
-title: Process every document once, even when batches repeat
+title: Fingerprints: process each document once
 stage: The parts that do the work
 file: dedupe.py
-gives: Content-hash deduplication so retried or re-uploaded files never double-bill OCR and embeddings
+gives: Files that arrive twice cost nothing the second time
 prod: The same 80-page PDF can easily arrive three times under three names, because someone emailed it twice or a webhook retried. Hash the file (`SHA-256`) before you do anything expensive, and you won't pay to read it again or see it three times in search.
 deep: reliability#Do it once | architecture#Data model
 ---
-A nightly document factory rarely receives a tidy list of brand-new files. Users re-upload the same PDF twice, an email attachment arrives with a renamed filename (`invoice_final_v2.pdf`), or a crashed job retries the whole folder from scratch. If your pipeline keys off the filename alone, you pay for OCR, vision calls, and [[embedding|embeddings]] all over again, and pollute your downstream index with duplicate copies of the same document.
+A supplier sends the same invoice by email twice, to be on the safe side. A colleague saves a file as `invoice_final_v2.pdf`, and puts it into the folder again. A server that got no reply sends the whole batch once more. Duplicates are not an exception. They are everyday life.
 
-The production fix is [[idempotency]] via **content hashing**: compute a deterministic `SHA-256` fingerprint of the document bytes before expensive work begins. If that fingerprint already exists in your index, skip processing and return the existing document ID; only genuinely new or edited content enters the pipeline.
+If you do not notice them, you pay for reading them twice. Or, much worse, you pay the invoice twice.
+
+## The name says nothing
+
+You cannot trust the name of a file. The same content comes under different names, and new content comes under the same one. So compare the **content**. A [[hash]] makes a short fingerprint from it, always the same for the same content:
+
+```python
+import hashlib
+
+for name, data in [("invoice.pdf", b"total 120"), ("invoice_final_v2.pdf", b"total 120"), ("invoice.pdf", b"total 125")]:
+    print(hashlib.sha256(data).hexdigest()[:12], name)
+```
+
+```output
+48d0ea6bf25c invoice.pdf
+48d0ea6bf25c invoice_final_v2.pdf
+eaa9d4ad6766 invoice.pdf
+```
+
+The first two are the same document, although they have different names. The third has the name of the first, and is a different one.
+
+Calculating a fingerprint takes a fraction of a second and costs nothing. So it comes **before** anything expensive.
+
+## Remember the first one
+
+A dictionary from fingerprint to document is enough. If a fingerprint is already there, return the **original** document, so that the sender gets a useful answer:
+
+```python
+seen = {}
+for doc, mark in [("doc-1", "abc"), ("doc-2", "abc"), ("doc-3", "xyz")]:
+    if mark in seen:
+        print(doc, "is a duplicate of", seen[mark])
+    else:
+        seen[mark] = doc
+        print(doc, "is new")
+```
+
+```output
+doc-1 is new
+doc-2 is a duplicate of doc-1
+doc-3 is new
+```
+
+If an action can be repeated without changing the result, it is called idempotent, and the property [[idempotency]]. It is the reason why nobody here has to fear sending something again.
 
 ```predict
-Q: A user uploads `handbook.pdf`, renames the exact same file to `handbook_2026.pdf`, and uploads it again. How should your document pipeline tell they are identical?
-- Compare the filename and file size >> Renaming breaks filename checks, and two different edits can share the exact same byte count.
-+ Hash the file bytes (`SHA-256`) and look up the fingerprint before running OCR or embeddings >> A cryptographic hash identifies identical content regardless of filename, preventing both duplicate billing and duplicate chunks.
-- Embed both files and compare cosine similarity >> Paying to OCR and embed a duplicate file just to discover it is a duplicate wastes the exact cost you wanted to avoid.
+Q: A colleague suggests: "Let us simply ask the sender's system to send everything exactly once." Is that enough?
+- Yes, then the problem is solved at its root >> The other system does not know whether its message arrived. If in doubt, it has to send again.
++ No, since no network can guarantee it >> The one who receives has to cope with repeats. With fingerprints that is easy.
+- Yes, if it is in the contract >> A contract does not change the way networks behave.
 ```
 
 ```build
 === task
-Write `content_hash(data: bytes) -> str` returning the lowercase hex SHA-256 digest, and class `DedupeIndex` with `register(doc_id: str, data: bytes) -> dict`. If the content hash has not been seen, store `hash -> doc_id` and return `{"status": "new", "doc_id": doc_id, "hash": h}`. If it has been seen before, keep the original ID and return `{"status": "duplicate", "doc_id": existing_id, "hash": h}`. Also add `stats() -> dict` returning `{"unique": int, "duplicates": int}`.
+`DedupeIndex` treats everything as new. Complete it:
+
+1. In `register`, check whether the fingerprint is known. If so, count the duplicate, and return `{"status": "duplicate", "doc_id": ..., "hash": ...}` with the **first** `doc_id`.
+2. `stats()` returns how many different documents there were, and how many duplicates.
 === starter
 import hashlib
 
@@ -69,6 +115,12 @@ class DedupeIndex:
     def stats(self) -> dict:
         return {"unique": len(self._seen), "duplicates": self._dupes}
 ```
+
+## What you have now
+
+A pipeline that you can feed the same thing as often as you like. In search systems this also prevents the same paragraph from appearing three times among the results.
+
+So each document is processed only once. If nothing crashes on the way.
 
 ```work Omar, data platform lead
 "Our OCR bill spiked 3x last night because the webhook service re-delivered the same 4,000-file batch twice."

@@ -1,20 +1,74 @@
 ---
-title: Five percent first
+title: A canary release: five percent first
 stage: Fit for a server
 file: canarysplit.py
 gives: A fair split of the users, and a judge for the numbers
 prod: The name comes from the canaries miners took underground, because the birds reacted to gas first. Here, a few users get the new version for some minutes before everyone else does.
 deep: deployment#Canary, with numbers | maths-you-use
 ---
-Tests only find what somebody thought of. Real users do the rest. So a [[canary]] release sends 5% of them to the new version and compares.
+Miners used to take a canary underground, because it reacted to gas before people did. In a [[canary]] release, a few users get the new version first. If something is wrong, 5% are affected, and not everybody.
 
-**Who gets the new one?** Not a coin toss for every request, or somebody sees a button that comes and goes. Use a [[hash]] of the user's name: it looks random, but the same user always gets the same answer. And when you go from 5% to 25%, the first 5% stay in.
+Two questions have to be answered: who gets it, and when is it worse?
 
-**When is it worse?** 2 errors in 30 requests look terrible and mean nothing. So first ask whether there is enough data, and then how far the difference is from pure luck. `z` counts that distance. Above 3, luck is no longer a sensible explanation.
+## Who gets it?
+
+You could throw a dice for each request. Then the same person sees the new version, then the old one, then the new one, and a button comes and goes. The choice must be random, but always the same for one person. A [[hash]] can do this:
+
+```python
+import hashlib
+
+def place(user):
+    return int(hashlib.sha256(user.encode()).hexdigest(), 16) % 100
+
+for user in ["ada", "bayo", "chen", "ada"]:
+    print(user, place(user), "| in the first 25%:", place(user) < 25)
+```
+
+```output
+ada 97 | in the first 25%: False
+bayo 55 | in the first 25%: False
+chen 18 | in the first 25%: True
+ada 97 | in the first 25%: False
+```
+
+Everybody gets a fixed place from 0 to 99. At 5%, it is the turn of those with places below 5. At 25%, those below 25, and the first ones are still among them. Nobody has to go back.
+
+## Is it worse?
+
+The old version has 0.5% errors. The new one has had 30 requests and 2 errors, almost 7%. Terrible? Two errors can be chance. With little data you know nothing yet.
+
+So `judge` calculates how unusual the difference would be if it were only luck. This number is called `z`. Around 1 is normal, and above 3 hardly ever happens by chance:
+
+```python
+import math
+
+def z(old_n, old_errors, new_n, new_errors):
+    both = (old_errors + new_errors) / (old_n + new_n)
+    spread = math.sqrt(both * (1 - both) * (1 / old_n + 1 / new_n))
+    return round((new_errors / new_n - old_errors / old_n) / spread, 1)
+
+print("3 errors in 400: ", z(5000, 25, 400, 3))
+print("16 errors in 400:", z(5000, 25, 400, 16))
+```
+
+```output
+3 errors in 400:  0.7
+16 errors in 400: 7.8
+```
+
+You do not have to remember the formula, only what it is for: the difference, divided by what chance would do.
+
+```predict
+Q: After five minutes, the new version has had 30 requests and no error at all. What should the judge say?
+- "go on", everything is perfect >> With 0.5% errors, you would not expect any in 30 requests. That says nothing.
++ "wait" >> No bad news is not good news, if hardly anybody has looked.
+- "roll back", to be on the safe side >> Then no version would ever get through.
+```
 
 ```build
 === task
-`version_for(user, percent)` returns `"new"` or `"old"`, always the same for a user. `judge(old, new, least=150)` gets `{"n", "errors"}` for both and returns `"wait"`, `"go on"` or `"roll back"`. Clearly bad (at least 10 errors and `z > 3`) does not have to wait for `least`.
+1. `version_for` throws a dice each time. Calculate the place of the user from the hash of their name, as above.
+2. `judge` says `"go on"` with too little data. It has to say `"wait"`.
 === starter
 import hashlib
 import math
@@ -72,6 +126,12 @@ def judge(old: dict, new: dict, least: int = 150) -> str:
         return "wait"
     return "go on"
 ```
+
+## What you have now
+
+A fair and stable division of the users, and a judge who does not panic at two errors and does not cheer at none. In the experiment, you can get a feeling for when something is bad, and when it is bad luck.
+
+These are the tools. In the second stage, your service goes out.
 
 ```play Bad, or bad luck?
 pick n = 30:30, 200:200, 1000:1,000 :: Requests to the new version

@@ -1,18 +1,73 @@
 ---
-title: The lab on your command line
+title: An eval gate that stops bad prompts
 stage: The working program
 file: cli.py
-gives: One command that says which prompt to ship
+gives: One command that says whether a prompt may be shipped
 prod: If the new prompt does worse, the program exits with code `1` and CI stops the release. That's all an [[eval-gate]] needs.
 deep: prompting#Improve with evidence | evaluation
 ---
-You now have versioned prompt templates and an experiment runner that measures accuracy alongside token cost. Packaging them into a single command-line tool lets anyone on the team test a prompt idea in seconds: run one question interactively with `ask`, benchmark every candidate side by side with `compare`, or check whether a new draft is safe to deploy with `ship`.
+You can compare prompts. In practice, though, somebody changes one on a Friday afternoon, tries it once, and ships it. A **gate** makes the comparison automatic: a new prompt has to be at least as good as the one that is live, or it does not get through.
 
-That `ship` command is where discipline turns into automation. Instead of debating prompt wording in pull-request comments, you measure the candidate directly against the live prompt on the same test suite. If it scores worse, the command explains why and exits with code `1` so a CI check can block the change before users ever see it.
+## Three commands
+
+| Command | What it does |
+|---|---|
+| `ask 1 think` | asks one question with one variant, for trying things out |
+| `compare` | all variants side by side |
+| `ship think` | compares a variant with the live one, and decides |
+
+## How a program says no
+
+A human reads the text. A machine reads the exit code: 0 for "good", anything else for "stop". The CI system (short for continuous integration, a server that tests every change) runs `ship` for each change, and if it gets a 1, the change is not published. This is called an [[eval-gate]].
+
+```python
+def gate(new, live):
+    if new < live:
+        print(f"Not shipped: {new:.0%} is worse than {live:.0%}.")
+        return 1
+    print("Ship it.")
+    return 0
+
+print(gate(0.4, 0.8), gate(0.9, 0.8))
+```
+
+```output
+Not shipped: 40% is worse than 80%.
+Ship it.
+1 0
+```
+
+## Calm answers to wrong input
+
+`ask 99 think` asks for a question that does not exist. `CASES[98]` raises an `IndexError`, `int("x")` a `ValueError`, and an unknown variant a `KeyError`. One `except` can catch several kinds if you put them in a tuple:
+
+```python
+def read(text):
+    try:
+        return [10, 20][int(text)]
+    except (IndexError, ValueError) as e:
+        return type(e).__name__
+
+print(read("1"), read("7"), read("x"))
+```
+
+```output
+20 IndexError ValueError
+```
+
+```predict
+Q: The gate prints "worse than the live prompt" and returns 0. What happens in CI?
+- The change is stopped, the message is clear >> CI does not read messages.
++ The change is published >> 0 means success. A gate that never returns anything else is only decoration.
+- CI asks a person >> Only if somebody has set that up. The exit code says that everything is fine.
+```
 
 ```build
 === task
-`main` knows `ask NUMBER VARIANT`, `compare`, and `ship VARIANT`. `ship` compares the variant with the live one, `form`. It prints `Ship it.` with the version and returns 0 if the variant is at least as good. Otherwise it prints why and returns 1. Unknown commands, variants or question numbers print the usage and return 2.
+Two lines in `main` are wrong:
+
+1. In `ship`, refuse the new prompt if its share of right answers is lower than that of the live one.
+2. At the end, catch all three kinds of errors that wrong input can cause, and print the usage.
 === starter
 from pupil import ask
 from shelf import version
@@ -107,6 +162,12 @@ def main(argv: list[str]) -> int:
         return 2
     return 0
 ```
+
+## What you have built
+
+Every important prompt technique as a small function, and a laboratory that says which of them is worth its price. The habit is worth more than the tricks: change one thing, measure, and then decide.
+
+From here on, you know how to compare two versions of anything. In the next project, **Recommendations that learn**, the users themselves do the judging, with their clicks, and that brings a new kind of trap.
 
 ```play Run it as your colleagues would
 select command = compare, ship think, ship plain, ask 2 think :: python run.py

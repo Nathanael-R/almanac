@@ -6,26 +6,75 @@ gives: Twenty files become one object, and its settings can change while it runs
 prod: The class that puts everything together is often called the **composition root**. When you join a new team, find theirs first, because it shows you how the system fits together. Web frameworks call this kind of stack middleware.
 deep: architecture#The same product at three sizes | architecture#Decision records
 ---
-Every part exists. What is missing is the order, and the order **is** the design:
+All the parts exist. What is missing is the order, and the order **is** the design. Each layer wraps the ones inside it:
 
-| From outside to inside | Because |
+| From outside to inside | Why there |
 |---|---|
-| logs | they must see everything, refusals too |
+| logs | they have to see everything, refusals too |
 | replays | a repeat should cost nothing at all |
 | front door | who is it, and is the request valid? |
 | cache | a hit needs no money |
-| spending | nothing goes further without a reservation |
-| caller | retries, breaker, fallback |
+| spending | nothing goes any further without a reservation |
+| caller | retries, breaker, other providers |
+
+## The last one added is the outermost
+
+You build from the inside to the outside. That is easy to get wrong when reading the code:
+
+```python
+def layer(name, app):
+    return lambda: f"{name}({app()})"
+
+app = lambda: "caller"
+app = layer("spending", app)
+app = layer("cache", app)
+print(app())
+```
+
+```output
+cache(spending(caller))
+```
+
+A request comes to the cache first, although that line is at the bottom.
 
 ```predict
-Q: You swap cache and spending, so spending is outside. The tests of both files still pass. What goes wrong?
+Q: You swap cache and spending, so that spending is outside. The tests of both files still pass. What goes wrong?
 - Nothing, both layers still run >> Both run, and that is the problem.
-+ Teams with an empty budget cannot even get cached answers, and hits use up their minute >> Each part is right and the whole is wrong. That is why a system needs tests of its own, not only tests of its files.
++ Teams with an empty budget cannot even get cached answers, and hits use up their minute >> Each part is right, and the whole is wrong. That is why a system needs tests of its own, not only tests of its files.
 ```
+
+## Changing settings while it runs
+
+The gateway should never stop, not even for new settings. So `reload` builds everything new, and at the end changes a single name. The parts outside do not hold the old function itself. They hold a small function that looks it up **on each request**:
+
+```python
+class Shop:
+    def __init__(self):
+        self.front = lambda: "old settings"
+        self.fixed = self.front
+        self.inner = lambda: self.front()
+
+s = Shop()
+s.front = lambda: "new settings"
+print(s.fixed(), "|", s.inner())
+```
+
+```output
+old settings | new settings
+```
+
+`fixed` still points to the old function. `inner` follows the change. So no request ever sees half of the old settings and half of the new.
+
+## What has to survive
+
+The ledger, the breakers, the stored replies and the metrics are **state**, not settings. If `reload` created new breakers, the gateway would forget that Alpha is down each time somebody changes a budget.
 
 ```build
 === task
-Build the gateway. `reload` loads the settings first; if they are bad, `BadSettings` comes out and the old ones keep running. It sets the budgets (dollars → micro-dollars) and the rate, builds the layers in the order above, and swaps `self.door` and `self.open_stream` at the very end. Ledger, breakers, cache of replays and metrics are made **once** and survive a reload. `stream` finds the team, parses the body and opens a stream.
+1. `__init__` is right already, so read it carefully. In `reload`, load the settings **first**. If they are bad, nothing else may happen.
+2. Set the budgets (dollars become micro-dollars) and `per_minute`. Create no new breakers.
+3. Build the layers in the right order: caller, spending, cache. Then `self.open_stream`, and at the end `self.front`.
+4. `stream`: find the team by its key, parse the body, open the stream.
 === starter
 import json
 from adapters import ADAPTERS
@@ -157,6 +206,10 @@ class Gateway:
         return self.open_stream(parse_request(team, raw))
 ```
 
-`self.inner` looks strange: a function that only calls `self.front`. It is what makes the swap work. The logs and replays hold on to `inner` for ever, and `inner` looks up `self.front` **at each request**. Changing one name switches everything, and no request ever sees half of the old settings and half of the new.
+## What you have now
 
-Reloading empties the cache, because `with_cache` is made anew. That is on purpose: after `smart` moved to another model, nobody wants yesterday's answers.
+A complete gateway in one object, whose settings can be changed while it runs. The class that puts everything together is often called the **composition root**. If you join a new team, look for theirs first, since it shows how the whole system fits together.
+
+Reloading empties the cache, because `with_cache` is created again. That is on purpose: if `smart` now means another model, nobody wants the old answers.
+
+What is missing is a connection to the outside.

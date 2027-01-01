@@ -1,18 +1,79 @@
 ---
-title: Sit down and talk to it
+title: Build the chat window for the terminal
 stage: The working program
 file: cli.py
-gives: A chat program for the terminal, in sixty lines you know by heart
+gives: A chat program for the terminal that you understand completely
 prod: To use a real model here, you replace one function, `open_stream`, with a request to your provider. Because everything else stays the same, you can test the whole chat client on your laptop for free.
 deep: model-apis | ai-ux
 ---
-You have built the conversation history, the retry logic, trimming, and session saving. Now you wrap them in a terminal loop you can actually sit down and talk to. The pattern is the oldest interactive loop in computing: read a line from the user, decide what it means, act on it, and wait for the next line.
+The client can send a message. Now a person should be able to use it. The program reads a line, decides what it means, does it, and waits for the next one. Programs of this kind have worked that way for decades.
 
-A few small details make the difference between a toy script and a pleasant tool. Lines starting with `/` are local commands like `/new`, `/history`, or `/quit`, and even a typo like `/hist` should tell the user what commands exist rather than billing you for an API call. Blank presses of Enter should cost nothing, and a network error should print one calm line and keep the session alive.
+## Not every line is a question
+
+| The user types | What should happen |
+|---|---|
+| nothing, or only spaces | nothing, an empty request would cost money |
+| `/quit` | the program ends |
+| `/new` | a new conversation begins |
+| `/history` | shows what was said |
+| `/hist` or another unknown command | a hint, not a call to the model |
+| anything else | goes to the model |
+
+The order of the checks matters: special cases first, the normal case last. `continue` jumps to the next round of the loop, and `break` leaves it:
+
+```python
+for line in ["", "hello", "/stop", "never reached"]:
+    if not line:
+        continue
+    if line.startswith("/"):
+        break
+    print("to the model:", line)
+```
+
+```output
+to the model: hello
+```
+
+An empty string counts as false in Python, so `not line` is true for it.
+
+## One error must not end the conversation
+
+The network fails for a moment, `send` raises an error, and without protection the whole program closes. Catch the errors that belong to a normal day, show one calm line, and go on. Since nothing was saved, the user can simply ask again.
+
+## Easy to test
+
+`talk` does not call `input` and `print` itself. It receives `read` and `show` as parameters. The real program passes the keyboard and the screen. A test passes a prepared list of lines and collects the output:
+
+```python
+lines = iter(["hello", None])
+
+def read():
+    return next(lines)
+
+while (line := read()) is not None:
+    print("got", line)
+```
+
+```output
+got hello
+```
+
+`None` means that no more input will come.
+
+```predict
+Q: A user mistypes `/histroy`. Without a rule for unknown commands, what happens?
+- The program reports an error >> It has no reason to. The line looks like any other text.
++ The text goes to the model as a question >> You pay for it, the user gets a confusing answer, and it even stays in the history.
+- Nothing happens >> Every line that is not caught by a rule ends up in the last branch.
+```
 
 ```build
 === task
-`talk(client, read, show)` reads lines until `read` returns `None` or the user types `/quit`. `/new` starts a fresh conversation, `/history` shows what was said, an unknown command says so. Empty lines are ignored. `ApiError`, `ConnectionError` and `ValueError` are shown as one line, and the loop goes on.
+Three details are wrong in `talk`:
+
+1. Skip empty lines.
+2. Treat **every** line that begins with `/` and is not a known command as a typing mistake.
+3. Catch the errors that `send` can raise: `ApiError`, `ConnectionError` and `ValueError`.
 === starter
 import os, sys, time
 from client import Client
@@ -121,3 +182,9 @@ def main(argv: list[str]) -> int:
     talk(client, read, lambda s: (sys.stdout.write(s), sys.stdout.flush()))
     return 0
 ```
+
+## What you have built
+
+A chat client that remembers, streams, retries, shortens and saves, and you know the reason for every line. To use a real model, you replace one function, `open_stream`, with a request to a provider. All the rest stays the same, so you can keep testing on your laptop for free.
+
+So far the model has produced text for people to read. In the next project, **Invoice reader**, it produces data that another program works with, and then "almost right" is no longer enough.

@@ -1,7 +1,7 @@
 ---
 title: A tiny language model
 level: Small
-summary: Predicting the next word is the core trick behind every modern language model. Build a tiny model that learns purely by counting, then wire up the exact sampling controls you pass to real LLM APIs.
+summary: Every chatbot is built on one question: which token comes next? Build a small model that answers it by counting, make it write text, and learn what the settings temperature and top-p really do.
 teaches: Next-token prediction, softmax, temperature, top-p, perplexity
 milestones: The parts that do the work :: It learns from text and writes some | The working program :: You train it on any file, save it and let it write
 run: python run.py
@@ -20,23 +20,34 @@ model = learn(WORDS)
 view.say(write(model, start.split() or ["the"], 14, temperature, 1.0, random.Random(seed)))
 ```
 
-## Where you see this in real products
+## What you will build
 
-Even though frontier models use deep neural networks instead of count tables, the decoding loop at the very end (turning scores into the next chosen token) works the same way everywhere:
+A [[language-model]] that learns from a text and then writes sentences of its own. It is tiny, and it learns by counting instead of with a neural network. But the part that turns its predictions into text is the same one that runs in every chatbot.
 
-- **API parameters.** Settings like `temperature`, `top_p`, and `max_tokens` are the exact knobs you build here. (Some newer reasoning models replace the first two with an "effort" dial, though sampling still runs underneath.)
-- **Predictive typing and code completion.** Phone keyboards and editor autocomplete both rank candidate next tokens from your recent context.
-- **Non-deterministic replies.** When someone asks why an assistant answered differently to the same prompt twice, you can explain sampling clearly.
-- **Confidence estimation.** When a provider returns token log-probabilities, teams use them to flag uncertain classifications or surprising text.
+## Before you start
 
-## What to look for on an engineering team
+You need the Python from **Your first program**. The **Tokenizer** project explains why models work with tokens. To keep things readable, one token here is simply one word.
 
-Search a codebase for `temperature`. If it appears in a dozen files set to seven different numbers, nobody chose those values deliberately. Match the setting to the job: extraction and classification want low temperature for reliability, while drafting benefits from variety. Also check whether tests assert on exact output strings. Even at `temperature=0`, floating-point quirks across hardware can make strict string comparisons flake.
+## How the lessons connect
 
-## Production stack, trade-offs, and what blows up
+1. **Predict.** You count which word follows which, and turn the counts into probabilities (lesson 1).
+2. **Choose.** A model gives probabilities, but text needs a decision. Temperature and top-p steer that decision (lessons 2 and 3).
+3. **Write.** You repeat predict and choose, and text appears (lesson 4).
+4. **Judge.** You measure with one number how good the model is (lesson 5).
+5. **A better model as a tool.** You let it look back further than one word, and train it on files of your own (lessons 6 and 7).
 
-The pure-Python count table and sampler you build here expose the exact decoding loop that runs at the tip of every frontier model; in production, teams serve neural weights through engines like `vLLM`, `SGLang`, `TensorRT-LLM`, or managed APIs (`OpenAI`, `Anthropic`, `Gemini`). The trade-off is control versus operational burden: hosted APIs give you instant scaling and frontier reasoning with zero GPU ops, while self-hosting lets you pin exact model versions, inspect full logprobs, enforce grammar-constrained decoding (`Outlines`/`xgrammar`), and keep sensitive data in-VPC.
+## Why this matters at work
 
-- **Leaving `max_tokens` uncapped on high-temperature or looping prompts:** a degenerate repetition spiral burns through the full output window, blowing up per-request latency and token bills.
-- **Assuming `temperature=0` guarantees deterministic outputs:** GPU batching and floating-point non-associativity still produce occasional flips, causing brittle exact-match assertions and downstream parsers to fail unpredictably.
-- **Raising `temperature` or `top_p` on structured tasks:** one rare tail token breaks JSON syntax or invents a non-existent enum value, triggering silent fallback paths or retry storms.
+- **Settings.** `temperature`, `top_p` and `max_tokens` in a model API are the things you build here.
+- **Different answers to the same question.** After this project you can explain to anyone why that happens.
+- **How sure is the model?** Some providers return the probability of each token. Teams use it to find doubtful answers.
+
+## In production
+
+Real models predict with a neural network with billions of numbers, run by software such as `vLLM` or `SGLang`, or behind an API from OpenAI, Anthropic or Google. Look for `temperature` in the code of your team. If you find seven different values in twelve files, nobody chose them on purpose. Extracting data calls for a low value. Drafting text can use more variety. Some newer reasoning models replace the setting with an "effort" level.
+
+What goes wrong most often:
+
+- **No limit on the length.** A model that starts repeating itself writes until the maximum, and you pay for all of it.
+- **Trusting `temperature=0` to be exact.** Answers can still differ now and then, so a test that compares whole sentences will fail at random.
+- **High temperature for structured data.** One unlikely token is enough to break a JSON answer.

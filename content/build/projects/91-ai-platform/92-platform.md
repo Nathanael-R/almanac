@@ -1,18 +1,91 @@
 ---
-title: Every request, through every rule
+title: Every request through every rule
 stage: The working program
 file: platformcore.py
 gives: The whole product in one class: settings, rights, budget, version, answer, proof
 prod: Read `ask` from top to bottom. A big customer's security team will ask you about nearly every line, and you can show them the code.
 deep: architecture | security | privacy-and-governance
 ---
-The order is the point. Who are you, and may you? Can your company still pay? Which version do you get? Only then the model. And at the end, whatever happened, a line in the [[audit-log]]. The refused attempts are the interesting ones.
+Each question that comes in takes the same route. Read it from top to bottom:
 
-One detail: a stranger who asks for Acme's data hears "Not found", never "Not allowed". The second answer confirms that there is something to find.
+| Step | Your part | If not |
+|---|---|---|
+| Does this customer exist? | | 404 |
+| May they do this? | `allowed_to` (lesson 2) | 404 or 403 |
+| Is there any budget left? | `spent` (7) and `config_for` (1) | 402 |
+| Which version? | `version_for` (6) | |
+| Ask the model | | 502 |
+| Store it | `Door` (7) | |
+| **Always**: write in the diary | `AuditLog` (4) | |
+
+The order is important. The model costs money, so it comes last. If somebody has no right, nothing should have been spent on them.
+
+```python
+from datastore import Store
+from platformcore import Platform
+from tenantconfig import TENANTS
+
+customers = {name: {"ring": 2} for name in TENANTS}
+p = Platform(Store(), customers, {"new": "v2", "old": "v1", "ring": 2}, lambda model, version, q: (f"{model} says hi", 1.0), lambda: "2026-03-14")
+ada = {"name": "ada", "tenant": "acme", "role": "member"}
+print(p.ask(ada, "acme", "hi"))
+print(p.ask(ada, "globex", "hi"))
+print(p.erase(ada, "acme"))
+print([(r["who"], r["action"], r["result"]) for r in p.audit.rows])
+```
+
+```output
+(200, {'answer': 'large says hi', 'version': 'v2', 'region': 'eu'})
+(404, {'error': 'Not found.'})
+(403, {'error': 'Your role may not do this.'})
+[('ada', 'ask', '200'), ('ada', 'ask', '404'), ('ada', 'delete', '403')]
+```
+
+## The refused ones are the interesting ones
+
+Look at the last line. The refused attempts are in the diary too. If somebody tries out the names of other companies, you can see it only there.
+
+Therefore the writing happens in `finally`, which runs in every case, after success, after a refusal and after a crash:
+
+```python
+def request(kind):
+    status = 500
+    try:
+        if kind == "crash":
+            raise RuntimeError("oops")
+        status = 200
+        return status
+    finally:
+        print(kind, "-> diary:", status)
+
+request("fine")
+try:
+    request("crash")
+except RuntimeError:
+    pass
+```
+
+```output
+fine -> diary: 200
+crash -> diary: 500
+```
+
+`status` begins at 500. If something breaks before anybody has set it, the diary is right all the same.
+
+```predict
+Q: Should the text of the question be in the diary too?
+- Yes, as complete as possible >> Then private data is in a log that nobody can change or delete.
++ No, only who, what, when and the result >> Remember the lesson on deletion. If somebody asks for everything to be erased, there must be nothing in a place that cannot be changed.
+- Only if there was an error >> It is just as private then.
+```
 
 ```build
 === task
-`Platform(store, tenants, release, model, today)`. `ask(user, owner, question)` returns `(status, body)`. In this order: `allowed_to` for `ask` (404 if the text is `Not found.`, else 403), the monthly budget from `config_for` (402 when it is used up), the version from `version_for`, `model(config["model"], version, question)` → `(text, cost)`, save, 200. `export(user, owner)` returns the answers. `erase(user, owner)` needs the right `delete` and uses `erase_tenant`. A failing model is 502. **Every** call adds one audit line with the status, also after errors, and without the question's text.
+Three rules are not connected:
+
+1. The diary stays empty. In `finally`, add a row with the owner, the name of the person, the action, and the status as text.
+2. The budget is not checked. In `ask`, compare `door.spent(...)` for the current month with `config["monthly_budget"]`. `self.today()` returns a day such as `2026-03-14`.
+3. For "Not found.", the status must be 404, and not 403.
 === starter
 from access import allowed_to
 from auditlog import AuditLog
@@ -142,3 +215,9 @@ class Platform:
             return (200 if result["done"] else 500), result
         return self._guarded(user, owner, "delete", work)
 ```
+
+## What you have now
+
+The whole product in one class. If the security department of a customer asks how something is done, you can show them the line.
+
+One thing is missing: how does the service know who is calling?

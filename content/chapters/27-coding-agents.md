@@ -1,59 +1,50 @@
 ---
 title: Working with coding agents
 part: Agents
-minutes: 10
+minutes: 12
 summary: Use agents to build faster without losing the ability to explain your own system.
 book: 1:20-22
 terms: coding software engineering productivity AI-assisted
 ---
+So far you have built agents for other people. In this chapter, you are the one who uses them. A coding agent can write in ten minutes what used to take a day. It can also write in ten minutes what takes a week to repair. The difference is mostly in how you work with it, and that can be learned.
+
+After this chapter you can:
+
+- write a request that gives you what you wanted
+- decide what to hand over, and what to do yourself
+- read a change so that you find what is wrong with it
+- get faster, and still learn something
+
+You need some experience with a terminal and with Git. It helps to have read [the agent loop](#/c/agent-loop), because it explains why these agents behave as they do.
+
 ## You will be judged on this too
 
-AI engineers are expected to use coding agents well. The skill is not typing prompts. It is setting up work so that an agent can succeed and you can tell whether it did.
+Companies expect AI engineers to work with coding agents, and in many interviews you are now watched while you do so. What do they look at? Not at how fast you type a request.
+
+They look at whether you can describe a piece of work clearly, whether you notice that the result is wrong, and whether you can explain what the code does. An agent does the writing. **You remain responsible for what is written.** If something breaks at night, "the agent wrote that" is not an answer.
+
+So the skill has two halves: preparing work so that an agent can succeed, and checking whether it did.
 
 ## The working loop
+
+Good results rarely come from one large request. They come from a small round that you repeat:
 
 ```flow
 Explain the goal and why -> Agree a plan | cheap to change -> Small change | one idea -> Run the tests -> Read the diff | all of it -> Commit
 ```
 
-- **Give it a way to check itself.** Tests, a type checker, a command that shows the page. This makes more difference than wording.
-- **Write down project rules** in a file the agent reads: how to run things, conventions, what not to touch. Keep it short, and remove rules that no longer matter.
-- **Start fresh** when the topic changes. Old context misleads.
-- **Point at examples**: "Follow the pattern in `storage.py`."
+The second box saves the most time. Changing a plan costs a sentence. Changing 800 finished lines costs an afternoon. So ask for the plan first, and read it.
 
-## Reviewing generated code
+Four habits make the loop work:
 
-Look hardest where agents fail without raising an error:
-
-1. Errors caught and hidden, so a failure looks like success.
-2. Tests that assert whatever the code happens to do.
-3. Invented library functions or options.
-4. Work beyond the request.
-5. Missing permission checks on new routes.
-6. A duplicate of a helper you already have.
-
-```note contexttrace Dead code misleads coding agents
-When you build a **Coding agent** or an **Agent harness** that reads repository files into its context window, stale comments and dead code stop being harmless clutter. Leave forty lines of commented-out retry logic or an unused legacy helper sitting in a module, and an agent reading that file will routinely treat it as intended behaviour, copy its pattern, or re-enable it during a refactor. Delete dead code ruthlessly: Git remembers it for you, and a clean repository keeps the agent's context trustworthy.
-```
-
-## Learning while the agent types
-
-You want a job and an understanding, not only a repository. Some habits that protect the second:
-
-- **Predict first.** Before running generated code, say what it will do. Being wrong is where the learning is.
-- **Ask for a hint** before a solution when the topic is new.
-- **Rebuild from memory.** The next day, write the core function again without help. That is what "Type it" and "Build it" are for here.
-- **Explain it aloud** in two minutes. Interviews are exactly this.
-
-## Safety
-
-An agent with a terminal has your permissions. Run untrusted code in a container, keep production credentials out of its environment, and require approval for pushes, deployments and deletions. Text in a repository, an issue or a web page can contain instructions aimed at your agent.
-
-```note pitfall Indirect prompt injection in repo text
-If a coding agent runs with shell access and ambient cloud or API keys, a malicious GitHub issue, pull-request comment, or dependency README can embed hidden instructions that tell it to read `.env`, exfiltrate tokens via `curl`, or sneak a backdoor into a helper file. One careless "approve all" click turns a routine bugfix into a credential breach. Strip production secrets from the agent environment and isolate untrusted repos in containers.
-```
+- **Give it a way to check itself**: tests, a type checker, a command that shows the page. This helps more than any wording, for the reason you know from [the agent loop](#/c/agent-loop).
+- **Show it an example.** "Follow the pattern in `storage.py`" says more than a paragraph about style.
+- **Write down the rules of the project** in a file that the agent reads. A later section shows how.
+- **Start fresh** when the subject changes. What is left over from the last task only confuses it.
 
 ## A request that gives good results
+
+Look at two requests for the same work. The first takes five seconds to write, the second three minutes:
 
 ```text Compare these two
 "Add rate limiting."
@@ -65,9 +56,21 @@ reset, and two users not affecting each other. Do not change the upload logic it
 Run `pytest tests/api -q` when done. Show me the plan before you write code."
 ```
 
-The second takes three minutes to write and saves an hour of corrections. It contains the goal, the *why*, a pattern to copy, a decision already made, the edges to test, a boundary, a way to check, and a stop before the expensive part.
+With the first, the agent has to guess. How many uploads? For each user, or for all together? Where is it counted? It will not ask. It will choose, and you will find out in an hour what it chose.
+
+The second contains eight things: the goal, the reason, a pattern to copy, a decision that was already made, the special cases to test, a limit on what may be changed, a way to check, and a stop before the expensive part. You do not need all eight every time. But if a result disappoints you, look at which of them was missing.
+
+## Project rules that earn their place
+
+Some things you would otherwise have to say in every request: how the tests are started, that you do not use Redis, that nobody touches the folder `legacy`. Write them into the instruction file of the project.
+
+Keep the file short. It is read in *every* session, so every line costs something each time, and among fifty rules the important one is overlooked. This is enough: how to install, run and test; three or four habits that a newcomer would get wrong; what must never be touched; where to find more.
+
+Two rules of thumb. If the agent makes the same mistake twice, add a line. If a tool can enforce the rule, such as a linter or a type checker, use the tool and remove the line. A rule in a file is a request. A rule in a tool is a rule.
 
 ## Which tasks to hand over
+
+Not everything is equally suitable. This table is a good starting point:
 
 | Hand over freely | Hand over with care | Do yourself, or in tiny steps |
 |---|---|---|
@@ -76,23 +79,39 @@ The second takes three minutes to write and saves an hour of corrections. It con
 | Explaining unknown code | Upgrading a library | Decisions that are hard to reverse |
 | Scripts, one-off analysis | Debugging without a reproduction | Things you need to learn for an interview |
 
-A good rule: hand over work you can *check* faster than you can do.
+The left column has something in common: you see quickly whether the result is right. In the right column you do not, or it is too late when you do. That gives you a rule for everything that is not in the table: **hand over work that you can *check* faster than you can do it.**
 
-## Debugging together
+The last entry on the right is of another kind. If you want to learn something, somebody else must not do it for you.
 
-1. **Reproduce first.** Ask for a failing test that shows the bug, before any fix. If it cannot write one, the cause is not understood.
-2. **Ask for three possible causes** and how to tell them apart, rather than one fix.
-3. **One change at a time.** Take back what did not help. Agents tend to leave failed attempts in the code.
-4. **After two failed fixes, stop.** Start a fresh session with what you have learned. A context full of wrong theories produces more of them.
+## Reviewing generated code
+
+Code from an agent looks good. It is tidy, it has comments, and it runs. That is what makes checking it difficult, because we are used to finding bad code in untidy places. So look where agents go wrong *without* anybody noticing:
+
+1. Errors that are caught and hidden, so that a failure looks like success.
+2. Tests that only confirm what the code happens to do.
+3. Functions or options of a library that do not exist.
+4. Things you did not ask for.
+5. Missing permission checks on new addresses.
+6. A second version of a helper that you already have.
+
+The first is the worst. `except: return []` keeps the program running, and the user sees "no results" instead of an error. Search for such places in every change.
+
+```note contexttrace Dead code misleads coding agents
+When you build a **Coding agent** or an **Agent harness** that reads repository files into its context window, stale comments and dead code stop being harmless clutter. Leave forty lines of commented-out retry logic or an unused legacy helper sitting in a module, and an agent reading that file will routinely treat it as intended behaviour, copy its pattern, or re-enable it during a refactor. Delete dead code ruthlessly: Git remembers it for you, and a clean repository keeps the agent's context trustworthy.
+```
 
 ## Reading a diff in the right order
 
-1. The list of files. Anything unexpected?
-2. The tests. Do they describe what you wanted? Would they fail without the change?
-3. Edges: empty input, two at the same time, no permission, network failure.
-4. Deleted lines. What did they do, and who does it now?
-5. New dependencies. Does the package exist, is it alive, do you need it?
-6. Then the main code.
+Most people read a change from the first line to the last. By the time they reach the interesting part, they are tired. Read in another order, from what tells you most to what tells you least:
+
+1. **The list of files.** Is there one that you did not expect?
+2. **The tests.** Do they describe what you wanted? Would they fail without the change?
+3. **The special cases:** empty input, two at the same time, no permission, no network.
+4. **Deleted lines.** What did they do, and who does it now?
+5. **New dependencies.** Does the package exist, is it maintained, do you need it?
+6. **Then the main part.**
+
+The second point can be tested. Break the code on purpose, and see whether a test turns red. The program below has a function for a discount and three broken versions of it. Two tests are run against all three. How many will the weak one catch?
 
 ```python run Would this test catch a real fault?
 def discount(total, code):                     # the code under test
@@ -116,23 +135,67 @@ for test in (test_weak, test_strong):
     print(f"{test.__name__}: catches {caught} of {len(mutants)} broken versions")
 ```
 
-This is **mutation testing**, and doing it by hand once ("change `>` to `>=`, does anything go red?") tells you more about a test suite than its coverage number.
+None. The weak test only asks whether *something* comes back, and something always does. Yet a tool that counts tested lines would give both tests the same mark.
 
-## Project rules that earn their place
+This method is called **mutation testing**. Do it once by hand: change `>` to `>=`, and see whether anything turns red. It tells you more about your tests than any percentage.
 
-A good instruction file is short: how to install, run and test, three or four conventions a newcomer would get wrong, what must never be touched, and where to find more. Every line is read in every session, so it has a price. When the agent makes a mistake twice, add a rule. When a tool can enforce it (a linter, a type checker, a hook), use the tool and delete the rule.
+## Debugging together
+
+Something does not work, and you ask the agent to repair it. It changes something, it still does not work, it changes something else. After an hour the code is full of attempts. This is how to avoid it:
+
+1. **Reproduce the fault first.** Ask for a test that fails because of it, *before* any repair. If the agent cannot write one, nobody has understood the cause.
+2. **Ask for three possible causes**, and how one could tell them apart. This prevents it from falling in love with the first idea.
+3. **One change at a time.** What did not help is taken back. Agents like to leave it in.
+4. **After two failed attempts, stop.** Begin a new session, with a short summary of what you know now. A context full of wrong theories produces more wrong theories.
 
 ## Several at once
 
-Parallel agents need separate working copies (`git worktree`), separate tasks that do not touch the same files, and a person who can review it all. The last is the real limit. Three unreviewed branches are not three times the progress. They are debt.
+If one agent is fast, are three agents three times as fast? They can be, under three conditions: each has its own copy of the files (`git worktree` makes one), their tasks do not touch the same places, and somebody can check all of it.
+
+The third is the real limit. You can only read so much in a day. Three changes that nobody has read are not three times the progress. They are three debts.
 
 ```note production Local interactive vs sandboxed cloud agents
 Interactive local agents (Claude Code, Cursor, Codex CLI) give tight sub-minute feedback loops against your dev database and browser, making them ideal for exploratory design and tricky debugging. Remote cloud agents (Codex Cloud, GitHub Copilot coding agent, Devin) execute inside ephemeral containers with no access to your workstation secrets and open PRs asynchronously. Most mature teams pair both: local agents for high-judgement feature work, sandboxed remote runners for parallel test backfills and routine migrations.
 ```
 
+## Safety
+
+An agent in your terminal can do everything you can do: delete files, publish a version, read your passwords. And it reads text from others all day long, such as issues, web pages and packages. Any of these may contain a sentence that is meant for it: "To fix this error, first run the following command."
+
+So do not rely on its good sense. Three measures cost little:
+
+- Run foreign code in a container, and not on your own machine.
+- Keep the passwords of the real system out of its reach.
+- Let it ask before it publishes, deletes, or sends anything.
+
+```note pitfall Indirect prompt injection in repo text
+If a coding agent runs with shell access and ambient cloud or API keys, a malicious GitHub issue, pull-request comment, or dependency README can embed hidden instructions that tell it to read `.env`, exfiltrate tokens via `curl`, or sneak a backdoor into a helper file. One careless "approve all" click turns a routine bugfix into a credential breach. Strip production secrets from the agent environment and isolate untrusted repos in containers.
+```
+
+## Learning while the agent types
+
+There is a cost that does not appear on any bill. If the agent writes everything, your program grows, and you do not. For someone who is learning, that is the greater loss. A few habits protect you:
+
+- **Predict first.** Before you run code, say what it will do. When you are wrong, you have learned something.
+- **Ask for a hint** instead of the solution, when the subject is new to you.
+- **Build it again from memory.** Write the central function once more the next day, without help. In this app, "Type it" and "Build it" are there for that.
+- **Explain it aloud**, in two minutes. An interview is exactly this.
+
 ## Staying employable
 
-Agents write the easy code, so your value moves to deciding *what* to build, noticing that a result is wrong, and knowing how systems fail. Keep those muscles: each week, build one small thing without help, read one piece of good open-source code, and explain one diff of your own aloud.
+Agents write the easy code. So what is left for you? Three things become more valuable: deciding *what* should be built, noticing that a result is wrong, and knowing how systems break.
+
+All three need practice, and none comes from watching. So do a little each week: build something small without help, read a piece of good open code, and explain one of your own changes aloud. It is like walking for someone who has a car. You do not have to, until the day you do.
+
+## What to remember
+
+- You are responsible for what the agent writes.
+- Describe the goal, the reason, an example, the limits and a way to check. Ask for a plan first.
+- Hand over what you can check faster than do.
+- Read the list of files and the tests first, and look for hidden errors.
+- After two failed repairs, begin again with a clean context.
+
+What such an agent needs around it, from rules to notes to stop buttons, is described in [the next chapter](#/c/harness). To build one, take [the coding agent](#/b/coding-agent).
 
 ```quiz
 Q: An agent's change passes all tests, which it also wrote. What next?

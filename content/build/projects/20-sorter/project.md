@@ -1,7 +1,7 @@
 ---
 title: Support message sorter
 level: Small
-summary: Route incoming support messages to the right team without reaching for a giant LLM. It is fast, nearly free to run, and one of the sharpest lessons in knowing when a lightweight model beats a frontier one.
+summary: Send every support message to the right team. You use a small, fast classifier for the easy ones, a large model for the hard ones, and a person when both would only be guessing.
 teaches: Embeddings, nearest neighbours, confusion matrix, thresholds, cascades
 milestones: The parts that do the work :: It sorts a message and knows its weak spots | The working program :: It learns from corrections and tells you how good it is
 run: python run.py
@@ -18,22 +18,33 @@ label, score = classify(embed(message), [(embed(t), l) for t, l in TRAIN])
 view.figures([("Team", label if score >= sure else "ask the large model", "good" if score >= sure else "bad"), ("Confidence", f"{score:.2f}")])
 ```
 
-## Where you see this in real products
+## What you will build
 
-Not every text problem deserves a multi-second, expensive generative call. Fast embedding-based classifiers sit at the front door of huge numbers of production systems:
+A program that reads a support message and names the team that should get it: billing, access or bug. A program that chooses one of several categories is called a **classifier**. Yours knows how sure it is, and it says so when it does not know.
 
-- **Triage and model routing.** Companies route support tickets to billing or technical teams, direct user queries to specialized prompts, and send routine questions to small cheap models while reserving frontier models only for low-confidence edge cases (a cascade).
-- **Trust, safety, and spam filtering.** Platforms screening millions of comments, listings, or emails a day rely on compact classifiers because calling a full LLM on every message would blow past both latency and cost budgets.
-- **Intent detection.** Chatbots and voice assistants classify what a user is trying to do in milliseconds before deciding which workflow or tool to wake up.
+## Before you start
 
-## What to look for on an engineering team
+You need lists, dictionaries and functions. You do not need any mathematics beyond adding and multiplying. The **Tokenizer** and **Language model** projects are not required here.
 
-In real codebases, this pattern shows up as `scikit-learn`, `LogisticRegression`, `SetFit`, or an embedding lookup, or, when a team built quickly, a prompt that ends with "reply with a single category name." When you inherit a classifier, ask to see two things: the [[confusion-matrix]] (so you know *which* classes get mixed up, not just overall accuracy) and the date the labeled dataset was collected. Every time a company ships a new product or policy, brand-new message types arrive that an older sorter has never seen and will silently misfile.
+## How the lessons connect
 
-## Production stack, trade-offs, and what blows up
+1. **Decide.** Compare a message with examples that somebody has sorted already (lesson 1).
+2. **Look at the mistakes.** Find out which teams get the wrong mail (lesson 2).
+3. **Ask for help when unsure.** Pass the hard messages to a larger model (lesson 3), and choose the limit between "sure" and "unsure" by what mistakes cost (lesson 4).
+4. **Get better, and prove it.** Learn from corrections (lesson 5), and combine everything into a tool that measures itself (lesson 6).
 
-The pure-Python nearest-neighbour classifier you build here runs over a small in-memory list; in production, teams ship `scikit-learn` or `SetFit` heads on top of compact embeddings (`bge-small`, `text-embedding-3-small`), fine-tuned `DeBERTa`/`ModernBERT` encoders, or a two-tier cascade that escalates uncertain tickets to a fast LLM (`gpt-4o-mini`, `Claude Haiku`). The trade-off is latency and cost versus flexibility: a local encoder classifies in under 10 ms for fractions of a cent per thousand messages, while an LLM handles newly invented categories on day one without retraining.
+## Why this matters at work
 
-- **Shipping without an explicit "uncertain / escalate" threshold:** out-of-distribution messages get forced into the nearest known bucket, routing legal threats or security reports to billing support.
-- **Calibrating thresholds on overall accuracy instead of per-class precision:** a 94% accurate sorter can still misroute 50% of rare, high-severity classes, creating silent SLA breaches.
-- **Upgrading the embedding model without re-embedding stored exemplars:** mixing vectors from two different models makes cosine similarity meaningless, collapsing routing quality overnight with zero exceptions thrown.
+Sorting is everywhere: support tickets, spam, reviews that break the rules, and the question which model should answer a request. Many teams use a large language model for it out of habit. Often a small classifier does most of the work in a hundredth of the time and at a hundredth of the cost.
+
+If you take over a classifier, ask two questions. Which categories does it confuse? And how old are its examples? New products bring new kinds of messages, and an old sorter files them wrongly without saying a word.
+
+## In production
+
+Teams use `scikit-learn` or SetFit on top of small embedding models, or a prompt to a small language model. A local classifier is faster and cheaper. A language model needs no examples and understands a new category on the first day. Many systems combine both, as you will do.
+
+What goes wrong most often:
+
+- **There is no "I don't know".** Every message is forced into some category, even a legal threat.
+- **Only the total is measured.** A sorter with 94% accuracy can still get half of the rare, urgent messages wrong.
+- **The embedding model is replaced, but the stored examples are not.** Vectors from two models cannot be compared, and no error tells you.

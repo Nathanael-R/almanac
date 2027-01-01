@@ -1,7 +1,7 @@
 ---
 title: A neural network that learns
 level: Small
-summary: Build the learning engine inside every modern AI model: a value that tracks its own math history, a small network of neurons, and a training loop that nudges weights toward better answers. PyTorch is this same idea, scaled up on GPUs.
+summary: Build a small neural network and the method that lets it learn from its mistakes. PyTorch and every large model use the same idea, with more numbers and faster hardware.
 teaches: Neurons, loss, backpropagation, gradient descent, overfitting
 milestones: The parts that do the work :: It learns by itself from examples | The working program :: You train on your own table of numbers and use the result
 run: python run.py
@@ -22,22 +22,39 @@ right = sum((net([x1, x2]).value > 0) == (y > 0) for (x1, x2), y in ROWS)
 view.figures([("Correct", f"{right} of {len(ROWS)}", "good" if right > 9 else "bad")])
 ```
 
-## Where you see this in real products
+## What you will build
 
-Deep learning frameworks hide thousands of lines of GPU optimization, yet the fundamental loop you write here powers almost every trained model in industry:
+A [[neural-network]] that learns to recognise spam from two numbers, how many capital letters a message has and how many links. Nobody writes a rule for it. It gets examples, and it finds the rule by itself.
 
-- **Fine-tuning foundation models.** Adapting an open-weight LLM to your domain runs this exact forward-loss-backward-update cycle, just starting from pretrained weights instead of random ones. Every training config you will ever open still centers on `learning_rate`, `epochs`, and `batch_size`.
-- **Search and ranking models.** The embedding models, cross-encoder rerankers, and lightweight classifiers that sit around LLMs in production are all trained with gradient descent on labeled examples.
-- **Classical business ML.** High-volume systems for payment fraud, spam filtering, and churn prediction rarely need an LLM at all. Small neural networks and decision trees handle millions of events cheaply and reliably every day.
+You write everything, including the part that a library such as PyTorch normally hides. No library is used.
 
-## What to look for on an engineering team
+## Before you start
 
-When you step into a PyTorch repository, everything maps straight back to the pieces you build in this project: `loss.backward()` is your automatic differentiation step, and `optimizer.step()` is your parameter update loop. Whenever someone shares a training run, ask to look at the **training and validation loss curves side by side**. A training curve that drops smoothly toward zero only proves the network can memorize its textbook; if the validation curve flattens or climbs back up, the model is overfitting and will disappoint real users the moment it ships.
+You should be comfortable with Python classes. The maths you need is addition and multiplication. Where slopes come up, the lesson explains them with numbers.
 
-## Production stack, trade-offs, and what blows up
+## How the lessons connect
 
-The pure-Python scalar engine you build here computes gradients one number at a time; in production, teams run vectorized tensor graphs in `PyTorch` or `JAX` on GPUs, use `XGBoost`/`LightGBM` for tabular business data, and fine-tune LLMs with `LoRA` via `PEFT`, `Axolotl`, or `Unsloth`. The trade-off is capacity versus data and ops cost: gradient-boosted trees or small classifiers train in seconds on CPUs and beat deep nets on clean tables, whereas fine-tuning a neural model unlocks unstructured domains only if you have clean labels and disciplined evaluation.
+The whole project is about one question: *the network gave a wrong answer, so how must its numbers change?*
 
-- **Skipping gradient clipping and learning-rate warmup:** a single noisy batch sends weights to `NaN`, wasting hours of GPU spend before anyone notices a flatlined loss curve.
-- **Leaking future or test features into training data:** validation loss looks miraculous offline, then accuracy collapses the day the model meets live production traffic.
-- **Omitting input normalization or drift monitoring:** silent upstream schema or unit changes (cents becoming dollars) feed out-of-range numbers into fixed weights, skewing every prediction without raising an error.
+1. **Record.** Numbers remember how they were calculated (lesson 1).
+2. **Trace back.** Starting from the result, you find out how each number influenced it (lesson 2).
+3. **Build.** You make a network from such numbers (lesson 3).
+4. **Learn.** You repeat: measure the mistake, trace it back, change the numbers a little (lesson 4).
+5. **Stop in time.** You notice when the network starts to memorise instead of learning (lesson 5).
+6. **Use it.** You train the way professionals do, save the result, and use it on your own table (lessons 6 to 8).
+
+## Why this matters at work
+
+- **Fine-tuning.** Adapting a large model to your data uses the same loop, only with trained numbers at the start instead of random ones.
+- **Search.** The models that turn text into vectors or sort search results are trained this way.
+- **Ordinary business data.** Fraud, churn and prices are often predicted by small models, which are cheap and fast.
+
+## In production
+
+People use PyTorch or JAX on graphics cards, and tree-based methods such as XGBoost for tables, where those often do better than neural networks. When someone shows you a training run, ask for two curves side by side: the loss on the training data and on the validation data. Lesson 5 explains why one alone says little.
+
+What goes wrong most often:
+
+- **The training explodes.** One strange batch sends the numbers to `NaN`, "not a number", and hours of computing are lost.
+- **The answer leaks into the training data.** Results look wonderful until the model meets real cases.
+- **The input changes silently.** A column switches from cents to dollars, no error appears, and all predictions are wrong.

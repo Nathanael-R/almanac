@@ -1,18 +1,65 @@
 ---
-title: When is it enough?
+title: Stopping rules: when is it enough?
 stage: The parts that do the work
 file: stopping.py
 gives: Research that ends, for a good reason
 prod: Tell people why the research stopped. If the budget ran out, they might want to spend more. If two rounds found nothing new, they can be fairly sure the topic is covered.
 deep: agent-loop#Limits every loop needs | agent-loop#Autonomy is a dial
 ---
-Unlike booking a flight or fixing a failing test, open-ended research has no built-in finish line: there is always one more article, one more report, and one more query to run. Human researchers naturally sense when they have hit diminishing returns and wrap up; left on its own, an agent will happily burn tokens chasing marginal footnotes all night.
+A coding agent is finished when the tests pass. Research is never finished. There is always one more article. People notice at some point that they only read what they know already. An agent goes on reading all night, if you let it.
 
-To make research stop cleanly and predictably, put three checks in code in strict priority order: stop for `"budget"` the moment spend hits the cap, stop for `"rounds"` if the maximum loop count is reached, and stop for `"nothing new"` when two rounds in a row together turn up fewer than two fresh facts, so a single unlucky query never aborts promising research too early.
+So your code decides, with three rules.
+
+## 1. The money is used up
+
+This one comes first, because it always applies, even if something new is being found.
+
+## 2. There were enough rounds
+
+A simple upper limit, in case the other rules do not work.
+
+## 3. Nothing new comes in
+
+This is the interesting one. Count how many **new** facts each round has brought. One empty round is not yet a sign, as it may just have been a bad search. Two weak rounds one after the other are:
+
+```python
+for new_facts in [[5, 3], [5, 0], [5, 0, 4], [5, 1, 0]]:
+    last_two = new_facts[-2:]
+    print(new_facts, "| last two:", sum(last_two), "| stop:", len(new_facts) >= 2 and sum(last_two) < 2)
+```
+
+```output
+[5, 3] | last two: 8 | stop: False
+[5, 0] | last two: 5 | stop: False
+[5, 0, 4] | last two: 4 | stop: False
+[5, 1, 0] | last two: 1 | stop: True
+```
+
+In the third case it was worth going on after the empty round. If the program had stopped after the first zero, it would have missed four facts.
+
+This is called **diminishing returns**: each further round costs as much as the last, but brings less and less.
+
+## Say why it stopped
+
+The function returns the reason, and not just "stop". For the reader, it makes a big difference:
+
+- `"nothing new"`: the subject is probably covered.
+- `"budget"`: there might be more, if somebody pays for it.
+
+```predict
+Q: The budget is used up, and at the same time the last two rounds have brought nothing. Which reason do you give?
+- "nothing new", because it sounds better >> It would even be true. But somebody who reads it learns nothing about the limit.
++ "budget", because the hardest limit comes first >> A fixed order makes the result predictable. Money is the one rule that must never be broken.
+- Both >> The function returns one. If you want more, you could store the numbers as well.
+```
 
 ```build
 === task
-`new_facts` lists how many new facts each round brought. Return the reason to stop, or `None` to go on. In this order: `"budget"` if spent ≥ budget; `"rounds"` if there were `most` rounds; `"nothing new"` if the last two rounds **together** brought fewer than 2 new facts.
+`why_stop(new_facts, spent, budget, most)` returns a reason or `None`. Check in this order:
+
+1. `"budget"`, if `spent` has reached the budget.
+2. `"rounds"`, if there were `most` rounds.
+3. `"nothing new"`, if there were at least two rounds, and the last two **together** brought fewer than 2 new facts.
 === starter
 def why_stop(new_facts: list[int], spent: float, budget: float, most: int = 10) -> str | None:
     if new_facts and new_facts[-1] == 0:
@@ -40,6 +87,12 @@ def why_stop(new_facts: list[int], spent: float, budget: float, most: int = 10) 
         return "nothing new"
     return None
 ```
+
+## What you have now
+
+Research that ends, for a reason you can name. You have all the parts for a team: a plan, briefs, checks, and an end.
+
+In the second stage they get to work. You begin with a single researcher.
 
 ```work Sade, product
 "Competitor X uses twelve agents. We use one. Are we behind?"

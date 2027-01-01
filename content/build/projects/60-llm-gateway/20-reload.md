@@ -1,18 +1,71 @@
 ---
-title: A typing error must not take it down
+title: Settings: check everything before using anything
 stage: Run it for real
 file: settings.py
 gives: Settings are checked as a whole before anything uses them
 prod: A lot of big outages started with a settings change that nobody checked the way they'd check code. Keep settings in Git, review them, test them in CI with **this same function**, and try them on one server first.
 deep: deployment | incidents#Eight you will meet
 ---
-Routes, budgets and limits change weekly, so they live in a file and not in the code. That makes them easy to change, and easy to break: one wrong letter in a model name, and `smart` fails for the whole company.
+Routes, budgets and limits change every week, so they are in a file and not in the code. That makes them easy to change. And easy to break: one wrong letter in the name of a model, and `smart` fails for the whole company. Many large outages began with a small change to a settings file that nobody had tested.
 
-The rule is [[fail-fast]]: read everything, check everything, report **all** problems at once, and only then start using it.
+The rule is [[fail-fast]]: read everything, check everything, and only then begin to use it.
+
+## Report all problems at once
+
+If you stop at the first mistake, somebody corrects it, uploads the file, and sees the next. So collect them in a list, and raise at the end:
+
+```python
+known = {"alpha-large", "beta-large"}
+routes = {"smart": ["alpha-larg"], "fast": []}
+bad = []
+for name, models in routes.items():
+    if not models:
+        bad.append(f"route {name}: needs a list of models")
+    bad += [f"route {name}: no model called {m}" for m in models if m not in known]
+print("\n".join(bad))
+```
+
+```output
+route smart: no model called alpha-larg
+route fast: needs a list of models
+```
+
+## Unknown names are mistakes
+
+If somebody writes `per_minut: 500` and you ignore it, they believe that a limit is active, and there is none. This is worse than an error message. You know this idea from the request in lesson 2.
+
+## Invalid JSON
+
+A missing comma raises a `JSONDecodeError`. The code that reloads the settings expects your `BadSettings`. So turn one into the other, as you did with the errors of the providers:
+
+```python
+import json
+
+try:
+    json.loads('{"routes": {} "budgets": {}}')
+except json.JSONDecodeError as e:
+    print("not valid JSON:", e)
+```
+
+```output
+not valid JSON: Expecting ',' delimiter: line 1 column 15 (char 14)
+```
+
+```predict
+Q: The gateway is running. Somebody loads new settings that contain a mistake. What should happen?
+- It stops, because the settings are invalid >> Then a typing mistake is an outage for the whole company.
++ It reports the mistake, and keeps running with the old settings >> The old ones worked a minute ago. A failed change should change nothing.
+- It uses the parts that are correct >> Half new and half old is a state that nobody has ever tested.
+```
 
 ```build
 === task
-`load_settings` turns JSON text into `Settings`, or raises `BadSettings` with a list `problems`. Check: valid JSON; no unknown names at the top; `routes` not empty, each route a non-empty list of known models; every budget a number of dollars, zero or more; `per_minute` a whole number above 0, 100,000 by default; `patience` 30 seconds by default, above 0. Collect all problems before raising.
+`load_settings(text)` returns `Settings`, or raises `BadSettings` with a list of **all** problems:
+
+1. The text must be valid JSON, and a dictionary without unknown names.
+2. `routes` must not be empty, and each route is a non-empty list of known models.
+3. `budgets`: each is a number, 0 or more. If they are missing, `{}`.
+4. `per_minute`: a whole number above 0, by default 100,000. `patience`: a number above 0, by default 30 seconds.
 === starter
 import json
 from dataclasses import dataclass
@@ -108,3 +161,9 @@ def load_settings(text: str) -> Settings:
         raise BadSettings(bad)
     return Settings(routes, budgets, rate, patience)
 ```
+
+## What you have now
+
+Settings that are either completely right, or not used at all. Keep them in Git like code, let somebody review them, and run **this same function** as an automatic test.
+
+You now have twenty files, and each does its part. It is time to put them together.

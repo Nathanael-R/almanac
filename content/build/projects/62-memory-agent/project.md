@@ -1,8 +1,8 @@
 ---
 title: An assistant that remembers you
 level: Large
-summary: Language models start every request with a blank slate. Build memory as real software: saving facts, updating stale ones, recalling what matters today, and deleting on request.
-teaches: Memory writing, updates and history, recall by relevance and age, the right to be forgotten
+summary: A language model forgets everything after each conversation. Build a memory for it as real software. It stores facts, updates what has changed, recalls what matters today, and deletes on request.
+teaches: Writing memories, updates and history, recall by relevance and age, protection against poisoned memories, the right to be forgotten
 milestones: The parts that do the work :: It keeps facts and knows which are old | The working program :: It remembers across restarts, and people can look inside
 run: python run.py
 ---
@@ -24,22 +24,38 @@ view.table(["Key", "Value", "Since day", "Before that"], [[f["key"], f["value"],
 view.message("Added to the prompt", memory_note(recall(m.current("amara"), ask, today)) or "(nothing)")
 ```
 
-## Where you see this in real products
+## What you will build
 
-Persistent memory is what turns a one-off Q&A box into an assistant that actually feels like it knows your context over weeks and months:
+In January, Amara tells her assistant that she is allergic to peanuts. In March she asks for an idea for a snack, and gets: "How about a peanut bar?" The assistant is not careless. It has simply never heard of the allergy, because a language model remembers **nothing** between two conversations.
 
-- **Consumer assistants.** ChatGPT, Claude, and Gemini all remember your role, preferences, and ongoing projects across sessions using this exact pattern: extracting candidate facts from conversation, reconciling updates, and injecting the most relevant notes into future prompts.
-- **Long-horizon agents.** Autonomous agents that run across days cannot keep every past message inside a single context window, so they maintain structured notes in files or tables and refresh their working memory as tasks evolve.
-- **Dedicated memory layers.** Tools such as Mem0, Zep, and Letta package these mechanics into drop-in services, yet under the hood, every one of them comes down to a structured store, an extraction model, and a ranking function that balances relevance against recency.
+You build what is missing: a [[memory]]. At the end you have a small chat program that remembers across days and restarts. Its owner can look inside, ask where a fact comes from, and delete it.
 
-## What to look for on an engineering team
+The model that answers is a stand-in in `friend.py`, so everything runs in your browser. Like a real model, it can use only what is in its prompt.
 
-Ask someone on the team to pull up **one real user's memory store as a readable table**. If nobody can inspect what the assistant "believes" about a user, engineers cannot debug weird personalization bugs, and users cannot correct mistakes or exercise their right to be forgotten. As you scan that table, watch out for two classic bugs: contradictory facts sitting side by side (like two different home cities) and untrusted text copied out of a pasted email or web page accidentally saved as the user's own preference.
+## Before you start
 
-## Production stack, trade-offs, and what blows up
+You need dictionaries, classes and list comprehensions. In lesson 5 a small database is used. If you have done **ContextTrace**, you know it already. If not, everything you need is explained.
 
-The pure-Python memory table you build here runs locally with simple key-value history; production stacks combine **Postgres** (structured profile tables plus an audit log) and **`pgvector`** or **Qdrant** for episodic recall, or adopt specialized layers like **Mem0**, **Zep**, and **Letta**. Rolling your own schema gives you deterministic conflict resolution, strict retention policies, and cheap debugging, whereas managed memory services accelerate extraction and temporal graphs at the cost of opaque retrieval scoring and another vendor holding sensitive user profiles.
+## How the lessons connect
 
-- **Unbounded memory injection:** Stuffing every recalled note into the system prompt silently crowds out task context, bloats token spend on every turn, and busts prefix prompt caching whenever memory order shifts.
-- **Prompt-injected memory poisoning:** Saving facts extracted from untrusted emails or web pages without provenance checks lets an attacker plant persistent instructions that hijack the user's future sessions.
-- **Incomplete deletion on GDPR/CCPA erasure:** Deleting the user's profile row while leaving extracted memories inside vector indexes, nightly evaluation snapshots, or LLM provider logs creates an immediate compliance violation.
+1. **What to keep** (lesson 1): short facts, not whole conversations.
+2. **What is true now** (lesson 2): people move house, and facts change.
+3. **What to bring back** (lesson 3): the right three facts, not all three hundred.
+4. **What must stay out** (lesson 4): poisoned and expired memories.
+5. **The program** (lessons 5 to 7): a database, the conversation, and controls for the user.
+
+## Why this matters at work
+
+The assistants of the big providers remember people in this way. Agents that work on a task for days need the same thing, to know tomorrow what they found out today. There are finished products for it, such as Mem0, Zep and Letta. Inside, all of them do these steps: extract, store, choose.
+
+If you join a team that has such a memory, ask to see the stored memories of **one** person as a table. If nobody can show them, nobody can say why the assistant claims something strange.
+
+## In production
+
+The facts are usually in a normal database such as PostgreSQL. If there are very many, a vector search helps to find the fitting ones.
+
+What goes wrong most often:
+
+- **Everything goes into the prompt.** It gets longer and longer, costs more and more, and the important things are lost in it.
+- **Strangers write into the memory.** An instruction in an email is saved as if the user had said it, and it works in every conversation from then on.
+- **Deleted only in one place.** The fact is gone from the table, but not from the search index and the backups.

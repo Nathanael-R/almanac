@@ -1,25 +1,69 @@
 ---
-title: Know who is asking
+title: API keys: know who is asking
 stage: One door
 file: keys.py
 gives: Every request belongs to a team, and a leaked key can be switched off
 prod: Real systems also give keys an expiry date, their own permissions and a "last used" time, so you can remove the ones nobody uses. Inside a company you may not see keys at all, but short-lived tokens from the identity system (OIDC or workload identity).
 deep: security#Secrets and system prompts | privacy-and-governance
 ---
-Teams get a key from **us** and never see the provider's keys. That alone removes the worst habit in the company: one provider key, pasted into eleven repositories.
+The teams get a key from **you**, and never see the keys of the providers. This alone removes a bad habit: one provider key that has been copied into eleven projects, and that nobody dares to change.
 
-A key has to answer "which team is this?" thousands of times an hour. It must also be useless to somebody who steals the database.
+Your key has to do two things. It must answer the question "Which team is this?" thousands of times an hour. And it must be useless to somebody who steals your database.
 
 ```predict
 Q: How do we store a team's key?
-- As it is, so we can show it again if they lose it >> Whoever reads the table, or one old backup, can now act as every team.
-- Encrypted >> Better, but the server that decrypts holds the means to decrypt them all.
-+ Only its hash. If they lose it they get a new one >> We never need the key itself, only to recognise it. A [[hash]] can do that and nothing else.
+- As it is, so that we can show it again if they lose it >> Whoever reads the table, or an old backup, can now act as every team.
+- Encrypted >> Better, but the server that decrypts one has the means to decrypt them all.
++ Only its hash. If they lose it, they get a new one >> We never need the key itself, only to recognise it. A [[hash]] can do that and nothing else.
 ```
+
+## Make it, and keep only the fingerprint
+
+`secrets` is Python's module for random values that nobody can predict. (The module `random` is made for games. Its numbers can be calculated.)
+
+```python
+import hashlib, secrets
+
+key = "gw_" + secrets.token_urlsafe(24)
+print(len(key), key.startswith("gw_"))
+
+stored = {hashlib.sha256(b"gw_example").hexdigest(): "search"}
+for guess in [b"gw_example", b"gw_wrong"]:
+    print(guess, "->", stored.get(hashlib.sha256(guess).hexdigest()))
+```
+
+```output
+35 True
+b'gw_example' -> search
+b'gw_wrong' -> None
+```
+
+When a key arrives, you calculate its hash, and look for that. The beginning `gw_` helps scanners that look for keys in published code.
+
+## Reading the header
+
+The key comes in the header `Authorization`, as `Bearer gw_...`. `partition` cuts a text at the first space, and never fails, even if there is none:
+
+```python
+for header in ["Bearer gw_123", "nonsense", ""]:
+    print(header.partition(" "))
+```
+
+```output
+('Bearer', ' ', 'gw_123')
+('nonsense', '', '')
+('', '', '')
+```
+
+## Always the same no
+
+A missing key, an unknown one and a revoked one get exactly the same message. If you wrote "this key has been revoked", a thief would learn which of the stolen keys used to be real.
 
 ```build
 === task
-`issue` makes a new random key that starts with `gw_`, stores only its SHA-256 hash and returns the key once. `authenticate` takes the `Authorization` header and returns the team, or raises 401 `bad_key`. The message must be the same for a missing, unknown and revoked key. `revoke` takes the short id that `issue` stored: the first 8 characters of the hash.
+1. `issue(team)`: make a random key that begins with `gw_`. Store a row under its **hash**, with `id` (the first 8 characters of the hash), `team` and `live`. Return the key, once.
+2. `authenticate(header)`: return the team, or raise 401 `bad_key`, always with the same message.
+3. `revoke(id)`: switch off the row with this `id`.
 === starter
 import hashlib, secrets
 from errors import GatewayError
@@ -96,6 +140,10 @@ class KeyStore:
                 row["live"] = False
 ```
 
-**Passwords need a slow hash, this does not.** People choose weak passwords, so bcrypt or argon2 slow an attacker down on purpose. Our keys are 24 random bytes. Nobody guesses those, so a fast SHA-256 is right, and it runs on every single request.
+## What you have now
 
-**Why one message for all?** "Unknown key" and "revoked key" tell an attacker which of their stolen keys used to work.
+Every request belongs to a team, and a leaked key can be switched off in seconds.
+
+Perhaps you have heard that passwords need a **slow** hash. That is true, because people choose weak passwords. Your keys are 24 random bytes, and nobody guesses those. So the fast SHA-256 is right here, where it runs for every request.
+
+Now you have four files. The next one brings them together.

@@ -1,18 +1,75 @@
 ---
-title: The whole model, from word to next word
+title: A complete GPT, from words to the next word
 stage: The working program
 file: tinygpt.py
 gives: A complete GPT that you can read from top to bottom
 prod: Andrej Karpathy's nanoGPT looks a lot like this, and so do today's open models. They handle positions and normalising a bit differently and have more layers, but you'll recognise most of the code.
 deep: transformers | inference
 ---
-Now everything goes into one class. Words become vectors from a table. Positions are added. Then the same [[attention]] block runs several times. At the end, the vector of the last word is compared with the vector of **every** word in the vocabulary. The closest ones get the highest scores: the [[logits]].
+You have attention, heads, positions, blocks and a cache. This lesson puts them into one class of about sixty lines, and the result is a complete GPT.
 
-This model is untrained, so it writes nonsense. The machine is complete, and only the numbers in it are random. Training changes the numbers, never this code.
+## The path of a text through the model
+
+| Step | In the code |
+|---|---|
+| 1. Every word has a number. Look up its vector in a table | `self.table[i]` |
+| 2. Add the positions | `add_positions` |
+| 3. Run through all layers | `block(x, layer.attention, layer.feed)` |
+| 4. Compare the vector of the **last** word with every word of the vocabulary | `_scores` |
+| 5. The highest score is the next word | `scores.index(max(scores))` |
+
+The scores in step 4 are called [[logits]]. Why the last word? Because of the mask, it is the only one that has seen the whole text.
+
+Step 5 is easy to try alone:
+
+```python
+words = ["cat", "slept", "the"]
+scores = [0.2, 1.7, -0.4]
+print(scores.index(max(scores)), words[scores.index(max(scores))])
+```
+
+```output
+1 slept
+```
+
+## Slow and fast
+
+`write_slowly` sends the whole text through the model for each new word. `write` uses `step`, with a cache for **each layer**. There, two things have to be right:
+
+- **The position.** The new word is word number `p`, not number 0.
+- **The memory.** Each layer needs its own, and it must be the **same** one at every step. If you create a new one each time, the model forgets the text.
+
+The second mistake looks like this in a simple example:
+
+```python
+def remember(word, memory):
+    memory.append(word)
+    return len(memory)
+
+kept = []
+print([remember(w, kept) for w in "abc"])
+print([remember(w, []) for w in "abc"])
+```
+
+```output
+[1, 2, 3]
+[1, 1, 1]
+```
+
+```predict
+Q: The model is untrained, and all its tables are random. What does it write?
+- An error, it cannot work yet >> The calculation works with any numbers.
++ Words without sense, but always the same ones for the same start >> It takes the highest score each time, so there is no chance involved. Only training would give the numbers a meaning.
+- Good sentences, only slowly >> The structure alone knows nothing about language.
+```
 
 ```build
 === task
-`logits(ids)` runs the whole text and returns one score per word of the vocabulary for the **last** position. `write(ids, n)` adds `n` words, always the highest score, using `step` with one memory per layer. `write_slowly` does the same with `logits`. `size()` counts all numbers in the model.
+Three lines are wrong:
+
+1. In `_scores`, use the vector of the **last** word.
+2. In `_step`, take the position pattern for position `p`. Make a list of `p + 1` empty vectors, add positions, and take the one at `p`.
+3. In `_step`, use the memories that were passed in, not new empty ones.
 === starter
 from block import add_positions, block, normalise
 from layer import MultiHead, matmul, random_matrix
@@ -141,6 +198,12 @@ class TinyGPT:
             tables += [l.attention.q, l.attention.k, l.attention.v, l.attention.out, l.up, l.down]
         return sum(len(t) * len(t[0]) for t in tables)
 ```
+
+## What you have now
+
+A GPT. In the large models, the tables contain billions of trained numbers instead of a few hundred random ones, and some details differ. But you could open the code of a real one, such as nanoGPT, and recognise nearly every line.
+
+Since you know every table, you can also count them, for any model in the world.
 
 ```play Fast and slow, the same answer
 look :: Both write the same words. Compare how the time grows when the text gets longer.

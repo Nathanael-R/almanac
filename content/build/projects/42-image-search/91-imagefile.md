@@ -1,18 +1,71 @@
 ---
-title: Read and write real picture files
+title: Read, write and resize picture files
 stage: The working program
 file: imagefile.py
 gives: Pictures from disk, whatever their size, ready for a model
 prod: Be careful with pictures from people you don't know. A tiny file can claim to be 50,000 by 50,000 pixels and use up all your memory when you open it. Check the size it claims first.
 deep: multimodal | security
 ---
-The simplest picture format in the world is PGM: the letters `P2`, the size, the largest value, and then the grey values as plain numbers. Every image program can export it, and you can open it in a text editor.
+So far, the pictures came from a Python file. Real ones are on a disk, in many formats and sizes, and some are damaged. In this lesson you read a real format and bring all pictures to the same size.
 
-Models want one fixed size. So the second job is to **resize**: each new pixel is the average of the old pixels it covers.
+## The simplest picture format
+
+PGM is a format you can open in a text editor. First `P2`, then width, height and the largest value, and then the brightness of each dot. A `#` starts a comment:
+
+```python
+text = "P2 # my picture\n3 2\n255\n0 128 255\n255 128 0\n"
+import re
+
+words = re.sub(r"#[^\n]*", "", text).split()
+print(words[:4], "->", words[4:])
+w, h, top = (int(x) for x in words[1:4])
+print([[round(int(v) / top, 1) for v in words[4:][y * w:(y + 1) * w]] for y in range(h)])
+```
+
+```output
+['P2', '3', '2', '255'] -> ['0', '128', '255', '255', '128', '0']
+[[0.0, 0.5, 1.0], [1.0, 0.5, 0.0]]
+```
+
+`re.sub` removes everything from a `#` to the end of the line. Dividing by the largest value gives numbers from 0 to 1.
+
+## Do not believe what a file says
+
+A file states its size at the beginning. Anybody can write anything there. A tiny file that claims to be 99,999 × 99,999 dots makes a careless program reserve ten billion places in memory, and it dies. So check the size **before** you do anything with it.
+
+Also check that as many values arrive as were promised. If a download was cut off, some are missing. It is better to notice that now than somewhere else later.
+
+## Average, do not pick
+
+To make a picture smaller, each new dot has to represent several old ones. If you simply pick one of them, fine lines disappear completely, or turn into noise. The average is fairer:
+
+```python
+row = [0, 1, 0, 1, 0, 1, 0, 1]
+print("picked:  ", [row[i] for i in range(0, 8, 2)])
+print("averaged:", [(row[i] + row[i + 1]) / 2 for i in range(0, 8, 2)])
+```
+
+```output
+picked:   [0, 0, 0, 0]
+averaged: [0.5, 0.5, 0.5, 0.5]
+```
+
+Picking turns fine stripes into a black area. The average shows a grey one, which is what you see from a distance.
+
+```predict
+Q: A file says "2 2" and contains only three values. What should `read_pgm` do?
+- Fill in 0 for the missing one >> Then a damaged picture looks like a real one with a black dot.
++ Raise an error that names both numbers >> Four were promised and three came. The person knows at once that the file is incomplete.
+- Return the picture with a shorter row >> Then something breaks much later, in a place that has nothing to do with it.
+```
 
 ```build
 === task
-`read_pgm(text)` returns rows of numbers from 0 to 1. `#` starts a comment. Raise `ValueError` for another format, for more than 4,000 pixels in one direction, and when the number of values does not match. `write_pgm(image)` is the way back, with 255 levels. `resize(image, size)` returns `size × size` averages.
+Three lines are wrong:
+
+1. Refuse a picture whose width or height is not between 1 and `MOST_PIXELS`.
+2. Refuse a picture if the number of values is not `w * h`.
+3. In `resize`, return the **average** of all cells that a new dot covers.
 === starter
 import re
 
@@ -95,3 +148,9 @@ def resize(image: list[list[float]], size: int) -> list[list[float]]:
 
     return [[average(y, x) for x in range(size)] for y in range(size)]
 ```
+
+## What you have now
+
+Real files, safely read, in any size you need. The habit from this lesson applies to every upload from strangers: check what it claims before you act on it.
+
+All pictures have the same size now. How do you compare two of them?

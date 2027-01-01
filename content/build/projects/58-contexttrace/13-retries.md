@@ -1,5 +1,5 @@
 ---
-title: Try again, politely
+title: Retry, politely, and know when to stop
 stage: Index it by itself
 file: retries.py
 node: worker
@@ -9,7 +9,31 @@ deep: reliability#Retries | model-apis#Errors | reliability#Timeouts
 repo: chunking.py
 probe: status = "failed" :: Any error marks the document `failed` for good, even a two-second network hiccup.
 ---
-The embedding service answers `429 Too Many Requests`. Wait and it will work. Or it answers `400 Bad Request`: the text is too long, and it will be too long tomorrow too. The first is a [[transient-error]], the second is permanent. Retrying the second is only noise.
+The embedding service replies: `429 Too Many Requests`. Wait for a moment, and it will work. Or it replies: `400 Bad Request`, the text is too long. That will still be so tomorrow. Trying again only makes sense in the first case, which is called a [[transient-error]].
+
+The [[status-code]] tells you which case it is:
+
+| Code | Meaning | Try again? |
+|---|---|---|
+| 429 | too many requests | yes, a little later |
+| 500, 502, 503, 504 | the other side has a problem | yes |
+| 408 | took too long | yes |
+| 400, 401, 413, 422 | something is wrong with your request | no, a person has to change something |
+
+## How long to wait?
+
+If you wait one second every time, you keep knocking at the door of a service that is just trying to get up. So double the waiting time after each try, up to a limit. This is called exponential [[backoff]]:
+
+```python
+base, cap = 1, 60
+print([min(cap, base * 2 ** (attempt - 1)) for attempt in range(1, 9)])
+```
+
+```output
+[1, 2, 4, 8, 16, 32, 60, 60]
+```
+
+There is one more problem. If a service fails, it fails for **everybody** at the same moment. If all of them wait exactly the same time, they all come back at the same moment too. Compare the three ways:
 
 ```play A hundred clients come back
 select plan = same wait, doubling, doubling + jitter :: How they wait
@@ -27,9 +51,38 @@ view.bars([(f"{i} s", v, str(v), "bad" if v > 50 else "") for i, v in enumerate(
 view.say({"same wait": "All hundred return together, again and again. The service falls over each time it gets up. This is a [[retry-storm|retry storm]].", "doubling": "Fewer waves, but each wave is still everybody at once.", "doubling + jitter": "Randomness spreads them out. The service gets room to recover."}[plan], "good" if "jitter" in plan else "bad")
 ```
 
+The cure is chance. Each one waits a random time between 0 and the calculated value. This is called **jitter**.
+
+If the server says itself how long to wait (`Retry-After`), wait at least that long.
+
+## Stop at some point
+
+After five attempts, it is over. The job is marked as `dead`, and a person can look at it. It must not simply disappear, since a customer's document depends on it.
+
+```python
+print(max(0.4, 20), max(3.0, None or 0))
+```
+
+```output
+20 3.0
+```
+
+This is a small trick for the solution: `None or 0` gives 0 if the server has said nothing.
+
+```predict
+Q: Your code tries three times. It uses a library that also tries three times. And a gateway in between does the same. How often is a failing service called?
+- 9 times >> You add where you should multiply.
++ 27 times >> 3 × 3 × 3. A service that is already struggling gets 27 times the load. Only one place should repeat.
+- 3 times >> Only if the other two were switched off.
+```
+
 ```build
 === task
-`next_step` decides after a failure. Permanent error, or no attempts left: `("dead", None)`. Otherwise `("retry", seconds)`, where the wait is random between 0 and `base * 2 ** (attempt - 1)`, never above `cap`. If the server sent `retry_after`, wait at least that long.
+`next_step(...)` should return `("dead", None)` or `("retry", seconds)`:
+
+1. Dead, if the status is not in `TRANSIENT`, or if `attempt` has reached `most`.
+2. Otherwise the waiting time is `min(cap, base * 2 ** (attempt - 1))`, multiplied by `rand()`.
+3. It must not be shorter than `retry_after`, if there is one.
 === starter
 import random
 
@@ -68,6 +121,12 @@ def next_step(status: int, attempt: int, retry_after: float | None = None, most:
     wait = min(cap, base * 2 ** (attempt - 1)) * rand()
     return "retry", max(wait, retry_after or 0)
 ```
+
+## What you have now
+
+A polite client: patient with short faults, and honest about hopeless ones. The function gets its random numbers from outside, so a test can check it exactly. This is a good habit for time and chance.
+
+The worker can now deal with errors. One danger remains: what do users see while a document is being replaced?
 
 ```work Ines, on call
 "There are 340 messages in the [[dead-letter-queue|DLQ]]. Just replay them?"

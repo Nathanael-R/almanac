@@ -1,23 +1,80 @@
 ---
-title: Knowledge that waits until it is needed
+title: Skills: instructions that wait until they are needed
 stage: The parts that do the work
 file: skills.py
 gives: Folders of know-how that cost almost nothing until used
 prod: This is the open **Agent Skills** format: a folder with a `SKILL.md`, plus scripts and notes if you need them. Many coding agents can read it, so you can write down how your company does something once and use it in several tools.
 deep: harness#Skills: know-how in a folder | context-engineering#Just in time beats just in case
 ---
-Your company has forty procedures. All of them in the system prompt would cost tokens on every call and blur what matters. So the agent sees only a list: name, and when to use it. It opens the full text when a task fits. This is [[progressive-disclosure]].
+Your company has forty procedures: how to write the weekly report, how to check travel expenses, and so on. An agent should know all of them. If you put all forty into the system prompt, every single call pays for them, and the one that matters disappears among 39 others.
+
+People solve this with a table of contents. You read a list of titles, and open only the page you need. The same idea for agents is called [[progressive-disclosure]]: the agent sees one line for each procedure, and opens the full text when a task fits.
+
+## A skill is a text file
+
+At the top, between two lines of `---`, stand a name and a description. Below are the instructions:
+
+```python
+from office import SKILLS
+
+print(SKILLS["expenses"])
+```
+
+```output
+---
+name: expenses
+description: Checks expense claims against the travel policy. Use for receipts, claims and travel costs.
+---
+1. Read the claim.
+2. Compare every line with the policy.
+```
+
+This format is open and is called **Agent Skills**. Many tools can read it, so its rules matter. For example, a name consists of small letters, digits and single hyphens.
+
+## Take the file apart
+
+A regular expression separates the top from the rest. Then you split each line at the colon. `partition` cuts only at the **first** one, so a description may contain more of them:
+
+```python
+line = "description: Use for: receipts"
+key, _, value = line.partition(":")
+print(repr(key), repr(value), repr(value.strip()))
+```
+
+```output
+'description' ' Use for: receipts' 'Use for: receipts'
+```
+
+Notice the space at the beginning of the value. Without `strip`, it would be part of the name, and no search would ever find the skill.
+
+To check the name, `re.fullmatch` requires that the **whole** text fits the pattern:
+
+```python
+import re
+
+for name in ["weekly-report", "Weekly Report", "a--b", "-a"]:
+    print(name, bool(re.fullmatch(r"[a-z0-9]+(-[a-z0-9]+)*", name)))
+```
+
+```output
+weekly-report True
+Weekly Report False
+a--b False
+-a False
+```
 
 ```predict
-Q: A skill never gets used, although it is good. Where do you look first?
-- In its instructions >> The model never got that far. It has not read them.
-+ In its description >> That one line is all the model sees when it decides. Say what it does **and when to use it**.
-- In the model's settings >> Possible, but rarely the reason.
+Q: One of your skills is good, but the agent never uses it. Where do you look first?
+- In its instructions >> The agent never got that far. It has not read them.
++ In its description >> This one line is all the model sees when it decides. It has to say what the skill does **and when to use it**.
+- In the settings of the model >> Possible, but rarely the reason.
 ```
 
 ```build
 === task
-`parse_skill` splits a `SKILL.md` into `{"name", "description", "body"}`. The format's rules: the name has 1 to 64 characters, small letters, digits and single hyphens, no hyphen at the ends. The description has 1 to 1024 characters. Otherwise raise `ValueError`. `catalogue` gives one line per skill, `- name: description`. `open_skill` returns the body, or raises `ValueError` listing the known names.
+1. In `parse_skill`, remove the spaces around the key and the value.
+2. Check the name with the pattern above, and refuse one with more than 64 characters.
+3. `catalogue` should show only name and description of each skill, and not the instructions.
 === starter
 import re
 
@@ -93,6 +150,12 @@ def open_skill(skills: dict, name: str) -> str:
         raise ValueError(f"No skill {name!r}. There are: {', '.join(skills)}")
     return skills[name]["body"]
 ```
+
+## What you have now
+
+Know-how that costs one line until it is needed. In the experiment you can see how much forty skills save. A company can write down once how it works, and use this in several tools.
+
+Instructions are not the only thing that fills up the desk. Tools do it too.
 
 ```play What do forty skills cost?
 range count = 1 60 1 40 :: Skills in the company

@@ -1,18 +1,60 @@
 ---
-title: Learn from the people who correct it
+title: Learn from corrections without training
 stage: The working program
 file: feedback.py
-gives: Every correction makes tomorrow's sorting better, without any training
+gives: Every correction makes tomorrow's sorting better
 prod: People call this a [[data-flywheel]]. Users correct mistakes, the corrections improve the sorter, and more people use it. For that to work, correcting has to take one click, and you need to know who made each correction.
 deep: datasets | embeddings
 ---
-Your classifier compares a message with examples. So a correction needs no training run. It is simply **one more example**, and it counts from the next message on.
+A message about a login problem arrives at the billing team. A colleague moves it to the right place, and the program learns nothing from that. Tomorrow the same mistake happens again.
 
-What if two people disagree about the same message? The later word wins, but the file keeps both, with names and times. When quality drops one day, you can see whose examples came in.
+Your classifier compares messages with examples. So a correction is simply **one more example**. There is no training. It counts from the next message on.
+
+## Keep a record of who said what
+
+The corrections go into a JSON Lines file, as in the chat client: one line for each, only ever added at the end. When the program starts, it reads the file from top to bottom and applies the lines in order. This is called **replaying** the file.
+
+```python
+import json
+
+lines = ['{"text": "I cannot pay", "label": "bug", "by": "ada"}',
+         '{"text": "i cannot  pay", "label": "billing", "by": "ravi"}']
+known = {}
+for line in lines:
+    row = json.loads(line)
+    key = " ".join(row["text"].lower().split())
+    known[key] = row["label"]
+print(known)
+```
+
+```output
+{'i cannot pay': 'billing'}
+```
+
+Two people disagreed, and the later one won, because assigning to an existing key replaces its value. The file still contains both, with names. If the quality drops one day, you can find out whose examples caused it.
+
+## One key for the same text
+
+Look at the key again. `lower()` ignores capitals, and `" ".join(text.split())` turns several spaces into one. Without that, "I cannot pay" and "i cannot  pay" would be two examples with two different labels, and they would vote against each other.
+
+## Refuse unknown labels
+
+If somebody types `biling`, the program must not found a new team with that name. A label that does not exist is an error, and the message should list the valid ones.
+
+```predict
+Q: The file contains two corrections for the same message: first "bug", later "access". What should the program do when it starts?
+- Keep the first, it was there earlier >> Then a wrong correction could never be corrected.
++ Use the later one, and leave both in the file >> The newest word counts, and the history stays visible.
+- Delete the older line >> Then nobody could see that there was a disagreement, or who was involved.
+```
 
 ```build
 === task
-`Examples(path, start, embed)` begins with the `start` pairs and then replays the file. `add(text, label, by)` appends one JSON line and counts at once. The same text, ignoring case and extra spaces, has **one** label: the latest. An unknown label raises `ValueError`. `vectors()` gives `(vector, label)` pairs, and computes each vector only once.
+Three lines in `Examples` are wrong:
+
+1. `key` should ignore capitals and extra spaces.
+2. `_keep` should always store the **latest** label. `setdefault` keeps the first one.
+3. `add` should refuse a label that is not in `self.labels`.
 === starter
 import json, os
 
@@ -106,3 +148,9 @@ class Examples:
     def vectors(self) -> list[tuple[list[float], str]]:
         return [(vector, label) for label, vector in self.known.values()]
 ```
+
+## What you have now
+
+A classifier that improves while people do their normal work. Users correct it, the corrections make it better, and a better tool gets more users. People call this a [[data-flywheel]]. It only works if a correction takes a single click.
+
+The last lesson puts everything together, and gives the program the right to say "I don't know".

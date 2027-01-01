@@ -1,18 +1,81 @@
 ---
-title: One database, a hundred companies, no mix-ups
+title: One database without mix-ups
 stage: The working program
 file: datastore.py
 gives: Nobody can forget the customer filter, because there is no way to leave it out
 prod: Postgres has row-level security for this. The usual accident is a report somebody wrote on a Friday, with `WHERE tenant = ...` missing.
 deep: architecture | security | privacy-and-governance
 ---
-Every row belongs to a customer. If each query has to remember `WHERE tenant = ?`, then one day somebody forgets it.
+All the customers' data is in one table. In each row it says who it belongs to. So each query needs `WHERE tenant = ?`. And one Friday afternoon, somebody writes a small report and forgets it.
 
-So hand out a **door** instead of the database: `store.for_tenant("acme")` gives an object that knows only Acme. Whoever holds it cannot even ask about others.
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("CREATE TABLE answers (tenant, cost)")
+db.executemany("INSERT INTO answers VALUES (?, ?)", [("acme", 3), ("globex", 900), ("acme", 2)])
+print("with the filter:   ", db.execute("SELECT SUM(cost) FROM answers WHERE tenant = ?", ("acme",)).fetchone()[0])
+print("without the filter:", db.execute("SELECT SUM(cost) FROM answers").fetchone()[0])
+```
+
+```output
+with the filter:    5
+without the filter: 905
+```
+
+There is no error, only a number. Acme gets the bill for Globex.
+
+## Make the mistake impossible
+
+You could tell everybody to take better care. That helps until next Friday. It is better if one **cannot** forget it. Nobody gets the database itself. They get a door that leads into only one room:
+
+```python
+from datastore import Store
+
+store = Store()
+store.for_tenant("globex").save("gus", "secret plan?", "yes", 900, "2026-03-14")
+door = store.for_tenant("acme")
+door.save("ada", "opening hours?", "9 to 5", 3, "2026-03-14")
+print(door.answers())
+print(door.spent("2026-03"))
+```
+
+```output
+[{'who': 'ada', 'question': 'opening hours?', 'answer': '9 to 5', 'cost': 3.0, 'day': '2026-03-14'}]
+3.0
+```
+
+Whoever holds `door` cannot even ask for Globex. There is no parameter for it. The filter is written once, inside the class, and you check it there very carefully.
+
+```predict
+Q: A colleague says: "I check in every code review whether the filter is there. That is enough." What do you answer?
+- That is enough, if they are careful >> For how many years, and who does it during their holidays?
++ A design in which the mistake cannot happen is better than any amount of care >> People get tired. This idea is worth more than any single trick in this project.
+- Then we do not need the review any more >> Oh yes, you do, for everything else.
+```
+
+## Do not keep it for ever
+
+Each customer has a number of days, `keep_days`. What is older has to go. SQLite can calculate with dates:
+
+```python
+import sqlite3
+
+print(sqlite3.connect(":memory:").execute("SELECT date('2026-03-21', '-7 days')").fetchone()[0])
+```
+
+```output
+2026-03-14
+```
+
+If you write dates as year-month-day, you can compare them like texts. The older ones are smaller.
 
 ```build
 === task
-`Store(path)` has `for_tenant(name)`, which returns a `Door` with `save(who, question, answer, cost, day)`, `answers()`, `spent(month)` and `erase()`. Days are texts like `2026-03-14`; a month is `2026-03`. `answers` returns dicts, newest first. For `erase_tenant`, the store also offers `delete(tenant)` and `count(tenant)`. `expire(tenant, keep_days, today)` deletes what is older and returns how many.
+Two mistakes are in the queries, and neither raises an error:
+
+1. `spent` adds up the costs of all customers.
+2. `expire` deletes the new rows and keeps the old.
 === starter
 import sqlite3
 
@@ -122,3 +185,9 @@ class Store:
         with self.db as db:
             return db.execute("DELETE FROM answers WHERE tenant = ? AND day < date(?, ?)", (tenant, today, f"-{keep_days} days")).rowcount
 ```
+
+## What you have now
+
+A database in which mixing up customers is not a question of care any more. PostgreSQL can do the same with its row-level security. Then even a query without a filter returns only the rows of one customer.
+
+The rules, the store, the diary: everything is there. Now a request comes in.

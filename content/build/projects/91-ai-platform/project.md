@@ -1,8 +1,8 @@
 ---
 title: A platform for many customers
 level: Expert
-summary: Bring everything together into a multi-tenant AI platform serving a hundred companies at once, where every customer gets custom configuration, strict data isolation, tamper-evident audit logs, verified deletion, and safe staged rollouts.
-teaches: Tenant configuration, scoped access, audit logs, deletion everywhere, release stages
+summary: The last project brings everything together. A hundred companies use the same AI service, and each has its own settings, rights, budget and data. None of them may ever see anything of another. You build the rules, and the service that keeps them.
+teaches: Settings per customer, rights, quotas, audit logs, deletion everywhere, releases in rings
 milestones: The parts that do the work :: Each rule works alone | The working program :: One service with keys, budgets, export, deletion and an audit log
 run: python run.py
 brief: capstone
@@ -22,21 +22,37 @@ view.say(f"{action}: " + ("allowed." if ok else f"refused. {why}"), "good" if ok
 view.say(f"In the log: {log.rows[-1]['who']} tried to {action}: {log.rows[-1]['result']}. Log intact: {log.intact()}.")
 ```
 
-## Where you see this in real products
+## What you will build
 
-Shipping an AI feature for one friendly beta user is exciting; turning it into a B2B platform that enterprise security teams trust is a whole separate discipline:
+Your assistant is good. A first company uses it, then a second. Then a large one asks, and sends a list of 200 questions. "Who can see our data? Can you prove it? What happens if we leave? Can we stay on the old version? What if another customer overloads you?"
 
-- **Every enterprise AI SaaS product.** The day your sales team lands its first large corporate customer, a 200-question security and compliance questionnaire lands in engineering's inbox, asking about tenant isolation, role-based access, audit trails, data retention, and right-to-erasure guarantees. This project builds the concrete mechanics behind almost all of those answers.
-- **Internal AI platforms.** Inside large organizations, a central platform team serves dozens of internal business units with the same requirements: separate budgets, separate model policies, strict data boundaries between HR, legal, and engineering, and staged feature rollouts.
+These are not questions about the model. They decide whether anybody buys your product.
 
-## What to look for on an engineering team
+You build a platform that has a good answer to each of them. Several customers, called **tenants**, share one service. Each has its settings, and pays for a plan. Every request passes through the same door. Everything is written down in a diary that nobody can falsify. And if somebody leaves, everything is really gone.
 
-Two hands-on tests tell you more about a multi-tenant platform's health than any architecture diagram. First, **try offboarding and deleting a test customer**, then inspect what was left behind across object storage, vector indexes, semantic caches, application logs, and evaluation datasets. Lingering copies are one of the most common compliance failures. Second, check how customer-specific rules are stored: clean platforms keep per-tenant policies in structured configuration tables, whereas aging, fragile codebases hide `if tenant == "acme":` branches scattered across twenty files.
+## Before you start
 
-## Production stack, trade-offs, and what blows up
+This is the last project, and it assumes that you are confident with classes, dictionaries and a little SQL. You do not need to have done all the others. If an idea has appeared before, it is briefly explained again.
 
-The pure-Python tenant wrapper you build here enforces scoped dictionaries and an append-only log in one process; production platforms enforce isolation with **PostgreSQL Row-Level Security (RLS)**, per-tenant keys (**AWS KMS**/**Vault**), isolated vector namespaces (**Qdrant**, **Turbopuffer**, **`pgvector`**), **Redis** rate/budget limiters, and immutable audit sinks (**S3 Object Lock**). Shared-pool tenancy keeps costs low and deploys simple, whereas dedicated silos (separate DBs or VPCs) satisfy regulated banks and healthcare buyers at a steep operational multiplier.
+## How the lessons connect
 
-- **Missing tenant filter in a vector index or semantic cache:** One forgotten `WHERE tenant_id = $1` (or a cache keyed only by prompt text) serves Customer A's contract inside Customer B's answer.
-- **Noisy-neighbor spend and rate exhaustion:** Without per-tenant token buckets and hard budget caps, one customer's runaway script burns your shared provider quota and takes down every other tenant.
-- **Orphaned copies during offboarding:** Deleting primary rows while leaving tenant embeddings, fine-tuned adapters, or eval exports behind turns routine churn into a failed compliance audit.
+1. **Who gets what?** (lessons 1 to 3): settings, rights and quotas for each customer.
+2. **What can you prove?** (lessons 4 and 5): a diary that cannot be falsified, and deletion you can check.
+3. **How do you change something?** (lesson 6): new versions, the careful customers last.
+4. **The service** (lessons 7 to 9): a database without mix-ups, every request through every rule, and the open door for customers.
+
+## Why this matters at work
+
+Every product for companies reaches this point. Large companies also build such platforms for themselves, with departments instead of customers: the personnel department must not see what the legal department asks.
+
+You can get to know such a platform with two tests. Create a customer, delete it, and search for what is left. And search the code for `if tenant == "acme"`. The more often you find it, the more carefully you should tread.
+
+## In production
+
+PostgreSQL can keep the customers' rows apart itself (row-level security). Each customer has a key of their own, quotas are in Redis, and the diary is in a store where nothing can be changed.
+
+What goes wrong most often:
+
+- **One forgotten filter.** In a search or a cache the customer is missing, and one gets the contract of another as an answer.
+- **One loud customer.** Their script uses up the shared limit, and everybody else gets errors.
+- **Forgotten copies.** The customer is deleted, but not in the search index, and not in the test questions.

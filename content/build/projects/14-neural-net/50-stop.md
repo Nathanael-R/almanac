@@ -1,24 +1,68 @@
 ---
-title: Learned, or memorised?
+title: Overfitting: know when to stop training
 stage: The parts that do the work
 file: stopping.py
 gives: Training that stops at the right moment
 prod: This is **early stopping**, and the setting is usually called `patience`. Hosted fine-tuning tools draw training loss and validation loss on one chart. When the two lines start to separate, stop and keep the best checkpoint.
 deep: machine-learning#Bias, variance, and reading two numbers | fine-tuning#Reading the curves
 ---
-If you keep running the training loop long enough, the loss on your training examples will keep falling, sometimes all the way to nearly zero. That sounds like victory, yet a network with enough weights can simply memorise its training rows, quirks and typos included, instead of learning the underlying pattern. That trap is called [[overfitting]].
+If you train long enough, the loss on your examples gets close to zero. That sounds perfect. But a network with enough weights can reach it by **memorising** every example, including the strange ones and the typing mistakes. Then it knows your examples and nothing else. This is called [[overfitting]].
 
-The only way to spot it is to hold back a **validation set** of examples the network never trains on, and measure its loss there after every step. Early on, both losses drop together; eventually, validation loss bottoms out and starts climbing even as training loss keeps falling. Because real validation curves wobble a little, you wait for a few unimproved steps in a row before calling time and rolling back to the best step you saw.
+## Test on examples it has never seen
+
+You cannot see overfitting in the training loss. So you keep some examples aside and never train on them. This is the **validation set**. After every step, you also measure the loss there. A typical run looks like this:
+
+| Step | Training loss | Validation loss | |
+|---|---|---|---|
+| 1 | 0.90 | 0.92 | both fall: it learns |
+| 2 | 0.50 | 0.55 | |
+| 3 | 0.30 | 0.41 | the best moment |
+| 4 | 0.18 | 0.46 | they part ways: it starts to memorise |
+| 5 | 0.09 | 0.58 | |
+
+The model from step 3 is the one you want, although the training loss went on improving.
+
+## Patience
+
+Real curves wobble. If you stopped at the first rise, you would often stop too early. So you accept a few steps without improvement before you give up. Their number is called `patience`. The procedure is known as **early stopping**.
+
+To do that, you remember the **position** of the best value so far. `enumerate` gives you both position and value:
+
+```python
+losses = [5, 3, 3.1, 2, 4]
+best = 0
+for i, loss in enumerate(losses):
+    if loss < losses[best]:
+        best = i
+    print(f"step {i}: loss {loss}, best so far at step {best}, {i - best} steps ago")
+```
+
+```output
+step 0: loss 5, best so far at step 0, 0 steps ago
+step 1: loss 3, best so far at step 1, 0 steps ago
+step 2: loss 3.1, best so far at step 1, 1 steps ago
+step 3: loss 2, best so far at step 3, 0 steps ago
+step 4: loss 4, best so far at step 3, 1 steps ago
+```
+
+```predict
+Q: The validation losses are `5, 3, 3.1, 2, 4, 5, 6` and patience is 3. Which step should be kept?
+- Step 1, because step 2 was worse >> One bad step is a wobble. Patience is there to get past it.
++ Step 3, with a loss of 2 >> After it come three steps without improvement, so you stop and go back to it.
+- Step 6, the last one >> It is the worst since the beginning.
+```
 
 ```build
 === task
-`best_step` gets the validation loss after each step and returns the index at which to stop: the lowest value seen before `patience` steps in a row brought no improvement.
+`best_step(val_losses, patience)` receives the validation loss after each step and returns the position of the step to keep.
+
+Go through the losses and remember the position of the best one. Once `patience` steps have passed without a new best, stop looking, even if a better value would come later. You could not know that in a real run.
 === starter
 def best_step(val_losses: list[float], patience: int = 3) -> int:
     return len(val_losses) - 1
 === lines
-patience: int = 3 :: Validation loss wobbles. Stopping at the first rise is too nervous, and waiting for ever wastes money. Patience is how many bad steps in a row you accept.
-return len( :: "The last one" is what you get if you do nothing. The best model is often an earlier one, so training scripts save a copy each time the validation loss improves. That copy is a **checkpoint**.
+patience: int = 3 :: How many steps without improvement you accept.
+return len( :: This always returns the last step. The best one is often earlier. Real training scripts save a copy of the model, a **checkpoint**, each time the validation loss improves.
 === check
 Still improving :: best_step([5, 4, 3, 2]) == 3
 Turns around :: best_step([5, 3, 2, 3, 4, 5, 6]) == 2
@@ -36,6 +80,12 @@ def best_step(val_losses: list[float], patience: int = 3) -> int:
             break
     return best
 ```
+
+## What you have now
+
+You know the difference between learning and memorising, and how to see it. If someone tells you that their model is 99.8% right, your first question is now: *on which data?*
+
+These five lessons contain the full method. The remaining three turn it into a tool you can use on real data, starting with a training loop that has all of this built in.
 
 ```play Two curves part ways
 look :: The best moment to stop is where the second curve turns up again.

@@ -6,15 +6,72 @@ gives: The exact cost of an answer, and the most it could have cost
 prod: Prices change, and cached input, batch jobs and long prompts are priced differently. Keep a **date** with each price, and save what each request cost when it ran. Otherwise last month's report changes when you update a price.
 deep: cost-and-latency#Measure first | cost-and-latency#Unit economics
 ---
-Last month one team left a loop running over a weekend. Nobody noticed until the invoice. This stage makes that impossible, and it begins with knowing what a request costs.
+Last month, one team left a loop running over the weekend. Nobody noticed, until the invoice came. This stage makes that impossible. It begins with the question of what a single request costs.
 
-First, how to store money. `0.1 + 0.2` is `0.30000000000000004` in nearly every language. Add up a million requests like that and your books do not match the invoice. So money is counted in **whole units of something small**. We use the millionth of a dollar, the *micro-dollar*.
+## Computers cannot count cents exactly
 
-There is a nice coincidence: 4 dollars per million tokens is exactly 4 micro-dollars per token.
+```python
+print(0.1 + 0.2)
+total = 0
+for _ in range(1000):
+    total += 0.1
+print(total)
+```
+
+```output
+0.30000000000000004
+99.9999999999986
+```
+
+Numbers with a decimal point are stored with tiny errors. Over a million requests they add up, and your books do not match the invoice. So money is counted in **whole units of something small**. Banks use cents. A single token costs much less than a cent, so you use the millionth of a dollar, the **micro-dollar**.
+
+That fits nicely with the prices, which are given per million tokens: 4 dollars for a million tokens are exactly 4 micro-dollars for one.
+
+```python
+from world import MODELS
+
+m = MODELS["alpha-large"]
+print("in:", m["in"], "out:", m["out"])
+print("1000 in, 100 out:", 1000 * m["in"] + 100 * m["out"], "micro-dollars")
+```
+
+```output
+in: 4.0 out: 20.0
+1000 in, 100 out: 6000.0 micro-dollars
+```
+
+The output costs five times as much for each token. If you forget this, your estimate is far too low.
+
+## Always round up
+
+If you round normally, a very small request costs 0. A million times nothing is still nothing, and that is not what the invoice says. So round up:
+
+```python
+import math
+
+print(round(0.1), math.ceil(0.1))
+print(math.ceil(3 * 0.1 * 10), math.ceil(round(3 * 0.1 * 10, 6)))
+```
+
+```output
+0 1
+4 3
+```
+
+The second line shows why there is a `round` inside: the tiny error would otherwise turn 3 into 4.
+
+```predict
+Q: You want to know, **before** a request is sent, whether there is enough money for it. What do you calculate with for the answer?
+- With a typical length, such as 200 tokens >> It is right on average. But the budget must hold for a long answer too.
++ With `max_tokens`, the most that is allowed >> Only this limit is guaranteed. Whatever is left over is given back afterwards.
+- With zero, since the answer does not exist yet >> Then you have left out the expensive part.
+```
 
 ```build
 === task
-`cost` returns whole micro-dollars, **rounded up**. `worst_case` is the most a request can cost on one model: its estimated `size` going in, and all of `max_tokens` coming out. `dollars` shows an amount to people, such as `$0.0021`, with four decimals.
+1. `cost(model, input, output)`: whole micro-dollars, with both prices, rounded up. Use `math.ceil(round(..., 6))`.
+2. `worst_case(req, model)`: the estimated `size` going in, and **all** of `max_tokens` coming out.
+3. `dollars(micros)`: an amount for people, with four decimals, such as `$0.0021`.
 === starter
 import math
 from messages import Request, size
@@ -56,6 +113,12 @@ def worst_case(req: Request, model: str) -> int:
 def dollars(micros: int) -> str:
     return f"${micros / 1_000_000:.4f}"
 ```
+
+## What you have now
+
+The exact price of a request, and the highest it can reach. In production, keep a date with each price, and save what a request cost **when it ran**. Otherwise last month's report changes as soon as you enter a new price.
+
+`worst_case` may seem pessimistic. The next lesson shows what it is for.
 
 ```play What one request costs
 pick shape = chat:A chat message, doc:A 40 page document, agent:One step of a long agent task :: What is sent

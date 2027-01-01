@@ -1,18 +1,67 @@
 ---
-title: Compare answers, not text
+title: Execution accuracy: compare results, not queries
 stage: The parts that do the work
 file: sqleval.py
 gives: A fair score for generated SQL
 prod: Public benchmarks call this [[execution-accuracy|execution accuracy]]. Twenty real questions from your own company will tell you more than their leaderboards. Look out for a [[sql-join|join]] that repeats rows, because it makes the totals too high.
 deep: evaluation#Three kinds of grader | retrieval-evaluation
 ---
-There are dozens of valid ways to write the exact same SQL query. One model writes `SELECT count(*) FROM orders`; another writes `SELECT COUNT(id) FROM orders AS o`. If your grader compares the raw query strings, it marks perfectly accurate SQL wrong, and hides real gains whenever you improve your prompt or schema notes.
+You want to know how good the generated queries are. As in the evaluation lab, you need questions with known answers. For each one, somebody has written the right query. How do you compare it with the model's?
 
-The honest way to grade generated SQL is to run both the candidate query and the reference query against the same database and compare **the rows that come back**. A few small details keep that comparison fair: round floating-point numbers slightly, count syntax errors as wrong, preserve row order only when the reference query actually uses `ORDER BY`, and keep duplicate rows intact so missing `DISTINCT` bugs never slip through.
+## Different text, same answer
+
+The same question can be asked in many ways:
+
+```python
+from readonly import run_query
+from shop import connect
+
+db = connect()
+a = "select count(*) from orders"
+b = "select count(id) from orders as o"
+print(a == b)
+print(run_query(db, a)["rows"], run_query(db, b)["rows"])
+```
+
+```output
+False
+[(6,)] [(6,)]
+```
+
+If you compare the text, a perfect query counts as wrong. So run both, and compare **what comes back**. This is called [[execution-accuracy]].
+
+## What counts as the same?
+
+- **Order.** Without `order by`, a database may return the rows in any order. So sort both results before you compare. Only if the right query contains `order by` does the order belong to the answer.
+- **Rounding.** 145.0001 and 145 are the same amount.
+- **Duplicates.** If the model returns `Lagos` twice and it should appear once, that is a mistake. So compare sorted lists, not sets, because a set would hide it:
+
+```python
+got, want = [("Lagos",), ("Lagos",), ("Oslo",)], [("Oslo",), ("Lagos",)]
+print("as sets:", set(got) == set(want))
+print("as sorted lists:", sorted(got, key=repr) == sorted(want, key=repr))
+```
+
+```output
+as sets: True
+as sorted lists: False
+```
+
+`key=repr` compares the rows as text. Otherwise Python cannot sort numbers together with empty values.
+
+- **Errors.** A query that does not run is wrong.
+
+```predict
+Q: The model's query forgets that refunded orders do not count. Your test database has no refunded orders. What does the test say?
++ Right, although the query is wrong >> By chance, both return the same number. Good test data contains exactly the cases in which a mistake makes a difference.
+- Wrong, the queries are different >> You only compare the results, and those are the same.
+- It reports an error >> The query runs without any problem.
+```
 
 ```build
 === task
-`same_result` runs both queries and compares the rows: as a sorted collection, or in order if the correct query contains `order by`. Numbers are equal within 0.01. A query that fails is wrong. `accuracy` returns the share that is right.
+1. `same_result(db, sql, gold)` runs both queries with `run_query` and compares the rows. Round numbers to 2 decimals. If the model's query raises a `ValueError`, return `False`. Unless `gold` contains `order by`, sort both lists.
+2. `accuracy` is finished already. Look at how short it is.
 === starter
 from readonly import run_query
 
@@ -53,6 +102,12 @@ def same_result(db, sql: str, gold: str) -> bool:
 def accuracy(db, pairs: list[tuple[str, str]]) -> float:
     return sum(same_result(db, a, b) for a, b in pairs) / len(pairs)
 ```
+
+## What you have now
+
+A fair number. In the experiment you can see how much the notes from lesson 1 are worth. Twenty questions from your own company tell you more than any public ranking.
+
+The number shows that some queries fail. Often the database says exactly why.
 
 ```play What the notes are worth
 ===

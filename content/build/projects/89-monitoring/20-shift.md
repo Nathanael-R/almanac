@@ -1,18 +1,73 @@
 ---
-title: They ask about something new
+title: Drift: people ask about something new
 stage: The parts that do the work
 file: drift.py
 gives: A warning when the world has changed, not your code
 prod: Banks came up with the Population Stability Index (**PSI**) for credit scoring. Under `0.1` nothing much has changed, up to `0.2` keep an eye on it, and above that go and look. For free text, group it by topic or by [[embedding|embedding]] cluster first.
 deep: observability#Drift | observability#Detecting drift in questions
 ---
-Sometimes your AI service degrades on a Tuesday morning even though nobody shipped a line of code, changed a prompt, or swapped a model. Instead, the outside world moved: a buggy mobile update ships, thousands of users flood support asking about `"app crash"`, and your knowledge base has zero articles on it. That shift in incoming questions is [[drift]].
+Nobody has changed anything. No new code, no new prompt, the same model. And still the answers have been worse since Tuesday. What has happened?
 
-Because every request still returns `200 OK`, error logs stay green while users get unhelpful answers. Comparing the topic mix of today's traffic against your baseline using PSI (covering the *union* of old and new topics so brand-new surges or vanished categories never get missed), and surfacing `biggest_shift` tells you immediately what changed.
+Look at what people were asking about, before and after:
+
+```python
+from history import NEW, OLD
+
+for topic in sorted(set(OLD) | set(NEW)):
+    print(f"{topic:10} {OLD.get(topic, 0):4} -> {NEW.get(topic, 0):4}")
+```
+
+```output
+account     100 ->   90
+app crash     0 ->  230
+billing     400 ->  210
+delivery    300 ->  280
+returns     200 ->  190
+```
+
+The app has crashed for many people, and now they ask about it. The assistant has never heard of it. Its knowledge says nothing about it, so it answers something vague. The world has moved, and your system has stayed where it was. This is called [[drift]].
+
+No error log shows this. Every request was answered.
+
+## Count in shares
+
+Twice as many questions as last week is not drift, but simply more visitors. So compare **shares** of the whole, and not the numbers themselves.
+
+And do not forget: look at the topics of **both** periods. If you only go through the old ones, you overlook "app crash", and that was the whole news. `set(a) | set(b)` contains everything that is in at least one of them.
+
+## One number for "how different"
+
+The PSI adds up the differences of all topics. Banks invented it. For each topic it is the change in the share, multiplied by a logarithm that shows how strong it is in proportion:
+
+```python
+import math
+
+for name, old, new in [("same", 0.40, 0.40), ("a bit less", 0.40, 0.30), ("brand new", 0.001, 0.23)]:
+    print(f"{name:10} {(new - old) * math.log(new / old):.3f}")
+```
+
+```output
+same       0.000
+a bit less 0.029
+brand new  1.245
+```
+
+The new topic weighs by far the most. A share of 0 would be a problem, because one cannot divide by 0. So calculate with at least 0.001.
+
+As a rule of thumb: below 0.1 nothing has happened, up to 0.2 keep an eye on it, and above that, have a look.
+
+```predict
+Q: The PSI is 0.9. What do you do next?
+- Go back to the old version >> There is no new version. Nothing has been changed by you.
++ Look at which topic has changed the most, and whether the assistant knows anything about it >> The number only says **that** something has moved. `biggest_shift` tells you what. Here somebody would write an article about the crash.
+- Train the model again >> Perhaps one day. An article is written in half an hour.
+```
 
 ```build
 === task
-For each topic in either period take its share, old and new. PSI is the sum of `(new - old) * ln(new / old)`. A topic missing on one side counts with a share of 0.001. `biggest_shift` returns the topic whose share changed most.
+1. `shares` fails for a topic that does not occur. It then has the share 0.001, which is also the smallest share.
+2. `psi` looks only at the old topics. Use those from both periods.
+3. `biggest_shift` returns the largest topic. It should be the one whose **share** has changed the most, whether up or down.
 === starter
 import math
 
@@ -56,6 +111,12 @@ def biggest_shift(old: dict[str, int], new: dict[str, int]) -> str:
     a, b = shares(old, topics), shares(new, topics)
     return max(topics, key=lambda t: abs(b[t] - a[t]))
 ```
+
+## What you have now
+
+A warning that the world has changed, and not your code. In free text you first have to sort the questions into topics, by a small model or by [[embedding|embeddings]].
+
+You now have several numbers that can be bad. For which of them do you get somebody out of bed?
 
 ```play Something new comes up
 look :: Everything is still “working”. What does this number see that an error log does not?

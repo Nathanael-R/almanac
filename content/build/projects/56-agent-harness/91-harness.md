@@ -1,18 +1,80 @@
 ---
-title: The harness
+title: Put all controls around one loop
 stage: The working program
 file: harness.py
 gives: All controls around one loop
 prod: Open the code of any open-source agent and look for these steps: list the tools, ask the model, check the rules, run the tool, shorten the history, go again.
 deep: harness#What a harness does | agent-loop#The loop, ready for production
 ---
-The loop is the one from the coding agent. Now every control gets its place in it. Order matters: rules **before** the action, shortening **after** it, messages from the user **between** two steps.
+The loop is still the one from the coding agent: ask the model, run the tool, add the result. What is new is that each control gets its place in it. And the place matters:
 
-One more habit: when the model says it is finished and the list says otherwise, ask once.
+| When | What |
+|---|---|
+| between two steps | read the inbox: new messages, or stop |
+| before asking the model | collect its instructions and the visible tools |
+| before a tool | hooks: is it allowed? |
+| after a tool | hooks again, then move long results into a file |
+| when the model says "done" | is anything left on the task list? |
+
+## A refusal is information
+
+If a hook refuses, the run must not die of it. The model gets the reason as the result of the tool, and can look for another way. The same applies to errors. So `use` **never** raises an exception. It always returns a text:
+
+```python
+def use(name, allowed):
+    if name not in allowed:
+        return f"Not allowed: {name} may not be used here. Save a file instead."
+    try:
+        return str(1 / 0)
+    except Exception as e:
+        return f"Error: {e}"
+
+print(use("send_mail", ["save_file"]))
+print(use("save_file", ["save_file"]))
+```
+
+```output
+Not allowed: send_mail may not be used here. Save a file instead.
+Error: division by zero
+```
+
+## Two traps of combined parts
+
+Each part works alone. Together, two new problems appear.
+
+**A file about a file.** The agent opens a saved file with `read_file`. The answer is long. So it is saved in a new file, with a note. The agent opens that one, and so on. Results of `read_file` and `find` must therefore not be moved again.
+
+**An endless argument.** The model says "finished", and your harness says "two tasks are still open". The model says "finished" again. So you ask only **once**. A variable remembers that:
+
+```python
+reminded = False
+for said in ["finished", "finished"]:
+    if not reminded:
+        reminded = True
+        print("model:", said, "| harness: two tasks are still open")
+        continue
+    print("model:", said, "| harness: all right, I accept that")
+```
+
+```output
+model: finished | harness: two tasks are still open
+model: finished | harness: all right, I accept that
+```
+
+```predict
+Q: Why does the harness look into the inbox **between** two steps, and not at any time?
+- Because it is easier to write >> It is, but there is a better reason.
++ Because in the middle of a step, a request is waiting for its answer >> A message from the user in between would tear the two apart, and providers refuse that.
+- Because users are not in a hurry >> They are, especially with the stop button. But one step rarely takes long.
+```
 
 ```build
 === task
-`run(task)` returns `{"state", "text", "messages"}`, with state `done`, `stopped` or `limit`. In each step: take from the inbox (texts become user messages; stop means mend and return), ask `model(system, messages, menu)`, then either finish or run the call through `use`. If the model wants to finish with tasks left, answer **once** with a user message `Still open: …`. `use` never raises. Results of `read_file` and `find` are not shortened again.
+Three lines are wrong:
+
+1. In `use`, return `Not allowed: ...` instead of raising an exception.
+2. Return the results of `read_file` and `find` without shortening them.
+3. In `run`, remind the model about open tasks only if you have not done so before.
 === starter
 from hooks import after, before
 from offload import find, read_part, shorten
@@ -177,6 +239,12 @@ class Harness:
             messages.append({"role": "tool", "id": step, "content": self.use(reply["tool"], reply["args"])})
         return {"state": "limit", "text": "", "messages": messages}
 ```
+
+## What you have now
+
+A complete harness. Open the code of any known agent, and you will recognise these places. In the experiment, correct the agent while it is working.
+
+So far, somebody has to start it. The report should be ready before anybody comes to the office.
 
 ```play Correct it while it works
 look :: Your sentence arrives after the third step. The work so far is kept.

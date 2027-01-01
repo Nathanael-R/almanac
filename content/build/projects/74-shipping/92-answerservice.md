@@ -1,20 +1,86 @@
 ---
-title: The service itself
+title: The service: put the parts together
 stage: Out to the users
 file: service.py
 gives: A web service that a platform can start, watch and stop
 prod: Look at `handle`. It doesn't know anything about HTTP, so you can call it straight from a test. The part that does speak HTTP is small enough that there isn't much to go wrong.
 deep: python-and-services | reliability
 ---
-Now the parts become a server with three addresses: `/healthz` (alive), `/readyz` (ready) and `/answer`.
+All the parts come together in `App`. It has three addresses:
 
-Every request goes in through the drain and out again, **also when something breaks**. That is what `finally` is for: it runs in any case. Forget it once, and the counter never returns to zero.
+| Address | Uses | From lesson |
+|---|---|---|
+| `/healthz` | `alive` | 3 |
+| `/readyz` | `ready` | 3 |
+| `/answer` | `Drain`, `Claude`, the database | 2, 4 and 5 |
 
-And think about what a stranger may see. "KeyError in line 41" helps attackers and confuses customers. Outside, a short sentence. Inside, the details in the log.
+## No web server in sight
+
+`handle` gets the method, the address and the content, and returns a number and a dictionary. It knows nothing about the internet. So you can call it in a test like any other function:
+
+```python
+import sqlite3
+from appconfig import load_config
+from service import App
+from world import FakeClient
+
+app = App(load_config({}), FakeClient(), sqlite3.connect(":memory:"))
+print(app.handle("GET", "/healthz", None))
+print(app.handle("POST", "/answer", {"question": "How do I ask for vacation?"}))
+print(app.handle("POST", "/answer", {}))
+```
+
+```output
+(200, {'status': 'alive'})
+(200, {'answer': 'Ask for vacation in the HR portal, two weeks ahead.'})
+(400, {'error': 'Please send a question.'})
+```
+
+The part that really speaks with the network is in `serve`, and it is so short that hardly anything can go wrong there.
+
+## In, and always out again
+
+Each request goes in through `drain.enter()`, and must go out through `drain.leave()`. Also if something breaks in between. For this, there is `finally`. It runs in every case, even after a `return`:
+
+```python
+def handle(broken):
+    try:
+        if broken:
+            raise RuntimeError("oops")
+        return "answer"
+    except Exception:
+        return "sorry"
+    finally:
+        print("leave")
+
+print(handle(False))
+print(handle(True))
+```
+
+```output
+leave
+answer
+leave
+sorry
+```
+
+If you forget it once, the counter stays at 1 for ever, and every shutdown waits the full 25 seconds for somebody who left long ago.
+
+## What does a stranger see?
+
+```predict
+Q: Something breaks inside. The answer to the customer is: `KeyError('api_key') in line 41 of service.py`. What is wrong with this?
+- Nothing, it helps when looking for the mistake >> It helps you. Is it you who is reading it?
++ Customers cannot do anything with it, and attackers can >> Outside there is a friendly sentence, and inside, the details are in the log. Both get what they need.
+- It is too short >> For the log, yes. For the customer, it is far too much.
+```
 
 ```build
 === task
-Complete `App.handle(method, path, body)`. `POST /answer` with `{"question": "…"}` returns `(200, {"answer"})`. An empty or missing question: 400. While stopping: 503. If the model's answer is not `ok`: 502 with a friendly text. Any error: 500 without details, and the details go to `self.log`. Each answered question is stored in the table `answers`.
+Two mistakes are in `handle`:
+
+1. After an error, the customer sees the details. Return a friendly text that says nothing about the inside. The details are already in `self.log`.
+2. `leave()` runs only after a very special error. It must run in every case.
 === starter
 import json
 from drain import Drain
@@ -208,3 +274,9 @@ def serve(app: App, port: int = 8080) -> None:
     print(f"Answers on http://127.0.0.1:{port}/answer   stop with Ctrl+C")
     server.serve_forever()
 ```
+
+## What you have now
+
+A service that a platform can start, watch and stop. If something breaks, the customer gets a decent sentence, and you get the details.
+
+Version 1.4 is running. Tomorrow comes 1.5.

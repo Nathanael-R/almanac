@@ -1,18 +1,74 @@
 ---
-title: From a pile of log lines to one look at the last hour
+title: From log lines to one look at an hour
 stage: The working program
 file: eventwindows.py
 gives: Any stretch of time becomes a handful of numbers you can compare
 prod: Prometheus, Datadog and Honeycomb do this for a living: take some events and a stretch of time, and work out the numbers. Expect some lines to be late or broken, because in real logs there always are.
 deep: observability
 ---
-Every answer leaves one line: when, which topic, how long it took, and whether it was good. A person marked it, or a judge model did, and mostly for a sample only. So many lines have **no verdict**, and they must not count as good.
+Every answer leaves one line in the log: when, which topic, how long, and whether it was good. A day has thousands of them. To be able to say something about the last hour, you take a **window** out of it and work out a few numbers.
 
-A window with almost no events needs care too. One bad answer of two is not "50% bad". It is not enough to say anything.
+## The log is not tidy
+
+Lines are cut off, because a server crashed. Fields are missing, because somebody used an old version. If your program fails because of that, it is blind just when you need it. So skip broken lines, but **count** them:
+
+```python
+import json
+
+broken = 0
+for line in ['{"at": 1, "topic": "billing", "ms": 420}', "oops", '{"at": 2}', "[]"]:
+    try:
+        e = json.loads(line)
+        e["at"], e["topic"], e["ms"]
+        print("fine:", e)
+    except (ValueError, KeyError, TypeError) as error:
+        broken += 1
+        print("broken:", type(error).__name__)
+print(broken, "broken")
+```
+
+```output
+fine: {'at': 1, 'topic': 'billing', 'ms': 420}
+broken: JSONDecodeError
+broken: KeyError
+broken: TypeError
+3 broken
+```
+
+Three lines, and three different kinds of errors. If this number suddenly rises, that is a message too.
+
+## Not looked at is not good
+
+Only a sample of the answers is checked, by a person or by a model. All the others have no verdict:
+
+```python
+events = [{"good": True}] * 30 + [{"good": False}] * 10 + [{}] * 60
+hopeful = [e.get("good") is not False for e in events]
+judged = [e["good"] for e in events if e.get("good") is not None]
+print("counting the unchecked as good:", round(1 - sum(hopeful) / len(hopeful), 2))
+print("only the checked ones:         ", 1 - sum(judged) / len(judged))
+```
+
+```output
+counting the unchecked as good: 0.1
+only the checked ones:          0.25
+```
+
+With the first calculation, the service gets better the less you check. The easiest way to a perfect number would be not to look at all.
+
+```predict
+Q: At three in the morning there were two answers, and one of them was bad. What should your window report?
+- 50% bad, since this is correct >> Mathematically, yes. But would you wake somebody for it?
++ Nothing, since two answers are too few >> Demand at least 20 that were checked. Below that, the honest answer is "I do not know", in Python `None`.
+- 0% bad, to be on the safe side >> On whose safe side?
+```
 
 ```build
 === task
-`parse_events(lines)` returns `(events, broken)`: skip and count lines that are not JSON or lack `at`, `topic` or `ms`. `window(events, start, end)` covers `start <= at < end` and returns `{"n", "judged", "bad", "p95", "topics"}`. `bad` is the share of bad ones among the **judged**, or `None` with fewer than `least` (20) judged. `p95` is `None` without events. `topics` counts.
+In `window`, two numbers are too confident:
+
+1. `judged` counts everything that nobody has checked as good. Take only events with a verdict.
+2. `bad` is calculated from a single answer. Demand at least `least` with a verdict, otherwise it is `None`.
 === starter
 import json
 from collections import Counter
@@ -83,3 +139,9 @@ def window(events: list[dict], start: float, end: float, least: int = 20) -> dic
         "topics": dict(Counter(e["topic"] for e in inside)),
     }
 ```
+
+## What you have now
+
+Any stretch of time becomes a handful of comparable numbers. The large tools do the same, with a million lines per second.
+
+Somebody has to look at these numbers. Every five minutes, for ever.

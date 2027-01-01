@@ -1,18 +1,67 @@
 ---
-title: The page moved
+title: Stale elements: the page has moved
 stage: Eyes and hands
 file: relocate.py
 gives: The same button found again after the page has changed
 prod: If you've automated a browser before, you've probably seen "stale element". It's also behind a lot of tests that fail once a week for no clear reason.
 deep: reliability#Assume failure
 ---
-The model sees `[4] button "Search"`. While it thinks, an advert appears on top. Now number 4 is the "Day" box, and Search is number 5. Clicking 4 would be wrong. On a bad day, 4 is "Delete".
+The model sees `[4] button "Search"`. It thinks for two seconds. In the meantime, an advert appears at the top of the page. Now there is one more element, and number 4 is something else:
 
-So do not trust the number. Take the element it **meant**, look at the page again, and find the one with the same role and name in the same form. If there is none, or there are two, do not guess.
+```python
+from pageparse import parse_page
+from snapshot import snapshot
+from websim import Site
+
+site = Site(advert=True)
+for look in ["before", "after"]:
+    text, numbers = snapshot(parse_page(site.fetch("GET", "/")[1]), {})
+    print(look, "->", [f"{n} {i['name']}" for n, i in numbers.items()])
+```
+
+```output
+before -> ['1 Home', '2 People', '3 Day', '4 Search']
+after -> ['1 Win a coffee machine', '2 Home', '3 People', '4 Day', '5 Search']
+```
+
+Whoever clicks on 4 now is in the wrong place. Here it is a textbox. On a bad day, it is "Delete".
+
+## Do not remember the number, remember the thing
+
+So look at the page again right before the click, and look for what the model **meant**: the same role, the same name. The number can be a different one.
+
+Two forms on one page may both have a button "Send". So the form is part of the comparison. It is recognised by its `action`, the address it sends to.
+
+## Only if it is certain
+
+```python
+for found in [[5], [], [3, 7]]:
+    print(found, "->", found[0] if len(found) == 1 else None)
+```
+
+```output
+[5] -> 5
+[] -> None
+[3, 7] -> None
+```
+
+- **One**: that is it.
+- **None**: it has disappeared.
+- **Two**: it is not clear which one was meant.
+
+In the last two cases, do nothing, and let the model look again. This costs a step. A wrong click may cost a lot more.
+
+```predict
+Q: There are two buttons called "Book" on the page, one for each room. The program simply takes the first. How often is this right?
+- Always, since the first is usually meant >> Who says so?
++ In half of the cases, and nobody notices the other half >> The booking goes through, only for the wrong room. If it is not clear, looking again is always cheaper.
+- Never >> Sometimes it is right by chance, and that makes the mistake hard to find.
+```
 
 ```build
 === task
-`find_again(old, old_page, new_page, numbers)` returns the new number of the same element or `None`. The same means equal role, name and form action (`None` without a form). If several match, return `None`.
+1. The comparison leaves out the form. The element must also belong to a form with the same address. `_action(page, item)` gives you this address.
+2. Return a number only if there is **exactly one** match.
 === starter
 def _action(page: dict, item: dict):
     form = item.get("form")
@@ -54,3 +103,9 @@ def find_again(old: dict, old_page: dict, new_page: dict, numbers: dict):
             and _action(new_page, item) == _action(old_page, old)]
     return same[0] if len(same) == 1 else None
 ```
+
+## What you have now
+
+An agent that does not miss when the page moves. If you ever automate a browser yourself, you will meet the message "stale element". Now you know what is behind it, and why some tests fail once a week for no visible reason.
+
+It hits what it aims at. But is it allowed to?

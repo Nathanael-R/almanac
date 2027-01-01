@@ -1,18 +1,85 @@
 ---
-title: Lead the conversation, moment by moment
+title: Lead the call: three states
 stage: The working program
 file: callflow.py
 gives: A call in which nobody waits and nobody is talked over
 prod: LiveKit, Pipecat and Vapi are built around these same three states. When a caller complains that "it keeps interrupting me", you'd go and change one of the numbers in this file.
 deep: ai-ux | orchestration
 ---
-A call is always in one of three states: **listening**, **thinking** or **speaking**. Every 100 ms a new loudness arrives, and you decide whether the state changes.
+A call is always in one of three states. Each tenth of a second, a new loudness arrives, and you decide whether the state changes:
 
-The delicate one is speaking. If the caller starts to talk, stop at once. This is [[barge-in]]. But a cough or a "mhm" is not an interruption, so wait for 300 ms of voice.
+| State | What is happening | Next |
+|---|---|---|
+| **listening** | the caller has their turn | after speech and 600 ms of silence: thinking |
+| **thinking** | the model is preparing the answer | after `think_ms`: speaking |
+| **speaking** | the agent speaks | finished, or interrupted: listening |
+
+This is called a **state machine**, and it is the clearest way to write something in which a lot can happen at any time. In each state, you ask only what is important there.
+
+## Count how long it has lasted
+
+"600 ms of silence" means 600 ms **without interruption**. So there are two counters. Each new sound sets the other one back to 0:
+
+```python
+voice = quiet = 0
+for loud in [1, 1, 0, 0, 0, 1]:
+    voice = voice + 100 if loud else 0
+    quiet = 0 if loud else quiet + 100
+    print(f"loud {loud}: voice {voice:3} ms, quiet {quiet:3} ms")
+```
+
+```output
+loud 1: voice 100 ms, quiet   0 ms
+loud 1: voice 200 ms, quiet   0 ms
+loud 0: voice   0 ms, quiet 100 ms
+loud 0: voice   0 ms, quiet 200 ms
+loud 0: voice   0 ms, quiet 300 ms
+loud 1: voice 100 ms, quiet   0 ms
+```
+
+If you forget to set it back, all the noises of the call add up. Three coughs in ten minutes then count as an interruption.
+
+## A cough is not an interruption
+
+While the agent speaks, the caller may cough, or say "mhm". Then it should go on. Only after 300 ms of voice is it a real interruption. This costs a little time, and saves many unnecessary breaks.
+
+## If they go on speaking while you think
+
+The caller pauses for breath, and the agent believes they have finished. While it is thinking, they go on. Then it goes back to listening, and nobody notices anything. That is much better than speaking over them.
+
+You can see all of this in the events:
+
+```python
+from callflow import Call
+
+def events(levels):
+    call = Call(lambda turn: "One moment, please.")
+    return [e for e in (call.frame(x) for x in levels) if e]
+
+print(events([1] * 5 + [0] * 60))
+print(events([1] * 5 + [0] * 14 + [1] * 3))
+print(events([1] * 5 + [0] * 7 + [1] * 3))
+```
+
+```output
+['heard', 'speaks', 'done']
+['heard', 'speaks', 'interrupted']
+['heard', 'goes on']
+```
+
+```predict
+Q: Callers complain: "It constantly interrupts me while I am still thinking." Which number do you look at first?
+- `think_ms`, the time for thinking >> It decides how long it takes afterwards.
++ The 600 ms of silence after which a turn is over >> For these people, the pause is too short. But if you make it longer, **every** answer comes later. So look at when it happens first.
+- The 300 ms for an interruption >> That is about the caller interrupting the agent, and not the other way round.
+```
 
 ```build
 === task
-`Call(answer, think_ms)`. `frame(loud)` moves the clock by 100 ms and returns an event or `None`. Listening: after voice followed by 600 ms of silence → `"heard"`, thinking. Thinking: after `think_ms` → `"speaks"`, and the sentences of `answer(turn)` go to the `Speaker`, 60 ms per letter. If voice returns for 300 ms while thinking, go back to listening → `"goes on"`. Speaking: 300 ms of voice → `"interrupted"`, and `history` gets only what was heard; else at the end → `"done"` with the whole text.
+Two mistakes are in `Call`:
+
+1. The counter `voice` never goes back to 0 when it is quiet.
+2. After an interruption, the whole text is written into the `history`. Use `self.speaker.interrupted(...)`, which expects the time in seconds.
 === starter
 from bargein import Speaker
 from sentences import sentences
@@ -125,6 +192,12 @@ class Call:
             return self._go("listening", "done")
         return None
 ```
+
+## What you have now
+
+A whole conversation in three states. The big tools for voice agents are built around the same ones. And if somebody complains that it interrupts them, you know which number to look at.
+
+In the experiment, make it faster and faster, until it starts cutting people off. Between these two lies your work.
 
 ```play Tune a call
 look :: Shorter thinking feels better until the caller only paused for breath. Which event tells you that happened?

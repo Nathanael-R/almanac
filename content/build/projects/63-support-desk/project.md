@@ -1,8 +1,8 @@
 ---
 title: A support agent that can give money back
 level: Large
-summary: Build a customer support agent that looks up orders, issues eligible refunds, and escalates tricky cases to a human. The model handles the conversation, while your code enforces business rules, guarantees exactly-once payouts, and catches false promises.
-teaches: Tools with real consequences, authorization, business rules in code, exactly-once payments, handover, checking claims, simulated customers
+summary: Build an agent for customer service that looks up orders, pays money back, and knows when a person should take over. The model leads the conversation. Your code decides what is allowed, pays exactly once, and catches false promises.
+teaches: Tools with real consequences, permissions, business rules in code, payments that happen exactly once, handing over, checking claims, simulated customers
 milestones: Hands that cannot slip :: The agent can look up orders and refund them, and no sentence in the chat can break the rules | A desk that is open :: Whole conversations are stored, handed over and tested with simulated customers before anyone real writes
 run: python run.py demo
 brief: support-agent
@@ -23,25 +23,40 @@ steps = [(m["name"], str(m["args"]), m["content"][:90]) for m in d.book.load(r["
 if steps: view.table(["Tool", "The model asked for", "Your code answered"], steps)
 ```
 
-## Where you see this in real products
+## What you will build
 
-Customer support is where autonomous AI agents moved from hype into everyday production, precisely because the risks are concrete and measurable:
+"My lamp arrived broken." The agent looks up the order, sees that it is ten days old and cost 39 €, pays the money back, and says so. This takes seconds, at any time of the day.
 
-- **Production support desks.** Platforms like Intercom Fin, Zendesk AI, Sierra, and Decagon (alongside custom bots built inside banks, airlines, and e-commerce shops) use this architecture to resolve routine requests end to end while handing sensitive disputes cleanly to human specialists.
-- **Any action-taking agent.** Booking flights, canceling subscriptions, updating shipping addresses, or paying invoices all share this exact skeleton: deterministic authorization and policy checks in code, idempotent write calls, and verification that the model's reply matches what actually happened in the database.
+"My laptop is broken, I want my 900 €." Now the same agent must **not** pay. It has to pass the case to a colleague, with everything they need to know.
 
-## What to look for on an engineering team
+The difference between the two is not made by the model. Models want to help, and they believe what they are told. It is made by the code around it, and that is what you write here.
 
-In your first week on a support-agent team, ask three grounding questions. First, **what actions can the agent take without human approval?** Verify that answer in the backend tool code, never by trusting instructions in a system prompt. Second, **what happens if a network hiccup causes the same refund tool call to run twice?** Without idempotency keys, retries become double payouts. Third, **how is "resolved" measured?** A high deflection rate looks impressive on a slide deck until you realize half of those customers simply gave up in frustration.
+The shop, the bank and the model are stand-ins in `shopdata.py`. The bank sometimes loses a reply, and one of the models promises more than it does. So you can practise the bad cases safely.
 
-## Production stack, trade-offs, and what blows up
+## Before you start
 
-The pure-Python desk you build here runs turns synchronously on a local ledger; production teams wrap support agents in durable queues like **Temporal** or **SQS/Kafka**, backed by **Stripe/Adyen** idempotency keys, **Zendesk/Intercom** ticket state machines, and human approval queues (**Slack**, **Retool**). Managed platforms (**Intercom Fin**, **Sierra**, **Decagon**) launch in weeks with analytics included, while custom stacks give you exact control over refund policies, ERP integrations, and unit economics.
+You should know the loop of an agent, for example from **A coding agent**. Here it is explained again briefly. You need dictionaries, classes and simple SQL.
 
-- **Enforcing rules in prompts instead of code:** Customers social-engineer the model into waiving return windows; if the backend tool trusts the LLM, real money walks out the door.
-- **Missing idempotency keys on payment tools:** One network timeout triggers a retry, silently issuing double refunds that finance only catches weeks later during reconciliation.
-- **Broken escalation handoffs:** Dropping conversation context or looping a frustrated caller back to the bot after they ask for a human triggers chargebacks and regulatory complaints.
+## How the lessons connect
 
-## What this version leaves out
+1. **Safe tools** (lessons 1 to 4): look up only one's own orders, decide by rules, pay once, and check every argument.
+2. **A safe conversation** (5 to 7): the loop, false promises, and the moment when a person takes over.
+3. **An open desk** (8 to 11): cases in a database, everything together, simulated customers, and the finished program.
 
-Multilingual support, email attachments, an agent inbox UI, and help-center RAG (which you build in ContextTrace), each fits naturally into `desk.py` or as an additional tool in `toolbelt.py`.
+## Why this matters at work
+
+In customer service, agents have been doing real work for some time. Products such as Intercom Fin, Zendesk AI and Sierra work like this, and many banks and shops have built their own. Every other agent that **does** something, such as booking, cancelling or changing an address, has the same skeleton.
+
+If you join such a team, ask three questions. What may the agent do without a person? (Look in the code for the answer, not in the prompt.) What happens if the same payment is requested twice? And how is "solved" measured? Often it only means that the customer did not write again.
+
+## In production
+
+Messages wait in a queue, so that none gets lost. Payment services such as Stripe expect a key for each payment, as you will use it here. For their colleagues, companies use an existing ticket system.
+
+What goes wrong most often:
+
+- **The rules are only in the prompt.** Then somebody talks the model into an exception, and real money is gone.
+- **Payments without a key.** One lost reply, a second attempt, and the money has been paid twice.
+- **A bad handover.** The customer has explained everything, is passed on, and has to begin again.
+
+This version has no attachments, only one language, and no search in help texts. You built the last of these in ContextTrace.

@@ -1,18 +1,77 @@
 ---
-title: What does not belong here?
+title: Anomaly detection: find what does not belong
 stage: The parts that do the work
 file: odd.py
 gives: An alarm for things unlike everything you know
 prod: The same function can spot strange questions to a chatbot, broken documents or unusual payments. It only tells you that something is different. Someone still has to look and decide whether it's a problem.
 deep: embeddings#Other uses | incidents
 ---
-[[anomaly-detection]] turns the question around. Not "what is nearest?" but "is *anything* near?" A normal article has neighbours. An advertisement for casino chips, sent in as an article, has none.
+Somebody sends in an "article" that is really an advertisement for a casino. You could write rules for casinos, but tomorrow it will be something else. The embeddings give you a more general way. A normal article has neighbours on the map. An advertisement stands alone. Finding such cases is called [[anomaly-detection]].
 
-How far is too far? Do not guess a number. Measure how far apart your normal articles are, and draw the line there.
+## How lonely is it?
+
+Take the most similar known articles, average their similarity, and subtract it from 1:
+
+```python
+def loneliness(similarities, k=2):
+    near = sorted(similarities, reverse=True)[:k]
+    return 1 - sum(near) / len(near)
+
+print("normal:", round(loneliness([0.9, 0.8, 0.1, 0.0]), 2))
+print("strange:", round(loneliness([0.2, 0.1, 0.1, 0.0]), 2))
+```
+
+```output
+normal: 0.15
+strange: 0.85
+```
+
+Only the nearest ones count. A cooking article is far away from most others and still perfectly normal, because there are other cooking articles.
+
+## How lonely is too lonely?
+
+Do not guess a limit. Your normal articles can tell you. Calculate for each how lonely it is, sort the results, and draw the line so that 95% of them stay below it:
+
+```python
+import math
+
+scores = sorted([0.12, 0.05, 0.3, 0.08, 0.1, 0.07, 0.06, 0.11, 0.09, 0.1])
+share = 0.9
+place = math.ceil(share * len(scores)) - 1
+print("line:", scores[place], "at place", place)
+```
+
+```output
+line: 0.12 at place 8
+```
+
+`math.ceil` rounds up. The `- 1` is there because places are counted from 0.
+
+## A trap: everything is its own neighbour
+
+When you calculate how lonely an article is, leave it out of the comparison. Otherwise it finds **itself**, with a similarity of 1, and looks less lonely than it is. To take a list without the item at position `i`, join what is before and after it:
+
+```python
+letters = ["a", "b", "c", "d"]
+i = 2
+print(letters[:i] + letters[i + 1:])
+```
+
+```output
+['a', 'b', 'd']
+```
+
+```predict
+Q: You forget to leave out the article itself. What goes wrong with the line?
+- It gets too high, and strange articles slip through >> Finding itself makes each article look **less** lonely, so the numbers fall.
++ It gets too low, and normal articles raise the alarm >> A new article has no copy of itself in the list, so it seems lonelier than all the known ones.
+- Nothing, the mistake is the same for all >> It is the same for all known ones, but not for new ones. That is the problem.
+```
 
 ```build
 === task
-`loneliness` is 1 minus the average similarity to the `k` most similar of `others`. `usual_line` computes the loneliness of every vector **against the others, without itself**, and returns the value that `share` of them stay under or equal to: sort them and take position `ceil(share × n) - 1`.
+1. In `loneliness`, use the `k` **most** similar vectors. At the moment it takes the least similar.
+2. In `usual_line`, compare each vector with all the others, without itself.
 === starter
 import math
 
@@ -48,6 +107,12 @@ def usual_line(vectors: list[list[float]], k: int = 3, share: float = 0.95) -> f
     scores = sorted(loneliness(v, vectors[:i] + vectors[i + 1:], k) for i, v in enumerate(vectors))
     return scores[math.ceil(share * len(scores)) - 1]
 ```
+
+## What you have now
+
+An alarm that needs no rules about casinos. It works just as well for strange questions to a chatbot or unusual payments. It only says "this is different", though. Whether that is bad must be decided by a person.
+
+All parts are ready. Now you combine them into one list.
 
 ```play Something new arrives
 pick what = bread:Another bread recipe, mixed:A bit of everything, casino:Casino advertisement :: Sent in

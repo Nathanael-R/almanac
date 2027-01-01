@@ -1,20 +1,74 @@
 ---
-title: Try again, but not forever
+title: Retries: try again, but not forever
 stage: Stays up
 file: retry.py
 gives: Short hiccups disappear before anyone notices
 prod: Pick **one** place to do the retrying. If the app, the gateway and the SDK each try 3 times, one failed request becomes 27. Many gateways retry once and then switch to another provider.
 deep: reliability#Retries | reliability#Timeouts that cooperate
 ---
-A provider that says "overloaded" is often fine a second later. So we try again, but with three limits:
+A provider says "I am overloaded". A second later, it often works. So trying again is worthwhile. But if you do it without thinking, you make an outage worse, and keep the caller waiting for something that they have long given up on. So there are three limits.
 
-- **Only what can pass.** A request that is too long will still be too long.
-- **Longer waits, with some randomness.** Otherwise a thousand clients come back in the same moment and knock the provider over again: a [[retry-storm]].
-- **A deadline.** The caller gives up after 30 seconds. Work done after that is paid for and thrown away.
+## 1. Only what can pass
+
+A request that is too long will still be too long. `can_retry` from the first lesson decides this.
+
+## 2. Wait longer each time, with some chance
+
+If a thousand clients come back at the same moment, they knock over the provider again. That is a [[retry-storm]]. So the waiting time doubles, and each client waits a random part of it. See what the second try looks like for five of them:
+
+```python
+import random
+
+random.seed(1)
+for attempt in [1, 2, 3]:
+    longest = 0.5 * 2 ** (attempt - 1)
+    print(f"after try {attempt}, at most {longest}s:", [round(longest * random.random(), 2) for _ in range(5)])
+```
+
+```output
+after try 1, at most 0.5s: [0.07, 0.42, 0.38, 0.13, 0.25]
+after try 2, at most 1.0s: [0.45, 0.65, 0.79, 0.09, 0.03]
+after try 3, at most 2.0s: [1.67, 0.87, 1.52, 0.0, 0.89]
+```
+
+If the provider says itself how long to wait (`retry_after`), do not come back earlier.
+
+## 3. A deadline
+
+The caller waits 30 seconds, and then gives up. Whatever you do after that is paid for and thrown away. So a **deadline** is a point in time, and not a duration. Each try gets what is left:
+
+```python
+from world import Clock
+
+clock = Clock(now=100.0)
+deadline = clock() + 30
+clock.sleep(12)
+print("left:", deadline - clock())
+print("a wait of 20 seconds still fits:", clock() + 20 < deadline)
+```
+
+```output
+left: 18.0
+a wait of 20 seconds still fits: False
+```
+
+This `Clock` can be moved forward by hand. Because the clock and the random numbers are handed to the function, a test can simulate 30 seconds in no time, with the same result on every run. This is called **dependency injection**, a big name for "pass in what you cannot control".
+
+```predict
+Q: The app, the gateway and the provider's library each try 3 times. How often is a broken provider called for one question?
+- 9 times >> You are adding. Each attempt of the outer one starts all attempts of the inner one.
++ 27 times >> 3 × 3 × 3. So retries belong in **one** place, and that is here.
+- 3 times >> Only if the other two were switched off.
+```
 
 ```build
 === task
-Call `call(seconds_left)` up to `tries` times. Retry only if `can_retry`. Before try n+1 wait a random time between 0 and `0.5 * 2 ** (n - 1)` (use `rand()`), but never less than `retry_after`. If that wait would pass the `deadline` (a point on the `clock`), do not wait: raise the error you have.
+`with_retries(call, tries, deadline, clock, rand)` calls `call(seconds_left)` up to `tries` times.
+
+1. Give each try `deadline - clock()`.
+2. After an error, calculate the wait: `0.5 * 2 ** (n - 1) * rand()`, but not less than `retry_after`.
+3. Raise the error if this was the last try, if `can_retry` says no, or if the wait would reach the deadline.
+4. Otherwise `clock.sleep(wait)`, and go on.
 === starter
 from errors import GatewayError, can_retry
 
@@ -71,4 +125,8 @@ def with_retries(call, tries: int, deadline: float, clock, rand):
             clock.sleep(wait)
 ```
 
-`clock` and `rand` are handed in instead of imported. That is why the checks can simulate thirty seconds in no time and get the same result on every run. Passing in what you cannot control is called **dependency injection**, and it is the main reason some code can be tested and some cannot.
+## What you have now
+
+Short faults disappear before anybody notices them. And if it does not work, the caller gets the real reason, in time.
+
+With a longer outage, however, this makes things slower: now every request waits for several failed tries. The gateway needs a memory.

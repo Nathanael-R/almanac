@@ -1,5 +1,5 @@
 ---
-title: Release to a few people first
+title: Canary release: a few people first
 stage: Ship it and keep it healthy
 file: rollout.py
 node: release
@@ -7,27 +7,62 @@ gives: A bad release reaches 5% of people, and ends in seconds
 prod: Teams do this with feature flags, from LaunchDarkly or Unleash or just a config table. Hashing the user ID keeps each person on the same version. If the numbers look bad, the rollout stops by itself.
 deep: deployment#Canary, with numbers | deployment#Rolling back, really | agents-and-experiments#A/B tests, in practice | incidents#Bisecting an AI regression
 ---
-Even a thorough 200-question evaluation suite cannot anticipate everything 10,000 real employees will type tomorrow morning. Instead of flipping every user onto a new prompt or model at once, you release it to a small slice first: a [[canary]]. A [[feature-flag]] controls that slice without redeploying code, so turning the dial back to zero gives you an instant [[rollback]].
+Your change has passed all the tests. Tomorrow morning, 10,000 people will use it, and they ask things that are in no test. If something goes wrong, it should not go wrong for all of them.
 
-Two quiet details make a rollout trustworthy. First, assign users deterministically by hashing the flag name with the user ID, so nobody flips back and forth between versions mid-conversation and raising the dial from 10% to 20% only adds users. Second, compare error *rates* (not raw counts) and wait for enough traffic before auto-rolling back, so one unlucky error in three requests does not trigger a false alarm.
+So at first, only 5% get the new version. If the numbers look good, you go on to 20%, 50%, and then everyone. This is a [[canary]], named after the birds that miners once took along to warn them of gas. If the numbers are bad, you turn it back to 0, and it is over within seconds.
 
-```play Turn the dial
-look :: Drag up and down again. Does anybody switch back and forth?
-range percent = 0 100 5 10 :: People on the new version
-===
-from rollout import in_rollout
-import view
-people = [f"user-{i}" for i in range(400)]
-on = [p for p in people if in_rollout(p, "answers-v2", percent)]
-before = [p for p in people if in_rollout(p, "answers-v2", max(0, percent - 5))]
-view.figures([("Really on it", f"{len(on) / 4:.0f}%"), ("Changed sides since the last notch", sum(p not in on for p in before), "good" if set(before) <= set(on) else "bad")])
-view.bars([(f"user-{i}", 1 if f"user-{i}" in on else 0, "new" if f"user-{i}" in on else "old") for i in range(8)])
-view.say("Each person stays on one version. Going from 10% to 20% adds people and moves nobody back.")
+## Who belongs to the 5%?
+
+If you throw dice for each request, the same person gets the old version now, the new one a minute later, and then the old one again. That is confusing, and you cannot measure anything.
+
+Each person needs a **fixed place** from 0 to 100, that does not have to be stored anywhere. A hash can do it. It looks random, but always gives the same value for the same input:
+
+```python
+import hashlib
+
+def place(user, flag):
+    return int(hashlib.sha256(f"{flag}:{user}".encode()).hexdigest(), 16) % 10_000 / 100
+
+for user in ["ada", "bayo", "ada"]:
+    print(user, place(user, "answers-v2"), place(user, "new-colours"))
+```
+
+```output
+ada 85.31 29.11
+bayo 29.16 80.57
+ada 85.31 29.11
+```
+
+Whoever has a place below the percentage gets the new version. If it goes up from 10 to 20, people are added, and nobody goes back. The name of the change is part of the input. Otherwise the same people would have to test everything.
+
+## When to turn back?
+
+Compare **shares** and not counts. The old version has far more requests, and so more errors too:
+
+```python
+old, new = (95, 9500), (25, 500)
+print("counts:", old[0], new[0])
+print(f"shares: {old[0] / old[1]:.1%} {new[0] / new[1]:.1%}")
+```
+
+```output
+counts: 95 25
+shares: 1.0% 5.0%
+```
+
+And wait until there are enough requests. One error in three is 33%, and means nothing.
+
+```predict
+Q: The new version has fewer errors, but answers "I could not find that" more often. Do you go on to 20%?
+- Yes, the errors have gone down >> A refusal is not an error in your log. For the person asking, it can still be one.
++ Stay at 5%, and read twenty of these refusals >> Maybe the old version used to invent these answers. Maybe the new one is too strict. Only reading tells you, and waiting costs nothing.
+- No, back to 0 at once >> You could, but then you would never find out which of the two it is.
 ```
 
 ```build
 === task
-`in_rollout` puts each user in a fixed place from 0 to 99.99 by hashing the flag name with the user id. `should_roll_back` returns True when the new version has at least `least` requests and its error rate is more than `factor` times the old one's **and** at least one point higher.
+1. `in_rollout(user_id, flag, percent)` should use a fixed place for each user, as in the example, and return whether it is below `percent`.
+2. `should_roll_back(old, new, least, factor)` gets pairs of (errors, requests). It is true only if the new version has at least `least` requests, its error rate is more than `factor` times the old one, **and** at least 0.01 higher.
 === starter
 import hashlib, random
 
@@ -67,6 +102,26 @@ def should_roll_back(old: tuple[int, int], new: tuple[int, int], least: int = 20
         return False
     old_rate, new_rate = old[0] / max(1, old[1]), new[0] / new[1]
     return new_rate > factor * old_rate and new_rate - old_rate >= 0.01
+```
+
+## What you have now
+
+A way to release something without holding your breath. The rule for going back is written down, so it also works at three in the morning, when nobody is awake.
+
+The new version runs. And yet every day some people press the thumb down. What do you improve first?
+
+```play Turn the dial
+look :: Drag up and down again. Does anybody switch back and forth?
+range percent = 0 100 5 10 :: People on the new version
+===
+from rollout import in_rollout
+import view
+people = [f"user-{i}" for i in range(400)]
+on = [p for p in people if in_rollout(p, "answers-v2", percent)]
+before = [p for p in people if in_rollout(p, "answers-v2", max(0, percent - 5))]
+view.figures([("Really on it", f"{len(on) / 4:.0f}%"), ("Changed sides since the last notch", sum(p not in on for p in before), "good" if set(before) <= set(on) else "bad")])
+view.bars([(f"user-{i}", 1 if f"user-{i}" in on else 0, "new" if f"user-{i}" in on else "old") for i in range(8)])
+view.say("Each person stays on one version. Going from 10% to 20% adds people and moves nobody back.")
 ```
 
 ```work Dele, platform

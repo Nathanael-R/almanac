@@ -1,18 +1,74 @@
 ---
-title: Hand it to someone who knows no SQL
+title: A tool that shows how sure it is
 stage: The working program
 file: cli.py
 gives: A tool for the whole office that shows how sure it is
 prod: Tell people whether an answer was *"Checked by Ada"* or *"Written by the model, not checked"*. Put it right beside the number, so they know how much to rely on it.
 deep: ai-ux | tool-use
 ---
-Now you hand your SQL analyst to teammates in finance or operations who never want to write a `JOIN`, and should not have to read raw Python tuples like `('Oslo', None)` either. Presenting the answer as a neatly aligned text table with `(empty)` in place of `None`, followed by the exact SQL query that produced it, turns a mysterious AI reply into something anyone can verify or copy into a report.
+Your users work in accounting or sales. They see `[('Oslo', None)]` and close the window. So the last lesson is about presentation, and that is more than decoration here. It decides whether somebody can judge the answer.
 
-Just as important is showing where the query came from. Your CLI wires up `ask` to answer questions with a clear provenance stamp (*Checked by Ada* versus *Written by the model, not checked*), `check` to save human-verified SQL for recurring business questions, and `test` to measure how often the model still agrees with that verified library.
+## A readable table
+
+Each column gets as wide as its longest cell. `ljust` fills up a text with spaces on the right:
+
+```python
+rows = [["city", "orders"], ["Lagos", "3"], ["Oslo", "2"]]
+widths = [max(len(r[i]) for r in rows) for i in range(2)]
+print(widths)
+for r in rows:
+    print("  ".join(cell.ljust(w) for cell, w in zip(r, widths)).rstrip())
+```
+
+```output
+[5, 6]
+city   orders
+Lagos  3
+Oslo   2
+```
+
+An empty value appears as `(empty)`. People in an office do not know what `None` means.
+
+## Where does the answer come from?
+
+Under each table stands the query, and below it one of these two sentences:
+
+- *Checked by Ada.*
+- *Written by the model, not checked.*
+
+This little line may be the most important one in the program. It tells people how much they can rely on the number, exactly where they see it.
+
+## Test, but not nothing
+
+`test` calculates how often the model agrees with the checked queries. If there are none yet, the calculation would be 0 of 0. As in the evaluation lab, a test without questions must not look like a success:
+
+```python
+known = {}
+try:
+    if not known:
+        raise ValueError("There are no checked queries yet")
+    print("100%")
+except ValueError as e:
+    print("Error:", e)
+```
+
+```output
+Error: There are no checked queries yet
+```
+
+```predict
+Q: A director copies a number from your tool into a presentation. Under it stood "Written by the model, not checked". What have you achieved?
+- Nothing, the director ignored it >> Perhaps. But now it can be shown that the number was not checked.
++ The director had the information needed to decide >> A tool cannot prevent every mistake. It must not hide how sure it is.
+- The number is guaranteed to be right >> No note can do that.
+```
 
 ```build
 === task
-`table(columns, rows)` makes an aligned text table; the empty value shows as `(empty)`. `main(argv)` knows `ask QUESTION`, `check QUESTION SQL NAME` and `test`, which prints how often the model agrees with the checked queries. With no checked queries `test` returns 1. An error from the database also gives 1.
+Two lines are wrong:
+
+1. In `table`, show empty values as `(empty)`.
+2. In `test`, raise the `ValueError` if there are no checked queries.
 === starter
 from schemacard import schema_card
 from shop import NOTES, connect, model
@@ -121,3 +177,9 @@ def main(argv: list[str]) -> int:
         return 1
     return 0
 ```
+
+## What you have built
+
+An assistant that anyone in the company can ask, that cannot damage anything, repairs its own mistakes, and says honestly where each number comes from. The pattern behind it will come back: the model proposes, ordinary code checks, and a person's knowledge has the last word.
+
+Up to this point everything has been text and numbers. The next project, **Search pictures with words**, shows how a model can work with images.

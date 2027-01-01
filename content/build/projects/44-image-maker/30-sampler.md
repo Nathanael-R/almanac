@@ -1,18 +1,76 @@
 ---
-title: Step by step out of the noise
+title: Sampling: step by step out of the noise
 stage: The parts that do the work
 file: sampler.py
 gives: New pictures from nothing but a number
 prod: Each step runs the whole network, so twice the steps means twice the wait and twice the GPU cost. That's why there are *distilled* models that need only 4 to 8. Save the [[seed]] with each picture, or you won't be able to make the same one again.
 deep: image-generation#Steps, seeds and speed | sampling
 ---
-Ask a denoiser to leap straight from pure static to a finished picture in one jump, and it hedges its bets. Because almost any box or cross could hide inside random snow, a single guess averages them all together into a muddy grey blur.
+Start with pure noise and ask the denoiser for the finished picture. You get a grey blur, because at this point anything is possible, and the average of everything is grey.
 
-Instead, we walk out of the static one small step at a time. At each stop, the denoiser predicts a clean image, we extract the leftover noise implied by that guess, and we re-mix them at a slightly cleaner level, say moving from 90% static to 80%. With a hint of shape now visible, the next guess commits to one crisp drawing, and twelve small steps turn snow into a sharp image.
+The solution is to take only a **small step** in the direction of the guess. Then a hint of a shape is there. The next guess is a little more certain, because it has something to hold on to. After twelve steps, a blur has become a clear drawing.
+
+## One step
+
+You have a noisy picture `x` at the level `keep`, and the guess `clean`. You want to get to the slightly cleaner level `following`.
+
+First find out what noise must be in `x`, if the guess is right. That is the formula from lesson 1, turned around:
+
+`noise = (x - √keep × clean) / √(1 - keep)`
+
+Then mix the guess with **this same noise** again, only with less of it:
+
+```python
+import math
+from noise import add_noise
+
+clean, noise = [1.0, -1.0], [0.5, 0.2]
+x = add_noise(clean, 0.3, noise)
+found = [(v - math.sqrt(0.3) * c) / math.sqrt(0.7) for v, c in zip(x, clean)]
+print([round(v, 2) for v in found])
+print([round(v, 2) for v in add_noise(clean, 0.6, found)])
+```
+
+```output
+[0.5, 0.2]
+[1.09, -0.65]
+```
+
+The noise was found again exactly. Why not simply throw it away? Because it decides **which** picture is made. Without it, everything drifts towards the same average.
+
+## From level to level
+
+```python
+levels = [0.0, 0.3, 0.7, 1.0]
+for keep, following in zip(levels, levels[1:]):
+    print(keep, "->", following)
+```
+
+```output
+0.0 -> 0.3
+0.3 -> 0.7
+0.7 -> 1.0
+```
+
+`zip(levels, levels[1:])` pairs every value with the next one.
+
+## The seed
+
+The beginning is noise from a random generator, and the [[seed]] is its starting number. The same seed gives the same noise, and so the same picture. Another seed gives another one.
+
+```predict
+Q: You double the number of steps from 12 to 24. What happens?
+- The picture gets twice as good >> After a certain number, you see hardly any difference.
++ It takes twice as long, and may look a little better >> The model runs once for each step. That is why people look for the smallest number that is still good enough.
+- You get a different kind of picture >> The seed decides mostly what appears.
+```
 
 ```build
 === task
-`step(x, keep, following, clean)` moves to the next level. First work out the noise that must be in `x`: `(x - √keep × clean) / √(1 - keep)`. Then mix `clean` with **that same noise** at the level `following`. `make` starts with `static(seed)`, goes through the schedule, and uses only pictures of `kind` if one is given. It returns the last picture, or all of them with `keep_all`.
+Two lines are wrong:
+
+1. In `step`, calculate `rest`, the noise that is in `x`, with the formula above.
+2. In `make`, go through all levels in pairs. At the moment it jumps to the end at once.
 === starter
 import math
 from album import ALBUM, EVERYTHING, static
@@ -67,6 +125,12 @@ def make(kind: str | None, seed: int, steps: int = 12, keep_all: bool = False):
         path.append(x)
     return path if keep_all else x
 ```
+
+## What you have now
+
+A generator. A number goes in, and a new picture comes out. Save the seed with every picture, or you will never be able to make it again.
+
+`make` can already be told which kind it should draw, by letting it guess only from these pictures. Real models listen less obediently, and that is why there is a control for it.
 
 ```play How many steps are enough?
 range steps = 1 16 1 2 :: Steps

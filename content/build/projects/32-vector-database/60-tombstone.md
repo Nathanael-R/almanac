@@ -1,18 +1,68 @@
 ---
-title: Change and delete
+title: Update and delete with tombstones
 stage: The parts that do the work
 file: collection.py
 gives: A collection that people can use while it changes
 prod: The markers are called [[tombstone|tombstones]], and the clean-up is **vacuum** or **compaction**. Until it runs, deleted vectors still take up memory and slow down search. If someone asks you to delete their data under GDPR, find out when it's really gone from the disk.
 deep: vector-databases#Living with an index | privacy-and-governance#Delete means everywhere
 ---
-Real documents do not sit still: prices get edited, policies get replaced, and customers ask to delete old files. Ripping a vector straight out of the middle of an index or shifting an array of millions of entries on every single delete is slow and breaks pointers everywhere.
+Prices change, contracts end, and customers ask you to delete their data. In a list, deleting something from the middle moves everything after it. All positions change, and every group and every friend in your index then points to the wrong vector.
 
-Instead, vector databases borrow an old trick from storage engines: mark the old slot as dead, skip dead slots whenever you return search results, and handle an update (`upsert`) as a delete followed by a fresh insert. Just remember two things: search has to look past enough candidates so dead slots do not leave you short of `k` hits, and you eventually need a `compact` pass to reclaim the wasted space for good.
+## Mark, do not remove
+
+So a deleted entry stays where it is and gets a marker that says "dead". Such a marker is called a [[tombstone]]. The search skips it. Positions never change:
+
+```python
+ids = ["a", "b", "c"]
+dead = {1}
+print([x for i, x in enumerate(ids) if i not in dead])
+print("c is still at position", ids.index("c"))
+```
+
+```output
+['a', 'c']
+c is still at position 2
+```
+
+## Update means delete and add
+
+If a document is changed, mark the old entry as dead and add the new one at the end. This operation is called **upsert**, from *update* and *insert*: it does the right thing whether the id exists or not. If you forget to mark the old one, the user sees the old price next to the new one.
+
+## Enough results
+
+If the search finds ten and three of them are dead, only seven are left. So fetch more. With `k + len(dead)` there are always enough, even if every dead one is among the best.
+
+## Clean up some time
+
+The dead entries take up space, and each search has to step over them. From time to time you rebuild the list without them. This is called **compaction**:
+
+```python
+ids, dead = ["a", "b", "c", "d"], {0, 2}
+keep = [i for i in range(len(ids)) if i not in dead]
+print([ids[i] for i in keep])
+```
+
+```output
+['b', 'd']
+```
+
+Afterwards all positions are new, and an index has to be built again. That is why this is not done after every deletion.
+
+```predict
+Q: Somebody asks you to delete their data. You call `delete`, and the search no longer finds it. Is the data gone?
+- Yes, nobody can find it any more >> Not through the search. But the entry is still there.
++ No, only after compaction >> The marker hides it, but the numbers are still stored. For a legal request, that difference matters.
+- No, it can never be removed >> Compaction does remove it.
+```
 
 ```build
 === task
-`upsert` adds a vector under an id, or replaces the old one. `delete` marks. `search` never returns deleted ones and still returns `k` when enough exist. `compact` really removes them.
+Four things are missing in `Collection`:
+
+1. `delete` puts the position of the id into `self.dead`. An unknown id does nothing.
+2. `upsert` marks an existing entry with the same id as dead before it adds the new one.
+3. `search` fetches enough results, leaves out the dead ones, and returns at most `k`.
+4. `compact` keeps only living entries, and then `dead` is empty.
 === starter
 from flat import search_flat
 
@@ -79,6 +129,12 @@ class Collection:
         keep = [i for i in range(len(self.ids)) if i not in self.dead]
         self.ids, self.vectors, self.dead = [self.ids[i] for i in keep], [self.vectors[i] for i in keep], set()
 ```
+
+## What you have now
+
+A collection that can change while people use it. Large databases do it in the same way, and call the clean-up *vacuum* or *compaction*.
+
+All of it lives in memory, though. Pull the plug, and everything is gone.
 
 ```work Lena, support
 "A customer deleted a contract this morning, and the assistant still quotes it."

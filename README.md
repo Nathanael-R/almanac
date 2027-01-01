@@ -1,6 +1,6 @@
 # Fieldbook
 
-Learn AI engineering by building 32 projects, from a first program for people who have never coded to a platform for many customers. 299 parts, each project a complete program you can download and run, 241 terms, 37 diagrams that show data moving, 17 small explainers, and 52 theory chapters and 12 real-world briefs behind them.
+Learn AI engineering by building 32 projects, from a first program for people who have never coded to a platform for many customers. 313 lessons, each project a complete program you can download and run, 262 terms, 37 diagrams that show data moving, 17 small explainers, and 52 theory chapters and 12 real-world briefs behind them.
 
 ## Start
 
@@ -36,6 +36,7 @@ Library > Add a PDF, EPUB or text file. It is read in the browser and stays ther
 
 - `content/build/projects/NN-name`: one project. `project.md` is its first page, `NN-step.md` are its steps, and `.py` files are its helpers
 - `content/build/systems.md`: the real systems on the home page, and which project explains each part
+- `content/build/LESSONS.md`: how a lesson, a theory chapter and a brief are built, for anybody who writes one
 - `content/build/roadmap.txt`: the Roadmap page. `Topic: b/project s/lesson c/chapter#Section t/term`
 - `content/build/teasers.txt`: the brain teaser at the end of a lesson. The quick quiz uses them too
 - `content/build/links.txt`: outside reading and practice, per project, chapter and lesson
@@ -45,7 +46,7 @@ Library > Add a PDF, EPUB or text file. It is read in the browser and stays ther
 - `content/build/lib`: drawing helpers for the demos, and `watch.py`, which runs code line by line
 - `content/chapters`, `content/projects`: theory and project briefs
 
-Run `npm test` afterwards. It runs every solution, demo, snippet and exercise, and rebuilds each project in one empty file. To test one project: `ONLY=tokenizer node tests/build.mjs`.
+Run `npm test` afterwards. It runs every solution, demo, worked example, snippet and exercise, and rebuilds each project in one empty file. To test one project: `ONLY=tokenizer node tests/build.mjs`.
 
 ## Your book in the lessons
 

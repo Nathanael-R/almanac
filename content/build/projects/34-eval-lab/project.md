@@ -1,7 +1,7 @@
 ---
 title: An evaluation lab
 level: Medium
-summary: "Is the new prompt actually better?" deserves a real answer, not a gut feeling. Build an evaluation harness that runs test cases, grades outputs, computes confidence intervals, and blocks regressions automatically.
+summary: "Is the new version better?" deserves more than a feeling. You build a tool that runs test cases, grades the answers, says how sure you may be, and stops a bad release.
 teaches: Test sets, graders, confidence intervals, slices, flakiness
 milestones: The parts that do the work :: You can grade a version and trust the number | The working program :: It blocks a bad release by itself
 run: python run.py
@@ -22,21 +22,35 @@ view.figures([("Passed", f"{ok:.0f} of {len(res)}"), ("True rate, probably", f"{
 view.bars([(t, s["rate"], f"{s['rate']:.0%} of {s['n']}", "good" if s["rate"] > .9 else "bad") for t, s in by_tag(res).items()], "By kind of question")
 ```
 
-## Where you see this in real products
+## What you will build
 
-Automated evaluation is the sharpest dividing line between a clever weekend prototype and an AI feature a company can iterate on safely:
+An evaluation, or [[eval]] for short, is an exam for an AI system. It gets questions with known answers, and the result is a number. You build the whole examination: the questions, the marking, the statistics, and the decision about who passes.
 
-- **Every prompt, model, or retrieval change.** Serious teams run an eval suite before switching models, tweaking a system prompt, or changing how documents are chunked, catching silent quality drops before users ever see them.
-- **Dedicated evaluation platforms.** Tools like Braintrust, Langfuse, LangSmith, promptfoo, and provider eval consoles all give you nicer dashboards over the exact mechanics you build here: datasets, deterministic and model-based graders, slice breakdowns, and pass/fail release gates.
+Two versions of a small question-answering assistant take part, A and B, together with a third one that crashes sometimes. They are in `questions.py`.
 
-## What to look for on an engineering team
+## Before you start
 
-When a team shows you a shiny "92% accuracy" chart, ask to inspect the **dataset itself** before trusting the number. How many cases are in it, where did they come from (real production logs or synthetic guesses?), and when was a fresh failure last added? A 30-case test set has a wide confidence interval, and an aggregate score can easily hide a 40% failure rate on one critical slice like billing questions or multi-hop queries. Spending a single hour reading ten actual failed outputs will teach you more about the product's real quality than a week of meetings.
+You need functions, dictionaries and lists. Regular expressions appear once, and are explained there. Lesson 3 contains a formula. You do not have to derive it, only to understand what it says.
 
-## Production stack, trade-offs, and what blows up
+## How the lessons connect
 
-The pure-Python runner and Wilson-interval gate you build here are the exact CI loop behind reliable AI products; in production, teams wire suites into `GitHub Actions` using `promptfoo`, `Braintrust`, `Langfuse`, `Inspect AI`, or `pytest` with LLM-as-a-judge rubrics. The trade-off is speed versus signal: deterministic assertions run on every pull request in seconds for free, while model-graded evals catch open-ended faithfulness bugs at the cost of API spend and judge variance.
+1. **Get results.** Run all questions, even if some crash (lesson 1), and decide what counts as right (lesson 2).
+2. **Do not fool yourself.** Find out how much is luck (lesson 3), and whether a model that grades other models can be trusted (lesson 4).
+3. **Look closer.** Find the group that suffers behind a good average (lesson 5).
+4. **Make it part of daily work.** Let others add questions (lesson 6), set rules for a release (lesson 7), and run it automatically (lesson 8).
 
-- **Shipping an LLM-as-a-judge grader without human calibration:** a lenient or biased judge rubber-stamps hallucinated answers, turning the CI gate into false confidence while production quality slides.
-- **Evaluating only on a small, stale, or synthetic dataset:** wide confidence intervals mask 10-point regressions, and fixed examples miss new user failure modes until customers complain.
-- **Running flaky evals once with no variance check or budget cap:** noisy single runs train engineers to ignore red builds, while unbounded nightly frontier-model sweeps rack up four-figure API bills.
+## Why this matters at work
+
+This is what separates a demo from a product. With an evaluation, a team can change the prompt, the model or the search every day and know what happened. Without one, every change is a risk, and in the end nobody dares to touch anything.
+
+If somebody shows you "92% accuracy", ask to see the questions. How many are there? Do they come from real users? When was the last one added? One hour spent reading wrong answers tells you more than most meetings.
+
+## In production
+
+Tools such as promptfoo, Braintrust, Langfuse and Inspect offer the same steps with a nicer surface. Simple checks written in code cost nothing and run at every change. Grading by a model costs money, but it can also judge open answers.
+
+What goes wrong most often:
+
+- **A model is the judge, and nobody has checked it.** It approves nearly everything, and the number looks wonderful.
+- **Too few questions, or old ones.** The test is green while customers complain about something it never asks.
+- **A test that is sometimes red for no reason.** After a week, nobody looks at it any more.

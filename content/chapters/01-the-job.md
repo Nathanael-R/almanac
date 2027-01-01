@@ -1,11 +1,21 @@
 ---
 title: What an AI engineer does
 part: Foundations
-minutes: 13
+minutes: 14
 summary: The work, the layers it sits on, and how to tell whether a problem needs AI at all.
 book: 1:2-46
 terms: AI engineering foundation models application stack use case evaluation planning
 ---
+This is the first chapter, so it starts with the question behind all the others: what is the job? You may have built a chatbot in an evening and wondered why companies pay people to do this full time. The answer is in what happens after that evening.
+
+After this chapter you can:
+
+- explain which part of an AI product is yours, and which part somebody else trained
+- decide whether a problem needs AI at all, with four questions
+- pick the simplest design that can work, and estimate whether it is worth building
+
+Nothing here needs mathematics or experience with AI. One short program does some arithmetic, and you can run it without understanding every line.
+
 ## The job in one paragraph
 
 An AI engineer builds real products on top of models that somebody else usually trained. Most days are spent choosing the right model for the task, feeding it clean and relevant context, wiring it to tools and data, measuring whether its answers actually hold up, and keeping the whole thing reliable once real people start poking at it.
@@ -46,38 +56,9 @@ Because a language model can produce a plausible reply to almost anything, it is
 Start with the model suggesting and a person deciding. Once your measurements earn trust, move to acting with approval, and only then to acting alone inside narrow, well-monitored limits. Every step of autonomy should be earned with data, not optimism.
 ```
 
-## The demo gap
-
-Almost everyone who builds with language models runs into the same emotional trap. In a single weekend you can wire up a prototype that handles eight out of ten examples beautifully, and everyone in the room walks away convinced you are a week from launch.
-
-Going from 80% to 95% often takes months, not days. The first 80% is the happy path that modern models already handle out of the box. The remaining 15% is a long tail of messy inputs, ambiguous business rules, contradictory documents, and subtle edge cases where every failure has a different root cause. Worse, when a workflow chains several model calls together, small per-step error rates multiply into surprisingly fragile pipelines. Plan for that gap from day one, and set expectations with stakeholders before the demo makes everything look effortless.
-
-```lab compounding
-```
-
-## Where this shows up at work
-
-Sooner or later someone will turn to you in a meeting and ask, "Can AI do this?" Saying an enthusiastic "yes" signs you up for the demo gap; saying "it depends" without structure leaves everyone stuck.
-
-A strong engineering answer reframes the question in four concrete pieces: what the exact task is, what error rate the business can tolerate, how you would measure quality on real examples, and what the smallest useful version you could ship in two weeks looks like. That shifts the conversation from hype to engineering. The first project in this book, an invoice extractor, practises that exact habit from start to finish.
-
-```note contexttrace How this whole workshop connects
-Theory sticks when you build with it. Across Almanac's 32 hands-on projects you will move up that exact stack, from a rule-based help desk and an **Invoice extractor**, to **Tokenizer**, **Vector database**, and **RAG (ContextTrace)**, all the way to **Coding agent**, **Agent harness**, **LLM gateway**, **Support desk**, **Inference server**, and **Monitoring**.
-```
-
-## The life of one feature
-
-It is easy to think of an AI feature as a prompt wrapped in an API endpoint. In practice, most of the real engineering happens before the first prompt and after the first release. Step through the lifecycle below: nearly every later chapter and project zooms into one of these stages:
-
-```flow From idea to durable feature
-Frame | pick a real problem and a measurable bar -> Collect cases | gather 50 real examples first -> Baseline | one prompt, one model, scored -> Improve | prompt, then context, then tools, then model -> Contain & ship | guardrails, 1% rollout, kill switch -> Watch & feed back | read live traces, turn failures into tests
-```
-
-1. **Frame & collect cases first.** Anchor to a concrete bar (*"Resolve 50% of simple tickets in under a minute with < 0.5% costly errors"*) and collect 50 real examples with domain-expert answers before writing a single prompt.
-2. **Baseline, then improve in the cheapest order.** Score one plain prompt first so every fancier idea has to prove itself. Fix instructions first, then context/retrieval, then tools, then a stronger model, and fine-tuning last.
-3. **Contain, roll out small, and close the loop.** Decide what happens when the model is wrong, slow, or attacked; roll out behind a kill switch (team → 1% → wider); read real outputs weekly and turn every failure into a new test case. Because you have that eval set, swapping in a newer model six months later takes an afternoon instead of a leap of faith.
-
 ## Choose the smallest thing that works
+
+Suppose the four questions say yes: this problem needs a model. The next decision is how much machinery to put around it.
 
 Every step up in architectural complexity buys you capability, but it also buys you new failure modes, higher latency, trickier debugging, and harder testing. Engineers love building agents, yet a surprising number of production problems are solved best by a single well-crafted call or plain code.
 
@@ -98,7 +79,11 @@ Most production teams start with the provider's official SDK, plain Python or Ty
 
 ## Put a price on it before you build
 
+You now have a design in mind. One question is left before anybody writes code: is it worth the money?
+
 Before you spend weeks tuning prompts or debating models, run a ten-line estimate of whether the feature makes sense economically. Most teams only price the API tokens and forget to price the mistakes, which is where the real money usually lives.
+
+The program below takes a help desk with 8,000 tickets a month, where the assistant finishes 35% alone. Before you run it, guess which of the three amounts is the largest: the time saved, the bill for the model, or the damage from wrong answers.
 
 ```python run Is the feature worth having?
 tickets = 8000                 # a month
@@ -118,6 +103,33 @@ for bad in (0.005, 0.02, 0.05):
 
 Look closely at those numbers. The model bill is the smallest line on the sheet, while even a small shift in the mistake rate swings the entire business case from profitable to underwater. That pattern repeats across almost every industry. Teams that spend a month shaving 30% off their token bill before measuring and reducing their error rate are optimising the wrong line entirely.
 
+## The demo gap
+
+The sums above assume an assistant that is wrong in 1% of cases. Reaching such a number is the hard part of the job, and it is where most plans go wrong.
+
+Almost everyone who builds with language models runs into the same emotional trap. In a single weekend you can wire up a prototype that handles eight out of ten examples beautifully, and everyone in the room walks away convinced you are a week from launch.
+
+Going from 80% to 95% often takes months, not days. The first 80% is the happy path that modern models already handle out of the box. The remaining 15% is a long tail of messy inputs, ambiguous business rules, contradictory documents, and subtle edge cases where every failure has a different root cause. Plan for that gap from day one, and set expectations with stakeholders before the demo makes everything look effortless.
+
+There is a second reason why the gap is so wide. When a workflow chains several model calls, the errors multiply. If each step is right 95% of the time, two steps are right 90% of the time, and ten steps only 60%. Move the sliders below, and see how good each step must be before a long chain is any use:
+
+```lab compounding
+```
+
+## The life of one feature
+
+So how do people cross that gap? By working in a fixed order, in which measuring comes before improving.
+
+It is easy to think of an AI feature as a prompt wrapped in an API endpoint. In practice, most of the real engineering happens before the first prompt and after the first release. Step through the lifecycle below: nearly every later chapter and project zooms into one of these stages:
+
+```flow From idea to durable feature
+Frame | pick a real problem and a measurable bar -> Collect cases | gather 50 real examples first -> Baseline | one prompt, one model, scored -> Improve | prompt, then context, then tools, then model -> Contain & ship | guardrails, 1% rollout, kill switch -> Watch & feed back | read live traces, turn failures into tests
+```
+
+1. **Frame & collect cases first.** Anchor to a concrete bar (*"Resolve 50% of simple tickets in under a minute with < 0.5% costly errors"*) and collect 50 real examples with domain-expert answers before writing a single prompt.
+2. **Baseline, then improve in the cheapest order.** Score one plain prompt first so every fancier idea has to prove itself. Fix instructions first, then context/retrieval, then tools, then a stronger model, and fine-tuning last.
+3. **Contain, roll out small, and close the loop.** Decide what happens when the model is wrong, slow, or attacked; roll out behind a kill switch (team → 1% → wider); read real outputs weekly and turn every failure into a new test case. Because you have that eval set, swapping in a newer model six months later takes an afternoon instead of a leap of faith.
+
 ## Who you work with
 
 Shipping an AI feature is rarely a solo backend job. Because quality depends on human judgement and your prompts depend on data owned elsewhere in the company, the people around you can make or break the project early.
@@ -130,6 +142,26 @@ Shipping an AI feature is rarely a solo backend job. Because quality depends on 
 ```note pitfall Three ways these projects fail
 **No owner for quality:** everyone celebrates the demo and nobody reads live outputs once it ships. **Solving the interesting problem:** the team spends weeks polishing an agent loop when basic search was returning the wrong documents. **Launch as the finish line:** there is no time or owner budgeted for the months after release, which is where real product quality is actually won.
 ```
+
+## Where this shows up at work
+
+Here is the whole chapter in a single conversation. Sooner or later someone will turn to you in a meeting and ask, "Can AI do this?" Saying an enthusiastic "yes" signs you up for the demo gap; saying "it depends" without structure leaves everyone stuck.
+
+A strong engineering answer reframes the question in four concrete pieces: what the exact task is, what error rate the business can tolerate, how you would measure quality on real examples, and what the smallest useful version you could ship in two weeks looks like. That shifts the conversation from hype to engineering. The first project in this book, an invoice extractor, practises that exact habit from start to finish.
+
+```note contexttrace How this whole workshop connects
+Theory sticks when you build with it. Across Almanac's 32 hands-on projects you will move up that exact stack, from a rule-based help desk and an **Invoice extractor**, to **Tokenizer**, **Vector database**, and **RAG (ContextTrace)**, all the way to **Coding agent**, **Agent harness**, **LLM gateway**, **Support desk**, **Inference server**, and **Monitoring**.
+```
+
+## What to remember
+
+- You build **around** a model that somebody else trained. The craft is making a dependable product from a part that is sometimes wrong.
+- Ask first whether a rule would do. Then ask what a mistake costs, who can check the answer, and how good is good enough.
+- Start at the lowest level that can work, and move up only when a measurement says so.
+- The price of mistakes is usually larger than the price of the model.
+- Collect real cases before you write the first prompt. They tell you whether a change is an improvement.
+
+Next comes [the engineering you stand on](#/c/python-and-services): the ordinary software skills that keep such a product running. If you would rather build something first, start with [Your first program](#/b/first-program).
 
 ```quiz
 Q: A team wants to route support emails into four fixed folders using keywords their customers always include. What should you suggest first?

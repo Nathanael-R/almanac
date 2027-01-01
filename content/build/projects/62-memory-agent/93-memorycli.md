@@ -6,13 +6,61 @@ gives: A chat that remembers across days, with the memory open to its owner
 prod: Under laws like GDPR, people have the right to see, correct and delete what you've stored about them. If you put that in the app, they'll also tell you when it remembered something wrong.
 deep: memory | privacy-and-governance | ai-ux
 ---
-An assistant that silently remembers things behind a closed curtain quickly loses user trust, especially the first time it repeats an outdated city or misheard preference. Every product with persistent memory needs three transparent escape hatches built in from day one: **show** what is stored, **explain** where a fact came from, and **forget** one item or wipe the slate clean.
+An assistant that silently collects things quickly loses trust, at the latest when it repeats something wrong. So every product with a memory needs three ways in for its users: **see** what is stored, **understand** where it came from, and **delete** it. In many countries, the law demands this as well.
 
-Here we wire those controls right into the chat loop with `/memory`, `/why KEY`, and `/forget KEY` (or `/forget all`), plus a subtle `(remembered: ...)` confirmation whenever a normal turn saves new facts. Catching typos like `/memroy` explicitly (instead of forwarding them to the model) keeps the interface predictable and trustworthy.
+In your chat, these are commands that begin with a slash:
+
+| Command | What it does |
+|---|---|
+| `/memory` | shows the current facts |
+| `/why city` | shows how this fact came about |
+| `/forget city` | deletes one fact, with its history |
+| `/forget all` | deletes everything |
+
+## Take a line apart
+
+`partition(" ")` cuts at the first space, and also works if there is none:
+
+```python
+for line in ["/why city", "/memory", "I live in Accra"]:
+    word, _, rest = line.partition(" ")
+    print(repr(word), repr(rest), "| command:", line.startswith("/"))
+```
+
+```output
+'/why' 'city' | command: True
+'/memory' '' | command: True
+'I' 'live in Accra' | command: False
+```
+
+## Do not guess with typing mistakes
+
+What happens with `/forgte all`? If you send everything that is not a known command to the model, it answers something friendly like "Good to know." The person believes that everything has been deleted. So say clearly that this command does not exist, and name those that do.
+
+And say something when it works, too. If a normal message has led to a new memory, add a line, such as `(remembered: city)`. Then a mistake is noticed at once:
+
+```python
+saved = [("name", "Amara"), ("city", "Lagos")]
+print(f"(remembered: {', '.join(k for k, _ in saved)})")
+```
+
+```output
+(remembered: name, city)
+```
+
+```predict
+Q: Somebody types `/forget all`. Your program looks for a fact with the name "all", finds none, deletes nothing, and says "Deleted". How bad is that?
+- Not bad, it is only a small mistake >> The person trusts this sentence.
++ Very bad: it claims something that did not happen >> With deleting, a false "done" is worse than an error message. An error would be noticed.
+- Good, because nothing is lost >> For the person, this was the point of it.
+```
 
 ```build
 === task
-`command(assistant, user, line, day)` returns the text to show. `/memory` lists the current facts with the day they were last confirmed. `/why KEY` shows its history. `/forget KEY` and `/forget all` delete, and say so. An unknown command is named. Anything else is a turn: the reply, plus a line `(remembered: ...)` when something was saved.
+`command` handles the slash commands and normal messages. Two things are missing:
+
+1. `/forget all` must delete everything about this user. `assistant.db.forget(user, None)` does that.
+2. A line that begins with `/` but is not a known command must not go to the model.
 === starter
 import time
 from friend import reply
@@ -98,3 +146,11 @@ def main(argv: list[str]) -> int:
     except (EOFError, KeyboardInterrupt):
         return 0
 ```
+
+## What you have built
+
+An assistant with a memory that you can trust. It keeps facts and not conversations, knows what used to be true, chooses what fits, and refuses orders from strangers. And it belongs to the person it is about.
+
+Download the project and run `python run.py`. Tell it something, stop it, start it again tomorrow, and ask.
+
+This assistant can only talk. In the next project, **A support agent that can give money back**, words lead to real actions. Then a mistake costs real money.

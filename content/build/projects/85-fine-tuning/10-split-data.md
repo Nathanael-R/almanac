@@ -1,18 +1,83 @@
 ---
-title: Do not test on what you taught
+title: Split the data without leaks
 stage: The parts that do the work
 file: dataset.py
 gives: A test score you can believe
 prod: If someone tells you their tuned model reaches 98%, suspect [[data-leakage]]. Split your data by customer, document or date, not by row. Then look for near-copies that ended up on both sides.
 deep: datasets#Clean | datasets#From raw logs to a training file | fine-tuning#How much data?
 ---
-**What is [[fine-tuning]]?** More training, on your examples, starting from a finished model. It teaches **behaviour**: style, format, a narrow skill. For *facts*, use search. Facts change, and weights do not.
+[[fine-tuning|Fine-tuning]] means: take a finished model, and train it a little more with your own examples. It learns **behaviour** from this, such as a style, a format, or a narrow skill.
 
-Before anything else, put part of the data aside for testing. If the same customer, or nearly the same question, is on both sides, the model can recite instead of understand.
+Before you train anything, set a part of the examples aside. The model never sees them, and later you test it with them. That sounds easy. But look at these tickets:
+
+```python
+from tickets import ROWS
+
+for r in ROWS[:3] + ROWS[-1:]:
+    print(r["customer"], "|", r["prompt"])
+```
+
+```output
+ada | My invoice is wrong
+ada | my invoice is wrong!!
+bayo | Reset my password
+ivo | reset my PASSWORD
+```
+
+The first two are the same question. The third and the last are too, although they come from different people. If one of them is used for training and the other for the test, the model can recite the answer. It has not understood anything, and gets full marks. This is called [[data-leakage]].
+
+```predict
+Q: Somebody tells you: "Our fine-tuned model reaches 98% on the test." What is your first question?
+- How large is the model? >> This explains neither a good nor a bad result.
++ How did you separate the test from the training data? >> A result that is too good is most often a leak. In the end, it is the real customers who find out.
+- How long did you train? >> That does not tell you whether the number is right.
+```
+
+## Remove what is almost the same
+
+Compare only letters and digits, in lower case:
+
+```python
+bare = lambda s: "".join(c for c in s.lower() if c.isalnum())
+print(bare("My invoice is wrong"))
+print(bare("my invoice is wrong!!") == bare("My invoice is wrong"))
+```
+
+```output
+myinvoiceiswrong
+True
+```
+
+## Split by customer, not by row
+
+Suppose Ada has written five tickets. If three are used for training and two for the test, the model knows her way of writing already. So a **whole customer** belongs to one side.
+
+Which side is decided by a [[hash]] of the name. It looks like chance, but it is always the same:
+
+```python
+from dataset import bucket
+
+for customer in ["ada", "bayo", "chen", "ada"]:
+    n = bucket(customer)
+    print(customer, n, "-> test" if n < 40 else "-> train")
+```
+
+```output
+ada 97 -> train
+bayo 55 -> train
+chen 18 -> test
+ada 97 -> train
+```
+
+With a real dice, everything would be mixed again at each attempt. Test questions from yesterday would be training examples tomorrow.
 
 ```build
 === task
-Remove rows whose prompt is the same after cleaning (lower case, letters and digits only), keeping the first. Then split **by customer**: a customer goes to `test` if the hash number modulo 100 is below `percent`. Return `(train, test)`.
+`split_rows` mixes the rows at random. Rewrite it:
+
+1. Leave out rows whose prompt was there before, comparing only letters and digits in lower case. Keep the first one.
+2. A row belongs to `test` if `bucket(customer)` is below `percent`, otherwise to `train`.
+3. Do not change the list you were given.
 === starter
 import hashlib, random
 
@@ -54,3 +119,9 @@ def split_rows(rows: list[dict], percent: int = 20) -> tuple[list[dict], list[di
         (test if bucket(r["customer"]) < percent else train).append(r)
     return train, test
 ```
+
+## What you have now
+
+A test whose result you can believe. If new tickets arrive next month, each customer stays on their side.
+
+You have the examples. But a model does not learn from "question" and "answer". It sees one long text.

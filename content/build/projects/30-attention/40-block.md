@@ -1,18 +1,75 @@
 ---
-title: Order, and the whole block
+title: Positions, residuals and the transformer block
 stage: The parts that do the work
 file: block.py
 gives: One complete transformer layer
 prod: A model stacks this block 30 to 100 times, and that's the number of "layers" in a model card. Most of the parameters are in the feed-forward part, which surprises people who expect them to be in attention.
 deep: transformers#The whole block | transformers#Order must be added
 ---
-Attention has a hole: shuffle the words and every word gets the same mix. *Dog bites man* equals *man bites dog*. So each position adds its own pattern to the vector, a **positional encoding**.
+Attention compares every word with every word and mixes the values. Nowhere does it say who stands where. For attention alone, "dog bites man" and "man bites dog" contain the same words, so they are the same. This lesson repairs that, and then builds the complete block that all these models are made of.
 
-Then the block: attention, then a small network per word, each **added to** its input instead of replacing it. That addition is a **residual connection**, and it is what lets 80 layers be trained at all.
+## Give every position its own pattern
+
+The solution is simple. Before the first layer, a pattern that depends on the position is added to each vector. This is a **positional encoding**. Waves work well, because every position gets a different combination:
+
+```python
+import math
+
+width = 4
+for position in range(3):
+    print(position, [round(math.sin(position / 100 ** (i / width)), 2) for i in range(width)])
+```
+
+```output
+0 [0.0, 0.0, 0.0, 0.0]
+1 [0.84, 0.31, 0.1, 0.03]
+2 [0.91, 0.59, 0.2, 0.06]
+```
+
+Now the same word has a different vector at position 0 and at position 2.
+
+## The block
+
+A transformer block consists of two steps:
+
+1. **Attention**: the words exchange information.
+2. **Feed-forward**: a small network works on each word by itself. You know it from **Neural network**.
+
+Two ideas make it possible to stack many of them.
+
+**Normalise first.** Over many layers, numbers can grow or shrink until nothing works. So before each step, every vector is brought to mean 0 and a spread of 1:
+
+```python
+import math
+
+v = [2.0, 4.0, 6.0]
+mean = sum(v) / len(v)
+spread = math.sqrt(sum((x - mean) ** 2 for x in v) / len(v))
+print([round((x - mean) / spread, 2) for x in v])
+```
+
+```output
+[-1.22, 0.0, 1.22]
+```
+
+**Add, do not replace.** The result of each step is **added to** its input:
+
+`x = x + attention(normalise(x))`
+`x = x + feed(normalise(x))`
+
+This is a **residual connection**. A layer does not have to pass on everything it was given. It only adds a small correction, and if it has nothing to say, it adds zero. Without this, models with 80 layers could not be trained.
+
+```predict
+Q: The attention and the network of a block return only zeros. What comes out of the block?
+- Only zeros >> That would be the case if the results replaced the input. They are added to it.
++ Exactly what went in >> x + 0 + 0 = x. An untrained layer does no harm, and training can slowly add something useful.
+- An error >> Zeros are ordinary numbers.
+```
 
 ```build
 === task
-`add_positions` adds `sin(position / 100**(i / width))` to number `i`. `block` does: `x + attention(normalise(x))`, then `x + feed(normalise(x))` for each word. `normalise` gives a vector mean 0 and size 1.
+1. `add_positions` should add `sin(p / 100 ** (i / width))` to number `i` of the word at position `p`.
+2. `block` should do both steps with residuals. `mixed` already contains the result of the attention. Add it to `vectors`. Then add `feed(normalise(v))` to each vector `v` of that result.
 === starter
 import math
 
@@ -57,3 +114,9 @@ def block(vectors, attention, feed):
     x = [[a + b for a, b in zip(v, m)] for v, m in zip(vectors, mixed)]
     return [[a + b for a, b in zip(v, feed(normalise(v)))] for v in x]
 ```
+
+## What you have now
+
+A complete transformer block. A large model is a stack of 30 to 100 of these, and that number is what a data sheet calls "layers". Most of the numbers in it belong to the feed-forward part, not to the attention, which surprises many people.
+
+The calculation is right. When the model writes, though, it does the same work again and again.

@@ -1,25 +1,79 @@
 ---
-title: Which change did it?
+title: Bisect: which change did it?
 stage: The parts that do the work
 file: bisect_change.py
 gives: The guilty change among thirty, in five tests
 prod: You may have used `git bisect` to find a bad commit. With AI it's just as often a prompt edit, a new model, a rebuilt index or a setting. Log all of those in one place and you can search them the same way.
 deep: incidents#Bisecting an AI regression | incidents#First ten minutes
 ---
-Quality dropped from 92% to 74% sometime over the past week, and thirty-two small tweaks went out since the last green check: prompt edits, chunk-size adjustments, a reranker flag, and a few code deploys. Testing each change one by one when a full evaluation takes twenty minutes would burn through an entire night.
+The quality has fallen from 92% to 74%. Since the last good check, 32 small things have been changed: prompts, settings, an index, a model. One of them is to blame.
 
-Instead of walking the list linearly, you can cut the search space in half on every single run. First confirm the system really fails with *all* changes turned on (if it still passes, the culprit is outside your change log, like traffic drift or a provider update). Then repeatedly test the midpoint between your known-good and known-bad boundaries to pinpoint the exact breaking change in just a handful of runs.
+To find out, you switch on a part of the changes and measure the quality. One such measurement takes 20 minutes. One by one, that would be up to 32 of them, a whole night.
 
 ```predict
-Q: 32 changes since quality was last good. How many test runs until you know which one?
+Q: How many measurements do you need for 32 changes, if you do it cleverly?
 - 32 >> One by one, if you are unlucky.
-- 16 >> The first test already removes half. So does the next.
-+ 5 >> 32, 16, 8, 4, 2, 1. Halving is called [[binary-search|binary search]], and it is why keeping a list of changes pays off.
+- 16 >> The first already removes half. So does the next.
++ 5 or 6 >> 32, 16, 8, 4, 2, 1. Each measurement halves what is left. This is called [[binary-search|binary search]].
 ```
+
+## Always test the middle
+
+You know two things: with none of the changes it was good, and with all of them it is bad. So somewhere in between, it tips over. Switch on the first half. If it is bad already, the culprit is among them. If not, it is in the other half:
+
+```python
+guilty = 11
+good, bad = 0, 16
+while bad - good > 1:
+    middle = (good + bad) // 2
+    if middle < guilty:
+        good = middle
+    else:
+        bad = middle
+    print(f"tested the first {middle:2} -> between {good} and {bad}")
+print("it was number", bad)
+```
+
+```output
+tested the first  8 -> between 8 and 16
+tested the first 12 -> between 8 and 12
+tested the first 10 -> between 10 and 12
+tested the first 11 -> between 10 and 11
+it was number 11
+```
+
+Four tests for 16 changes. For 1,000 it would be ten.
+
+## First ask whether it is on the list at all
+
+Perhaps none of your changes was to blame. The provider may have replaced the model, or people are asking something new. Then your search would point to some innocent change. So first test **all** of them together. If it is good, the cause is somewhere else, and you know this after a single measurement.
+
+```python
+from history import CHANGES, quality
+
+print("none:", quality([]), "| all:", quality(CHANGES))
+for n in range(1, 6):
+    print(n, CHANGES[n - 1], quality(CHANGES[:n]))
+```
+
+```output
+none: 0.9 | all: 0.71
+1 ('prompt', 'v12') 0.9
+2 ('index', '2026-03-08') 0.9
+3 ('model', 'small-2') 0.9
+4 ('reranker', 'off') 0.71
+5 ('threshold', '0.4') 0.71
+```
+
+Here you can see where it tips over.
 
 ```build
 === task
-`good(active)` tests the system with the given changes switched on. With none it is good, with all it is bad. Find the first change that makes it bad and return `(change, test runs)`. If it is still good with all of them, return `(None, 1)`.
+`find_culprit(changes, good)` tests one after the other. `good(some)` says whether the system is good with these changes. Rewrite it:
+
+1. First test all of them. If it is good, return `(None, 1)`.
+2. Then keep a boundary where it is certainly good, and one where it is certainly bad. Always test the middle, until they are next to each other.
+3. Return the guilty change and the number of tests, including the first one.
 === starter
 def find_culprit(changes: list, good) -> tuple:
     runs = 0
@@ -54,6 +108,12 @@ def find_culprit(changes: list, good) -> tuple:
             hi = mid
     return changes[hi - 1], runs
 ```
+
+## What you have now
+
+The culprit among 32 changes, in six tests. You can do this with code using `git bisect`. With AI, it is just as often a prompt, an index or a setting. So write **every** change into one list, with the time. Without it there is nothing to search.
+
+It would be even better if the bad change had never reached anybody.
 
 ```work Priya, on call
 "Answers got worse on Tuesday. No errors, latency is normal, nobody deployed."

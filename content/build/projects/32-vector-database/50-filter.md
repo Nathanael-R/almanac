@@ -1,18 +1,69 @@
 ---
-title: Only my documents, please
+title: Filtered search: before or after?
 stage: The parts that do the work
 file: filtering.py
 gives: Filtered search that does not come back empty
 prod: If search works for your big customers but comes back empty for small ones, this is usually the reason. The filter ran after the search and removed everything. Newer versions of pgvector have `hnsw.iterative_scan`, which keeps looking until it has enough.
 deep: vector-databases#Filters are the hard part | vector-databases#Filters: four strategies
 ---
-In real applications, almost nobody searches the entire database unfiltered. Users ask for *their own company's* contracts, written *this year*, in *English*. Mixing metadata filters with vector similarity is surprisingly awkward because the two simple approaches fail at opposite ends of the scale.
+A company with 60 documents uses your search, next to one with 2,900. Naturally, each may find only its own documents. So the search gets a **filter**. There are two obvious ways to add one, and each of them fails in one situation.
 
-If you **filter after** grabbing the global top 10 vectors, a small customer who owns only 2% of the documents may have zero items in that top 10, so their search comes back empty even when they have plenty of relevant files. If you **filter before** searching, you get exact results, yet for a huge customer owning 90% of the table you end up brute-forcing almost everything. Real databases choose between both strategies based on how many rows pass the filter.
+## Filter after the search
+
+Search the ten best, and remove what is not allowed. That is easy to add to any index. But if only 2% of the documents belong to this customer, there may be none among the ten best:
+
+```python
+from flat import search_flat
+from points import OWNER, QUERIES, VECTORS
+
+best = search_flat(VECTORS, QUERIES[0], 10)
+print([OWNER[i] for i, _ in best].count("acme"), "of the best 10 belong to acme")
+best = search_flat(VECTORS, QUERIES[0], 500)
+print([OWNER[i] for i, _ in best].count("acme"), "of the best 500 belong to acme")
+print(OWNER.count("acme"), "belong to acme in all")
+```
+
+```output
+0 of the best 10 belong to acme
+12 of the best 500 belong to acme
+60 belong to acme in all
+```
+
+The customer sees an empty page although they have fitting documents. Fetching more helps, which is called **oversampling**. But you never know how many are enough.
+
+## Filter before the search
+
+Collect the allowed positions first, and compare only those, one by one. The result is always complete and exact. For 60 documents that takes no time at all. For a customer who owns 90% of a huge table, it means comparing nearly everything.
+
+As in the last lesson but one, you are searching a shorter list, so translate the positions back:
+
+```python
+allowed = [i for i in range(10) if i % 4 == 0]
+print(allowed, "-> position 2 of this list is number", allowed[2])
+```
+
+```output
+[0, 4, 8] -> position 2 of this list is number 8
+```
+
+## So choose
+
+Few allowed documents: filter **before**. Many: filter **after**, because then the best ten contain enough allowed ones anyway. Real databases have a **query planner** that decides this. Yours is a single `if`.
+
+```predict
+Q: Large customers are happy with the search. Small ones report that it often finds nothing. Where do you look first?
+- At the embedding model >> It treats all customers alike.
++ At the order of search and filter >> The filter probably runs after the search and removes everything. That hits those who own few documents.
+- At the documents of the small customers >> They are there. They only never make it into the best ten.
+```
 
 ```build
 === task
-`filter_after` searches `k * more` results, then filters. `filter_before` finds the allowed positions first and compares only those. `choose` returns `"before"` when at most `limit` vectors are allowed, else `"after"`.
+1. `filter_after`: fetch `k * more` results, remove what is not allowed, and return at most `k`.
+2. `filter_before`: collect the allowed positions, search only those, and translate back.
+3. `choose`: return `"before"` if at most `limit` vectors are allowed, otherwise `"after"`.
+
+`allowed(i)` says whether position `i` may be shown.
 === starter
 from flat import search_flat
 
@@ -51,6 +102,12 @@ def filter_before(vectors, allowed, query, k: int) -> list[int]:
 def choose(count_allowed: int, limit: int = 1000) -> str:
     return "before" if count_allowed <= limit else "after"
 ```
+
+## What you have now
+
+A filter that works for small and large customers. Keep in mind that this is about more than comfort. A filter that is forgotten somewhere shows one customer the documents of another.
+
+So far your vectors never change. Real documents do.
 
 ```play The small customer
 look :: A customer with few documents is the hard case. How much must you fetch to fill their page?

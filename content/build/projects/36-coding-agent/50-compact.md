@@ -1,18 +1,73 @@
 ---
-title: Keep the history small
+title: Compaction: shorten old tool results
 stage: The parts that do the work
 file: compacting.py
 gives: Long tasks that stay affordable
 prod: You'll see this called **context editing** or **compaction**. Changing old messages means the provider can't reuse its cache from that point on, so do it once in a while and cut a lot at a time.
 deep: context-engineering#Tool results are context too | agent-loop#What it costs
 ---
-Watch a coding agent work through a real bug and you will quickly see where the token bill goes. By step twenty, the agent has read ten files and run the test suite five times, and because every model call resends the whole transcript, those huge, stale file dumps get re-billed on every single step even after the agent has moved on.
+An agent reads ten files, runs the tests five times, and has the solution after twenty steps. Remember that the model forgets everything after each answer, so every call sends the whole conversation again. The first file it read is therefore sent, and paid for, nineteen more times, although nobody needs it now.
 
-The simplest, cheapest fix is to leave the conversation structure intact (never deleting the original task or breaking assistant-and-tool message pairs) while swapping **old, bulky tool outputs** for a short placeholder note. Keep the last few tool results untouched so the agent has full detail on its current work, and remind it that it can always call the tool again if it needs an older file back.
+```python
+one_file = 3000
+steps = 20
+total = sum(one_file * step for step in range(1, steps + 1))
+print(f"{total:,} tokens sent for {one_file * steps:,} tokens read")
+```
+
+```output
+630,000 tokens sent for 60,000 tokens read
+```
+
+## What may be removed?
+
+The simplest idea is to keep only the last few messages. It is a bad one. The first message contains the **task**. And a request for a tool without its result, or the other way round, is rejected by many providers.
+
+So the structure stays, and only the **contents** of old, long tool results get shorter. In their place there is a note that also tells the model what to do if it needs the text again.
+
+## Find the old ones
+
+```python
+roles = ["user", "assistant", "tool", "assistant", "tool", "assistant", "tool"]
+spots = [i for i, role in enumerate(roles) if role == "tool"]
+keep = 1
+print("tool results at", spots, "-> old:", spots[:max(0, len(spots) - keep)])
+```
+
+```output
+tool results at [2, 4, 6] -> old: [2, 4]
+```
+
+`max(0, ...)` is for the beginning, when there are fewer results than you want to keep.
+
+## Change a copy
+
+The original list should stay as it is. You can copy a dictionary and replace one entry in a single step:
+
+```python
+message = {"role": "tool", "content": "x" * 500}
+short = {**message, "content": "[removed]"}
+print(short, len(message["content"]))
+```
+
+```output
+{'role': 'tool', 'content': '[removed]'} 500
+```
+
+```predict
+Q: Why does the note say "Call the tool again if you need it"?
+- It is only a polite phrase >> For the model, every sentence in the conversation is information.
++ The model must know that the content existed and how to get it back >> Without the note, it may believe that the file was empty, or invent what was in it.
+- The provider requires it >> There is no such rule. It is there to help the model.
+```
 
 ```build
 === task
-Replace the content of `tool` messages longer than `long` with `[removed: N characters. Call the tool again if you need it.]`, except the newest `keep` tool messages. Do not change the original list.
+`compact(messages, keep, long)` returns a new list. At the moment it throws away all but the last messages.
+
+1. Find the positions of all messages with the role `tool`. All but the last `keep` are old.
+2. If an old one is longer than `long` characters, replace its content with `[removed: N characters. Call the tool again if you need it.]`.
+3. Everything else stays the same, and the original list is not changed.
 === starter
 def compact(messages: list[dict], keep: int = 3, long: int = 200) -> list[dict]:
     return messages[-keep:]
@@ -39,6 +94,12 @@ def compact(messages: list[dict], keep: int = 3, long: int = 200) -> list[dict]:
     return [{**m, "content": f"[removed: {len(m['content'])} characters. Call the tool again if you need it.]"}
             if i in old and len(m["content"]) > long else m for i, m in enumerate(messages)]
 ```
+
+## What you have now
+
+An agent that works on long tasks without becoming more expensive with every step. If you hear of **context editing** or **compaction**, this is what is meant.
+
+Up to now the files were only in memory. The rest of the project lets the agent work in a real folder, very carefully.
 
 ```play What a long task costs
 look :: Without compacting, each step sends everything again. Watch what twice the steps cost.

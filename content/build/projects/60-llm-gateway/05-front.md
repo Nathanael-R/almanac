@@ -1,18 +1,82 @@
 ---
-title: Open the front door
+title: The front door: from headers to an answer
 stage: One door
 file: front.py
 gives: The first request goes all the way in and comes back with an answer
 prod: You'll use the request id more than anything else in this file. It's in the reply, in every log line and in every [[trace]]. When someone says "it failed at ten past two", ask for the id and you'll find it in seconds.
 deep: architecture#Following a request with failures in mind | observability#Trace the whole request
 ---
-Now the four files meet. The front door is the only place that knows about headers and statuses. Everything behind it is one function: `app(request) -> reply`.
+Errors, requests, adapters, keys: now they meet. The front door is the only place that knows about headers and status codes. Everything behind it is a single function: `app(request)` returns a `reply`.
 
-Remember that shape. In the next stages you will add a budget, a cache and logging, and each will be a **layer**: a function that takes an `app` and returns a new `app` with one more ability. This file will not change again.
+Remember this shape. In the next stages you add a budget, a cache and more, and each will be a **layer**: a function that takes an `app` and returns a new `app` that can do one thing more. The front door never has to change for that.
+
+## The order
+
+1. **Who are you?** Before anything else. Strangers should not cause any work.
+2. **What do you want?** `parse_request`, with the team from the key.
+3. **Do it**: `app(...)`.
+
+## One try, two kinds of failure
+
+A `GatewayError` was meant for the caller, so pass it on. Every other exception is a surprise, and its text is **not** meant for them:
+
+```python
+from errors import GatewayError
+
+def answer(work):
+    try:
+        return 200, work()
+    except GatewayError as e:
+        return e.status, e.body()
+    except Exception:
+        return 500, "something broke here"
+
+def bad_model(): raise GatewayError(404, "unknown_model", "no such model")
+def bug(): raise ValueError("cannot reach postgres://admin:hunter2@db")
+
+print(answer(bad_model))
+print(answer(bug))
+```
+
+```output
+(404, {'error': {'code': 'unknown_model', 'message': 'no such model'}})
+(500, 'something broke here')
+```
+
+The second one contained a password. It stays inside. The order matters as well: the more specific `except` must come first.
+
+## A name for each request
+
+Every answer gets an `x-request-id`. If somebody says "it failed at ten past two", ask for the id, and you find the request in seconds. If the caller has sent an id already, use that one, so both logs can be compared. But not if it is longer than 64 characters.
+
+```python
+import math, uuid
+
+print(len(str(uuid.uuid4())), math.ceil(1.2))
+```
+
+```output
+36 2
+```
+
+`uuid4` makes an id that is practically unique. `ceil` rounds up, because a waiting time that is rounded down is too short.
+
+```predict
+Q: A request without a valid key has an enormous, broken body. Which error should come back?
+- 400, because the body is broken >> Then you have read and checked the work of a stranger.
++ 401, and nobody has looked at the body >> First who, then what. This saves work, and tells strangers nothing.
+- 500, because both are wrong >> Nothing is wrong with your service.
+```
 
 ```build
 === task
-`handle` returns `(status, headers, body)`. Order: find the team, parse the body, call `app`. The reply body has `text`, `model`, `usage`, `cached` and `failed`, the models that were tried first. Once the team is known, add it as the header `x-team`. Every answer has an `x-request-id` header: the caller's own if it sent one of at most 64 characters, else a new one. A `GatewayError` becomes its status and body, with `retry-after` in whole seconds, rounded up. Anything unexpected becomes a 500 `internal` that shows nothing of the cause.
+`handle` returns `(status, headers, body)`:
+
+1. `x-request-id` is in every answer: the caller's own if it has 1 to 64 characters, and otherwise a new one.
+2. Find the team first, and add it to the headers as `x-team`. Then parse the body and call `app`.
+3. The body of a good answer has `text`, `model`, `usage` (with `input` and `output`), `cached` and `failed` (the list of `attempts`).
+4. A `GatewayError` becomes its status and body, and `retry-after` in whole seconds, rounded up, if there is one.
+5. Everything else becomes 500 `internal`, without the cause.
 === starter
 import math, uuid
 from errors import GatewayError
@@ -78,6 +142,12 @@ def handle(app, keys, headers: dict, raw) -> tuple[int, dict, dict]:
     return 200, out, {"text": r.text, "model": r.model, "usage": {"input": r.input, "output": r.output},
                       "cached": r.cached, "failed": list(r.attempts)}
 ```
+
+## What you have now
+
+The first stage is running. In the experiment, send it good and bad requests, and see how it reacts.
+
+But at the moment, it knows only one model. In the next stage, it learns to deal with a provider that is having a bad day. The first step is that teams stop asking for a certain model at all.
 
 ```play Stage 1, running: send it a request
 pick who = good:The search team, none:Somebody without a key, old:A revoked key :: Who is calling

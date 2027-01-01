@@ -1,18 +1,77 @@
 ---
-title: Know which model is live, and get back in a minute
+title: A model registry, and the way back
 stage: The working program
 file: modelregistry.py
 gives: Every model has a birth certificate, and going back is one command
 prod: MLflow, SageMaker and Hugging Face all have registries. You'll be glad of yours months later, when someone (often a lawyer) asks what data a model was trained on.
 deep: deployment | fine-tuning
 ---
-After three months there are twelve model files with names like `final_v2_new`. Which one is live? What was it trained on? Was it better than the one before?
+After three months there are twelve files: `final`, `final_v2`, `final_v2_new`. Which one are the customers using? What was it trained on? Was it better than the one before? Nobody can say.
 
-A **registry** answers that. Each model is written down once, with the hash of its data and its scores, and is never changed afterwards. Only the pointer "live" moves.
+A **registry** answers this. It has two parts:
+
+- **The models.** Each is entered once, with the fingerprint of its data and its scores. After that, the entry is never changed.
+- **The history.** A list of the models that were live. The last one is live now.
+
+```python
+history = []
+for step in ["v1", "v2", "back"]:
+    if step == "back":
+        history.pop()
+    else:
+        history.append(step)
+    print(step, "->", history, "| live:", history[-1])
+```
+
+```output
+v1 -> ['v1'] | live: v1
+v2 -> ['v1', 'v2'] | live: v2
+back -> ['v1'] | live: v1
+```
+
+Going back means removing the last entry. No file is copied, and nothing is trained. This takes a second, and this is how a [[rollback]] should be.
+
+## A name is given only once
+
+```predict
+Q: You train a second time and call the result "v2" again. The registry replaces the old entry. What is lost?
+- Nothing, the new one is better >> And if a customer complains about an answer from March?
++ Nobody knows any more what was live in March >> A register whose entries can be changed proves nothing. So a new model needs a new name, and otherwise there is an error.
+- Memory >> This is a few lines of text.
+```
+
+## The gate is already there
+
+Whether a new model may go live is decided by your `tuning_verdict`. It compares the scores of the live one with those of the new one. Only the first model needs no comparison, since there is nothing yet.
+
+Look at how it is used:
+
+```python
+import os, tempfile
+from modelregistry import Registry
+
+r = Registry(os.path.join(tempfile.mkdtemp(), "models.json"))
+r.add("v1", b"data 1", {"task": .80, "general": .90, "monthly": 1000})
+r.add("v2", b"data 2", {"task": .81, "general": .90, "monthly": 500})
+r.add("v3", b"data 3", {"task": .90, "general": .90, "monthly": 500})
+for name in ["v1", "v2", "v3"]:
+    print(name, "->", r.promote(name, 1000), "| live:", r.live())
+print("back to", r.rollback())
+```
+
+```output
+v1 -> first | live: v1
+v2 -> no gain | live: v1
+v3 -> ship | live: v3
+back to v1
+```
 
 ```build
 === task
-`Registry(path)` keeps a JSON file. `add(name, data, scores)` stores the sha256 of `data`; a name can be used only once (`ValueError`). `promote(name, cost)` asks `tuning_verdict(live scores, new scores, cost)`: only `"ship"` moves the pointer, and the verdict is returned. The first model goes live without a comparison (`"first"`). `rollback()` returns to the one before, and raises `ValueError` if there is none.
+Two safeguards do not work:
+
+1. `add` accepts a name that already exists. Raise a `ValueError`.
+2. `promote` asks for the verdict and then ignores it. Only `"first"` and `"ship"` may change what is live.
 === starter
 import hashlib, json, os
 from verdict import tuning_verdict
@@ -119,3 +178,9 @@ class Registry:
         self._save()
         return self.live()
 ```
+
+## What you have now
+
+A birth certificate for each model, and a way back that takes one line. You will be glad of it when, half a year later, somebody asks which data was used. It may well be a lawyer.
+
+Now connect everything, from the row to the live model.

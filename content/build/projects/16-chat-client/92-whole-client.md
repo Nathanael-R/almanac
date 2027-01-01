@@ -1,18 +1,73 @@
 ---
-title: All parts in one client
+title: Combine history, retries and streaming in one client
 stage: The working program
 file: client.py
 gives: A chat that streams, retries, stays within its limit and remembers
 prod: People often get the retry rule wrong. Once the user has seen the first word, you can't quietly try again, because a second answer would appear after the first.
 deep: model-apis | reliability
 ---
-`trim`, `call`, `read_stream` and `Session` meet here. The interesting question is **when a retry is allowed**: before the first word yes, after it no. So the first word is fetched inside `call`, and the rest outside.
+You have `trim`, `call`, `read_stream` and `Session`. Each one works. The `Client` class uses all of them for a single message, and three questions decide whether the whole works too.
 
-A second rule: save the question and the answer **together**, once the answer is complete. A history that ends with a question without an answer is refused by many providers.
+## What happens in `send`
+
+| Step | Uses |
+|---|---|
+| 1. Take the history and add the question | |
+| 2. Shorten a copy for the model | `trim` |
+| 3. Open the stream and get the first piece, with retries | `call`, `read_stream` |
+| 4. Show the remaining pieces as they arrive | |
+| 5. Save question and answer | `Session` |
+
+## Question 1: when may you try again?
+
+Before the first word, you may. Nobody has seen anything. After it, you may not, because a second answer would appear behind the first half of the old one. So the first piece is fetched **inside** the retry, and the rest outside.
+
+There is a catch. A generator does nothing until somebody asks it for a value:
+
+```python
+def pieces():
+    print("(connecting)")
+    yield "Hel"
+    yield "lo"
+
+stream = pieces()
+print("opened")
+first = next(stream, "")
+print("first piece:", first)
+print("the rest:", list(stream))
+```
+
+```output
+opened
+(connecting)
+first piece: Hel
+the rest: ['lo']
+```
+
+`next(stream, "")` fetches one value, or gives `""` if there is none. Look at the order: the connection is made only when the first value is fetched. If you merely open the stream inside the retry, an error appears later, outside of it.
+
+## Question 2: what do you save?
+
+The question and the answer, **together**, when the answer is complete. If the stream breaks, save neither. Otherwise the history would contain a question without an answer.
+
+## Question 3: which history do you keep?
+
+You shorten a **copy** for the model. Your own history stays complete. If you replaced it with the short version, each message would lose a little more.
+
+```predict
+Q: The provider is overloaded and answers with 529. The error comes while the first piece is being fetched. What does the user see?
+- Half an answer, then a new one >> Nothing had been shown yet, so nothing can be doubled.
++ A slightly longer wait, then the answer >> The first piece is fetched inside `call`, which waits and tries again.
+- An error message >> Only if all attempts fail.
+```
 
 ```build
 === task
-`send(text, show)` builds the history, trims a copy of it for the model, opens the stream with retries until the first piece, passes every piece to `show`, saves both messages, and returns the whole answer. If the stream breaks midway, the error goes to the caller and nothing is saved.
+Three lines are wrong, one for each question above:
+
+1. In `begin`, fetch the first piece with `next(stream, "")`.
+2. Save the question **and** the answer in the session.
+3. Add both to `self.messages`. Do not replace the history with the shortened copy.
 === starter
 from calling import call
 from sse import read_stream
@@ -50,9 +105,9 @@ class Client:
         self.messages = asked + [{"role": "assistant", "content": text}]
         return text
 === lines
-first = "" :: Opening a stream does nothing yet. The error comes with the first word, which is now outside the retry.
-self.session.add({"role": "assistant", "content": text}) :: The question is missing, so tomorrow the model reads answers to nothing.
-self.messages = asked + [{"role": "assistant", "content": text}] :: Replaces the real history by the shortened copy. Trim what you **send**, keep what you **have**.
+first = "" :: Opening the stream does nothing yet. The error would come with the first piece, outside the retry.
+self.session.add({"role": "assistant", "content": text}) :: The question is missing. Tomorrow the model would read answers to nothing.
+self.messages = asked + [{"role": "assistant", "content": text}] :: This replaces the full history with the shortened copy. Shorten what you **send**, keep what you **have**.
 === check
 It streams and returns the same text :: _chat()[0] == "Nice to meet you, Ada!"
 It remembers :: _chat()[1] == "Your name is Ada."
@@ -128,3 +183,9 @@ class Client:
         self.messages += [question, {"role": "assistant", "content": text}]
         return text
 ```
+
+## What you have now
+
+A client with one method, `send`, and everything difficult is hidden behind it. This is how good building blocks look: simple to use, careful inside.
+
+What is missing is a place to type.

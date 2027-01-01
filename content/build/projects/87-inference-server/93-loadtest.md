@@ -1,18 +1,66 @@
 ---
-title: Test it before the customers do
+title: A load test: how much can it take?
 stage: The working program
 file: cli.py
 gives: You know how many people one card can serve before the promise breaks
 prod: A common mistake is to wait for one reply before you send the next request. Real people don't take turns. They all keep arriving, and that's when the queue gets long.
 deep: self-hosting | inference | cost-and-latency
 ---
-"How much traffic can one GPU handle?" has no answer until you pair it with a latency promise: for example, "95 out of 100 users see their first token within 10 turns." As traffic climbs, a server looks calm right up until requests arrive slightly faster than the card finishes them; past that tipping point, a queue forms and wait times skyrocket.
+"How many people can this server handle?" There is no answer to this. The right question is: how many, if 95 out of 100 are to see their first word within 10 rounds? Without a promise about the waiting time, there is no limit, because everybody gets an answer some day.
 
-To find true capacity, your load generator must inject new requests on a steady schedule (`every` turns) regardless of whether the engine is already busy, never politely waiting for the previous prompt to finish. Stepping `every` down from 12 toward 1 until p95 wait breaches your `limit` reveals the exact load where your promise still holds.
+## Send without waiting
+
+The most common mistake in load tests looks harmless: send a request, wait for the answer, send the next one. This way there is never more than one person on the way. Real people do not take turns. They come when they come, even if it is full:
+
+```python
+for every, seconds in [(4, 3), (3, 3), (2, 3)]:
+    free_at, waits = 0, []
+    for n in range(6):
+        arrives = n * every
+        start = max(arrives, free_at)
+        waits.append(start - arrives)
+        free_at = start + seconds
+    print(f"one every {every}, each takes {seconds}: waiting {waits}")
+```
+
+```output
+one every 4, each takes 3: waiting [0, 0, 0, 0, 0, 0]
+one every 3, each takes 3: waiting [0, 0, 0, 0, 0, 0]
+one every 2, each takes 3: waiting [0, 1, 2, 3, 4, 5]
+```
+
+In the first two cases, nobody waits. In the third, people come only a little faster, and the queue grows without end. It does not get worse gradually. It tips over. This is why a server can look quite relaxed at 80% load, and be unusable at 100%.
+
+## Look at the slow ones
+
+The average hides the unlucky ones. So take the [[p95]]: the waiting time that 95 out of 100 people do not exceed:
+
+```python
+from tail import percentile
+
+waits = [1] * 18 + [40, 50]
+print("average:", sum(waits) / len(waits), "| p95:", percentile(waits, 95))
+```
+
+```output
+average: 5.4 | p95: 40
+```
+
+## Find the limit
+
+Begin with little traffic and increase it, until the promise breaks. The last value at which it still held is the capacity.
+
+```predict
+Q: For the test, somebody uses the same prompt a thousand times. The result is wonderful. Why should you not believe it?
+- Because a thousand is not enough >> It would not get better with a million.
++ Because the prompts share their blocks >> They have the same beginning, so they need hardly any memory. Real people ask different things. A test must be as untidy as real life.
+- Because the server learns the answer >> It does not learn, but it does reuse.
+```
 
 ```build
 === task
-`load(engine, every, count)` adds one request each time `every` turns have passed, no matter how full it is, runs until all are done, and returns `{"p95", "per_turn"}`: the 95th percentile of `first - added`, and finished answer tokens per turn. `capacity(make, limit)` tries `every` from 12 down to 1 and returns the smallest one whose p95 stays within `limit`, or `None`. `main` knows `fit BILLIONS BITS CARD_GB TOKENS` and `load PLACES BLOCKS LIMIT`.
+1. `load` waits politely until nobody is running. Send a new request whenever `every` rounds have passed, no matter how full it is.
+2. `capacity` compares with a promise that is a hundred times too generous. Use `limit` itself.
 === starter
 from cacheblocks import Blocks
 from engine import Engine
@@ -128,3 +176,11 @@ def main(argv: list[str]) -> int:
         return 1
     return 0
 ```
+
+## What you have built
+
+A model server: it calculates what fits, serves many at once, shares its memory, never overflows, and knows its own limit. Download the project, call `python run.py load 4 60 10`, and look at where it tips over.
+
+Should you run your own model now? Ask first how busy the card would be at night. If it works for only a fifth of the time, each token costs five times as much. This share is called [[utilization]], and it decides the price.
+
+The server is running. How do you find out that something is wrong with it, before your users do? This is what the next project is about, **Know that it is broken before your users do**.

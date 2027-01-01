@@ -1,16 +1,82 @@
 ---
-title: Read a model's card and know what it needs
+title: Calculate how much memory a model needs
 stage: The working program
 file: cli.py
-gives: From six numbers on a web page to gigabytes and dollars
+gives: From six numbers on a web page to gigabytes
 prod: Every open model has a `config.json` with these numbers in it. If someone asks whether a model fits on your GPU, you can work it out from that file without downloading 16 GB first.
 deep: transformers | self-hosting | inference
 ---
-You know every table in the model, so you can count any model on the internet. The shape of Llama 3 8B: 32 layers, width 4,096, 32 heads, 8 heads for keys and values, feed-forward width 14,336, vocabulary 128,256. Its feed-forward part has three tables instead of two.
+"Will this model run on our card?" That is a question teams ask all the time, and many answer it by downloading 16 gigabytes and trying. You can work it out with a few multiplications, because you know every table in the model.
+
+## Six numbers from the data sheet
+
+Every open model comes with a file called `config.json`. For Llama 3 8B it says:
+
+| Number | Value |
+|---|---|
+| layers | 32 |
+| width of a vector | 4,096 |
+| heads for queries | 32 |
+| heads for keys and values | 8 |
+| width of the feed-forward part | 14,336 |
+| words in the vocabulary | 128,256 |
+
+One line is new: there are fewer heads for keys and values than for queries. Several query heads **share** a key. This is called **grouped-query attention**, and it makes the KV cache four times smaller here.
+
+## Count the tables
+
+In each layer:
+
+- queries and output: two tables of `width × width`
+- keys and values: two tables of `width × (kv_heads × numbers per head)`
+- feed-forward: three tables of `width × wide` (yours had two, this model has three)
+
+Then there are two word tables for the whole model, one for reading and one for writing.
+
+```python
+width, heads, kv_heads = 4096, 32, 8
+head = width // heads
+print("numbers per head:", head)
+print("a query table:", f"{width * width:,}")
+print("a key table:  ", f"{width * kv_heads * head:,}")
+```
+
+```output
+numbers per head: 128
+a query table: 16,777,216
+a key table:   4,194,304
+```
+
+## From numbers to gigabytes
+
+Each number usually takes 16 bits, that is 2 bytes. Stored with only 4 bits, which is called [[quantization]], it is half a byte:
+
+```python
+n = 7_000_000_000
+print(f"{n * 2 / 1e9:.1f} GB with 16 bits, {n / 2 / 1e9:.1f} GB with 4 bits")
+```
+
+```output
+14.0 GB with 16 bits, 3.5 GB with 4 bits
+```
+
+`1e9` is a billion. The cache for the conversations comes on top.
+
+```predict
+Q: A model needs 16 GB for its weights, and the card has 24 GB. Each long conversation takes 1 GB of cache. How many fit at once?
+- 24 >> The weights take up 16 GB of it.
++ About 8 >> 24 minus 16 leaves 8 GB. In practice a little less, because the system needs some memory too.
+- As many as you like, the model fits >> Every conversation needs its own cache.
+```
 
 ```build
 === task
-`parameters(layers, width, heads, kv_heads, wide, vocabulary)`: per layer the query and output tables have `width × width` numbers, keys and values `width × kv_heads × (width / heads)` each, and three tables `width × wide`. Add the word table **twice** (in and out). `main` knows `size` with those six numbers plus the text length, and `write WORD...`, which lets your model continue with random weights.
+`main` is finished. In `parameters`, two lines are wrong:
+
+1. The tables for keys and values are `width × kv_heads × head` in size, not `width × width`.
+2. Count the word table **twice**.
+
+With the numbers for Llama 3 8B, the result has to be 8.03 billion.
 === starter
 import random
 from kvcache import cache_bytes
@@ -98,3 +164,9 @@ def main(argv: list[str]) -> int:
         return 1
     return 0
 ```
+
+## What you have built
+
+A complete transformer, and a calculator that agrees with the published size of a real model. From now on, "32 layers, 8 KV heads" is not a riddle but a plan you have built yourself.
+
+One idea carried this whole project: compare a query with many keys, and see which match. The next project, **Vector database**, does this with millions of keys, where comparing them all is no longer possible.

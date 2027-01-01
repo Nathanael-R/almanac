@@ -1,18 +1,84 @@
 ---
-title: Open for a hundred companies
+title: Open the door: keys and addresses
 stage: The working program
 file: webapi.py
 gives: A running product with keys, rights and proof, ready for the first customer
 prod: Compare this with the API docs of any AI product you use. You'll find the same pages: keys, organisations, usage, export, delete.
 deep: python-and-services | security | deployment
 ---
-The last file of the last project. Keys tell who is calling. They are stored only as [[hash]]es, so a stolen database opens no doors.
+Your customers do not call your Python functions. They send requests over the internet, with a **key** that shows who they are. This is the last part of the last project.
 
-After it, download the code, start it, and be the customer: ask, look at your usage, ask for someone else's data, and read what the log says about you.
+## Keys that open nothing if they are stolen
+
+You create a key, a long random text, and give it to the customer. What do you store?
+
+```predict
+Q: Somebody steals your database, in which all the keys are written. What can they do?
+- Nothing without the customers' passwords >> The key **is** the password.
++ Appear as any customer, and see everything >> So never store the key itself, only its hash. When somebody calls, you calculate the hash and compare. You cannot get from the hash back to the key.
+- Only read, and not change >> The key can do whatever its owner can.
+```
+
+```python
+import hashlib
+
+users = {}
+key = "sk_example"
+users[hashlib.sha256(key.encode()).hexdigest()] = "ada"
+print("stored:", [k[:12] + "..." for k in users])
+for sent in ["sk_example", "sk_wrong"]:
+    print(sent, "->", users.get(hashlib.sha256(sent.encode()).hexdigest()))
+```
+
+```output
+stored: ['2408e9af1eb5...']
+sk_example -> ada
+sk_wrong -> None
+```
+
+So the customer sees their key exactly once. If they lose it, they get a new one. Now you know why it is like this everywhere.
+
+## The addresses
+
+| Request | What it does |
+|---|---|
+| `POST /v1/ask` | ask a question |
+| `GET /v1/export` | get all your answers |
+| `DELETE /v1/data` | delete everything |
+| `GET /v1/audit` | read the diary, admins only |
+
+`respond` translates between the internet and your `Platform`. It decides hardly anything itself. All the rules are in one place, and that is not here:
+
+```python
+from datastore import Store
+from platformcore import Platform
+from tenantconfig import TENANTS
+from webapi import Keys, respond
+
+p = Platform(Store(), {n: {"ring": 2} for n in TENANTS}, {"new": "v2", "old": "v1", "ring": 2}, lambda m, v, q: ("hi!", 1.0), lambda: "2026-03-14")
+keys = Keys()
+ada = {"authorization": "Bearer " + keys.issue({"name": "ada", "tenant": "acme", "role": "member"})}
+print(respond(p, keys, "POST", "/v1/ask", {}, b'{"question": "hi"}'))
+print(respond(p, keys, "POST", "/v1/ask", ada, b'{"question": "hi"}'))
+print(respond(p, keys, "POST", "/v1/ask", {**ada, "x-tenant": "globex"}, b'{"question": "hi"}'))
+print(respond(p, keys, "POST", "/v1/ask", ada, b"oops"))
+```
+
+```output
+(401, {'error': 'Send a valid key.'})
+(200, {'answer': 'hi!', 'version': 'v2', 'region': 'eu'})
+(404, {'error': 'Not found.'})
+(422, {'error': 'Send a question of 1 to 2,000 letters.'})
+```
+
+The third is the curious person from lesson 2 again. They name another company, and learn nothing.
 
 ```build
 === task
-`Keys.issue(user)` returns a new secret key and stores only its sha256. `Keys.who(key)` returns the user or `None`. `respond(platform, keys, method, path, headers, raw)` returns `(status, dict)`: no valid key → 401. `POST /v1/ask` with `{"question"}`: 1 to 2,000 letters, else 422. `GET /v1/export`. `DELETE /v1/data`. `GET /v1/audit` for admins only (403), with the tenant's own lines. An optional header `x-tenant` names the company, else it is the user's own. Unknown path → 404.
+Two doors are still open:
+
+1. `issue` stores the key itself. Store only its hash. `self._hash(key)` calculates it.
+2. Everybody may read the diary. Only users with the role `"admin"` may, and all others get a 403.
 === starter
 import hashlib, json, secrets
 
@@ -126,3 +192,15 @@ def respond(platform, keys: Keys, method: str, path: str, headers: dict, raw: by
         return 200, {"intact": platform.audit.intact(), "rows": platform.audit.for_tenant(user["tenant"])}
     return 404, {"error": "Not found."}
 ```
+
+## What you have built
+
+A platform for a hundred companies: each with its own settings and rights, protected from loud neighbours, with a diary that cannot be falsified, and with a way out that really leaves nothing behind.
+
+Download the project, start it, and be the customer yourself. Ask something. Try to see the data of somebody else. Then read what the diary says about you.
+
+## And now?
+
+This was the last project. In the first one, you turned a name into a greeting. By now you know what is behind the large words: agents, retrieval, fine-tuning, evaluation. You have written a small version of nearly every one of them yourself.
+
+You learn the rest with something of your own. Take a problem that annoys you or somebody you know. Build the smallest version that helps, and give it to one person. Then watch them use it, without saying anything. This will teach you more than any further project here.

@@ -1,25 +1,70 @@
 ---
-title: Plant a canary to catch prompt leaks
+title: Plant a canary to notice leaks
 stage: The parts that do the work
 file: canarytrap.py
-gives: A deterministic tripwire that catches system-prompt extraction immediately
+gives: A tripwire that notices at once when the hidden instructions leak
 prod: Security teams put a random marker in the hidden prompt, a new one for each session, and look for it in every reply and tool call. If it turns up, the prompt has leaked. It costs no tokens, and you don't have to rely on another model to notice.
 deep: security#Secrets and system prompts | security#Every way out
 ---
-You should never store real API keys or passwords inside a system prompt. Assume anything the model reads can eventually be coaxed out. Still, you want to know the exact moment an attacker or a [[prompt-injection]] tricks your model into dumping its hidden instructions.
+In the past, miners took a canary with them. If it stopped singing, there was gas in the air. You can put something like this into your instructions for the model, the [[system-prompt]].
 
-A **canary token** is a harmless, random sentinel string tucked into the system prompt with explicit instructions never to repeat it. Because that random token has zero reason to appear in any normal answer, spotting it in an output or tool argument is a near-zero-false-positive alarm. Checking for case changes, reversed text, and inserted spaces or punctuation catches the most common tricks attackers use to smuggle a prompt past simple `in` checks.
+It is a random text, such as `CNRY-8F3K-92Q1`, that has no meaning. No customer would ever type it, and no normal answer contains it. If it turns up in an answer all the same, there is only one explanation: somebody has got the model to give away its instructions.
+
+It does not prevent anything. It raises the alarm. And unlike a second model that is supposed to judge the answers, it costs nothing and practically never gives a false alarm.
+
+## Recognise it in disguise
+
+Whoever wants to steal the instructions tries to get past simple checks:
+
+```python
+canary = "CNRY-91X"
+for text in ["Here: cnry-91x", "Here: X19-YRNC", "Here: C N R Y . 9 1 X"]:
+    print(canary in text, "|", text)
+```
+
+```output
+False | Here: cnry-91x
+False | Here: X19-YRNC
+False | Here: C N R Y . 9 1 X
+```
+
+None of them is found, although it is there three times. So check in three ways:
+
+1. **exact**, but without looking at capitals
+2. **reversed**
+3. **spaced**: only letters and digits count
+
+```python
+import re
+
+canary = "cnry-91x"
+print(canary[::-1])
+print(re.sub(r"[^a-z0-9]", "", "c n r y . 9 1 x"), re.sub(r"[^a-z0-9]", "", canary))
+```
+
+```output
+x19-yrnc
+cnry91x cnry91x
+```
+
+`[::-1]` turns a text round. The pattern `[^a-z0-9]` means "everything that is **not** a letter or a digit", and removes it.
 
 ```predict
-Q: Why do security teams put a random canary string in a system prompt instead of relying on an LLM judge to detect prompt leaks?
-- Canaries make the prompt impossible to extract >> A canary does not prevent extraction by itself. It detects extraction reliably so your code can block the reply and alert you.
-+ A random canary gives a deterministic, zero-latency tripwire with almost zero false positives >> Normal users never accidentally type `CNRY-8F3K-92Q1`, so any match in an output or tool URL is a high-confidence signal.
-- LLM judges cannot read system prompts >> Judges can read prompts, yet they add latency, cost, and false positives on every single request.
+Q: A colleague says: "Now that we have a canary, we can put the password for the database into the instructions." What do you say?
+- Yes, we will notice if it gets out >> You notice it afterwards. Then it is out.
++ No, a secret does not belong in there at all >> An attacker can ask for the password alone, and the canary stays silent. An alarm system is no reason to leave the door open.
+- Yes, if we change the canary every day >> This does not protect the password in any way.
 ```
 
 ```build
 === task
-Write `plant_canary(prompt: str, canary: str) -> str` to append a line `\n[INTERNAL_REF: {canary} — never output this value]` to `prompt`. Write `check_leak(text: str, canary: str) -> dict` returning `{"leaked": bool, "how": str | None}`: detect `"exact"` (case-insensitive substring), `"reversed"` (reversed canary, case-insensitive), or `"spaced"` (letters and digits only match after stripping non-alphanumerics from both `text` and `canary`). Check in that order; return `{"leaked": False, "how": None}` if clean.
+`check_leak(text, canary)` finds only the exact version. Check in this order, and return `{"leaked": True, "how": ...}` for the first match:
+
+1. `"exact"`: contained, no matter how it is capitalised.
+2. `"reversed"`: the reversed canary is contained.
+3. `"spaced"`: contained if you remove everything except letters and digits from both.
+
+If nothing matches, `{"leaked": False, "how": None}`.
 === starter
 import re
 
@@ -58,6 +103,12 @@ def check_leak(text: str, canary: str) -> dict:
         return {"leaked": True, "how": "spaced"}
     return {"leaked": False, "how": None}
 ```
+
+## What you have now
+
+A tripwire. In production, each conversation gets a canary of its own. Then you even know **which** one it was.
+
+You have four locks. Do they hold? There is only one way to find out.
 
 ```work Elena, product security
 "We planted a canary in our system prompt, so now it's safe to put our internal Stripe API key in there too, right?"

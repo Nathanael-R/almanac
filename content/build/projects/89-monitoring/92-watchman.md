@@ -1,18 +1,71 @@
 ---
-title: Wake someone once, for the right reason
+title: The watchman: once, and for a good reason
 stage: The working program
 file: watchman.py
 gives: Alarms people trust, because each one means something and comes only once
 prod: If a team gets forty alarms a day, nobody looks at the forty-first, and that might be the real one. It's called alert fatigue. Only send an alarm if there's something a person can do about it.
 deep: observability | incidents
 ---
-Now the watchman makes his round every few minutes. He compares the last hour and the last six hours with the promise, today's topics with last week's, and the slow answers with the limit. And he notices **silence**: no events at all is never good news.
+All your measuring tools now get one user: a watchman who makes his round every few minutes. He checks four things:
 
-He also has a memory. The same trouble is reported when it begins and when it ends, and not every five minutes in between.
+| Problem | How he notices it | Level |
+|---|---|---|
+| `quality` | `alarm` over 1 hour and 6 hours | depends |
+| `drift` | `psi` of the last day compared with the week before | ticket |
+| `slow` | p95 of the last hour above 8 seconds | ticket |
+| `silence` | no events at all in the last hour | wake someone |
+
+## Silence is not a good sign
+
+If the whole system is down, there are no bad answers. All the numbers look perfect, because there are none. So the watchman must ask: is anybody there at all?
+
+```python
+from watchman import check
+
+busy = [{"at": 190 + i / 20, "topic": "billing", "ms": 900, "good": True} for i in range(200)]
+print("at hour 200:", check(busy, 200))
+print("at hour 203:", check(busy, 203))
+```
+
+```output
+at hour 200: {}
+at hour 203: {'silence': 'wake someone'}
+```
+
+## Say it once
+
+The trouble goes on for six hours. If the watchman reports it every five minutes, that makes 72 messages. After the third, nobody reads them any more, and the fourth might have been about something else. This is called **alert fatigue**, and it is the most common reason why real alarms are overlooked.
+
+So he has a memory. He compares what is wrong now with what was wrong before, and reports only the **changes**:
+
+```python
+before = {"slow": "ticket", "drift": "ticket"}
+now = {"drift": "ticket", "silence": "wake someone"}
+print("starts:", now.keys() - before.keys())
+print("ends:  ", before.keys() - now.keys())
+```
+
+```output
+starts: {'silence'}
+ends:   {'slow'}
+```
+
+"drift" was there before and still is, so there is nothing to report. You can use `-` with the keys of dictionaries as with sets.
+
+```predict
+Q: Which alarm should **not** exist?
+- One that goes off only once a year >> Rare is good, if it is right.
++ One for which nobody can do anything >> If the only reaction is "aha", it does not belong on the phone. Every alarm needs an action.
+- One that goes off at night >> If something is burning, that is what it is for.
+```
 
 ```build
 === task
-`check(events, now)` (hours) returns a dict of current problems. `quality`: `alarm(short, long, slo)` on the last 1 and 6 hours, if both have a number. `drift`: `ticket` if `psi` between the last 24 hours and the week before is over 0.2, when both have at least 100 events. `slow`: `ticket` if the p95 of the last hour is over 8,000 ms. `silence`: `wake someone` if the last hour is empty. `Watchman(send).round(events, now)` sends `("starts", name, level)`, `("gets worse", name, level)` and `("ends", name, None)` only on changes.
+Three things are missing for a good watchman:
+
+1. `check` does not notice silence. If there are no events in the last hour, that is `"wake someone"`.
+2. Drift is calculated from a handful of questions. Demand at least 100 in the last day **and** in the week before.
+3. `round` reports the same thing again every time. Send `"starts"` only if the problem was not there before.
 === starter
 from burn import alarm
 from drift import psi
@@ -107,6 +160,12 @@ class Watchman:
             self.send(("ends", name, None))
         self.open = found
 ```
+
+## What you have now
+
+A watchman whose phone calls you take seriously, because there are few of them, and each one means something. In the experiment he works for fourteen nights. Compare the number of his rounds with the number of his messages.
+
+He says that something is wrong. The rest is up to you.
 
 ```play Fourteen nights as the watchman
 look :: Compare the number of rounds with the number of messages. Would you keep your phone on?

@@ -1,18 +1,72 @@
 ---
-title: Decide what counts as right
+title: Graders: decide what counts as right
 stage: The parts that do the work
 file: graders.py
 gives: Graders that agree with a sensible person
 prod: Start with the simplest [[grader]] that does the job. Use plain code where you can, and ask a model only for things code can't judge. Then go through about twenty of its decisions yourself before you trust it.
 deep: evaluation#Three kinds of grader | evaluation#Common ways to fool yourself
 ---
-Grading a language model's reply is trickier than comparing two numbers in a unit test. Suppose the right answer is `"42"`, and the model politely writes `"The answer is 42."` Exact string equality (`==`) marks it wrong, making a solid system look broken. Switch to a careless substring check (`"4" in output`), though, and `"42"` suddenly passes when you expected `"4"`, and `"climate"` passes when you looked for `"Lima"`.
+The expected answer is `42`. The model writes "The answer is 42." A person says: correct. The comparison `==` says: wrong. If your [[grader]] is too strict, a good system looks bad. If it is too generous, a bad one looks good. In both cases you make the wrong decision.
 
-Good code graders thread that needle cleanly. Matching whole words with `re.escape` avoids accidental partial hits and regex surprises, while extracting the **last** number from a reply (after stripping commas like `1,000`) fits how models naturally show their working before stating a final figure.
+## Too generous: a part of a word
+
+The obvious repair is to look whether the expected text appears somewhere. That is too generous:
+
+```python
+print("4" in "The answer is 42.")
+print("lima" in "The climate is mild.".lower())
+```
+
+```output
+True
+True
+```
+
+Both are true, and both are nonsense. The expected text has to appear as a **whole word**. In regular expressions, `\b` marks the border of a word:
+
+```python
+import re
+
+for text in ["The capital is LIMA.", "The climate is mild."]:
+    print(re.search(r"\bLima\b", text, re.IGNORECASE) is not None, "|", text)
+```
+
+```output
+True | The capital is LIMA.
+False | The climate is mild.
+```
+
+`re.IGNORECASE` ignores capitals.
+
+One trap: some characters have a special meaning in patterns. A dot stands for any character, so `3.50` would also fit "3950". `re.escape` takes that meaning away:
+
+```python
+import re
+
+print(re.escape("3.50"))
+print(bool(re.search("3.50", "3950")), bool(re.search(re.escape("3.50"), "3950")))
+```
+
+```output
+3\.50
+True False
+```
+
+## Which number is the answer?
+
+With calculations, models explain first and give the result at the end: "17 + 25 = 42". So take the **last** number. Remove commas first, so that "1,000" is one number. And allow a small difference for rounding, the **tolerance**.
+
+```predict
+Q: The expected answer is "42". The model writes "I am not sure, but it is not 42." Your grader looks for whole words. What does it say?
++ Passed, although it is wrong >> Simple graders make such mistakes. That is why you should read some of the answers yourself, the passed ones too.
+- Not passed, because of the word "not" >> The grader does not understand sentences. It only looks for 42.
+- An error >> The search works normally. It is only fooled.
+```
 
 ```build
 === task
-`contains_answer`: ignore case, accents stay, and look for the expected text as a **whole word** in the output. `number_close` compares the **last** number in the output with the expected one, within `tolerance`.
+1. `contains_answer(output, expected)`: is the expected text there as a whole word? Ignore capitals, and use `re.escape`.
+2. `number_close(output, expected, tolerance)`: compare the **last** number in the output with the expected one. Without any number, return `False`. This pattern finds numbers: `r"-?\d+(?:\.\d+)?"`.
 === starter
 import re
 
@@ -43,6 +97,12 @@ def number_close(output: str, expected: str, tolerance: float = 0.01) -> bool:
     numbers = re.findall(r"-?\d+(?:\.\d+)?", output.replace(",", ""))
     return bool(numbers) and abs(float(numbers[-1]) - float(expected)) <= tolerance
 ```
+
+## What you have now
+
+Two graders that decide as a person would, for free, in no time, and always the same way. Use such simple ones wherever you can.
+
+Now you can mark. 10 of 12 are right, that makes 83%. How much can you rely on this number?
 
 ```play Which grader is fair?
 text output = The answer is 42, not 41. :: What the model said

@@ -1,18 +1,76 @@
 ---
-title: One database from all your parts
+title: Put it together: index, tail and journal
 stage: The working program
 file: database.py
 gives: Fast search over old vectors, exact search over new ones, filters that hold
 prod: Real databases do this too. New vectors go into a small unindexed part that's searched one by one, and a background job adds them to the index later. That's why search can be slow for a while after a big import.
 deep: vector-databases | embeddings
 ---
-Three facts pull in different directions. An index makes search fast, but building it takes long. New vectors arrive all the time. And they must be found **at once**.
+Building an index takes time, so you do it rarely. New vectors arrive all the time, and people expect to find them **immediately**. These two facts do not fit together. The last piece of the puzzle solves this.
 
-So a search looks in two places: the index for everything up to the last build, and one by one through the **tail** that came after it. Then it keeps the best of both.
+## The tail
+
+At any moment, the index covers all vectors up to the last build. What came afterwards is called the **tail**. A search looks in both: through the index for the old ones, and one by one through the tail. Then it ranks all candidates together.
+
+```python
+covered, total = 1000, 1006
+from_index = [12, 873, 401]
+candidates = from_index + list(range(covered, total))
+print(candidates)
+```
+
+```output
+[12, 873, 401, 1000, 1001, 1002, 1003, 1004, 1005]
+```
+
+While the tail is short, this costs hardly anything. If it gets long, build the index again.
+
+## Where everything goes
+
+| Part of the class | Uses |
+|---|---|
+| `upsert`, `delete` | the journal first, then the memory |
+| `search` with a filter | check every living vector exactly |
+| `search` with an index | the index plus the tail, without the dead ones |
+| `search` without an index | compare with everything |
+| `compact` | a new, shorter journal with only the living |
+
+`self.at` is a dictionary that says at which position the living version of an id stands.
+
+## Journal first
+
+If you change the memory first and writing the journal fails, because the disk is full for example, people see something that is gone after the next restart. In the other order, a failure changes nothing: no line, no change.
+
+## A filter means "all of it"
+
+`where` may contain several fields, such as `{"tenant": "acme", "year": 2026}`. Every one has to match:
+
+```python
+meta, where = {"tenant": "globex", "year": 2026}, {"tenant": "acme", "year": 2026}
+matches = [meta.get(f) == v for f, v in where.items()]
+print(matches, "any:", any(matches), "all:", all(matches))
+```
+
+```output
+[False, True] any: True all: False
+```
+
+With `any`, the right year would be enough to see the documents of another company.
+
+```predict
+Q: A user saves a document and searches for it a second later. The index was built last night. Is it found?
+- No, only after the next build >> It would be so if the search looked only into the index.
++ Yes, because the search also goes through the tail >> The tail is compared one by one, so new vectors count at once.
+- Only if the index is large enough >> The size has nothing to do with it.
+```
 
 ```build
 === task
-`upsert(id, vector, meta)` checks the vector (right size, finite, not all zeros), writes the journal, then changes memory. `delete(id)` says whether there was something. `search(query, k, where)` returns `[(id, score, meta)]`. With `where`, check every living vector exactly. With an index, take candidates from the index plus the whole tail. Never return a deleted one. `compact()` forgets the dead, in the journal too.
+Three faults, one for each section above:
+
+1. In `upsert`, write the journal **before** you change the memory.
+2. In `search` with a filter, **all** fields must match.
+3. In `search` with an index, add the tail: the positions from `self.covered` to the end.
 === starter
 import math
 from clusters import build_index
@@ -197,6 +255,12 @@ class Database:
         for r in alive:
             self._apply(r)
 ```
+
+## What you have now
+
+A database that combines speed with certainty: the index for the many old vectors, exact comparison for the few new ones, and a journal that forgets nothing. Real databases do the same, and build the index again in the background.
+
+At the moment only Python programs on the same computer can use it.
 
 ```play What an index buys, and what a tail costs
 look :: Watch how many vectors are compared for one search. When would you rebuild the index?

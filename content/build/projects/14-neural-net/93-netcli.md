@@ -1,16 +1,66 @@
 ---
-title: Train on your own table
+title: Train on your own table and predict
 stage: The working program
 file: cli.py
 gives: A classifier for any table of numbers, from CSV to prediction
 prod: Plenty of the models that make companies money are this small. They work on tables and predict things like fraud, churn or prices. XGBoost often does better on that kind of data, but you still fit, validate, save and predict.
 deep: machine-learning | neural-networks
 ---
-The last file joins reading, splitting, training and saving. One trap waits here: columns of very different size. If one column is an age and the next a salary, the salary drowns the age. So every column is moved to the same range, and that **scale is saved with the model**, since predictions need exactly the same one.
+In the last lesson all parts come together. Someone has a table of numbers in a **CSV file**, a text file with one row per line and commas between the values. The last column is the label, `1` for yes and `-1` for no. Your program trains on it and then answers for new rows:
+
+```text
+python run.py train mail.csv spam.json
+python run.py predict spam.json 0.9 0.7
+```
+
+## Columns of different size
+
+One thing can ruin the result. Imagine the first column is an age and the second a salary. The salary is a thousand times larger, so at the start it dominates every sum, and the age hardly counts.
+
+The cure is **scaling**: move every column into the range from 0 to 1. The lowest value becomes 0, the highest becomes 1:
+
+```python
+def scale(x, lowest, highest):
+    return (x - lowest) / (highest - lowest)
+
+print([scale(age, 20, 60) for age in [20, 30, 60]])
+print([scale(pay, 20_000, 100_000) for pay in [20_000, 60_000, 100_000]])
+```
+
+```output
+[0.0, 0.25, 1.0]
+[0.0, 0.5, 1.0]
+```
+
+If all values of a column are equal, you would divide by zero. Such a column says nothing, so it becomes 0.
+
+## The scale belongs to the model
+
+The network has learned with scaled numbers. If you ask it about an age of 30, you have to turn the 30 into 0.25 with the **same** lowest and highest values as in training. So the scale is saved together with the weights, in `info`.
+
+The scale is also computed from the training rows only, not from the validation rows. Otherwise knowledge about the test data would slip into training.
+
+## What main does for `train`
+
+1. Read the rows and shuffle them once.
+2. Set a quarter aside for validation.
+3. Compute the scale and apply it to all rows.
+4. Build a network, train it with `fit`, and save it with its scale.
+5. Report how many of the unseen rows it gets right.
+
+```predict
+Q: The model is saved without its scale. What happens when somebody asks for a prediction with age 30 and salary 50,000?
+- An error >> The network accepts any numbers.
++ It gives an answer, with great confidence and without any meaning >> 50,000 is far outside of what it saw in training. Mistakes without an error message are the ones that stay longest.
+- The network adapts to the new numbers >> It only learns while it is being trained.
+```
 
 ```build
 === task
-`read_rows` turns CSV lines into `((numbers...), label)`. The last column is the label, 1 or -1. `scale_of` returns `(lowest, highest)` per column, and `scaled` maps to 0..1 (a constant column gives 0). `main` knows `train CSV OUT` and `predict MODEL NUMBER...`. Exit codes: 0, 1 for errors, 2 for usage.
+Two lines are wrong:
+
+1. `scaled` should move each number into the range 0 to 1 with the formula from the lesson. If `hi` is not larger than `lo`, the result is `0.0`.
+2. When saving, store the scale as `{"scale": scale}` so that `predict` can use it.
 === starter
 import random
 from checkpointing import load_net, save_net
@@ -127,3 +177,9 @@ def main(argv: list[str]) -> int:
         return 1
     return 0
 ```
+
+## What you have built
+
+A complete machine learning program: it reads data, trains, checks itself on unseen rows, saves the result and predicts. Many models that earn money in companies are not much larger than this one.
+
+You also know now how large models learn, because the method is the same. In the next project you use one of them: **A chat client that behaves** talks to a language model over the network, and deals with everything that can go wrong on the way.

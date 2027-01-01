@@ -1,25 +1,75 @@
 ---
-title: The newer version: no hello
+title: Support the new stateless version too
 stage: The working program
 file: stateless.py
 gives: One server that both old and new apps can use
 prod: The old handshake tied you to one copy of the server, so your second request had to go back to the same place. Without it, a load balancer can send each request to any copy.
 deep: mcp#Two ways to connect | architecture
 ---
-In July 2026 the protocol changed. The opening `initialize` is gone. Instead, **every request** says in a field called `_meta` which version it speaks and what the client can do. A new method, `server/discover`, tells what the server offers. Requests stand on their own: the protocol is now [[stateless]].
+In July 2026, a new version of MCP appeared, and the greeting was gone. Why? With `initialize`, the server has to remember who has already said hello. If a service runs on ten computers, the second request may reach a computer that knows nothing about the first. A protocol in which each request stands on its own is called [[stateless]], and any computer can answer it.
 
-Old apps will be around for years, so a good server answers both. You do not have to write the tools again: put a thin layer in front.
+## Every request brings its own introduction
+
+What used to be said once is now part of every request, in a field called `_meta`:
+
+```python
+import json
+
+VERSION = "io.modelcontextprotocol/protocolVersion"
+request = {"jsonrpc": "2.0", "id": 1, "method": "tools/list", "params": {"_meta": {
+    VERSION: "2026-07-28", "io.modelcontextprotocol/clientCapabilities": {}}}}
+meta = request["params"]["_meta"]
+print(VERSION in meta, meta[VERSION])
+print(VERSION in {}.get("_meta", {}))
+```
+
+```output
+True 2026-07-28
+False
+```
+
+A new method, `server/discover`, tells what the server offers.
+
+## Two worlds at once
+
+Older apps will be used for years. If your server spoke only the new version, it would lock them out. So you put a thin layer in front, which looks at each request and decides:
+
+| What is in `_meta`? | What to do |
+|---|---|
+| no version | an older app: pass it to the old server |
+| a version you do not know | error -32022, with a list of the versions you support |
+| a known version, but no `clientCapabilities` | error -32602, because this field is required |
+| everything in order | answer in the new way |
+
+The tools do not have to be written again. Inside there is a second old server that has already been greeted. It does the work, and the new layer adds what the new version requires.
+
+## Always in the same order
+
+The new version lets clients store the list of tools for a while. The list stands at the beginning of the prompt, and providers charge less if a prompt begins as it did last time. If the order changes, this advantage is lost. So sort by name:
+
+```python
+tools = [{"name": "weather"}, {"name": "alarm"}, {"name": "mail"}]
+print([t["name"] for t in sorted(tools, key=lambda t: t["name"])])
+```
+
+```output
+['alarm', 'mail', 'weather']
+```
 
 ```predict
 Q: A request arrives without a version in `_meta`. What is it?
 - An error, always >> Then every older app stops working on the day you update.
-+ Probably an older app, so hand it to the old server >> The old rules still protect it: without `initialize`, tools are refused.
-- A request in the newest version >> Never assume. The version decides what the answer must look like.
++ Probably from an older app, so pass it to the old server >> The old rules still protect it: without `initialize`, the tools are refused.
+- A request in the newest version >> Never assume that. The version decides what the answer has to look like.
 ```
 
 ```build
 === task
-`make_both(name, tools)` returns a function like `make_server`. Without `io.modelcontextprotocol/protocolVersion` in `_meta`, the line goes to the old server. A version not in `MODERN`: error `-32022`, with `data` holding `supported` and `requested`. No `clientCapabilities` in `_meta`: error `-32602`. `server/discover` returns `supportedVersions` and `capabilities`. Every result gets `resultType: "complete"` and the server's name in its `_meta`. `server/discover` and `tools/list` also get `ttlMs` and `cacheScope`, and tools are sorted by name.
+The new layer is nearly finished. Three lines are wrong:
+
+1. Pass the line to the old server if there is no `VERSION` in `meta`.
+2. Refuse the request if `CAPABILITIES` is missing in `meta`.
+3. Sort the tools by name.
 === starter
 import json
 from server import make_server
@@ -134,6 +184,12 @@ def make_both(name: str, tools: dict):
         return json.dumps(reply, ensure_ascii=False)
     return answer
 ```
+
+## What you have now
+
+A server for old and new apps. You will need this pattern again. If something is used by others, you do not simply replace it. You put the new beside the old, until the old is no longer used.
+
+So far your server is a function that gets a line and returns one. How do these lines reach it?
 
 ```play Old app, new app, unknown app
 pick app = old:An app from 2025, new:A new app, future:An app from the future :: Who asks

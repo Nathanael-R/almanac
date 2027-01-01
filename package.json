@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node server.mjs",
     "build": "node build-static.mjs",
-    "test": "node tests/unit.mjs && node tests/build.mjs && node tests/content.mjs && node tests/extras.mjs && node tests/extras.mjs watch && node tests/native.mjs"
+    "test": "node tests/unit.mjs && node tests/build.mjs && node tests/lessons.mjs && node tests/chapters.mjs && node tests/briefs.mjs && node tests/content.mjs && node tests/extras.mjs && node tests/extras.mjs watch && node tests/native.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",

@@ -1,5 +1,5 @@
 ---
-title: Check every source it names
+title: Check the citations
 stage: Answer, or say no
 file: citations.py
 node: check
@@ -7,25 +7,68 @@ gives: An answer with a false source never reaches a person
 prod: People who use AI for legal, financial or medical work will check the sources. Some providers return citations for you, but check them in your own code too before you show the answer.
 deep: rag#Check the citations | rag#Checking that a citation supports the claim | ai-ux#The interface is part of accuracy
 ---
-Suppose the model replies, "Full-time employees receive 30 days of leave [1]." At a glance, that bracketed `[1]` makes the sentence look rock-solid, until someone clicks through and sees that Source 1 actually says 25 days. A [[citation]] is itself a claim that models routinely misremember, invent (`[7]` when only two sources exist), or attach to the wrong passage.
+"Full-time employees receive 30 days of leave [1]." The number in brackets makes this sentence look serious. But in source 1 it says 25. A [[citation]] is only something the model has written, like all the rest. Models get sources wrong, and they name some that do not exist.
 
-The good news is that plain, fast Python catches a surprising share of those mistakes before a user ever sees them. By checking every sentence for a bracketed reference, confirming each cited index exists, and verifying that every number in the claim actually appears in the cited source text, you turn subtle fabrications into concrete, loggable errors.
+You do not need a second model to find many of these mistakes. A few lines of code are enough for three questions:
 
-```play Try to fool the checker
-text answer = Employees receive 30 days of leave [1]. :: What the model wrote
-===
-from citations import check_citations
-import view
-sources = [{"content": "Full-time employees receive 25 days of paid annual leave each year."}, {"content": "Emergency deployments require approval from the engineering lead."}]
-view.chunks([s["content"] for s in sources], "Sources")
-problems = check_citations(answer, sources)
-for p in problems: view.say(p, "bad")
-if not problems: view.say("Passed. Try [2], [7], no brackets, or another number of days.", "good")
+1. Does each sentence have a source?
+2. Does this source exist?
+3. Is every **number** in the sentence also in the source?
+
+## Take the sentence apart
+
+```python
+import re
+
+sentence = "Employees receive 30 days of leave [1]."
+source = "Full-time employees receive 25 days of paid annual leave."
+number = r"\d[\d,.]*\d|\d"
+print("cited:", re.findall(r"\[(\d+)\]", sentence))
+claim = re.sub(r"\[\d+\]", "", sentence)
+print("claims:", re.findall(number, claim), "| source has:", re.findall(number, source))
+```
+
+```output
+cited: ['1']
+claims: ['30'] | source has: ['25']
+```
+
+- The first pattern finds numbers in square brackets.
+- `re.sub` removes the brackets, because the 1 in `[1]` is not a claim.
+- `number` also recognises numbers such as 1,500, and leaves out the full stop at the end of a sentence.
+
+30 is not among the numbers of the source, so there is a problem.
+
+## Give reasons
+
+The function returns a list of problems, and not just "right" or "wrong". An empty list means that everything is fine. The reasons help you later to find out why an answer was held back:
+
+```python
+problems = []
+for n in [1, 7]:
+    if not 1 <= n <= 2:
+        problems.append(f"Source {n} does not exist")
+print(problems, "| fine:", not problems)
+```
+
+```output
+['Source 7 does not exist'] | fine: False
+```
+
+```predict
+Q: Which wrong sentence does this check **not** notice? The source says: "Leave must be approved by a manager."
+- "Leave must be approved by a manager [9]." >> Source 9 does not exist, so it is noticed.
++ "Leave need not be approved by a manager [1]." >> It has a source, the source exists, and there is no number in it. The meaning is reversed, and only somebody who reads it notices that.
+- "Leave must be approved within 3 days [1]." >> The 3 is not in the source, so it is noticed.
 ```
 
 ```build
 === task
-Return a list of problems, empty if all is well. Each sentence needs a citation. Each cited number must exist. Every **number** in the sentence must appear in at least one source it cites.
+In `check_citations`, sentences without a source are reported already. After that:
+
+1. Go on with the next sentence in this case (`continue`).
+2. Report a cited number that does not exist.
+3. Join the texts of all cited sources, and report every number of the sentence that does not appear there. Leave out the numbers in brackets first.
 === starter
 import re
 
@@ -75,6 +118,24 @@ def check_citations(answer: str, sources: list[dict]) -> list[str]:
             if number not in known:
                 problems.append(f"{number} is not in the cited source")
     return problems
+```
+
+## What you have now
+
+A quick check that stops many invented answers, for free. For what it cannot see, there is the source next to the answer: people can read it with one click.
+
+You have now relied on one thing: that the model's reply is complete. It is not always.
+
+```play Try to fool the checker
+text answer = Employees receive 30 days of leave [1]. :: What the model wrote
+===
+from citations import check_citations
+import view
+sources = [{"content": "Full-time employees receive 25 days of paid annual leave each year."}, {"content": "Emergency deployments require approval from the engineering lead."}]
+view.chunks([s["content"] for s in sources], "Sources")
+problems = check_citations(answer, sources)
+for p in problems: view.say(p, "bad")
+if not problems: view.say("Passed. Try [2], [7], no brackets, or another number of days.", "good")
 ```
 
 ```work Noor, legal

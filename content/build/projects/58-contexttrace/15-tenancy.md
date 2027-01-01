@@ -1,5 +1,5 @@
 ---
-title: Never show someone else's document
+title: Permissions: who may see which document?
 stage: Answer, or say no
 file: tenancy.py
 node: guard
@@ -9,30 +9,68 @@ deep: rag#Permissions belong in the query | vector-databases#Filters are the har
 repo: chunking.py
 probe: def retrieve_chunks :: `retrieve_chunks` searches every document in the table. With a second customer, that is a data leak.
 ---
-Imagine Acme and Globex both store their employee handbooks in ContextTrace. Because both companies have a remote-work policy, their embeddings sit almost on top of each other, and vector search happily returns Globex's policy to an Acme employee unless you stop it first. Keeping every customer's data strictly walled off is [[multi-tenancy|tenant isolation]], and it belongs in deterministic code, never in a polite system prompt.
+Two companies use your system: Acme and Globex. Both have a rule about working from home. For the vector search, these two texts are almost identical. An employee of Acme asks, and gets the rule of Globex. In lesson 8 you saw exactly that.
 
-A real visibility filter has to close three doors at once: match the user's tenant (returning nothing at all if the tenant is missing, so a broken login fails closed), hide superseded documents that are no longer `current`, and respect group restrictions like HR-only pay bands.
+Several customers in one system are called tenants, and keeping them apart is called [[multi-tenancy]]. A mistake here is not a small bug. It is a data leak, and you have to report it.
 
-```play Look over Globex's shoulder
-select who = acme, globex :: Signed in as
-select guard = none, ask the model nicely, filter before search :: Protection
-===
-from vector_search import search
-from tenancy import visible
-from toolkit import chunks_of, embed
-import view
-q = "Can employees work remotely?"
-cs = chunks_of()
-pool = visible(cs, {"tenant": who}) if guard == "filter before search" else cs
-rows = search(embed(q), pool, 3)
-leak = [r for r in rows if r["owner"] != who]
-view.chunks([{"text": r["content"].replace("\n", ": "), "tag": r["owner"], "tone": "bad" if r["owner"] != who else ""} for r in rows], "What reaches the model")
-view.say({"none": "Another company's policy is in the prompt.", "ask the model nicely": "“Only use documents of this customer” is a request. The text is still in the prompt, and one clever question gets it out.", "filter before search": "The other documents were never candidates."}[guard] if leak or guard == "filter before search" else "No leak this time. Luck is not a control.", "bad" if leak else "good")
+## Where does the check belong?
+
+There are three places, and only one is right:
+
+- **In the prompt**: "Use only documents of Acme." That is a request. The foreign text is already in the prompt, and a clever question gets it out.
+- **After the search**: throw away what is forbidden. Then the best three results may all be forbidden, and nothing is left.
+- **Before the search**: forbidden documents are not candidates at all. This is the right one.
+
+## When in doubt, nothing
+
+What if the information about the customer is missing, because of a mistake in the login? Look closely at these two versions:
+
+```python
+chunks = [{"owner": "acme"}, {"owner": "globex"}]
+user = {}
+
+open_door = [c["owner"] for c in chunks if not (user.get("tenant") and c["owner"] != user["tenant"])]
+closed_door = [c["owner"] for c in chunks if user.get("tenant") and c["owner"] == user["tenant"]]
+print("skip what is foreign:", open_door)
+print("keep what is mine:   ", closed_door)
+```
+
+```output
+skip what is foreign: ['acme', 'globex']
+keep what is mine:    []
+```
+
+With complete data both do the same. With a missing tenant, the first one shows **everything**. The second closes when in doubt. This is called [[fail-closed]].
+
+## Two more conditions
+
+**Outdated documents.** The handbook of 2024 still says 20 days. It is not secret, but wrong. Such documents are marked with `current: False`.
+
+**Groups.** Some documents are only for certain people, such as salary tables for the personnel department. The person needs at least one of the groups named there. With sets, `&` gives what both have in common:
+
+```python
+print({"hr", "it"} & {"hr"}, bool({"it"} & {"hr"}))
+```
+
+```output
+{'hr'} False
+```
+
+```predict
+Q: A developer forgets the condition `WHERE tenant = ...` in a single new query. How can you make sure that this does not become a leak?
+- By being more careful in reviews >> That helps, until somebody is tired.
++ With a second lock in the database itself, which adds the condition automatically >> PostgreSQL can do this. It is called row-level security. Good protection does not depend on one line.
+- With a sentence in the system prompt >> A prompt is not a lock.
 ```
 
 ```build
 === task
-Return only the chunks this user may see: same tenant, still `current`, and, if the chunk has a `groups` list, at least one group in common. No tenant means **nothing**.
+`visible(chunks, user)` returns only what this person may see:
+
+1. No tenant: an empty list.
+2. Only chunks whose `owner` is the tenant.
+3. Only those that are `current`. If the field is missing, they count as current.
+4. If a chunk has a list `groups`, the user must be in at least one of them.
 === starter
 def visible(chunks: list[dict], user: dict) -> list[dict]:
     out = []
@@ -66,6 +104,29 @@ def visible(chunks: list[dict], user: dict) -> list[dict]:
         and c.get("current", True)
         and ("groups" not in c or groups & set(c["groups"]))
     ]
+```
+
+## What you have now
+
+One door through which every search has to pass. In the experiment, sign in as Acme and try the three kinds of protection.
+
+The right chunks are chosen, and the person may see them. Now they are given to the model.
+
+```play Look over Globex's shoulder
+select who = acme, globex :: Signed in as
+select guard = none, ask the model nicely, filter before search :: Protection
+===
+from vector_search import search
+from tenancy import visible
+from toolkit import chunks_of, embed
+import view
+q = "Can employees work remotely?"
+cs = chunks_of()
+pool = visible(cs, {"tenant": who}) if guard == "filter before search" else cs
+rows = search(embed(q), pool, 3)
+leak = [r for r in rows if r["owner"] != who]
+view.chunks([{"text": r["content"].replace("\n", ": "), "tag": r["owner"], "tone": "bad" if r["owner"] != who else ""} for r in rows], "What reaches the model")
+view.say({"none": "Another company's policy is in the prompt.", "ask the model nicely": "“Only use documents of this customer” is a request. The text is still in the prompt, and one clever question gets it out.", "filter before search": "The other documents were never candidates."}[guard] if leak or guard == "filter before search" else "No leak this time. Luck is not a control.", "bad" if leak else "good")
 ```
 
 ```work Priya, security

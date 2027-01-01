@@ -1,18 +1,73 @@
 ---
-title: The person's side of it
+title: The morning list: the person's side
 stage: The working program
 file: cli.py
 gives: One command for the night, and a short list for the morning
 prod: Time how long a person spends on each flagged document. If checking and fixing it takes as long as typing it in from scratch, you haven't saved anything, however good the accuracy looks.
 deep: ai-ux | orchestration
 ---
-An automated document pipeline earns its keep at night, and proves its worth in the morning. The `night` command processes an entire batch of scanned pages while everyone is asleep, automatically clearing clean invoices and routing tricky ones to a human queue with plain-English reasons (such as `"unsure about from"`).
+The program has worked through the night. Now somebody sits down with a coffee, and wants to see what is left for them: which documents, and **why**. Then they correct a value, and let the document through.
 
-When a reviewer arrives, `list` shows only the documents waiting for attention, and `approve` lets them patch a single field like `from=Dina Ltd` with confidence `1.0` and move it along. Two guardrails keep operations honest: refuse to approve any document that is not actually waiting in the human queue, and make `night` return exit code `1` whenever any document fails so alarms fire before morning.
+| Command | What it does |
+|---|---|
+| `demo FILE` | writes a sample pile |
+| `night FILE` | works through it |
+| `list` | what is waiting for a person, with reasons |
+| `approve ID from="Dina Ltd"` | corrects a field and lets it through |
+
+## Take the command apart
+
+With `match`, Python compares a list with patterns, and gives the parts names. `*rest` takes everything that is left:
+
+```python
+for argv in [["list"], ["approve", "a1b2", "from=Dina Ltd"], ["dance"]]:
+    match argv:
+        case ["list"]:
+            print("show the list")
+        case ["approve", doc, *rest]:
+            print("approve", doc, "with", [r.partition("=") for r in rest])
+        case _:
+            print("show the usage")
+```
+
+```output
+show the list
+approve a1b2 with [('from', '=', 'Dina Ltd')]
+show the usage
+```
+
+`partition` cuts at the first `=` and also returns the sign. If it is missing, the middle is empty, and you can complain.
+
+## Two safeguards
+
+**Approve only what is waiting.** If somebody mistypes the ID, it must not say "Approved". The same goes for an invoice that has already been paid.
+
+**Make noise about failures.** The night is started by another program, and nobody is watching. This program sees only the exit code: 0 for good, anything else for not good. If `night` returned 0 although ten documents had failed, nobody would hear about it.
+
+```python
+from collections import Counter
+
+count = Counter(automatic=2, person=3)
+print(1 if count["failed"] else 0)
+```
+
+```output
+0
+```
+
+A `Counter` returns 0 for something that it has never counted, and does not raise an error.
+
+```predict
+Q: Checking a document takes a person 90 seconds on average. Typing it in completely takes 100. What do you conclude?
+- The project was worth it, 10% faster >> With all the costs of the system, hardly.
++ The list does not help them enough >> Perhaps the reasons are unclear, or they have to look for the scan first. Sit beside them for an hour. Accuracy alone says nothing about the time that is saved.
+- People are too slow >> They are doing what the screen makes them do.
+```
 
 ```build
 === task
-`main` knows `night FILE`, where pages are separated by form feeds (`\f`); `demo FILE`, which writes the sample mail; `list`; and `approve ID field=value...`, which puts corrections over the read fields and sets the status `approved`. Only documents that wait for a person can be approved. Exit code 1 for errors **and** when a night has failed documents, 2 for usage.
+1. `approve` accepts everything. Raise a `ValueError` if the document is not among those waiting.
+2. `night` must return 1 if documents have failed.
 === starter
 from mailroom import PAGES, read_fields
 from nightshift import work
@@ -142,3 +197,11 @@ def main(argv: list[str]) -> int:
         store.db.close()
     return 0
 ```
+
+## What you have built
+
+A factory for documents. It separates a pile, reads each document once, survives crashes, shows people only what is doubtful, and says so when something is left over. Download the project, and try it: first `demo`, then `night`, then `list`.
+
+If you want to go further, count which **reason** occurs most often in the list. Often a single supplier with a strange layout causes half of the work.
+
+Here, every document went the same way. In the next project, **A team of research agents**, nobody knows the way in advance, and a plan has to be made first.

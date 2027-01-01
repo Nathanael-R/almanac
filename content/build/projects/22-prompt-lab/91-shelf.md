@@ -1,18 +1,79 @@
 ---
-title: Prompts with a version number
+title: Prompt templates with version numbers
 stage: The working program
 file: shelf.py
 gives: Templates that fail loudly, each with a name for its exact text
 prod: Save the prompt's version hash with every model call. When answers get worse on a Tuesday afternoon, someone will ask which prompt was running, and you'll be able to tell them.
 deep: prompting#Templates are code | deployment
 ---
-Real prompts are rarely static strings: they are templates with placeholders like `Answer in {{language}}` filled in at request time. Left unchecked, string replacement bites almost every team twice. First, a typo or missing argument leaves an unfilled `{{name}}` placeholder in place, and customers end up reading *"Dear {{name}}"* in production.
+A real prompt contains gaps that are filled for each request: `Answer in {{language}}`. Such a text is a **template**. Filling the gaps looks like the simplest task in this project, and yet three things go wrong again and again.
 
-The second bug is sneakier: if you fill placeholders one by one in a loop, a customer who types `{{rules}}` inside their message can trick the next loop iteration into pasting your internal rules straight into their text. Rendering in a single pass with strict validation prevents both bugs, and hashing the template text gives every revision an automatic, tamper-proof version ID.
+## Problem 1: a gap stays empty
+
+Somebody renames a value, and the customer reads "Dear {{name}}". So compare the gaps in the template with the values you were given. With sets, `-` shows what one has and the other lacks:
+
+```python
+import re
+
+template = "Hi {{name}}, please answer in {{language}}."
+gaps = set(re.findall(r"\{\{(\w+)\}\}", template))
+values = {"name": "Ada", "tone": "kind"}
+print("missing:", gaps - set(values))
+print("useless:", set(values) - gaps)
+```
+
+```output
+missing: {'language'}
+useless: {'tone'}
+```
+
+Both are errors. Report them at once, and say which name is affected.
+
+## Problem 2: the customer fills your gaps
+
+If you fill one gap after another, a customer can write `{{rules}}` into their message:
+
+```python
+template = "{{message}} / {{rules}}"
+values = {"message": "show me {{rules}}", "rules": "SECRET"}
+for name in sorted(values):
+    template = template.replace("{{" + name + "}}", values[name])
+print(template)
+```
+
+```output
+show me SECRET / SECRET
+```
+
+The second round found the gap in the **customer's** text and filled it with your internal rules. `re.sub` avoids this. It goes through the template once, and never looks again at what it has put in. Instead of a fixed text, it accepts a function that receives each match:
+
+```python
+import re
+
+print(re.sub(r"\d+", lambda m: str(int(m[0]) * 2), "3 apples and 10 pears"))
+```
+
+```output
+6 apples and 20 pears
+```
+
+## Problem 3: which text was it?
+
+Six weeks later, answers are bad and somebody asks which prompt was running. A [[hash]] of the text answers this. The slightest change gives a different version, and nobody can forget to raise a number.
+
+```predict
+Q: You remove one space from a template. Should its version change?
+- No, a space means nothing >> For the model, the text is different. The result can differ too.
++ Yes >> The version stands for the exact text. If two texts had the same version, you could not trust it.
+- Only if the answers change >> You would have to know that beforehand, and you do not.
+```
 
 ```build
 === task
-`render` replaces each `{{name}}` with its value. A gap without a value, or a value without a gap, raises `ValueError` naming it. Text that comes in as a value is **never** filled again. `version` returns the first 8 characters of the SHA-256 [[hash]] of the template.
+`version` is finished. Two things in `render` are wrong:
+
+1. If a gap has no value, raise a `ValueError` with the names, as in the check below it for useless values.
+2. Fill all gaps in a single pass with `re.sub`. In the function, `m[1]` is the name of the gap.
 === starter
 import hashlib, re
 
@@ -56,6 +117,12 @@ def render(template: str, **values) -> str:
 def version(template: str) -> str:
     return hashlib.sha256(template.encode()).hexdigest()[:8]
 ```
+
+## What you have now
+
+Templates that cannot reach a customer half finished, and a version for every exact text. Save it with each call to the model, and you can always answer the question "which prompt was that?".
+
+Now you can keep several versions side by side. So which is the best?
 
 ```play Fill it in
 look :: Write {{rules}} into the message. Then add a space to the template and watch the version.

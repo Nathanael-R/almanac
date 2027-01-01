@@ -1,18 +1,84 @@
 ---
-title: Cut the picture into words
+title: Patches: cut the picture into words
 stage: The parts that do the work
 file: patches.py
 gives: A picture as a sequence, ready for a transformer
 prod: This design is a **vision transformer**, or ViT. The tiles are usually 14×14 or 16×16 pixels. Very small text gets lost because a few letters end up squashed into one tile.
 deep: multimodal#Images become tokens too
 ---
-Everything inside a transformer expects a one-dimensional sequence of vectors, just like a sentence of words. A photograph, however, is a two-dimensional grid of pixels, and treating every single pixel of a 1,000×1,000 image as its own token would create a million-token sequence that no attention layer could handle.
+A language model reads a sequence of tokens, one after another. A picture is not a sequence. It is a grid of dots, called **pixels**. How can the same model work with both?
 
-Vision models bridge that gap with a surprisingly simple move: chop the grid into equal square tiles called [[patch|patches]], read them left-to-right and top-to-bottom like lines on a page, and flatten each tile's brightness values into a single vector. If the image's width or height is not an exact multiple of the tile size, pad the leftover edges with zeros so every tile has the exact same length.
+The answer is surprisingly simple. You cut the picture into small square tiles, called [[patch|patches]], and read them like the words on a page: from left to right, and from top to bottom. Each tile becomes one "word".
+
+## A picture is a list of rows
+
+Each number says how bright a dot is, from 0 for black to 1 for white:
+
+```python
+from pictures import picture
+
+for row in picture("sunset"):
+    print(row)
+print("row 0, column 5:", picture("sunset")[0][5])
+```
+
+```output
+[1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+[1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+[1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+[1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+[0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2]
+[0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2]
+[0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2]
+[0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2, 0.2]
+row 0, column 5: 1.0
+```
+
+Note the order: `image[y][x]`, so **first the row, then the column**. If you swap them, the picture is mirrored, and it looks nearly right. That is the classic mistake with images.
+
+## Cut out one tile
+
+A tile is described by its top left corner and its size. Its numbers are written into one flat list, row by row:
+
+```python
+image = [[1, 2, 3, 4],
+         [5, 6, 7, 8]]
+top, left, size = 0, 2, 2
+print([image[y][x] for y in range(top, top + size) for x in range(left, left + size)])
+```
+
+```output
+[3, 4, 7, 8]
+```
+
+For all tiles, the corners go through the picture in steps of `size`:
+
+```python
+print([(top, left) for top in range(0, 4, 2) for left in range(0, 4, 2)])
+```
+
+```output
+[(0, 0), (0, 2), (2, 0), (2, 2)]
+```
+
+## What if it does not fit?
+
+A picture that is 5 dots wide cannot be cut into tiles of 2. The last tile would reach beyond the edge. Since all tiles need the same length, you fill the missing places with 0. This is called **padding**.
+
+```predict
+Q: Why are tiles used, and not single pixels as tokens?
+- Pixels have no meaning >> The model could learn from pixels too. The problem is something else.
++ A photo has millions of pixels, and attention compares each token with all others >> With tiles of 16 × 16 there are 256 times fewer tokens. Only this makes it affordable.
+- Tiles are sharper >> They contain exactly the same dots.
+```
 
 ```build
 === task
-Cut the picture into tiles of `size` × `size`, row by row from the top left, and flatten each. If width or height does not divide evenly, fill up with 0 on the right and at the bottom.
+`patches(image, size)` returns only the first tile, and not even as a flat list.
+
+1. Go through all corners, from the top left, row by row.
+2. Write the numbers of each tile into a flat list.
+3. Outside the picture, use 0: `image[y][x] if y < height and x < width else 0`.
 === starter
 def patches(image: list[list[float]], size: int) -> list[list[float]]:
     height, width = len(image), len(image[0])
@@ -35,6 +101,12 @@ def patches(image: list[list[float]], size: int) -> list[list[float]]:
              for y in range(top, top + size) for x in range(left, left + size)]
             for top in range(0, height, size) for left in range(0, width, size)]
 ```
+
+## What you have now
+
+A picture as a list of vectors, which a transformer can read like a sentence. This design is called a **vision transformer**. It also explains why models have trouble with tiny print: several letters are squeezed into a single tile.
+
+And since tiles are tokens, they appear on the bill.
 
 ```play See the tiles
 select kind = sunset, stripes, chessboard, night :: Picture

@@ -1,18 +1,74 @@
 ---
-title: Several questions at once
+title: Attention heads: several questions at once
 stage: The parts that do the work
 file: heads.py
 gives: A model that can track grammar, topic and names at the same time
 prod: Look for `num_attention_heads` in a model's `config.json`. It's often 32 or 64. Newer models let several heads share the same keys and values, called **grouped-query attention**, which saves a lot of memory.
 deep: transformers#Shapes through one layer | transformers#Making attention cheaper
 ---
-When a word looks back across a sentence, it rarely wants just one thing. In *"the cat that chased the mice slept"*, the word *slept* needs to find its grammatical subject (*cat*), notice the tense, and keep track of the overall scene, all at once. A single set of attention weights can only blend everything into one compromise average.
+"The cat that chased the mice slept." To understand *slept*, a model needs several things: who slept (the cat, not the mice), when, and what the text is about. A single set of weights can only give one compromise of all of these.
 
-Transformers solve this by slicing each word's vector into equal chunks and letting each slice run its own independent attention lookup. These parallel slices are called [[attention-head|heads]]. One head can specialise in grammar, another in names, another in long-range topic links. Best of all, slicing a 512-number vector into eight 64-number heads costs the exact same arithmetic as running one big head, then you stitch the pieces right back together.
+So the model runs several lookups side by side. Each one is called an [[attention-head|attention head]] and can specialise in something else.
+
+## Cut, do not copy
+
+You could give each of eight heads the whole vector. That would be eight times the work. Instead the vector is **cut** into eight parts, and each head works with its own part. All of them together cost as much as one big head.
+
+```python
+vector = [1, 2, 3, 4, 5, 6]
+size = 2
+for h in range(3):
+    print("head", h, vector[h * size:(h + 1) * size])
+```
+
+```output
+head 0 [1, 2]
+head 1 [3, 4]
+head 2 [5, 6]
+```
+
+Head number `h` gets the numbers from `h * size` up to, but not including, `(h + 1) * size`.
+
+This only works if the length can be divided evenly. `%` gives the remainder of a division:
+
+```python
+print(512 % 8, 10 % 4)
+print(512 // 8)
+```
+
+```output
+0 2
+64
+```
+
+## Put it back together
+
+Afterwards the parts of each word are joined in the same order. `zip(*heads)` regroups the lists: from "for each head, all words" to "for each word, all heads". And `sum(parts, [])` joins lists:
+
+```python
+heads = [[["a1"], ["b1"]], [["a2"], ["b2"]]]
+for parts in zip(*heads):
+    print(parts, "->", sum(parts, []))
+```
+
+```output
+(['a1'], ['a2']) -> ['a1', 'a2']
+(['b1'], ['b2']) -> ['b1', 'b2']
+```
+
+Two words, a and b, and two heads. Now the two parts of each word are together again.
+
+```predict
+Q: A model has vectors with 4,096 numbers and 32 heads. How many numbers does each head work with?
+- 4,096 >> That would be copying, and 32 times the work.
++ 128 >> 4,096 divided by 32. That is why more heads do not make the calculation more expensive.
+- 32 >> That is the number of heads.
+```
 
 ```build
 === task
-`split_heads` cuts each vector into `n` equal parts and returns one list of short vectors per head. `join_heads` puts them back. Raise `ValueError` if the length cannot be divided.
+1. `split_heads(vectors, n)` returns one list for each head, and in it the short part of **every** word. If the length cannot be divided by `n`, raise a `ValueError`.
+2. `join_heads(heads)` does the reverse: one long vector for each word.
 === starter
 def split_heads(vectors: list[list[float]], n: int) -> list[list[list[float]]]:
     return [vectors for _ in range(n)]
@@ -45,3 +101,9 @@ def split_heads(vectors: list[list[float]], n: int) -> list[list[list[float]]]:
 def join_heads(heads: list[list[list[float]]]) -> list[list[float]]:
     return [sum(parts, []) for parts in zip(*heads)]
 ```
+
+## What you have now
+
+Several lookups for the price of one. In the data sheet of a model, `num_attention_heads` tells you how many there are. If you ever read real code, you will find `reshape` and `transpose` at this point. They do the same, and a mistake there is among the hardest to find.
+
+Something is still missing, and it is surprising how long you can overlook it: the model does not know the **order** of the words.

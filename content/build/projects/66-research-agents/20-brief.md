@@ -1,18 +1,76 @@
 ---
-title: Tell a colleague what to do
+title: The brief: tell a colleague what to do
 stage: The parts that do the work
 file: briefing.py
 gives: Workers that do their part, and nothing twice
 prod: A worker knows **only** what you put in the brief. If the brief is vague, workers guess, and two of them end up doing the same job. A lot of the wasted money in multi-agent systems comes from that.
 deep: orchestration#A brief that works | context-engineering
 ---
-When you spin up a worker agent, it wakes up with a completely blank slate: it cannot see the user's original question, nor can it peek at what its teammates are researching. Hand it a one-line prompt like `"Research size."` and it will wander off without knowing *which* market, what decision is at stake, or whether another worker is already pulling competitor names.
+Imagine that you come to a new company in the morning, and there is a note on your desk: "Research size." The size of what? What for? By when? Is somebody else working on it already?
 
-A clear brief fixes all of that before the first search even runs. It names the overarching goal (`"Is this market worth entering?"`), states this worker's exact slice, draws crisp boundaries (`"Do not cover players or rules"`), passes along any finished results worth building on, caps the search budget, and asks for one claim per line with its source URL.
+This is how a worker agent feels. It does not know the original question, or what the others are doing. It knows **only** what is in its prompt. But unlike you, it will not ask. It guesses, and begins.
+
+## What belongs in it
+
+1. **The goal**: what does the person want to know in the end? Then the worker can judge what is important.
+2. **Its part**, precisely.
+3. **The borders**: what are others working on, so that it should leave it alone?
+4. **What is known already**, if it builds on that.
+5. **A limit**: how many searches are allowed? And what if it finds nothing?
+6. **The form** of the answer, so that your code can process it.
+
+Compare the note above with a real brief:
+
+```python
+from briefing import brief
+
+print(brief("Is this market worth entering?", "size", ["players", "rules"], {}, 5))
+```
+
+```output
+The person wants to know: Is this market worth entering?
+Your part: size
+Colleagues are working on players, rules. Do not cover those.
+Use at most 5 searches. If you find nothing reliable, say so.
+Answer with one claim per line, each followed by the URL of the page you read it on.
+```
+
+The fourth line is easily forgotten. Without "If you find nothing reliable, say so", a worker that finds nothing invents something, because it believes that an answer is expected.
+
+## Only what exists
+
+If nobody else is working, the line about colleagues should not be there. The same goes for earlier results. An empty heading is confusing. So collect lines in a list, and add some of them only if there is something to say:
+
+```python
+lines = ["Your part: size"]
+results = {}
+if results:
+    lines += ["Earlier results you can use:"]
+lines += ["Use at most 5 searches."]
+print("\n".join(lines))
+```
+
+```output
+Your part: size
+Use at most 5 searches.
+```
+
+```predict
+Q: Two workers have the tasks "market size" and "market overview", without borders. What do you get?
+- Two independent views, which is good for quality >> That could be a plan. Here it is an accident.
++ Twice the same thing for twice the price, and something else is missing >> An overview begins with the size. Vague borders are the most common reason for wasted money in such teams.
+- An error >> Nobody notices anything. Both deliver.
+```
 
 ```build
 === task
-Build the text from `goal`, `task`, `others`, `results` (finished tasks it may use) and `calls` (allowed searches). It must contain: the goal, the task, what others are doing with "do not", results if there are any, the limit, and the wanted form: one claim per line with its URL.
+Build the text in `brief(goal, task, others, results, calls)`. It must contain:
+
+1. the goal, and this worker's part
+2. what the others are working on, with "Do not cover", but only if there are others
+3. earlier results, but only if there are some
+4. the limit, such as "at most 5 searches", and what to do if nothing is found
+5. the form: one claim per line, with the URL of the page
 === starter
 def brief(goal: str, task: str, others: list[str], results: dict[str, str], calls: int = 8) -> str:
     return f"Research {task}."
@@ -40,6 +98,12 @@ def brief(goal: str, task: str, others: list[str], results: dict[str, str], call
               "Answer with one claim per line, each followed by the URL of the page you read it on."]
     return "\n".join(lines)
 ```
+
+## What you have now
+
+Tasks that a stranger could carry out. This is a good test, not only for agents: give your brief to somebody who knows nothing about it. If they have a question, the answer is missing.
+
+In the experiment, you can calculate whether it is worth dividing the work at all. The workers go out, and come back with claims. Can you believe them?
 
 ```play Does splitting pay?
 look :: Splitting saves time, and it costs. When is it worth it?

@@ -29,7 +29,7 @@ export function answer(q, { findTerms, terms, places, page, search, seed = 0 }) 
 
   if (page?.live && !found.length && /(my code|my file|error|wrong|stuck|hint|fail|does ?n.t work|not work|help)/.test(lc)) {
     const r = page.live.last, c = page.live;
-    if (!r) text('You haven’t run your code yet. Hit **Run my code** first so I can see the exact check results. You can also step through the starter code line by line with **Watch it run** below.');
+    if (!r) text('You haven’t run your code yet. Hit **Run tests** first so I can see the exact check results. You can also step through the starter code line by line with **Watch**.');
     else if (!r.ok) { text(`Your last run hit an error:\n\n\`\`\`text\n${r.text.trim().split('\n').slice(-3).join('\n')}\n\`\`\`\n\n${explainError(r.text) || 'Start with the bottom line, which names the exact error, then look at the line number right above it.'}`); }
     else { const bad = r.results.filter((x) => !x.ok); if (!bad.length) text('Every check is passing! A great way to test your understanding now: what tricky edge-case input could still break this?'); else { const b = c.checks?.find((x) => x.label === bad[0].label); text(`${r.results.length - bad.length} of ${r.results.length} checks are passing. Focus on the first failing check: **${bad[0].label}**.${bad[0].why ? ` It threw \`${bad[0].why}\`. ${explainError(bad[0].why)}` : ''}`); if (b) { text(`Here is the exact check it runs:\n\n\`\`\`python\n${b.expr}\n\`\`\`\n${b.tip ? `\nHint: ${b.tip}` : ''}`); } } }
     out.push({ is: 'action', do: 'watch', label: 'Watch it run line by line' });

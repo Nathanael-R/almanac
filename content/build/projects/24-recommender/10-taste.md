@@ -1,18 +1,86 @@
 ---
-title: A reader as a point on the map
+title: User profile: describe a reader with a vector
 stage: The parts that do the work
 file: taste.py
 gives: One vector for what somebody likes now
 prod: One person can have several tastes. Someone might read about parenting, cooking and engineering, and the average of the three matches none of them. That's why big systems keep more than one vector per person.
 deep: embeddings#What an embedding model does | embeddings#Other uses
 ---
-Every article already has an [[embedding]], a point on a map of meaning. Put a reader on the same map: take the average of what they have read. Then "what might they like?" becomes "what is near them?"
+The magazine wants to suggest articles that a reader will like. But what does this reader like? They have never told you. You only know which articles they have opened.
 
-What you read last year counts less than what you read today. So older articles get less weight.
+Each article has an [[embedding]]. Here, that is six numbers, one for each subject:
+
+```python
+from library import TITLES, TOPICS, VECTORS
+
+print(TOPICS)
+for key in ["a1", "f1", "f3"]:
+    print([round(x, 1) for x in VECTORS[key]], TITLES[key])
+```
+
+```output
+['python', 'models', 'search', 'servers', 'design', 'cooking']
+[1.0, 0.1, 0.0, 0.1, 0.0, 0.0] Python in an afternoon
+[0.1, 0.0, 0.1, 0.1, 0.1, 1.0] Bread for beginners
+[0.0, 0.1, 0.1, 0.1, 0.5, 0.9] Knives and care
+```
+
+The idea of this lesson: describe the **reader** with the same six numbers, by averaging the articles they have read. Then reader and articles are points on the same map, and "what might they like?" becomes "what is near them?".
+
+## Newer counts more
+
+People change. What you read today says more about you than what you read last year. So each article gets a **weight**, a factor for how much it counts. The newest has weight 1, and every few articles back, the weight is halved:
+
+```python
+half = 3
+for age in range(7):
+    print(age, round(0.5 ** (age / half), 2))
+```
+
+```output
+0 1.0
+1 0.79
+2 0.63
+3 0.5
+4 0.4
+5 0.31
+6 0.25
+```
+
+An age of 3 gives 0.5, and an age of 6 gives 0.25. The number 3 is called the **half-life**.
+
+## Bring it to length 1
+
+A sum over forty articles is much longer than a sum over two. To make readers comparable, scale the result to length 1. The function `unit` in `library.py` does that:
+
+```python
+from library import unit
+
+print(unit([3.0, 4.0]))
+print(unit([30.0, 40.0]))
+```
+
+```output
+[0.6, 0.8]
+[0.6, 0.8]
+```
+
+Same direction, same result.
+
+```predict
+Q: Somebody read four articles about Python and then one about bread. The half-life is 3. What will the profile say?
+- Only bread, it is the newest >> The newest counts most, but the four others still have weight.
+- Only Python, four against one >> The older ones count less and less.
++ Both, with bread higher than one in five >> The newest has weight 1, and the others have less and less. The profile moves without forgetting everything.
+```
 
 ```build
 === task
-`history` holds article ids, **oldest first**. The newest has weight 1, and the weight halves every `half` articles back. Return the weighted sum of the vectors, scaled to length 1 with `unit`. Skip ids that no longer exist. Nothing usable: return `None`.
+`taste(history, vectors, half)` gets article ids with the **oldest first**. Three lines are wrong:
+
+1. Skip ids that are not in `vectors`. Articles do get deleted.
+2. Give the newest article age 0. At the moment the oldest has it.
+3. Return the sum scaled to length 1 with `unit`.
 === starter
 from library import unit
 
@@ -55,6 +123,12 @@ def taste(history: list[str], vectors: dict, half: float = 3):
         total = [t + weight * x for t, x in zip(total, vectors[key])]
     return unit(total)
 ```
+
+## What you have now
+
+Every reader is a point on the map, and it moves with their interests. One limit to remember: somebody who loves both cooking and servers ends up in the middle, where neither is. Large systems therefore store several points for each person.
+
+Next, you look at what lies close to that point.
 
 ```play Somebody changes their mind
 look :: Four Python articles, then one about bread. How fast should the list follow?

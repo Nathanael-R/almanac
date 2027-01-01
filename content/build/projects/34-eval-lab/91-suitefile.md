@@ -1,18 +1,74 @@
 ---
-title: A test set that others can add to
+title: A test suite in a file that others can edit
 stage: The working program
 file: suitefile.py
 gives: Cases live in a file, and a broken case is caught before it costs money
 prod: Look after your test set more carefully than your prompt. Keep it in git, review changes to it, and add a case each time a customer reports a bug.
 deep: evaluation | datasets
 ---
-Test cases in Python code can only be changed by programmers. In a file with **one JSON object per line**, support staff and lawyers can add theirs too. Then mistakes come in: two cases with one name, a missing answer, a grader that does not exist.
+The people who know the hardest questions are often not programmers. They work in support, in sales or in the legal department. If the test cases are in Python code, these people cannot add any. So move them to a file, with one JSON object on each line.
 
-Find **all** of them at once, before the first model call. Reporting one mistake per run makes people give up.
+## When many people write, mistakes get in
+
+A comma is missing. An answer was forgotten. Two cases have the same id. Somebody writes a grader that does not exist. All of this should be found **before** the first call to a model, because calls cost money.
+
+And report **everything at once**. If the program names one mistake per run, somebody with nine of them has to start it ten times. So collect them in a list:
+
+```python
+import json
+
+text = '{"id": "a", "expected": "42"}\n{no json\n{"id": "a"}'
+wrong, seen = [], set()
+for n, line in enumerate(text.splitlines(), 1):
+    try:
+        case = json.loads(line)
+    except ValueError:
+        wrong.append(f"line {n}: not valid JSON")
+        continue
+    if case["id"] in seen:
+        wrong.append(f"line {n}: the id {case['id']} is used twice")
+    seen.add(case["id"])
+print("\n".join(wrong))
+```
+
+```output
+line 2: not valid JSON
+line 3: the id a is used twice
+```
+
+The line number is worth a lot to the person who has to find the mistake.
+
+## Defaults
+
+Not everybody wants to fill in every field. With `**` you can put a dictionary into another one. What comes later wins:
+
+```python
+defaults = {"tags": [], "grader": "contains"}
+print({**defaults, "id": "a", "grader": "number"})
+```
+
+```output
+{'tags': [], 'grader': 'number', 'id': 'a'}
+```
+
+## The most dangerous file is an empty one
+
+If the file is empty by accident, no question fails. 0 mistakes, everything is green, and nothing was tested. So an empty suite is an error.
+
+```predict
+Q: Two cases have the same id. Why is that worth an error, if both are valid?
+- Because JSON does not allow it >> JSON has no objection. The ids are on different lines.
++ Because later one silently replaces the other >> `changed` matches cases by id. One of the two would disappear from every comparison.
+- Because it costs twice as much >> It costs exactly as much as two cases with different ids.
+```
 
 ```build
 === task
-`load_suite(text)` returns the cases. Each needs `id`, `input` and `expected`; `tags` defaults to `[]`, `grader` to `"contains"`. Collect every problem as `line N: ...`: broken JSON, missing fields, a repeated id, an unknown grader. If there is any, raise `ValueError` with all of them, one per line. An empty suite is an error too. `dump_suite(cases)` writes the text.
+In `load_suite`, three lines are wrong:
+
+1. If a line is not valid JSON, add it to `wrong` instead of stopping there.
+2. Report an id that is in `seen` already.
+3. Report an empty suite: no cases, and nothing in `wrong` either.
 === starter
 import json
 from graders import contains_answer, number_close
@@ -100,3 +156,9 @@ def load_suite(text: str) -> list[dict]:
 def dump_suite(cases: list[dict]) -> str:
     return "".join(json.dumps(c, ensure_ascii=False) + "\n" for c in cases)
 ```
+
+## What you have now
+
+A test suite that the whole company can work on, with error messages that people understand. Keep the file in Git, and add a case whenever a customer reports a mistake. In this way the suite becomes more valuable every month.
+
+Now the results of two versions lie in front of you. Who decides?

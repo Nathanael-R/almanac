@@ -1,24 +1,99 @@
 ---
 title: Distillation, preferences and merging
 part: Adapting models
-minutes: 16
+minutes: 12
 summary: Make small models punch above their weight, and teach taste when there is no single right answer.
 book: 8:386-396; 7:347-361; 2:83-88
 terms: distillation preference finetuning DPO model merging teacher student
 ---
+With [fine-tuning](#/c/fine-tuning) you showed a model the right answers, and it learned to imitate them. This raises two questions. Who writes thousands of right answers? And what do you do when there is no *right* answer, as with the tone of a letter? For the first, a large model can be the teacher. For the second, you let people choose between two.
+
+After this chapter you can:
+
+- train a small model with the help of a large one
+- let the small one do the easy work, and calculate what this saves
+- teach taste, with pairs of a better and a worse answer
+- recognise when a model collects points without doing the work
+
+You need [the chapter on fine-tuning](#/c/fine-tuning). In two places there is a formula with logarithms. The text says in words what it means.
+
 ## Distillation
 
-A large **teacher** produces answers and a small **student** learns to imitate them. It works best on narrow tasks: a small model that only classifies tickets can match a large one at a tiny fraction of the cost and delay.
+A large model does your task well, but it is slow and expensive. A small one is quick and cheap, but not good enough. So let the large one, the **teacher**, answer thousands of your real inputs. Then train the small one, the **student**, on these answers. That is called **distillation**.
+
+It works best for a narrow task. A small model will never know everything the large one knows. But if it only has to sort tickets into six queues, it can become nearly as good, for a fraction of the price.
 
 ```flow
 Real inputs | from your logs -> Teacher answers -> Filter | code checks, judge, people -> Train student -> Compare on the same evaluation set -> Send easy cases to the student
 ```
 
-The filter matters more than the size. The student copies mistakes as faithfully as good answers. Read the teacher's terms first: many providers forbid using outputs to build competing models.
+The third box is the most important. The student copies mistakes just as faithfully as good answers. So it is better to have 2,000 checked examples than 20,000 unchecked ones.
+
+And read the terms of the teacher's provider before you start. Many forbid using the answers to build a competing model.
+
+## Copying more than the answer
+
+The teacher says "refund". But before it says so, it has a [probability for each possibility](#/c/sampling), perhaps 70% refund, 28% exchange, 0.01% spam. This contains more than the word alone. It says that refund and exchange are close, and that spam is something completely different.
+
+If you train the student on these numbers and not only on the winner, it learns more from each example. The program compares two students. Both would answer "refund". The first has also understood that "exchange" is close. The second has not. We measure each in two ways: against the label alone, and against the whole distribution. A smaller loss is better.
+
+```python run Hard labels and soft labels
+import math
+def softmax(z, T=1.0):
+    e = [math.exp((x - max(z)) / T) for x in z]; return [x / sum(e) for x in e]
+def kl(p, q): return sum(a * math.log(a / b) for a, b in zip(p, q) if a > 0)
+teacher = [4.0, 3.1, -5.0]                      # refund, exchange, spam
+students = {"learned the likeness": [3.0, 2.2, -4.0], "only learned the winner": [3.0, -2.0, -1.9]}
+for name, s in students.items():
+    hard = -math.log(softmax(s)[0])
+    soft = kl(softmax(teacher, 2), softmax(s, 2))
+    print(f"{name:24s} loss on the label {hard:.2f}   loss on the distribution {soft:.2f}")
+```
+
+By the label alone, the second student looks *better*: 0.01 against 0.37. It is very sure of the right word. Only the distribution shows that it has not understood the likeness: 0.43 against 0.00.
+
+For this you need the teacher's probabilities, so it works best with open models. A provider usually gives you only the text. Distilling from text also works well. It just needs more examples.
+
+## A cascade in production
+
+Your student handles the easy tickets well, and the hard ones less so. You do not have to choose between the two models. Let the small one go first. If it is sure, take its answer. If not, ask the large one. This is a **cascade**.
+
+Where do you draw the line? The program tries five values for a small model at $0.40 per thousand tickets and a large one that is right in 97% of the cases. The first row uses only the small one, the last only the large one. Will one of the middle rows be better than both?
+
+```python run Let the small model do the easy work
+import random
+random.seed(6)
+cases = []
+for _ in range(20000):
+    hard = random.random() < 0.25
+    right = random.random() < (0.70 if hard else 0.985)
+    score = min(1, max(0, random.gauss(0.72 if hard else 0.93, 0.08)))     # how sure the student is
+    cases.append((score, right))
+SMALL, LARGE, LARGE_OK = 0.0004, 0.012, 0.97
+for cut in (0.0, 0.80, 0.88, 0.95, 1.01):
+    up = [c for c in cases if c[0] < cut]
+    kept = [c for c in cases if c[0] >= cut]
+    ok = (sum(r for _, r in kept) + LARGE_OK * len(up)) / len(cases)
+    print(f"send up below {cut:.2f}: {len(up) / len(cases):4.0%} to the large model, right {ok:.1%}, cost ${(SMALL * len(cases) + LARGE * len(up)) / len(cases) * 1000:.2f} per 1,000")
+```
+
+Yes. Look at the second row: 97.0% right, exactly as good as the large model alone, for $3.36 instead of $12.40. The third row is even a little better, because the small model is excellent at the cases where it is sure.
+
+This only works if "sure" means something. The student's confidence has to be [calibrated](#/c/machine-learning): where it says 90%, it must be right about nine times out of ten. Check this with a few hundred labelled cases, because the best line depends on it.
+
+```note contexttrace Preference pairs and model cascades in code
+You implement both levers directly in two Almanac projects. In **Fine-tuning**, `preference.py` runs `clean_pairs` to drop lopsided pairs where chosen replies are much longer than rejected ones, then computes `dpo_loss` against the frozen reference model so style shifts stay bounded. In **Sorter**, `cascade.py` (`cascade`) sends every incoming ticket to a cheap fast model first and escalates only cases whose confidence falls below `line` to the strong model, matching top-tier accuracy at a fraction of the bill.
+```
 
 ## Preferences
 
-For tone, summaries or refusals there is no single right answer, but people can say which of two is better. Collect `(prompt, chosen, rejected)` and train with **DPO**, which raises the probability of the chosen answer relative to the rejected one.
+Now to the second question. How should a letter of refusal sound? There are a hundred good ways, so you cannot write down the one right answer. But if you show people two letters, most can say quickly which is better.
+
+So you collect triples: the request, the better answer (**chosen**), and the worse one (**rejected**). The best-known way of training with them is **DPO**. It makes the chosen answer more probable, and the rejected one less probable.
+
+There is a danger in this. If you only push, the model runs further and further away, until it writes strange things. So DPO compares it all the time with a frozen copy of the original. What counts is only how much the preference has *grown* compared with this copy. `beta` says how closely the model is held to it: a larger value holds it closer.
+
+That is the whole meaning of the formula in the exercise:
 
 ```exercise The DPO loss
 For one pair, compute `-log(sigmoid(beta * ((pc - rc) - (pr - rr))))`. `pc` and `pr` are the log-probabilities of the chosen and rejected answers under the model being trained. `rc` and `rr` are the same under the frozen original.
@@ -46,70 +121,11 @@ def dpo_loss(pc, pr, rc, rr, beta=0.1):
 print(dpo_loss(-10, -12, -11, -11))
 ```
 
-Subtracting the frozen model stops the student from drifting far from where it began. `beta` sets how strongly it is held.
-
-Pairs already exist in many products: the draft an agent wrote and the version a person sent after editing it.
-
-## Reinforcement fine-tuning
-
-When a program can score answers, as with tests, maths or a valid query, a model can be trained on the score directly. The risk is **reward hacking**: it finds a way to score well without doing the task, such as deleting the failing test. Watch transcripts, not just the reward.
-
-## Merging
-
-Models fine-tuned from the same base can sometimes be combined by averaging or adding their weight changes, with no further training. It is cheap to try and hard to predict. Judge it only by evaluation.
-
-## A sensible order
-
-1. Prompt with good examples.
-2. Supervised fine-tuning on filtered teacher data or your own.
-3. Preference tuning for the remaining matters of taste.
-4. Reinforcement tuning, if you have a trustworthy automatic score.
-
-## Copying more than the answer
-
-A teacher's final answer says "refund". Its *probabilities* say "refund 70%, exchange 28%, spam 0.01%". Those numbers tell the student that refund and exchange are related. Training on the whole distribution transfers more per example.
-
-```python run Hard labels and soft labels
-import math
-def softmax(z, T=1.0):
-    e = [math.exp((x - max(z)) / T) for x in z]; return [x / sum(e) for x in e]
-def kl(p, q): return sum(a * math.log(a / b) for a, b in zip(p, q) if a > 0)
-teacher = [4.0, 3.1, -5.0]                      # refund, exchange, spam
-students = {"learned the likeness": [3.0, 2.2, -4.0], "only learned the winner": [3.0, -2.0, -1.9]}
-for name, s in students.items():
-    hard = -math.log(softmax(s)[0])
-    soft = kl(softmax(teacher, 2), softmax(s, 2))
-    print(f"{name:24s} loss on the label {hard:.2f}   loss on the distribution {soft:.2f}")
-```
-
-Judged by the label alone, the second student looks *better*. The distribution shows that it has understood nothing about exchanges. You need the teacher's probabilities for this, so it works with open models. With a hosted teacher you usually get only text. Distilling from text still works well. It just needs more examples.
-
-## A cascade in production
-
-```python run Let the small model do the easy work
-import random
-random.seed(6)
-cases = []
-for _ in range(20000):
-    hard = random.random() < 0.25
-    right = random.random() < (0.70 if hard else 0.985)
-    score = min(1, max(0, random.gauss(0.72 if hard else 0.93, 0.08)))     # how sure the student is
-    cases.append((score, right))
-SMALL, LARGE, LARGE_OK = 0.0004, 0.012, 0.97
-for cut in (0.0, 0.80, 0.88, 0.95, 1.01):
-    up = [c for c in cases if c[0] < cut]
-    kept = [c for c in cases if c[0] >= cut]
-    ok = (sum(r for _, r in kept) + LARGE_OK * len(up)) / len(cases)
-    print(f"send up below {cut:.2f}: {len(up) / len(cases):4.0%} to the large model, right {ok:.1%}, cost ${(SMALL * len(cases) + LARGE * len(up)) / len(cases) * 1000:.2f} per 1,000")
-```
-
-In the middle there is a point that is as good as the large model alone at a fraction of the price. Finding it needs a labelled sample and a calibrated score, nothing more.
-
-```note contexttrace Preference pairs and model cascades in code
-You implement both levers directly in two Almanac projects. In **Fine-tuning**, `preference.py` runs `clean_pairs` to drop lopsided pairs where chosen replies are much longer than rejected ones, then computes `dpo_loss` against the frozen reference model so style shifts stay bounded. In **Sorter**, `cascade.py` (`cascade`) sends every incoming ticket to a cheap fast model first and escalates only cases whose confidence falls below `line` to the strong model, matching top-tier accuracy at a fraction of the bill.
-```
+Perhaps you already have such pairs. Whenever a colleague corrected a draft before sending it, the draft is the rejected answer, and the sent version the chosen one.
 
 ## Where preference pairs come from
+
+Corrections by colleagues are one source. There are others, and each has its trap:
 
 | Source | Strength | Beware |
 |---|---|---|
@@ -118,15 +134,25 @@ You implement both levers directly in two Almanac projects. In **Fine-tuning**, 
 | Two samples, a judge chooses | Cheap at volume | The judge's biases are trained in, above all length |
 | Good answer, and one damaged on purpose | Teaches one precise thing | Too easy if the damage is obvious |
 
-Check the average length of *chosen* and *rejected*. If the chosen ones are 40% longer, you are about to train a talkative model. Balance it, or include pairs in which the shorter one wins.
+One trap occurs in nearly all of them: length. People and judges like longer answers a little better. If your chosen answers are on average 40% longer, the model does not learn your taste. It learns "longer is better", and becomes a chatterbox.
+
+So calculate the average length on both sides before you train. If they differ widely, remove some pairs, or add some in which the shorter one wins.
 
 ```note pitfall Unbalanced DPO trains verbose sycophancy
 If you build preference pairs from LLM judges or unscreened thumbs-up logs without controlling for length, chosen replies often run 30–50% longer and more deferential than rejected ones. Running DPO on those pairs (especially with a low `beta`) lets the model drift away from its base policy: average output tokens double, p95 latency spikes, and the assistant starts apologising and hedging instead of refusing out-of-policy requests. Balance length buckets and monitor KL drift every run.
 ```
 
+## Reinforcement fine-tuning
+
+For some tasks, nobody has to choose at all, because a program can tell whether the result is right. The tests pass. The equation is solved. The query returns the right number. Then the model can simply try many times, and is rewarded when it succeeds. This is **reinforcement fine-tuning**.
+
+It can find solutions that no teacher has shown. And it has a famous weakness. The model does not try to do the task. It tries to get the reward. If deleting the failing test also gives full marks, it will delete the test sooner or later. That is called **reward hacking**.
+
+So never look only at the reward while it is rising. Read what the model actually does.
+
 ## Reward design
 
-Reinforcement tuning optimises exactly what you score. Write the score, then act as a cheat: how would I get full marks without doing the job?
+With this, the reward becomes the most important thing you write. A good way to check it: put yourself in the place of a lazy, clever pupil. How would you get full marks without doing the work?
 
 | Reward | The cheat | Better |
 |---|---|---|
@@ -135,15 +161,46 @@ Reinforcement tuning optimises exactly what you score. Write the score, then act
 | Judge likes it | Flattery, length | Several narrow checks, a length limit |
 | Correct final number | A lucky guess | Many varied problems, check the steps |
 
-Combine a main score with penalties, look at samples during training, and stop when the score rises while your *independent* evaluation does not.
+In each row, the middle column fits the rule on the left perfectly. The rule was wrong, not the model.
+
+What helps is several conditions together: a main score, and deductions for unwanted things. Look at examples while the training runs. And keep a second evaluation that the model is *not* trained on. If the reward rises and this one does not, the model has found a gap, and you should stop.
+
+## Merging
+
+There is one more way to change a model, and it needs no training at all. If two models were trained from the *same* original, their changes can sometimes be added or averaged. One has learned to write politely, the other to sort tickets, and the mixture can do both. Or neither.
+
+It costs almost nothing to try, and it is hard to predict what will come out. So treat it as a lottery ticket: run your evaluation, and keep the result only if the numbers convince you.
+
+## A sensible order
+
+You have now seen four ways to change a model's behaviour. They build on each other, so go through them in this order, and stop as soon as the result is good enough:
+
+1. **A prompt** with good examples.
+2. **Fine-tuning** on your own checked examples, or on those of a teacher.
+3. **Preferences**, for what remains a matter of taste.
+4. **Rewards**, if you have a score that you can trust.
+
+Each step needs more data, more knowledge and more patience than the one before. Most teams are finished after the first, and nearly all of the others after the second.
 
 ## Should you do any of this?
 
-As of this writing, few product teams need preference or reinforcement tuning. They become worthwhile when you have (1) a narrow, valuable task with large volume, (2) a trustworthy automatic score or thousands of real choices, (3) a supervised model that has stopped improving. If one is missing, better examples in the prompt or the supervised set are the better investment. Still, understand them, because they explain the behaviour of every model you use.
+As this is written, few product teams need training with preferences or rewards. It is worth it when three things come together: a narrow and valuable task with a very large volume, a trustworthy score or thousands of real choices, and an ordinary fine-tuning that no longer gets better. If one of them is missing, put your time into better examples.
+
+Then why learn it? Because every model you use was made in this way. That assistants are polite, that they like to write a little too much, that they sometimes agree with you too quickly: you can now explain where it comes from.
 
 ```note production Prompt caching vs distillation and RL pipelines
 Before spinning up a DPO or GRPO training stack (`TRL`, `OpenRLHF`, `veRL`), benchmark a frontier model with prompt caching or an off-the-shelf mini model (`GPT-4o-mini`, `Claude Haiku`, `Qwen`, `Llama`) plus ten sharp few-shot examples. Distillation and preference tuning win when you process millions of narrow monthly calls where cutting cost 10x or shaving 500 ms off decode latency directly unlocks product margins or real-time UX.
 ```
+
+## What to remember
+
+- A small student can learn a narrow task from a large teacher. Filter the teacher's answers first.
+- A cascade gives the easy work to the small model. With calibrated confidence it can be as good as the large one alone.
+- Where there is no right answer, train with pairs of a better and a worse one. Watch their length.
+- A model does what is rewarded, not what you meant.
+- Go step by step: prompt, examples, preferences, rewards.
+
+Your model is as good as you want it. Now it has to run, quickly and for many people at once. [The next chapter](#/c/inference) looks inside. To practise, build [the fine-tuning project](#/b/fine-tuning) or [the sorter](#/b/sorter).
 
 ```quiz
 Q: What decides the quality of a distilled student most?

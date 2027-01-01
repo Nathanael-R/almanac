@@ -1,5 +1,5 @@
 ---
-title: A worker you can kill at any time
+title: The worker: kill it at any time
 stage: One running service
 file: indexer.py
 node: worker
@@ -7,19 +7,83 @@ gives: Uploads become searchable by themselves, even through crashes and outages
 prod: Run several of these separately from your web servers. Watch how long the oldest job has been waiting, and add workers when it starts to climb.
 deep: architecture | reliability | orchestration
 ---
-You have written all the pieces: `make_chunks`, `embed_chunks`, `claim`, `finish`, `next_step`. This file is the loop that joins them, and its value is in what happens when something goes wrong in between.
+You have written all the pieces of the worker already. This lesson connects them:
 
-The slow part, asking the embedding service, happens **outside** a transaction. A transaction that waits for a network call blocks everybody else.
+| Step | Function | From lesson |
+|---|---|---|
+| take a job | `claim` | 12 |
+| cut the text | `make_chunks` | 5 |
+| calculate the vectors | `embed_chunks` | 7 |
+| switch over | version and `live` | 14 |
+| is it still my job? | `finish` | 12 |
+| after an error | `next_step` | 13 |
+
+The interesting part is what happens when something goes wrong in between.
+
+## Three short steps instead of one long one
+
+Calculating the vectors can take a minute. If a transaction were open all this time, everybody else would have to wait. So:
+
+1. **Transaction**: take the job, and save that it is taken.
+2. **Without a transaction**: cut and calculate.
+3. **Transaction**: check again, then save everything.
+
+During the second step, the world may have changed. So the third one asks two questions first.
+
+- **Is it still my job?** If the time ran out, another worker has it. Then throw your work away: `lost`.
+- **Is it still the newest content?** If somebody has uploaded a new version in the meantime: `outdated`.
+
+```python
+from jobs import claim, finish
+
+jobs = [{"id": 1, "status": "pending", "created": 0, "attempts": 0}]
+job = dict(claim(jobs, "A", now=0, lease=60))
+claim(jobs, "B", now=100, lease=60)
+print("A may save:", finish(jobs[0], "A"))
+print("B may save:", finish(jobs[0], "B"))
+```
+
+```output
+A may save: False
+B may save: True
+```
+
+Worker A was asleep for too long. It asks first, and learns that B has taken over.
+
+## An error with a number
+
+If something fails, `next_step` decides, and it needs a status code. Some exceptions have one, others do not. `getattr` with a third value helps:
+
+```python
+class NoText(Exception):
+    status = 422
+
+for e in [NoText("empty"), TimeoutError("too slow")]:
+    print(type(e).__name__, getattr(e, "status", 500))
+```
+
+```output
+NoText 422
+TimeoutError 500
+```
+
+422 is permanent, and the document is marked as failed at once. 500 may pass, so it is tried again later.
 
 ```predict
-Q: Worker A stalls for a minute. Its [[lease]] runs out and worker B indexes the document. Then A wakes up and wants to save. What must happen?
-- A saves too. It did the same work, so nothing is lost >> A may hold an older version, and then it replaces the new passages with old ones. This happens rarely and is nearly impossible to find.
-+ A notices the job is no longer its own and throws its work away >> `finish` returns `False`. The check and the save are in one transaction, so nothing can slip in between.
+Q: A certain file makes every worker crash, so completely that no `except` can catch it. What happens without a special rule?
+- The job is marked as failed >> Nobody is left who could do that.
++ Each worker in turn takes the job, and dies >> Its time runs out, and the next one takes it. So jobs that have been taken five times without a result must be sorted out **when taking a job**.
+- Nothing, the other jobs go on >> They cannot, since the workers are dying one after another.
 ```
 
 ```build
 === task
-`work_once` does one job and returns what happened: `idle`, `ready`, `lost`, `outdated`, `retry` or `dead`. `take` claims a job that is due and saves the claim. A job that was tried 5 times and never finished is dead. `index` cuts and embeds, then in **one** transaction: is the job still ours (else `lost`)? Is this still the newest content (else `outdated`)? Save the chunks under version = job id, make it live, delete older versions. On an error, `next_step` decides between a later try and `failed`.
+Four places are incomplete. The comments in the code help you:
+
+1. `take`: do everything in one transaction. First give up jobs whose time has run out after `MOST` attempts (with `give_up`). Then claim one, and save `status`, `worker`, `until` and `attempts` in the database.
+2. `index`: the file may have been deleted. And a file without text raises `NoText`.
+3. Before saving, check the job with `finish` (else `"lost"`), and compare the document's hash with that of the job (else `"outdated"`). Delete only the **older** versions of the chunks.
+4. `work_once`: after an exception, ask `next_step`. Change the job only if it still belongs to you. Then either give up, or make it `pending` again with a later `due`.
 === starter
 import json
 from embedder import embed_chunks
@@ -159,6 +223,12 @@ def work_once(store, worker: str, clock, embed_batch) -> str:
                 db.execute("UPDATE jobs SET status = 'pending', due = ? WHERE id = ?", (clock() + max(wait, 1), job["id"]))
         return verdict
 ```
+
+## What you have now
+
+A worker that you can switch off at any moment, and nothing is lost. This is the hardest lesson of the project. If you got through it, you know something that many developers learn only during their first big outage.
+
+In the experiment you can play through all the situations. Documents now find their way into the index by themselves. The other half is the way from a question to the answer.
 
 ```play What the worker does when things go wrong
 look :: Every situation ends well except one. Which one ends with `failed`, and why is that right?

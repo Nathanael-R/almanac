@@ -1,35 +1,102 @@
 ---
 title: Cost and latency engineering
 part: Serving models
-minutes: 19
+minutes: 12
 summary: Make it cheaper and faster in the right order, without hurting quality.
 book: 10:456-463; 4:177-179
 terms: caching router gateway cost latency semantic cache prompt caching
 ---
+It is the first of the month, and the bill for the model is $9,000. Somebody asks: "Can't we just take a cheaper model?" Perhaps. But this is the seventh thing to try, not the first. Usually more than half of the bill pays for things that nobody needs, and the same things also make the answers slow. This chapter shows how to find them.
+
+After this chapter you can:
+
+- find out what your money is really spent on
+- reduce cost in an order that does not harm the quality
+- use the two kinds of cache, and avoid the dangerous one
+- make answers faster, or at least feel faster
+
+You need to know what [tokens](#/c/tokens) are, and how [a call to a model](#/c/model-apis) is billed.
+
 ## Measure first
 
-Record input, cached and output tokens per request, with feature, customer and prompt version. Then sort by total cost. One feature, one customer or one loop is usually responsible for most of it.
+You cannot save what you cannot see. So write down three numbers for each call: the input tokens, how many of them came from the cache, and the output tokens. Add which feature it was for, which customer, and which version of the prompt.
+
+Then sort by total cost. Almost always the result is lopsided: one feature, one customer, or one loop that got out of control is responsible for most of it.
+
+In the lab you can see how the parts of a bill work together. Try what changes more: half the input, or half the output?
 
 ```lab cost
 ```
 
 ## The order that works
 
-1. **Remove calls.** Skip the model when a rule or a stored answer will do.
-2. **Cache the prompt prefix.** Often the largest saving for no loss of quality.
-3. **Send less.** Fewer chunks, shorter tool results, trimmed history.
-4. **Ask for less.** Output tokens usually cost several times as much as input, and they take the time.
-5. **Batch** what can wait.
-6. **Lower the effort setting** on easy tasks.
-7. **Use a smaller model** where evaluation proves it holds.
-8. **Fine-tune or self-host** when volume justifies the work.
+You know where the money goes. This is the order in which to save it, beginning with what cannot do any harm:
 
-The first five rarely affect quality. From six on, run your evaluation before and after.
+1. **Leave out calls.** If a rule or a stored answer is enough, do not ask a model.
+2. **Use the prefix cache.** This is often the largest saving, and the answers stay the same.
+3. **Send less.** Fewer passages, shorter tool results, less history.
+4. **Ask for less.** Output usually costs several times as much as input, and it takes the most time.
+5. **Let work wait** that can wait. Many providers charge half for it.
+6. **Reduce the effort** for easy tasks.
+7. **Take a smaller model**, where your evaluation allows it.
+8. **Train or run your own**, if the volume is large enough.
+
+The first five rarely harm the quality. From the sixth on, run [your evaluation](#/c/evaluation) before and after. Many teams begin with number seven.
+
+## A cost review, step by step
+
+Let us do this once, for the bill of $9,000. It belongs to a support assistant.
+
+1. **Divide the bill.** Answering questions makes up 62%, summaries 24%, and a job that labels tickets at night 14%.
+2. **Look at one call.** An answer needs 9,800 input tokens and 420 output tokens. Only 1,900 of the input tokens come from the cache.
+3. **Divide the input.** Tools 3,100, instructions 1,800, passages 3,600, history 1,300.
+4. **Ask of each part: who would notice if it were gone?** 11 of the 16 tools were not used once in 30 days. Eight passages are sent, and with four the evaluation shows no difference.
+5. **Ask why so little is cached.** The name of the customer is in the second line of the instructions. After that, everything is different for each customer.
+
+So there are four things to do. The program calculates the monthly bill for answering questions after each of them. Guess how much is left at the end:
+
+```python run Each step on the bill
+P = dict(inp=4.0, cached=0.40, out=20.0)          # per million tokens, example prices
+def monthly(calls, inp, cached, out, factor=1.0):
+    return calls * ((inp - cached) * P["inp"] + cached * P["cached"] + out * P["out"]) / 1e6 * factor
+calls = 135_000
+steps = [("today",                         9800, 1900, 420), ("remove 11 unused tools", 7700, 1900, 420),
+         ("4 passages instead of 8",       5900, 1900, 420), ("move the name down, cache works", 5900, 2800, 420),
+         ("ask for shorter answers",       5900, 2800, 260)]
+first = monthly(calls, *steps[0][1:])
+for name, *t in steps:
+    c = monthly(calls, *t); print(f"{name:34s} ${c:6,.0f}  {c / first:4.0%}")
+nightly = 1260
+print(f"nightly job in the batch API           saves another ${nightly * .5:,.0f}")
+```
+
+46% is left. More than half is gone, and nobody has touched the model. On top of that, the nightly job costs half as much if it goes through the batch service.
+
+Each step was checked with the evaluation. This is how most *first* reviews go. Only the second one needs clever ideas.
+
+## When does caching pay?
+
+The third step moved a name, and the bill went down. Here is why. A provider can store the *beginning* of your prompt. If the next one begins in exactly the same way, that part is read from the store, for perhaps a tenth of the price. Storing it costs a little more than usual, though. So how often must it be used before it pays?
+
+```python run Break-even for a cached prefix
+write, read = 1.25, 0.10           # relative to normal input; check your provider
+for uses in (1, 2, 3, 10):
+    print(f"used {uses:2d} times: {(write + read * (uses - 1)) / uses:.2f} of the normal price")
+```
+
+From the second use on. But the store is emptied after some minutes, or at most after an hour or so. If somebody asks once every two hours, it is filled anew each time, and you pay *more* than without it.
+
+This gives you the right order for every prompt. First comes what is the same for *everybody*: the tools and the rules. Then what is the same for this customer. Then the conversation. And at the very end what changes each time.
+
+```note pitfall Busting your own prefix cache triples the bill
+Inserting a live timestamp, random request ID, customer name, or unsorted tool list at the top of your system prompt invalidates the provider's prefix cache on every single call. You still pay the cache-write surcharge (often 1.25x base input) while achieving a 0% hit rate, tripling input spend and doubling TTFT under load. Keep static instructions and sorted tool schemas strictly first, and alert whenever your cached-token ratio suddenly drops.
+```
 
 ## Caching answers
 
-- **Exact cache**: the same normalised request returns the stored answer. Safe if the key contains everything that affects the answer: model, prompt version, user permissions, document version.
-- **Semantic cache**: a *similar* question returns the stored answer. Tempting and dangerous.
+The prefix cache stores the beginning of a prompt. You can also store the finished *answer*, and then you do not need the model at all. There are two ways, and one of them is dangerous.
+
+With an **exact cache**, the same question gets the stored answer. This is safe if the key contains *everything* on which the answer depends: the model, the version of the prompt, the rights of the user, the state of the documents. Forget the rights, and an intern reads the answer that was meant for the management.
 
 ```exercise A safe cache key
 Two users with different roles must not share answers. Build a stable key from `model`, `prompt_version`, `role`, `docs_version` and the question. Questions that differ only in case or spacing should match.
@@ -60,64 +127,23 @@ base = {"model": "m1", "prompt_version": 3, "role": "staff", "docs_version": 12,
 print(cache_key(base)[:16])
 ```
 
-"Can I cancel within 14 days?" and "Can I cancel after 14 days?" are nearly identical to an embedding, and have opposite answers. Use a semantic cache only for low-risk public content, with a strict threshold you have measured.
+With a **semantic cache**, a *similar* question is enough. This is tempting, because people ask the same thing in many ways. But compare "Can I cancel **within** 14 days?" with "Can I cancel **after** 14 days?" For an [embedding](#/c/embeddings) they are nearly identical, and the answers are opposite. So use it only for harmless, public content, with a strict limit that you have measured.
 
 ## Routing
 
-Send easy requests to a cheap model and hard ones to a strong one. The router can be rules, a small classifier or a cheap model. Alternatively **cascade**: try the cheap one, check the result, and escalate on failure. This needs a check you trust. Prefix caches are not shared between models, so routing within one conversation can cost more than it saves.
+Not every question needs your best model. "What are your opening hours?" can be answered by the cheapest. So a **router** decides first. It can be a simple rule, a small [classifier](#/c/machine-learning), or a cheap model.
+
+The other way is the [cascade](#/c/distillation-and-preferences): the cheap model tries first, and if a check fails, the strong one takes over. This needs a check that you trust.
+
+There is one trap. Each model has its own cache. If you switch back and forth within one conversation, the long beginning has to be paid for in full again each time. So it is best to decide once, at the beginning of a conversation.
 
 ```note production Gateways, routers, and batch APIs in production
 Instead of scattering pricing tables, fallback logic, and token caps across every microservice, route calls through an AI gateway (`LiteLLM`, `Portkey`, `Cloudflare AI Gateway`, or a thin internal proxy) for central spend limits and per-tenant cost attribution. Pair live routing with provider Batch APIs (OpenAI, Anthropic, Gemini) for offline evals, nightly tagging, and backfills, cutting token spend by 50% with zero quality trade-off.
 ```
 
-## Making it feel faster
-
-Stream. Show what is happening ("Searching the handbook…"). Run independent calls together. Start retrieval while the user is still typing. Do slow quality checks after the answer. And look at the 95th percentile: averages hide the people who are angry.
-
-## A cost review, step by step
-
-A real-looking example: a support assistant costs $9,000 a month. What do you do on Monday?
-
-1. **Split the bill.** By feature: answering 62%, summarising 24%, a nightly tagging job 14%.
-2. **Split one call.** Answering: 9,800 input tokens (1,900 of them cached) and 420 output.
-3. **Look at the input.** Tools 3,100, system prompt 1,800, passages 3,600, history 1,300.
-4. **Ask of each part: who would notice?** Eleven of the 16 tools were never used in 30 days. Eight passages are sent, and evaluation shows no difference with four.
-5. **Why is so little cached?** The customer's name is on the second line of the system prompt.
-
-```python run Each step on the bill
-P = dict(inp=4.0, cached=0.40, out=20.0)          # per million tokens, example prices
-def monthly(calls, inp, cached, out, factor=1.0):
-    return calls * ((inp - cached) * P["inp"] + cached * P["cached"] + out * P["out"]) / 1e6 * factor
-calls = 135_000
-steps = [("today",                         9800, 1900, 420), ("remove 11 unused tools", 7700, 1900, 420),
-         ("4 passages instead of 8",       5900, 1900, 420), ("move the name down, cache works", 5900, 2800, 420),
-         ("ask for shorter answers",       5900, 2800, 260)]
-first = monthly(calls, *steps[0][1:])
-for name, *t in steps:
-    c = monthly(calls, *t); print(f"{name:34s} ${c:6,.0f}  {c / first:4.0%}")
-nightly = 1260
-print(f"nightly job in the batch API           saves another ${nightly * .5:,.0f}")
-```
-
-More than half is gone and no model was changed. Every step was checked with the evaluation set. This is the usual result of a *first* review. Only the second one needs cleverness.
-
-## When does caching pay?
-
-Writing to a cache may cost a little more than normal input, and reading costs far less. Caches live for minutes to an hour, so what counts is how often the same beginning returns before it expires.
-
-```python run Break-even for a cached prefix
-write, read = 1.25, 0.10           # relative to normal input; check your provider
-for uses in (1, 2, 3, 10):
-    print(f"used {uses:2d} times: {(write + read * (uses - 1)) / uses:.2f} of the normal price")
-```
-
-From the second use on you save. A prefix that is used once an hour is written again each time and costs *more*. Shared beginnings (same tools and rules for everyone) are used most. Put them first, then the customer, then the conversation.
-
-```note pitfall Busting your own prefix cache triples the bill
-Inserting a live timestamp, random request ID, customer name, or unsorted tool list at the top of your system prompt invalidates the provider's prefix cache on every single call. You still pay the cache-write surcharge (often 1.25x base input) while achieving a 0% hit rate, tripling input spend and doubling TTFT under load. Keep static instructions and sorted tool schemas strictly first, and alert whenever your cached-token ratio suddenly drops.
-```
-
 ## Where the seconds go
+
+Now to the time. As with the money, first divide it into parts:
 
 | Part | Typical | Attack with |
 |---|---|---|
@@ -128,21 +154,54 @@ Inserting a live timestamp, random request ID, customer name, or unsorted tool l
 | Writing | output tokens ÷ speed | Shorter answers. The strongest lever for total time |
 | Checks afterwards | 200 ms to 1 s | Run beside the display, block only if risky |
 
-Draw them as bars on a time line. Bars that do not depend on each other should overlap.
+For most products, writing is the largest part. So the strongest measure is also the simplest: shorter answers.
 
-**Hedging**: if there is no first token after your 95th percentile, send a second request and use whichever answers first. It adds around 5% cost and cuts the worst waits sharply. Never do this for calls that change something.
+Then draw the parts as bars on a line of time. If two of them do not need each other, they should lie *above* each other and not one after the other. A search and a permission check, for example, can run at the same time.
+
+There is also a trick against the rare, very long wait, called **hedging**. If no first token has arrived after a time that 95% of the requests keep to, send the same request a second time, and use whichever answers first. It costs about 5% more, and removes the worst waits. Never do this with calls that change something, or the money is refunded twice.
 
 ```note contexttrace Cutting perceived latency and surprise token bills
 Three Almanac projects put these levers into production code. **Voice agent**'s `sentences.py` (`sentences`) emits complete clauses to speech synthesis as soon as punctuation arrives instead of waiting for the full reply, while `bargein.py` (`Speaker`) stops playback immediately when the caller speaks. **LLM gateway**'s `caching.py` (`cache_key` and `with_cache`) short-circuits repeated queries under a strict TTL and `prices.py` (`worst_case`) prices requests upfront. For vision workloads, **Image search**'s `imagecost.py` (`shrink` and `image_tokens`) downscales oversized photos before calculating their patch-token bill.
 ```
 
+## Making it feel faster
+
+Sometimes you cannot make it faster. You can still make the waiting shorter, because what people feel is not the same as what the clock shows.
+
+- **Stream** the answer, so that people can begin to read.
+- **Show what is happening.** "Searching the handbook…" is much better than a spinning circle.
+- **Begin early.** The search can start while the user is still typing.
+- **Move checks to the end**, if they are not needed for safety.
+
+And measure it correctly. The average hides the people who are angry. Look at the **95th percentile**: the time that one in twenty exceeds. If you have 10,000 requests a day, that is 500 people.
+
 ## Budgets that act
 
-Three levels. **Per request**: a maximum number of tokens and steps, enforced in code. **Per user and customer**: a daily limit, with a kind message at 80%. **For everything**: an alert when the hourly rate is three times normal, and a hard stop at a sum that would really hurt. The last one is for the night when a loop meets a public endpoint.
+All of this makes the normal day cheaper. There is also the other kind of day, on which a loop runs wild or somebody abuses your public page. For this you need limits that act by themselves:
+
+- **For each request:** a maximum number of tokens and steps, in the code.
+- **For each user:** a limit per day, with a friendly message at 80%.
+- **For everything:** an alarm when an hour costs three times as much as usual, and a hard stop at a sum that would really hurt.
+
+An alarm by email is not a limit. If it arrives at two in the morning, nobody reads it before eight.
 
 ## Unit economics
 
-Tell the business one number: **cost per solved task**, including failures, retries, judges and embeddings. If it is $0.11 and a person costs $4, there is room for a *better* model, not a cheaper one. If your subscription is $10 and heavy users cost $14, you have a pricing problem that no prompt will solve.
+At the end, translate everything into one number that everybody understands: **what does a solved task cost?** Include the failed attempts, the repeated calls, the judges and the search.
+
+Suppose it is $0.11, and a person needs $4 for the same task. Then you do not have a cost problem. You could even afford a *better* model, if it solves more.
+
+Now suppose your subscription costs $10 a month, and your keenest users cause $14 of cost. Then no prompt will save you. That is a question of the price, and it belongs on another desk. It is good to know this early.
+
+## What to remember
+
+- Measure by feature first. Usually one thing causes most of the cost.
+- Leave out, cache and shorten before you change the model.
+- What is the same for everybody belongs at the beginning of the prompt.
+- Exact caches are safe with a complete key. Semantic caches can give the opposite answer.
+- Shorter answers are the strongest way to save time. Set limits that act without you.
+
+[The next chapter](#/c/inference-at-scale) looks into the large data centres where all this happens. If you will not run models yourself, you can skip it and go on to [architecture](#/c/architecture), which puts the parts together into a whole system. To build such controls, take [the LLM gateway](#/b/llm-gateway).
 
 ```quiz
 Q: Which optimisation should normally come first?

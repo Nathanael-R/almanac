@@ -1,18 +1,66 @@
 ---
-title: From alarm to cause
+title: From the alarm to the cause
 stage: The working program
 file: cli.py
 gives: One tool to watch, to look closer, and to find what changed
 prod: The first thing anyone asks in an incident is "What changed?" With AI it's often a prompt, a reindex or a flag, and none of those show up in the code history. Keep them all on one timeline and you can answer in five minutes.
 deep: incidents | observability
 ---
-Getting paged tells you *that* something broke, not where to look or what to undo. An overall failure rate blends healthy billing chats with a broken `"app crash"` topic, hiding where users are actually hurting, and even once you spot the pain, you still need to find which of the week's changes triggered it.
+Your phone wakes you: "quality, wake someone". You sit in front of the computer, half asleep. What helps you now is a single tool that you already know:
 
-This CLI brings your whole incident workflow under one roof: `demo` generates two weeks of realistic event logs with a breakage on day 9, `report` breaks down the last 24 hours by topic (sorting worst failure rates first while keeping unverified topics with too few verdicts at the bottom, and returning exit code `1` whenever an alert says `"wake someone"`), and `cause` runs `find_culprit` to name the guilty change.
+| Command | The question it answers |
+|---|---|
+| `report FILE [HOUR]` | How bad is it, and **where**? |
+| `cause` | **Which change** did it? |
+| `demo FILE` | writes two weeks of sample events |
+
+## Where does it hurt?
+
+"80% bad" over everything does not help you much. Divide it by topic:
+
+```python
+from cli import by_topic, sample_events
+
+events = sample_events()
+print("day 5: ", [(t, f"{bad:.0%}") for t, n, bad in by_topic(events, 4 * 24, 5 * 24) if n])
+print("day 11:", [(t, f"{bad:.0%}") for t, n, bad in by_topic(events, 10 * 24, 11 * 24) if n])
+```
+
+```output
+day 5:  [('billing', '3%'), ('returns', '2%'), ('account', '1%'), ('delivery', '1%')]
+day 11: [('app crash', '95%'), ('account', '77%'), ('returns', '73%'), ('delivery', '72%'), ('billing', '68%')]
+```
+
+Now you see two things at once: there is a new topic, "app crash", for which nearly every answer is bad, **and** all the other topics have become worse as well. So there are two causes. With one single number you would have fixed one of them, and wondered.
+
+## Put those not checked at the end
+
+Some topics have too few verdicts, so `bad` is `None`. When sorting, they must not look like perfect ones:
+
+```python
+rows = [("rare", 3, None), ("billing", 80, 0.10), ("crash", 50, 0.95), ("new", 80, 0.0)]
+print([r[0] for r in sorted(rows, key=lambda r: -(r[2] or 0))])
+print([r[0] for r in sorted(rows, key=lambda r: (r[2] is None, -(r[2] or 0)))])
+```
+
+```output
+['crash', 'billing', 'rare', 'new']
+['crash', 'billing', 'new', 'rare']
+```
+
+In the first list, "rare" stands before "new", as if both were known to be good. In the second, a pair is used for sorting: first those with a verdict (`False` comes before `True`), and within them the worst first.
+
+```predict
+Q: You have found the guilty change at 3:20 and switched it off. The numbers are good again. What is still missing?
+- Nothing, back to bed >> For tonight, yes. And next month, when it happens again?
++ Tomorrow: write down how you noticed it, and how you could have noticed it earlier >> And without looking for somebody to blame. Out of this comes a new test, or a new alarm. This is how systems get better.
+- Find out who made the change >> Then next time nobody will tell you what they changed.
+```
 
 ```build
 === task
-`by_topic(events, start, end)` returns `[(topic, n, bad)]`, worst first, with those without enough verdicts at the end. `main` knows `demo FILE` (14 days, something breaks on day 9), `report FILE [HOUR]` (the numbers and problems at that hour, default the end) and `cause` (which change is guilty). `report` returns 1 when somebody should be woken. Errors 1, usage 2.
+1. In `by_topic`, topics without enough verdicts look like perfect ones. Put them at the end.
+2. `report` always returns 0. If one of the problems has the level `"wake someone"`, it must be 1.
 === starter
 import json, random
 from bisect_change import find_culprit
@@ -150,3 +198,11 @@ def main(argv: list[str]) -> int:
         return 1
     return 0
 ```
+
+## What you have built
+
+A watchman for AI systems: it measures what the unlucky ones feel, recognises when the world changes, calls only when it matters, and leads you from the alarm to the cause.
+
+Download the project. Run `demo`, then `report` for hour 200 and for hour 240, and then `cause`.
+
+One project is left. In it, everything that you have learned comes together, and this time not for one company, but for a hundred: **a platform for many customers**.

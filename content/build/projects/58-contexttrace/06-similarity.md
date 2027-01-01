@@ -1,5 +1,5 @@
 ---
-title: Measure how close two meanings are
+title: Cosine similarity: how close are two meanings?
 stage: Make it searchable
 file: similarity.py
 node: embed
@@ -9,27 +9,64 @@ deep: maths-you-use#Vectors: meaning as a list of numbers | embeddings#How it le
 repo: similarity.py
 try: yes
 ---
-An [[embedding]] turns a sentence into a long list of numbers (a point or arrow in space) so that "How many vacation days do I get?" and "Employees receive annual leave." land close together even though they share almost no words. To rank search results, we need a precise way to measure that closeness, which is [[cosine-similarity]]: the angle between two arrows, ignoring how long each passage happens to be.
+"How many vacation days do I get?" and "Employees receive annual leave." These sentences have hardly a word in common, and still belong together. A search by words would not find the second one. So you need a comparison by meaning.
 
-The math itself is only four lines, yet two quiet edge cases trip up real pipelines. If someone embeds new files with a different model, Python's `zip` happily truncates the longer vector and returns a plausible garbage score; and an all-zero vector crashes the whole search with a divide-by-zero error unless you guard against it first.
+An [[embedding]] model turns each text into a list of numbers, a **vector**. You can picture it as an arrow. Texts with a similar meaning get arrows that point in similar directions. How similar they are is measured by the [[cosine-similarity]]: 1 for the same direction, 0 for no relation.
 
-```play Compare two sentences
-text a = How many vacation days do I get? :: First text
-text b = Employees receive annual leave. :: Second text
-===
-from similarity import cosine_similarity
+```python
 from toolkit import embed
-import view, math
-s = cosine_similarity(embed(a), embed(b))
-view.figures([("Cosine similarity", f"{s:.2f}"), ("Cosine distance", f"{1 - s:.2f}")])
-r = math.acos(max(-1, min(1, s)))
-view.vectors([["first", 1, 0], ["second", math.cos(r), math.sin(r)]])
-view.say("The arrows point almost the same way." if s > .7 else "Related, not the same." if s > .3 else "These two have little to do with each other.")
+from similarity import cosine_similarity
+
+question = embed("How many vacation days do I get?")
+print(len(question), "numbers")
+for text in ["Employees receive annual leave.", "Report a damaged laptop."]:
+    print(round(cosine_similarity(question, embed(text)), 2), "|", text)
+```
+
+```output
+33 numbers
+0.86 | Employees receive annual leave.
+0.0 | Report a damaged laptop.
+```
+
+## The formula
+
+Multiply the numbers in pairs and add up the results. That is the **dot product**. Then divide by the lengths of both arrows, so that a long text does not win just because it is long:
+
+```python
+import math
+
+a, b = [1, 2], [2, 4]
+dot = sum(x * y for x, y in zip(a, b))
+length_a, length_b = math.sqrt(1 + 4), math.sqrt(4 + 16)
+print(dot, round(dot / (length_a * length_b), 2))
+```
+
+```output
+10 1.0
+```
+
+The second arrow is twice as long, but points in the same direction. So the result is 1.
+
+## Two cases in which it goes wrong
+
+**Different lengths.** If somebody uses a new embedding model for new documents, the vectors have different lengths. `zip` stops at the end of the shorter one, and says nothing. You get a number that looks normal and means nothing.
+
+**Only zeros.** An empty text can give a vector of zeros. It has no direction, and dividing by its length means dividing by zero.
+
+```predict
+Q: Which of the two cases is the more dangerous one, if nobody has taken care of it?
+- Only zeros, because the program crashes >> That is annoying, but you notice it at once.
++ Different lengths, because nothing happens >> The search simply gets worse, and nobody knows why. An error that hides is worse than one that shouts.
+- Both are equally bad >> One of them reports itself.
 ```
 
 ```build
 === task
-Make your function safe. Lists of different length raise `ValueError`. A list of only zeros has no direction, so return `0.0` instead of dividing by zero.
+Make `cosine_similarity` safe:
+
+1. Lists of different lengths: raise a `ValueError` that names both lengths.
+2. If one of the vectors has the length 0, return `0.0`.
 === starter
 import math
 
@@ -69,6 +106,26 @@ def cosine_similarity(a: list[float], b: list[float]) -> float:
     if size_a == 0 or size_b == 0:
         return 0.0
     return dot / (size_a * size_b)
+```
+
+## What you have now
+
+A number for "these two texts belong together", which is honest in the difficult cases too. Remember one trap for later: some databases return the **distance**, where a small value is good. If you confuse the two, you get the worst results first.
+
+To compare a question with the chunks, all of them need a vector. With thousands of chunks, that costs time and money.
+
+```play Compare two sentences
+text a = How many vacation days do I get? :: First text
+text b = Employees receive annual leave. :: Second text
+===
+from similarity import cosine_similarity
+from toolkit import embed
+import view, math
+s = cosine_similarity(embed(a), embed(b))
+view.figures([("Cosine similarity", f"{s:.2f}"), ("Cosine distance", f"{1 - s:.2f}")])
+r = math.acos(max(-1, min(1, s)))
+view.vectors([["first", 1, 0], ["second", math.cos(r), math.sin(r)]])
+view.say("The arrows point almost the same way." if s > .7 else "Related, not the same." if s > .3 else "These two have little to do with each other.")
 ```
 
 ```work Kofi, backend

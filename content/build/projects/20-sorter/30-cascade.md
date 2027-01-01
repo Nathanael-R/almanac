@@ -1,18 +1,68 @@
 ---
-title: Sure? Then decide. Unsure? Ask the expensive one.
+title: A cascade: the cheap model first, the expensive one when unsure
 stage: The parts that do the work
 file: cascade.py
 gives: The quality of a large model for a fraction of its price
 prod: This is a [[cascade]]. You'll also hear confidence routing, or small-model-first. It relies on the cheap model knowing when it's unsure, so check now and then that its confidence scores still match how often it's right.
 deep: cost-and-latency#Routing | distillation-and-preferences#A cascade in production | machine-learning#Calibration: can you believe the score?
 ---
-In almost any real support queue, 80% of incoming messages are completely routine (*"reset my password"*, *"where is my invoice?"*), and only the tricky remainder genuinely needs a big, expensive model to untangle. Sending every single ticket to your frontier model works, yet it burns budget and latency on easy decisions that a tiny embedding classifier could nail in milliseconds.
+Most support messages are easy: "reset my password", "where is my invoice?". A few are hard. A large language model would sort all of them well, but it is slow and costs money for each message. Your small classifier is nearly free, and it is good at the easy ones.
 
-A cascade puts the cheap classifier in front as a gatekeeper. Whenever its confidence meets your threshold, you accept its label on the spot and skip the big call; whenever it hesitates, you escalate to the stronger model. Moving that single confidence line trades money directly against accuracy. Just remember that escalated tickets pay for **both** calls.
+So use both. The small one looks at every message. If it is sure, its answer counts. If not, the message goes on to the large one. This is called a [[cascade]].
+
+## What does it cost?
+
+One detail is easily forgotten: the small model **always** runs. A message that is passed on costs both.
+
+```python
+cheap, strong = 1, 100
+messages = 1000
+for unsure in [0.1, 0.5, 1.0]:
+    print(f"{unsure:.0%} passed on: {messages * cheap + messages * unsure * strong:,.0f}")
+print(f"only the large model: {messages * strong:,}")
+```
+
+```output
+10% passed on: 11,000
+50% passed on: 51,000
+100% passed on: 101,000
+only the large model: 100,000
+```
+
+(`:,` puts commas into large numbers.) If only 10% are passed on, you pay about a tenth. If the small model is unsure about everything, the cascade costs more than using the large model alone.
+
+## Functions as parameters
+
+Your function will receive both models as parameters. `cheap(item)` returns two values, a label and a confidence. You can unpack them in one line:
+
+```python
+def cheap(item):
+    return ("billing", 0.9) if "invoice" in item else ("bug", 0.3)
+
+for item in ["my invoice", "strange noise"]:
+    label, confidence = cheap(item)
+    print(item, "->", label if confidence >= 0.6 else "ask the large model")
+```
+
+```output
+my invoice -> billing
+strange noise -> ask the large model
+```
+
+```predict
+Q: A cascade only works well if one thing is true of the small model. Which one?
+- It is right most of the time >> That helps, but it is not enough. It may be wrong with great confidence.
++ It is unsure when it is wrong >> Its confidence decides who answers. Mistakes made with high confidence are never passed on.
+- It is based on the same technology as the large one >> The two do not need to have anything in common.
+```
 
 ```build
 === task
-For each item: use `cheap(item)` → `(label, confidence)` if confidence reaches `line`, else `strong(item)`. Return the labels and the total cost, where the cheap one always runs.
+`cascade(items, cheap, strong, line, cheap_cost, strong_cost)` returns the labels and the total cost. At the moment everything goes to the large model.
+
+1. For each item, call `cheap` and add its cost.
+2. If the confidence is **below** `line`, call `strong(item)`, use its label, and add its cost as well.
+3. A confidence exactly on the line counts as sure.
 === starter
 def cascade(items, cheap, strong, line: float, cheap_cost: float, strong_cost: float) -> tuple[list[str], float]:
     labels = [strong(i) for i in items]
@@ -40,6 +90,12 @@ def cascade(items, cheap, strong, line: float, cheap_cost: float, strong_cost: f
         labels.append(label)
     return labels, cost
 ```
+
+## What you have now
+
+Easy messages are sorted in milliseconds, and the hard ones still get the attention they need. The same idea appears under the names "model routing" and "confidence routing".
+
+All of it depends on one number, the `line`. So far somebody has simply chosen it. How should you choose it?
 
 ```play Money against mistakes
 look :: Sweep from left to right. Where do you stop paying for nothing?

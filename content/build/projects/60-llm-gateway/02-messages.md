@@ -1,18 +1,86 @@
 ---
-title: Check the request at the door
+title: Validate the request at the door
 stage: One door
 file: messages.py
 gives: Bad requests stop here, with a sentence that says what to fix
 prod: In Python you'd normally use a **Pydantic** model here, and FastAPI would send back the 422 for you. After this line, the rest of the code has a proper `Request` and doesn't need to keep checking whether a field exists.
 deep: python-and-services#Validate at the edges | tokens
 ---
-Everything inside the gateway will trust the request. So it has to be checked **once, at the edge**, and turned into an object that cannot be half right.
+A request arrives as JSON from a program that you do not control. The field `model` may be missing. `max_tokens` may be `-5`, or the word "many". If you let this pass, it breaks something deep inside, with a message that nobody understands.
 
-The fields say a lot about what a gateway must know. `max_tokens` is the only thing that limits the cost of an answer. `team` does not come from the body: a caller could write any name there. It comes from the key, in two steps from now.
+So check everything **once**, at the edge, and turn it into an object that cannot be half right. After that, no other file has to ask whether a field exists.
+
+## A frozen dataclass
+
+`frozen=True` makes an object that nobody can change afterwards. For a request that passes through many layers, that is reassuring:
+
+```python
+from dataclasses import dataclass
+
+@dataclass(frozen=True)
+class Order:
+    item: str
+    count: int = 1
+
+order = Order("tea")
+print(order)
+try:
+    order.count = 5
+except Exception as e:
+    print(type(e).__name__)
+```
+
+```output
+Order(item='tea', count=1)
+FrozenInstanceError
+```
+
+## A little trap: True is a number
+
+In Python, `True` counts as the number 1. `isinstance` therefore lets it through. With `type(...) is int` you exclude it:
+
+```python
+for value in [5, True, "many"]:
+    print(repr(value), isinstance(value, int), type(value) is int)
+```
+
+```output
+5 True True
+True True False
+'many' False False
+```
+
+## Say no to unknown fields
+
+Somebody writes `max_token`, without the s. If you ignore it, they get long answers and a bill they do not understand. If you say "unknown field: max_token", they have corrected it in a minute. With sets, you find such names easily:
+
+```python
+print(sorted({"model": "smart", "max_token": 5}.keys() - {"model", "max_tokens"}))
+```
+
+```output
+['max_token']
+```
+
+The team is not a field either. Anybody could write any name there. It will come from the key, in lesson 4.
+
+```predict
+Q: `model` is missing, and nothing checks it. What does the calling team see?
+- "The model is missing" >> Nobody has written this sentence yet.
++ A 500, because `raw["model"]` raises a `KeyError` >> They think **your** service is broken, and call you, because of their own typing mistake.
+- An answer from the cheapest model >> Only if somebody had programmed a default. Then nobody would notice the mistake.
+```
 
 ```build
 === task
-`parse_request` returns a `Request`, or raises `GatewayError(400, "bad_request", ...)` naming the field. `messages` must be a non-empty list with string `content` and role `user` or `assistant`. `max_tokens` is optional, 1024 by default, from 1 to 8192. Unknown fields are refused. `size` estimates tokens: all characters, system included, divided by 4, plus 1.
+`parse_request(team, raw)` returns a `Request`, or raises `GatewayError(400, "bad_request", ...)` with the name of the field in the message:
+
+1. `raw` must be a dictionary without unknown fields.
+2. `model` must be text, and not empty.
+3. `messages` must be a list that is not empty. Each one needs the role `user` or `assistant`, and text as `content`.
+4. `system` is text, `cache` is true or false. `max_tokens` is a whole number from 1 to 8192, and 1024 if it is missing.
+
+`size(req)` estimates the tokens: all characters, `system` included, divided by 4 (`//`), plus 1.
 === starter
 from dataclasses import dataclass
 from errors import GatewayError
@@ -115,6 +183,8 @@ def size(req: Request) -> int:
     return (len(req.system) + sum(len(m["content"]) for m in req.messages)) // 4 + 1
 ```
 
-**Why refuse unknown fields?** Somebody writes `max_token` without the s. If you ignore it, they get answers up to 1024 tokens and a bill they do not understand. A loud no on the first try is the friendly choice.
+## What you have now
 
-**Why is `size` only an estimate?** The real count needs each provider's [[tokenizer]]. Four characters per token is good enough to choose a model or reserve money. The invoice uses the provider's own numbers.
+A `Request` that everyone inside can trust. Its `size` is only an estimate, because each provider counts with its own [[tokenizer]]. It is good enough to choose a model or to reserve money. For the bill, you use the provider's real numbers.
+
+Next, the request has to be translated, because the two providers speak different dialects.

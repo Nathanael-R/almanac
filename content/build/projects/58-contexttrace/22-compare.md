@@ -7,7 +7,7 @@ gives: You stop shipping changes that only looked better
 prod: With 30 examples, a 3% improvement could easily be luck. Work out a confidence interval or use a paired test before you say one prompt is better. Otherwise you can spend weeks chasing noise.
 deep: evaluation#Compare properly | maths-you-use#Statistics: is that better, or luck? | evaluation#Common ways to fool yourself
 ---
-The new prompt answers 17 of 20 questions correctly. The old one got 15. Do you ship it? Toss two fair coins twenty times and you get such a difference all the time.
+The old prompt answers 15 of 20 questions correctly, and the new one 17. So it is better? Perhaps. But toss a coin twenty times, and then twenty times again. The two results will rarely be the same, although it is the same coin. How big must a difference be so that you can believe it?
 
 ```play How often does pure luck look like progress?
 look :: With no real improvement, how often does the new version still look better?
@@ -28,11 +28,63 @@ view.bars([(f"{d:+d} points", diffs.get(d, 0), str(diffs.get(d, 0)), "bad" if d 
 view.say(f"The new version looked better in {wins / 6:.0f}% of them." + (" It is exactly as good as the old one." if gain == 0 else ""))
 ```
 
-The cure is to compare question by question. Both versions answer the **same** questions, so only the ones where they differ say anything. This is a [[paired-comparison|paired comparison]].
+## Look only at the differences
+
+Both versions answer the **same** questions. Most of them are answered correctly by both, or wrongly by both. These say nothing about the difference. Only the questions where the result **changed** are interesting:
+
+```python
+old = [True, True, False, False, True]
+new = [True, False, True, True, True]
+better = sum(1 for a, b in zip(old, new) if b and not a)
+worse = sum(1 for a, b in zip(old, new) if a and not b)
+print("better:", better, "| worse:", worse, "| sum only:", sum(new) - sum(old))
+```
+
+```output
+better: 2 | worse: 1 | sum only: 1
+```
+
+This is a [[paired-comparison]]. The sum alone says "+1". It hides that something broke at the same time.
+
+## Could it be a coin?
+
+Imagine that the change has no effect at all. Then each changed question got better or worse by pure chance, like heads or tails. How often would a coin give a result at least as one-sided as yours? This probability is called the **p-value**.
+
+`comb(n, i)` counts in how many ways exactly i of n can be heads. There are 2 ** n possibilities in all:
+
+```python
+from math import comb
+
+for better, worse in [(2, 0), (4, 1), (6, 0), (10, 0)]:
+    n, small = better + worse, min(better, worse)
+    p = min(1.0, 2 * sum(comb(n, i) for i in range(small + 1)) / 2 ** n)
+    print(f"{better} better, {worse} worse: p = {p:.3f}")
+```
+
+```output
+2 better, 0 worse: p = 0.500
+4 better, 1 worse: p = 0.375
+6 better, 0 worse: p = 0.031
+10 better, 0 worse: p = 0.002
+```
+
+The factor 2 is there because a coin could lean to either side. By an old agreement, a result below 0.05 counts as no longer explained by chance. Two better questions out of two are not enough. A coin does that half of the time.
+
+```predict
+Q: The verdict for your new prompt is "not sure". What does that mean?
+- The new prompt is worse >> It says nothing of the kind.
++ These questions cannot decide it >> Collect more of them. Or accept that the difference is small, and decide by price or simplicity.
+- The calculation went wrong >> "Not sure" is a real result, and often the most honest one.
+```
 
 ```build
 === task
-Compare two lists of True/False. Return `better`, `worse`, and `p`: the chance that a coin would split the differing questions at least this unevenly, in either direction. `verdict` is `"ship"` if `p < 0.05` and more got better, `"stop"` if `p < 0.05` and more got worse, otherwise `"not sure"`.
+`compare(old, new)` looks only at the sums. Return `better`, `worse`, `p` and `verdict`:
+
+1. Raise a `ValueError` if the lists have different lengths.
+2. Count the questions that got better and those that got worse.
+3. Calculate `p` as in the example. If nothing changed, it is 1.0.
+4. The verdict is `"not sure"` if `p` is 0.05 or more. Otherwise it is `"ship"` if more got better, and `"stop"` if more got worse.
 === starter
 from math import comb
 
@@ -66,6 +118,14 @@ def compare(old: list[bool], new: list[bool]) -> dict:
     verdict = "not sure" if p >= 0.05 else "ship" if better > worse else "stop"
     return {"better": better, "worse": worse, "p": p, "verdict": verdict}
 ```
+
+## What you have now
+
+Protection against your own hope. Many "improvements" disappear with this check, and with them the work of putting them into production.
+
+Remember that `p` does not say how **large** the improvement is, or whether it is worth its price. That is a separate question.
+
+So far, facts have been compared as text. What about answers whose meaning is right, but whose words are different?
 
 ```work Lena, finance
 "The new model is 2 points better and costs three times as much. Yes?"

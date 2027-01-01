@@ -6,13 +6,64 @@ gives: Three tools for the model, with every argument checked
 prod: Large agents often have a gateway between the model and its tools that does this for all of them. Giving each part only the access it needs is called least privilege.
 deep: tool-use
 ---
-Now we put the three parts behind [[tool-calling]]. The model sees names and arguments. It does not see the customer, the date or the bank. Those are fixed when your code creates the `Toolbelt`. This is [[least-privilege]].
+With [[tool-calling]], the model writes the name of a tool and some arguments, and your code runs it. In between belongs a guard that looks at every call. This is the `Toolbelt`.
 
-Models sometimes invent a tool, forget an argument, or write `"1042"` instead of `1042`. Check first, and answer with a sentence that helps the model to do better.
+## What the model does not get
+
+When your code creates the `Toolbelt`, it fixes the customer, the date and the bank. The model sees only `order` and `reason`. It cannot change the rest, because it does not even know about it. Giving each part only what it needs is called [[least-privilege]].
+
+## Check the arguments
+
+Models sometimes invent a tool, forget an argument, or write `"1042"` instead of `1042`. So there is a table of what is allowed, and a function that compares:
+
+```python
+from toolbelt import check_args
+
+print(repr(check_args("refund", {"order": 1042, "reason": "broken"})))
+print(check_args("refund", {"order": "1042", "reason": "broken"}))
+print(check_args("refund", {"order": 1042, "reason": "because"}))
+print(check_args("delete_all", {}))
+```
+
+```output
+''
+order must be of type int
+reason must be one of: broken, late, unwanted
+there is no tool 'delete_all', only find_orders, refund, handover
+```
+
+An empty text means that everything is fine. The other answers are written for the **model**. "Error 17" would not help it. "must be one of: broken, late, unwanted" does, and the next attempt is usually right.
+
+## Calling a method by its name
+
+The name of the tool is a text. `getattr` finds the method that belongs to it, and `**` spreads a dictionary over its parameters:
+
+```python
+class Belt:
+    def refund(self, order, reason):
+        return f"refund {order} because {reason}"
+
+print(getattr(Belt(), "refund")(**{"order": 1042, "reason": "broken"}))
+```
+
+```output
+refund 1042 because broken
+```
+
+This is only safe because the name has been checked before. Otherwise the model could call any method.
+
+```predict
+Q: The model asks for a refund of order 1077. This order belongs to somebody else. Where is that noticed?
+- In the prompt, where it says that only one's own orders are allowed >> The model does not even know whose order it is.
++ In `refund`, because it looks for the order only among this customer's own >> It does not find it, and says so. Nothing depends on the model noticing it.
+- At the bank >> The bank knows keys and amounts, but not your customers.
+```
 
 ```build
 === task
-`check_args(name, args)` returns a problem as text, or `""`. `Toolbelt.call(name, args)` always returns a dictionary and never crashes. `refund` finds the order among this customer's, asks `decide`, and pays only for `allow`. For `ask` it remembers why in `self.handed`.
+1. In `refund`, do not believe that the order exists. Look for it among this customer's orders, using `find_orders(self.db, self.customer, "")`.
+2. Pay only if the verdict is `"allow"`. "Ask" is not a yes.
+3. In `call`, a `TimeoutError` must not end the conversation. Return an `error` that says that this tool may be called again. (This is safe, thanks to the key.)
 === starter
 from orders import find_orders
 from payout import pay
@@ -145,3 +196,9 @@ class Toolbelt:
         self.handed = why
         return {"handed": why}
 ```
+
+## What you have now
+
+Three tools, with every argument checked, that never crash. Anything that costs money has gone through the rules.
+
+What is missing is the one who uses them.

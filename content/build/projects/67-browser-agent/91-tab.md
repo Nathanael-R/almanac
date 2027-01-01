@@ -1,18 +1,68 @@
 ---
-title: A browser tab
+title: A browser tab: links, forms and redirects
 stage: Out on the web
 file: tab.py
 gives: Open, look, type, click, and arrive at the next page
 prod: Playwright or Chrome would do this for you. Having built it once, you know what a form, a redirect and a session really are.
 deep: python-and-services
 ---
-A tab remembers three things: its address, the page, and what was typed but not yet sent.
+Your agent needs a browser. A tab is simpler than you may think. It remembers three things: its address, the page it shows, and what has been typed but not yet sent.
 
-What happens at a click? A **link** leads to a new address. A **button** sends its form. With `get`, the fields go into the address: `/search?people=6&day=thursday`. With `post`, they travel in the body, and the server usually answers "303, go there". That **redirect** is why reloading the page does not book a second room.
+## What happens at a click?
+
+**A link** leads to a new address, and nothing more.
+
+**A button** sends its form. With `get`, the fields go into the address, where you can see them:
+
+```python
+from urllib.parse import urlencode
+
+print("/search?" + urlencode({"people": "6", "day": "next thursday"}))
+```
+
+```output
+/search?people=6&day=next+thursday
+```
+
+With `post`, they travel inside the request, invisible in the address. That is right for things that change something.
+
+## The answer 303
+
+After a booking, the server does not send a page. It answers with the status 303 and a new address: "Done. Now go there."
+
+```python
+from websim import Site
+
+site = Site()
+status, answer = site.fetch("POST", "/book", {"room": "lima", "day": "thursday"})
+print(status, answer)
+print(site.fetch("GET", answer)[1].split("<h1>")[1])
+print(site.bookings)
+```
+
+```output
+303 /booking/1
+Thank you</h1><p>Booked: Lima on thursday.</p>
+[('lima', 'thursday')]
+```
+
+Why this detour, a **redirect**? Because you then stand on a normal page. If you reload it, you only see the confirmation again. Without the redirect, reloading would send the booking a second time. That is why some shops tell you: "Please do not press reload."
+
+## Look before you act
+
+In `act`, the tab first loads the page again and looks for the element that was meant, with your `find_again`. If it is not there any more, nothing happens, and the agent is told.
+
+```predict
+Q: The room and the day are in hidden fields of the form. Your snapshot does not show them to the model. Is this a problem?
+- Yes, the model has to see everything >> What would it do with `room = lima`? It sees "Book Lima".
++ No, because the tab sends them along >> The hidden fields belong to the form, not to the reader. A browser does it in the same way.
+- Yes, because they could contain a trap >> They are sent back to the same site that they came from.
+```
 
 ```build
 === task
-Complete `Tab`. `look()` loads the current address and refreshes `text` and `numbers`. `act(action)` looks at the page again, finds the element (`find_again`), performs the action and returns a short note. If the element is gone, change nothing and say so.
+1. In `act`, do not trust the old number. Use `find_again(old, before, self.page, self.numbers)`.
+2. In `_send`, follow the redirect after a `post`: if the status is 303, `answer` is the new address. Otherwise stay where you are.
 === starter
 from urllib.parse import urlencode
 from pageparse import parse_page
@@ -124,3 +174,9 @@ class Tab:
         else:
             self.url = f"{form['action']}?{urlencode(fields)}"
 ```
+
+## What you have now
+
+A small browser that can open, look, type, click and send. In production, Playwright does that with a real one. Now you know what a form and a redirect really are, and that helps you even if you never build an agent again.
+
+Everything is there. Now connect it.

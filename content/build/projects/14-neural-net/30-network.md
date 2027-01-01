@@ -1,18 +1,72 @@
 ---
-title: Neurons into a network
+title: Build a network out of neurons
 stage: The parts that do the work
 file: network.py
 gives: A small network you can call like a function
 prod: Frameworks write layer sizes the same way: inputs, hidden neurons, outputs, as in `[2, 4, 1]`. A "7B model" is one where the weights and biases add up to 7 billion numbers.
 deep: neural-networks#Words you will hear | neural-networks#Keeping deep networks trainable
 ---
-Now that your `Value` numbers can track their own gradients, you can wire them together into a real neural network. A single **neuron** does something surprisingly simple: it takes a list of inputs, multiplies each one by a learned weight, adds them all up along with a **bias** (a fixed offset that lets the neuron shift its threshold away from zero), and passes the total through `tanh` to bend it into a smooth curve between -1 and 1.
+You have numbers that can be traced. Now arrange them into a network.
 
-One neuron on its own can only draw a simple boundary. Place several neurons side by side reading the same inputs and you have a **layer**, each neuron free to watch for a different pattern. Stack layers so the outputs of one become the inputs to the next, and a `[2, 4, 1]` network can combine four simple clues into one final decision.
+## One neuron
+
+A **neuron** takes some inputs and gives one number. It multiplies each input by a weight of its own, adds everything up, adds one more adjustable number called the **bias**, and squeezes the total with `tanh`:
+
+```python
+import math
+
+inputs = [0.9, 0.8]
+weights = [1.0, 2.0]
+bias = -0.5
+total = sum(w * x for w, x in zip(weights, inputs)) + bias
+print(round(total, 2), "->", round(math.tanh(total), 2))
+```
+
+```output
+2.0 -> 0.96
+```
+
+The weights say how important each input is. The bias moves the point at which the neuron switches from "rather no" (below 0) to "rather yes" (above 0).
+
+## Layers
+
+Several neurons that look at the same inputs form a **layer**. The outputs of one layer are the inputs of the next. The sizes are written as a list: `[2, 4, 1]` means two inputs, a layer of four neurons, and one neuron at the end that gives the answer.
+
+How many adjustable numbers is that? Each neuron has one weight per input, plus its bias:
+
+```python
+sizes = [2, 4, 1]
+for n_in, n_out in zip(sizes, sizes[1:]):
+    print(f"{n_out} neurons with {n_in} inputs each: {n_out * (n_in + 1)} numbers")
+```
+
+```output
+4 neurons with 2 inputs each: 12 numbers
+1 neurons with 4 inputs each: 5 numbers
+```
+
+Together 17. A "7B model" has 7 billion of them.
+
+In the code, a neuron is a list of `Value`s, with the bias as the **last** one. A layer is a list of neurons, and the network is a list of layers.
+
+`sum` can take a second argument, the value to start from. `sum(..., neuron[-1])` starts with the bias. And since `zip` stops at the shorter list, the bias is left out of the multiplication by itself.
+
+If a class has a method `__call__`, you can use its objects like functions: `net([0.9, 0.8])`.
+
+```predict
+Q: All weights start at 0. After training, the four neurons of the first layer are still identical. Why?
+- 0 is too small to learn from >> A weight of 0 can change. The problem is that all of them are the same.
++ They all compute the same, so they all get the same correction >> Nothing ever makes them different. Four neurons then do the work of one. Random starting values solve it.
+- The network has too few layers >> The same happens in every layer with equal starting values.
+```
 
 ```build
 === task
-Build the weights with random numbers from -1 to 1, one bias per neuron. Calling the network with a list of inputs returns one `Value`. `weights()` returns all adjustable numbers in one list.
+1. In `__init__`, give each weight a random start with `rng.uniform(-1, 1)` instead of `0.0`.
+2. In `__call__`, compute the outputs of each layer from `values`, and make them the new `values` for the next layer.
+3. `weights()` returns all adjustable numbers in a single flat list.
+
+For the third, a comprehension can contain several `for` parts. They are read from left to right, like nested loops.
 === starter
 from value import Value
 
@@ -64,3 +118,7 @@ class Net:
     def weights(self):
         return [w for layer in self.layers for neuron in layer for w in neuron]
 ```
+
+## What you have now
+
+A complete network that gives an answer for any input. The answer is useless so far, because the weights are random. But every `Value` in it remembers how it was used, so you can ask how each weight should change. That is all you need for learning.

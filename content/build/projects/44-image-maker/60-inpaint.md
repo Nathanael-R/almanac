@@ -1,16 +1,67 @@
 ---
-title: Change one corner, keep the rest
+title: Inpainting: change one part, keep the rest
 stage: The parts that do the work
 file: inpaint.py
 gives: The tool people really use: edit a part of a picture
 prod: This is **inpainting**. Most companies want to edit a picture they already have: change the background, remove a cable, extend an edge. The customer's product mustn't change at all, so compare those pixels one by one.
 deep: image-generation#Editing | multimodal#Generating media
 ---
-Half of the picture is yours, the other half shall be new, and both must fit together. The solution is almost cheeky. After every step, put the known part back, with just as much noise as the rest has at that moment. The model sees it and fills the gap to match.
+A shop has a good photo of a shoe, but the background is ugly. Nobody wants a **new** shoe. The product has to stay exactly as it is, and only the rest should change. This is called **inpainting**.
+
+A **mask** says what stays: 1 for keep, and 0 for new. The question is how the new part can fit the old one. If you simply cut and paste, you see the seam.
+
+## Put the known part back, at every step
+
+After each step, overwrite the kept dots with the original. The model sees them in the next step, and fills the gap so that it fits.
+
+```python
+new, known, mask = [0.1, 0.2, 0.3], [9, 9, 9], [1, 0, 1]
+print([known[i] if mask[i] else new[i] for i in range(3)])
+```
+
+```output
+[9, 0.2, 9]
+```
+
+There is a subtle point here. In the middle of the process, the whole picture is still noisy. If you put in the **clean** original, a sharp half stands next to a noisy one, and that confuses the model. So first add as much noise to the original as the rest has at this moment. At the last step this is zero, so in the end the kept dots are exactly the original ones.
+
+## Go back and try again
+
+One problem remains. In the first steps, the new part chooses a shape before it has taken much notice of the old one. So repeat each level several times: go a step back into the noise, and forward again. Each time, the two halves adapt a little more to each other.
+
+```python
+rounds = 3
+for level in ["very noisy", "less noisy"]:
+    for again in range(rounds):
+        back = again < rounds - 1
+        print(level, "| round", again + 1, "| go back:", back)
+```
+
+```output
+very noisy | round 1 | go back: True
+very noisy | round 2 | go back: True
+very noisy | round 3 | go back: False
+less noisy | round 1 | go back: True
+less noisy | round 2 | go back: True
+less noisy | round 3 | go back: False
+```
+
+After the last round you do not go back, but on to the next level.
+
+```predict
+Q: The new background is beautiful, but the shoe has changed very slightly. Is that acceptable?
+- Yes, nobody will notice >> Customers receive a shoe that looks different from the picture, and that causes returns and complaints.
++ No, compare the kept dots one by one with the original >> With a mask, they can and must be exactly the same. This can be checked automatically.
+- Only if the colour stays the same >> The shape and the details belong to the product too.
+```
 
 ```build
 === task
-`mask` holds 1 where the original stays and 0 where new content goes. After each step, overwrite the kept dots with the original **noised to the level just reached**, using fresh noise. Do every level `rounds` times: go back up with `dirty_again` and repeat, so that the new part has time to adapt to the old. At the end, kept dots must equal the original exactly.
+Three things in `inpaint` are wrong:
+
+1. Repeat each level `rounds` times, not once.
+2. Add noise to the original, at the level `following`, before you put it in: `add_noise(original, following, [dice.gauss(0, 1) for _ in original])`.
+3. Use the known dots where the mask is **1**, and the new ones elsewhere. Here it is the wrong way round.
 === starter
 import math, random
 from album import ALBUM, static
@@ -66,6 +117,12 @@ def inpaint(original: list[float], mask: list[int], kind: str, seed: int, steps:
             x = dirty_again(new, following, keep, dice) if again < rounds - 1 else new
     return x
 ```
+
+## What you have now
+
+The editing tool behind "remove this object" and "new background". And a check that you can explain to a lawyer: the kept part is unchanged, dot by dot.
+
+The parts are ready. Now your pictures should leave the program, as files that everyone can open.
 
 ```play Fill the gap
 pick part = 16:The top quarter is kept, 32:The top half is kept, 48:Three quarters are kept :: Mask

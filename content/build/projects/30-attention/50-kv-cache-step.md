@@ -1,18 +1,68 @@
 ---
-title: Do not read everything again
+title: The KV cache: never calculate anything twice
 stage: The parts that do the work
 file: kvcache.py
 gives: The trick that makes chat affordable
 prod: If you run a model server you'll watch two numbers. **Time to first token** is how long it takes to read the prompt, and **time per output token** is how fast it writes after that. Prompt caching keeps these keys and values around so the next request can skip the reading.
 deep: inference#The KV cache | inference#Two phases | transformers#Work through the numbers
 ---
-Every time a language model generates a new word (say token 501) attention has to compare that new token's query against the keys and values of all 500 tokens that came before it. If you recomputed those 500 keys and values from scratch on every single step, generating a one-page reply would mean repeating the same matrix multiplications hundreds of thousands of times.
+A model writes one word at a time. For word 501 it needs the keys and values of the 500 words before it. For word 502 it needs those of 501 words, of which 500 are the same as before. If it calculates them again each time, the work adds up quickly:
 
-Because earlier tokens never change once they have been processed, serving engines compute each token's key and value once and keep them in GPU memory: the [[kv-cache]]. That single trade (memory for speed) is what makes live streaming chat affordable, and it is also why long conversations quickly fill a graphics card and limit how many users one GPU can serve at once.
+```python
+def without_cache(n):
+    return sum(range(1, n + 1))
+
+for n in [10, 100, 1000]:
+    print(f"{n} words: {without_cache(n):,} calculations instead of {n:,}")
+```
+
+```output
+10 words: 55 calculations instead of 10
+100 words: 5,050 calculations instead of 100
+1000 words: 500,500 calculations instead of 1,000
+```
+
+## Remember them
+
+An earlier word never changes, because of the mask: it cannot see what comes later. So its key and value stay the same as well. Calculate them **once** and keep them. That is the [[kv-cache]]:
+
+```python
+keys = []
+for word in ["the", "cat", "slept"]:
+    keys.append(f"key of {word}")
+    print("looks at", len(keys), "keys, calculated 1")
+```
+
+```output
+looks at 1 keys, calculated 1
+looks at 2 keys, calculated 1
+looks at 3 keys, calculated 1
+```
+
+With this, output becomes fast enough for a conversation.
+
+## What it costs
+
+Speed is paid for with memory. For every token, each layer keeps a key and a value for each head, and every number takes up 2 bytes. You multiply all of it:
+
+2 (key and value) × layers × heads × numbers per head × tokens × bytes
+
+For a small conversation that is nothing. For many long ones it is more than the model itself.
+
+```predict
+Q: A model fits on the graphics card with room to spare. With one user everything works, and with ten long conversations the memory runs out. Why?
+- The model is loaded ten times >> All users share the same weights.
++ Every conversation needs its own cache, and it grows with each token >> The weights stay the same size. The caches do not.
+- The computer gets too hot >> That makes it slower, but does not use memory.
+```
 
 ```build
 === task
-`step` receives only the newest vector. Store its key and value, then attend over everything stored so far. `project` turns a vector into `(query, key, value)` and is the expensive part: call it once per new token.
+`CachedAttention` calls `self.project` for all words again at every step. `project(vector)` returns three things, the query, key and value, and it is the expensive part.
+
+1. In `__init__`, create two empty lists, `self.keys` and `self.values`.
+2. In `step`, project only the **new** vector, add its key and value to the lists, and call `attend` with the new query and everything stored.
+3. In `cache_bytes`, return the product from above.
 === starter
 from attend import attend
 
@@ -65,6 +115,12 @@ class CachedAttention:
 def cache_bytes(layers: int, kv_heads: int, head_size: int, tokens: int, bytes_each: int = 2) -> int:
     return 2 * layers * kv_heads * head_size * tokens * bytes_each
 ```
+
+## What you have now
+
+The same results with a fraction of the work, and an explanation for several things you may have wondered about: why the first word takes longest, why long conversations fill a graphics card, and why providers charge less when many requests begin with the same text.
+
+All parts are ready. What is missing are the numbers that a model **learns**. The next lesson adds them.
 
 ```play How many people fit on one GPU?
 look :: Long conversations fill the card long before the model does.

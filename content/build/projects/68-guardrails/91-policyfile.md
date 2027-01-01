@@ -1,18 +1,65 @@
 ---
-title: Rules in a file, and no way around them
+title: Rules in a file, and closed when in doubt
 stage: The working program
 file: policyfile.py
 gives: Security can be reviewed and changed without touching code
 prod: A security team would read this file and sign it off. "Fail closed" means that if the rules can't be read, nothing gets through.
 deep: security | privacy-and-governance
 ---
-Which sites may be linked? Which words are secret? Such rules change more often than code, and other people are responsible for them. So they move into a file.
+Which sites may be linked? Which words are secret? For which tools must a person be asked? These rules change more often than the code, and other people are responsible for them. So they move into a file. Then the security department can read and approve them without knowing Python.
 
-A file can be broken, though. What happens then decides whether your guard is a guard. A service that starts **without** rules because of a missing comma is wide open. This is [[fail-closed]] in practice.
+But a file can be broken. Somebody forgets a comma. What happens then?
+
+```predict
+Q: The file with the rules cannot be read. What should your program do?
+- Start without rules, so that the service is available >> Then a missing comma opens every door, and nobody notices, because everything works.
++ Not start at all, and say why >> An error at the start is annoying, and noticed at once. A guard without rules is worse than none, because everybody relies on it. This is called [[fail-closed]].
+- Use the rules from last week >> Better than none. But then somebody believes that their change is active, and it is not.
+```
+
+## Compare what is there with what should be there
+
+A dictionary describes which rules there are, and of which type. With sets, you find out what is too much:
+
+```python
+shape = {"secrets": list, "mask_personal": bool}
+data = {"secret": ["ZEBRA-7731"], "mask_personal": "no"}
+print("unknown:", set(data) - set(shape))
+print("missing:", [k for k in shape if k not in data])
+print("wrong type:", [k for k in shape if k in data and type(data[k]) is not shape[k]])
+```
+
+```output
+unknown: {'secret'}
+missing: ['secrets']
+wrong type: ['mask_personal']
+```
+
+There are three mistakes in one small file:
+
+- `secret` instead of `secrets`. If you ignored it, the secret would be unprotected, and nobody would know.
+- `"no"` is a text, and not `false`. In Python, every text that is not empty counts as true. The rule would do the opposite of what was meant.
+
+## A rule can be too short
+
+A secret with two characters, such as `a1`, would be found in half of all normal texts. So demand at least six letters or digits:
+
+```python
+for s in ["a1", "ZEBRA-7731"]:
+    print(s, sum(c.isalnum() for c in s))
+```
+
+```output
+a1 2
+ZEBRA-7731 9
+```
 
 ```build
 === task
-`load_policy(text)` returns a dict with exactly the keys of `SHAPE`. Raise `ValueError` for broken JSON, an unknown key, a missing key, or a value of the wrong type. An unknown key is an error because it is usually a typing mistake: `"secret"` instead of `"secrets"`. A secret shorter than 6 letters or digits is refused, because it would match normal text. Hosts are stored in lower case.
+Two things make this guard dangerous:
+
+1. With invalid JSON, it returns empty rules. Raise a `ValueError` instead.
+2. Unknown rules are accepted. Find all names that are not in `SHAPE`.
 === starter
 import json
 
@@ -77,3 +124,9 @@ def load_policy(text: str) -> dict:
         raise ValueError("A secret needs at least 6 letters or digits")
     return {**data, "allowed_hosts": [h.lower() for h in data["allowed_hosts"]]}
 ```
+
+## What you have now
+
+Rules that other people can read and change, and a program that would rather not start than run without protection.
+
+Now the locks get a common place.

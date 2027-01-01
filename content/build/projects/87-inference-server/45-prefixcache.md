@@ -1,25 +1,66 @@
 ---
-title: Reuse the shared prompt prefix across users
+title: Prefix caching: read the same beginning once
 stage: The parts that do the work
 file: prefixcache.py
-gives: Block-level prefix KV caching that shows how one dynamic token busts cache hit rate
+gives: A cache for the beginning of prompts, and an eye for what destroys it
 prod: vLLM, SGLang, Anthropic and OpenAI all cache prompts from the very first token. Keep the parts that never change, like instructions and tools, at the top, and you can skip 70% to 90% of the reading. Put a timestamp on line 1 and you lose all of it.
 deep: inference#The other tricks | cost-and-latency#Caching answers | inference#Two phases
 ---
-In almost every real AI product, requests share a massive common beginning: a 2,000-token system prompt, twenty tool schemas, or a shared company handbook. Recomputing the [[kv-cache]] prefill for those identical tokens on every single request wastes GPU compute and drags down time to first token.
+In a real product, nearly all requests have the same beginning: two pages of instructions, twenty descriptions of tools, perhaps a manual. Only the last few lines are different. The model reads all of it again each time, and you pay for it, and wait.
 
-Modern serving engines solve this with **prefix caching**: they split each prompt into fixed-size token blocks (`block_size`) and key each block by the chained hash of every block before it (`parent_hash + current_block`). That chaining rule is why prompt layout matters so much in production. As long as two requests match from block 0 onward, every shared block is a free cache hit, whereas changing a single token in block 0 (like `"Current time: 10:42:07"`) alters every downstream hash and wipes out the entire cache.
+The result of reading is in the [[kv-cache]]. So keep it, and use it again for the next request with the same beginning. This is **prefix caching**, and it can save 70 to 90% of the reading.
+
+## In blocks
+
+The beginning is divided into blocks. A block can be used again if it is the same **and everything before it was the same too**. So its key consists of all tokens from the beginning up to its end:
+
+```python
+prompt = ["be", "kind", "and", "brief", "hello", "Ada"]
+for end in range(2, len(prompt) + 1, 2):
+    print(tuple(prompt[:end]))
+```
+
+```output
+('be', 'kind')
+('be', 'kind', 'and', 'brief')
+('be', 'kind', 'and', 'brief', 'hello', 'Ada')
+```
+
+Why everything before it? Because a model reads each word in the light of those before. "He went to the bank" means something different after a story about a river. The intermediate results are different, although the words are the same.
 
 ```predict
-Q: Your agent sends a 4,000-token system prompt + tool menu on every request. Someone adds `Current time: 10:42:07` on line 1. What happens to your prefix cache hit rate?
-- It drops slightly because only the first line changes >> Prefix cache blocks are chained from token 0, so a change in block 0 invalidates every block after it.
-+ It collapses to 0% because every downstream block depends on the earlier tokens' attention state >> Attention is causal: later KV vectors depend on earlier tokens, so dynamic fields must always go at the end of the prompt.
-- Nothing, because the cache matches substrings anywhere in the prompt >> Prefix caching only reuses an exact matching prefix from position 0.
+Q: Your prompt has 4,000 tokens, always the same. Somebody writes `Current time: 10:42:07` on the first line. What happens?
+- A small loss, since only one line changes >> What is in the key of the second block?
++ Nothing can be reused any more >> The time is in the key of **every** block. So whatever changes belongs at the end of the prompt, and whatever stays the same at the beginning.
+- Nothing, the cache also finds matching parts in the middle >> It compares only from the beginning.
 ```
+
+You can measure it:
+
+```python
+from prefixcache import prefix_hits
+
+rules = [f"rule{i}" for i in range(16)]
+time_first = [[f"time{n}"] + rules for n in range(5)]
+time_last = [rules + [f"time{n}"] for n in range(5)]
+print("time at the top:", prefix_hits(time_first)["hit_rate"])
+print("time at the end:", prefix_hits(time_last)["hit_rate"])
+```
+
+```output
+time at the top: 0.0
+time at the end: 0.7529
+```
+
+The same words, only in a different order.
 
 ```build
 === task
-Write `prefix_hits(prompts: list[list[str]], block_size: int = 4) -> dict` returning `{"cached_tokens": int, "prefilled_tokens": int, "hit_rate": float}`. Process prompts in order. Only full blocks of length `block_size` can be cached; a trailing partial block is always prefilled. Each full block's cache key is the tuple of all tokens from index `0` up to the end of that block. If a block key is already in the cache, add `block_size` to `cached_tokens`; otherwise add `block_size` to `prefilled_tokens` and insert the key. Round `hit_rate` (`cached_tokens / total_tokens`, or `0.0` if empty) to 4 decimals.
+`prefix_hits(prompts, block_size)` does not store anything. Go through the prompts in order:
+
+1. For each **full** block, the key is the tuple of all tokens from the beginning up to the end of the block. If it is known, add `block_size` to `cached`, otherwise to `prefilled`, and remember the key.
+2. What is left at the end and does not fill a block always counts as `prefilled`.
+3. `hit_rate` is `cached` divided by all tokens, rounded to 4 places, or 0.0 if there are none.
 === starter
 def prefix_hits(prompts: list[list[str]], block_size: int = 4) -> dict:
     cached = 0
@@ -51,6 +92,12 @@ def prefix_hits(prompts: list[list[str]], block_size: int = 4) -> dict:
     total = cached + prefilled
     return {"cached_tokens": cached, "prefilled_tokens": prefilled, "hit_rate": round(cached / total, 4) if total else 0.0}
 ```
+
+## What you have now
+
+A cache that saves most of the reading, and an explanation for many mysteriously high bills. Order each prompt from "never changes" to "changes every time". This costs nothing and is one of the most profitable changes there is.
+
+These are the tricks. In the second stage, you build the server in which they work together.
 
 ```work Tariq, inference engineer
 "Our Anthropic bill doubled overnight after we moved the user's name and current date to the top of the system prompt."

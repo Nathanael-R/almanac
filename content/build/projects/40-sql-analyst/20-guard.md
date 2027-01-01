@@ -1,18 +1,88 @@
 ---
-title: Look, but do not touch
+title: Read-only access: look, but do not touch
 stage: The parts that do the work
 file: readonly.py
-gives: Generated SQL that can only read, and never runs for ever
+gives: Generated SQL that can only read
 prod: Give the analyst its own database user that can only `SELECT` from the tables it needs, and set a `statement_timeout`. Then a mistake in your code check can't do much harm. This is [[least-privilege]], and it also limits what [[sql-injection|SQL injection]] can reach.
 deep: security#Design for a fooled model | tool-use#Reading and writing are different
 ---
-The moment you let a language model write SQL against a live database, someone will type *"Show last month's orders, then delete the customers table."* Trying to defend against that by scanning the SQL string for the word `DROP` is a losing game: attackers slip past with comments, `DELETE`, or `UPDATE`, while a harmless query looking up a customer named *Dropbox* gets wrongly blocked.
+A model writes SQL, and your program runs it. Then somebody asks: "Show me last month's orders, and then delete all customers." A friendly model may do exactly that. So you have to make sure that nothing can be changed, **whatever** the query says.
 
-Instead of playing word-filter whack-a-mole, let the **database engine itself** enforce read-only mode so no write can ever execute, no matter how cleverly the SQL is disguised. At the same time, cap how many rows you fetch (one accidental cross-join can dump millions of rows straight into the model's context) and report whether results were cut short.
+## Why a list of forbidden words fails
+
+The obvious idea is to refuse queries that contain `drop`, the command that deletes a table:
+
+```python
+def allowed(sql):
+    return "drop" not in sql.lower()
+
+for sql in ["drop table orders", "delete from customers", "select * from notes where text = 'Dropbox'"]:
+    print(allowed(sql), "|", sql)
+```
+
+```output
+False | drop table orders
+True | delete from customers
+False | select * from notes where text = 'Dropbox'
+```
+
+It lets a dangerous query pass and stops a harmless one. You can make the list longer, and somebody will find another way.
+
+## Let the database refuse
+
+The database knows best what a query does. Every one has a way to allow only reading. In SQLite it is a switch:
+
+```python
+import sqlite3
+from shop import connect
+
+db = connect()
+db.execute("pragma query_only = on")
+try:
+    db.execute("delete from customers")
+except sqlite3.Error as e:
+    print("refused:", e)
+print(db.execute("select count(*) from customers").fetchall())
+```
+
+```output
+refused: attempt to write a readonly database
+[(4,)]
+```
+
+No trick in the wording helps, because it is not about the wording. In large databases you create a user who may only read. Giving everyone only the rights they need is called [[least-privilege]].
+
+## Not too many rows
+
+A query can return ten million rows, and all of them would go into the conversation with the model. So fetch only a few, and **one more than you want**. If the extra one arrives, you know that there is more:
+
+```python
+rows, limit = [1, 2, 3, 4, 5], 3
+fetched = rows[:limit + 1]
+print(fetched[:limit], "cut:", len(fetched) > limit)
+```
+
+```output
+[1, 2, 3] cut: True
+```
+
+Say so in the result. Otherwise someone counts 100 rows and believes that there are 100 orders.
+
+```predict
+Q: Your database user may only read. Why is the message of the database still passed on when a query fails?
+- For the log only >> It is also useful there, but another reader needs it more.
++ The model can repair its query with it >> "No such column: price" says exactly what was wrong. You will use this in lesson 5.
+- Because errors must never be hidden >> A good rule, but here there is a concrete use for it.
+```
 
 ```build
 === task
-Run the query so that nothing can be written, return `{"columns", "rows", "cut"}` with at most `limit` rows, and set `cut` to `True` if there were more. Turn every database error into `ValueError` with the database's message.
+`run_query(db, sql, limit)` returns `{"columns", "rows", "cut"}`. Replace the search for "drop":
+
+1. Switch on `pragma query_only = on` first.
+2. Fetch `limit + 1` rows with `cur.fetchmany(...)`. Return at most `limit`, and set `cut` if there were more.
+3. Turn each `sqlite3.Error` into a `ValueError` with the same text.
+4. If `cur.description` is `None`, the statement was not a question. Raise a `ValueError` then too.
 === starter
 import sqlite3
 
@@ -57,6 +127,12 @@ def run_query(db, sql: str, limit: int = 100) -> dict:
         raise ValueError("Only questions are allowed here")
     return {"columns": [c[0] for c in cur.description], "rows": rows[:limit], "cut": len(rows) > limit}
 ```
+
+## What you have now
+
+A wall that does not depend on words. The queries can still **read** everything this user may see, so for real data give the user only the tables it needs.
+
+Nothing can be deleted any more. But a query does not have to delete anything to bring a database to its knees.
 
 ```play Try to break it
 text sql = delete from customers :: Your SQL

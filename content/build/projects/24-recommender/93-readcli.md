@@ -1,18 +1,64 @@
 ---
-title: The magazine's front desk
+title: The finished tool: suggest, relate, check, measure
 stage: The working program
 file: cli.py
-gives: Suggestions, related articles, a check for strangers and a score, from one program
+gives: Four commands that anyone on the editorial team can use
 prod: Run `measure` in CI next to your unit tests. If someone changes a ranking weight and the suggestions get worse, you'll see it before your readers do.
 deep: embeddings#Other uses | evaluation
 ---
-Every hard piece of your magazine recommender (taste profiles, co-reading counts, reciprocal rank fusion, oddity detection, and offline replay) already lives in its own module. Now you put a tidy front desk in front of them: four thin command-line actions (`for`, `like`, `odd`, and `measure`) that turn those functions into a single program anyone on the editorial team can run.
+The editors want to use your work. They do not write Python, so they get a command with four actions:
 
-Notice how a clean CLI handles edge cases gracefully instead of crashing with stack traces. A brand-new reader name like `nobody` is not an error: every visitor starts unknown and deserves your starter favourites. By contrast, a typo in an article ID or passing three numbers where six topic scores are required should fail cleanly with one clear `Error:` message and exit code `1`.
+| Command | Answers the question |
+|---|---|
+| `for u1` | What should reader u1 see? |
+| `like b1` | What do people read along with article b1? |
+| `odd 0 0 1 0 0 0` | Does this vector fit into the magazine? |
+| `measure` | Is it better than always showing the most read? |
+
+The functions exist already. This lesson is about wrong and unusual input, and the two are not the same.
+
+## Unusual: somebody new
+
+Every reader is unknown on their first visit. So an unknown name is not an error. It means an empty history, and that leads to the favourites. For dictionaries, `get` with a default does exactly this:
+
+```python
+readers = {"u1": ["a1", "b2"]}
+print(readers.get("u1", []), readers.get("nobody", []))
+```
+
+```output
+['a1', 'b2'] []
+```
+
+## Wrong: half a vector
+
+`odd` needs six numbers. If somebody gives three, Python does not complain, because `zip` stops at the end of the shorter list:
+
+```python
+print(list(zip([1, 2, 3], [10, 20])))
+```
+
+```output
+[(1, 10), (2, 20)]
+```
+
+The program would print an answer that means nothing. That is worse than an error, because nobody notices. So check the length yourself and raise a `ValueError` with a helpful sentence. The `except` at the end of `main` prints it.
+
+The pattern `case ["odd", *numbers]` is useful here. The star collects **all** remaining words in a list, however many there are.
+
+```predict
+Q: Somebody types `like b9`, and there is no such article. What should happen?
+- Show the favourites, as with an unknown reader >> Then the person would believe that these fit to b9.
++ Print a clear error and return 1 >> An unknown reader is normal. An unknown article is a typing mistake, and somebody wants to hear about it.
+- Show an empty list >> That would mean that nobody reads anything with it, which is a different statement.
+```
 
 ```build
 === task
-`main` knows `for READER` (suggestions with titles), `like ARTICLE` (what is read with it), `odd N N N N N N` (six numbers: is this vector unlike the rest?) and `measure`. An unknown reader is a newcomer, not an error. An unknown article or a wrong number of numbers prints a sentence and returns 1. Anything else prints the usage and returns 2.
+Two lines are wrong:
+
+1. In `for`, treat an unknown reader as somebody without a history.
+2. In `odd`, raise the `ValueError` if the number of numbers is not the number of topics.
 === starter
 from library import READERS, TITLES, TOPICS, VECTORS, unit
 from odd import loneliness, usual_line
@@ -110,6 +156,12 @@ def main(argv: list[str]) -> int:
         return 1
     return 0
 ```
+
+## What you have built
+
+A complete recommender: it knows what a reader likes, adds variety, uses the crowd, welcomes newcomers, and can prove that it is better than a simple list. Run `measure` after every change, and you will see at once whether it helped.
+
+You have worked with vectors and similarity in three projects now. The next one, **Attention, by hand**, shows that the same dot product is also at the heart of the language models themselves.
 
 ```play Try the commands
 select command = for u1, for nobody, like b1, measure :: python run.py

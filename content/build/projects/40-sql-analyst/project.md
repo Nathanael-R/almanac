@@ -1,7 +1,7 @@
 ---
 title: Ask the database
 level: Medium
-summary: Let anyone ask "What was our revenue in February?" in plain English and get a trustworthy number back. The model writes the SQL; you supply the schema context, enforce read-only safety, repair errors, and verify results against execution.
+summary: Somebody asks "What was our revenue in February?", a model writes the database query, and a number comes back. You build everything that decides whether this number can be trusted.
 teaches: Text-to-SQL, schema context, read-only guards, execution accuracy
 milestones: The parts that do the work :: It writes safe SQL | The working program :: It repairs its mistakes, and checked answers win
 run: python run.py
@@ -22,21 +22,35 @@ view.table(r["columns"], r["rows"])
 if "February" in question: view.say("Right: only paid orders, in euros." if notes else "Wrong twice: it counts refunds, and the number is in cents.", "good" if notes else "bad")
 ```
 
-## Where you see this in real products
+## What you will build
 
-Business teams have wanted natural-language access to company data for decades, and text-to-SQL finally makes it practical, provided you engineer the guardrails around it:
+A company's numbers are in a **database**, and to get them out you need **SQL**, a language that most people in the company do not speak. You build an assistant that translates: a question in plain words goes in, and a table comes out, together with the query that produced it.
 
-- **"Chat with your data" analytics.** Data platforms like Databricks, Snowflake, BigQuery, and Metabase let analysts and product managers ask ad-hoc questions without writing every join by hand.
-- **Internal operations and sales assistants.** Teams hook language models up to live reporting databases so account managers can check churn, pipeline, or inventory numbers on the fly, places where a confident wrong number is far worse than a slow answer.
+A small shop database and a stand-in model are in `shop.py`. The model behaves like a real one: it writes better queries if you describe the data to it.
 
-## What to look for on an engineering team
+## Before you start
 
-Here is a lesson every analytics engineer learns the hard way: syntax errors are rarely the hardest part of text-to-SQL. The real trap is business ambiguity: "revenue" might mean gross bookings to sales, net paid invoices excluding refunds to finance, and cents rather than euros in the raw `orders` table. When you join a team building this, look immediately for a **semantic layer** (such as dbt metrics, Cube, or a curated dictionary of table notes and verified SQL examples) and verify that the database connection itself is strictly read-only. If no shared definitions exist yet, documenting the ten metrics everyone asks about will boost accuracy more than swapping to a bigger model.
+You need functions, dictionaries and exceptions. You do **not** need to know SQL. The first lesson explains the little that you need, and the model writes the rest.
 
-## Production stack, trade-offs, and what blows up
+## How the lessons connect
 
-The pure-Python SQLite guard and schema card you build here teach safe text-to-SQL anatomy; in production, teams point models at read-only replicas (`Postgres`, `Snowflake`, `BigQuery`) enforced by database row-level security, statement timeouts, a semantic layer (`dbt`, `Cube`), and SQL AST parsing (`sqlglot`) rather than regex checks. The trade-off is flexibility versus trust: open-ended SQL answers ad-hoc questions fast, while restricting models to pre-vetted parameterized metrics sacrifices breadth for finance-grade accuracy.
+1. **Explain the data.** The model has never seen your tables (lesson 1).
+2. **Prevent damage.** Nothing may be changed (lesson 2), and no query may block the database for everybody (lesson 3).
+3. **Measure.** Compare what the queries find, not how they look (lesson 4).
+4. **Make it useful.** Repair mistakes (lesson 5), let checked answers win (lesson 6), and give it to people who know no SQL (lesson 7).
 
-- **Relying on regex blocklists instead of a read-only role and AST parser:** a CTE, subquery, or inline comment slips past string filters, letting injected prompts mutate data or read system catalogs.
-- **Omitting `LIMIT` caps and query timeouts on live warehouses:** one missing join predicate triggers a full-table Cartesian scan that stalls a replica or spikes serverless warehouse bills.
-- **Passing raw schemas without semantic notes or tenant isolation:** the model silently sums refunded cents as euro revenue, or drops a tenant filter and leaks another customer's totals.
+## Why this matters at work
+
+Companies have wanted this for decades, and now it works well enough to be used, by data platforms such as Snowflake, Databricks and Metabase. Queries that do not run are the smaller problem. The bigger one is a query that runs and answers a **different question**. "Revenue" may mean one thing to sales and another to accounting. No model can know which one you mean.
+
+If you join a team with such a tool, look for a list of agreed definitions. If there is none, writing down the ten most important ones helps more than a better model.
+
+## In production
+
+Teams let the model work on a copy of the database, with a user that may only read, and a time limit for each query. The queries are checked with a real SQL parser instead of text patterns.
+
+What goes wrong most often:
+
+- **A list of forbidden words instead of real read-only access.** There is always one more way to write it.
+- **No limit.** One forgotten condition connects every row with every other, and the database stands still.
+- **Tables without explanations.** The model adds up cents, includes refunds, and calls the result revenue in euros.

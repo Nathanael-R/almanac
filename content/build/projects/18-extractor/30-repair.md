@@ -1,18 +1,58 @@
 ---
-title: Send it back once
+title: Repair loop: tell the model what was wrong
 stage: The parts that do the work
 file: repairing.py
-gives: Most mistakes fixed by the model itself, and an end to it
+gives: Most mistakes fixed by the model itself, with a limit
 prod: Libraries like Instructor do this for you with a `max_retries` setting. Keep an eye on how often a repair is needed. If the number jumps, either the documents have changed or the model has.
 deep: structured-output#When it fails | reliability#Limits protect you as well
 ---
-When your validator catches a bad date format or an invented total, throwing the document straight into a human review queue wastes effort: most of the time the model can fix its own mistake if you tell it **specifically** what went wrong. Saying *"Try again"* usually brings back the exact same error, whereas saying *"date: write it as YYYY-MM-DD"* gives the model a concrete target it can act on immediately.
+Your check finds a date in the wrong format. You could give the invoice to a person, but that would be a waste, because the model can correct this easily, if you tell it what to correct.
 
-That back-and-forth is called a **repair loop**: call the model, parse, check for problems, and feed any complaints back in. Just like a network retry loop, it must have a strict ceiling: after a few failed attempts, stop burning tokens and hand the document to a human reviewer instead of looping forever or writing bad data.
+## A precise complaint works
+
+"Try again" usually brings the same mistake again. "date: write it as YYYY-MM-DD" does not:
+
+```python
+from invoices import INVOICES, model
+from parsing import parse
+from checking import problems
+
+document = INVOICES[0][0]
+first = parse(model(document, ""))
+complaint = "; ".join(problems(first, document))
+print(first["date"], "->", complaint)
+second = parse(model(document, complaint))
+print(second["date"], "->", problems(second, document))
+```
+
+```output
+3 March 2026 -> date: write it as YYYY-MM-DD
+2026-03-03 -> []
+```
+
+This is a **repair loop**: call, check, complain, call again. `"; ".join(...)` puts all problems into one text, so a single new attempt can fix all of them.
+
+## The loop needs an exit
+
+Some documents cannot be read, and then the model fails every time. After a few attempts, stop, and mark the document for a person. This rule is the most important line of the whole program. Without it, the loop either never ends or writes nonsense into the accounts.
+
+A reply without any JSON is just another problem, not a reason to crash. `parse` raises a `ValueError` for it. You catch that, and its message becomes the next complaint.
+
+```predict
+Q: After three attempts there is still a problem. What should `extract` return?
+- The last data, as if everything were fine >> Then nobody knows that it was never correct.
++ The last data, marked with `"review": True` >> The person can see how far the model got, and knows that they must look at it.
+- Nothing >> Then the invoice is lost without anyone noticing.
+```
 
 ```build
 === task
-Call `model(document, complaint)`, parse, check. With problems, call again with all of them joined by `; ` as the complaint, up to `limit` calls. Return a dictionary with `data`, `calls` and `review`, where `review` is `True` if problems remained.
+`extract(document, model, limit)` returns a dictionary with `data`, `calls` (how many attempts were made) and `review`.
+
+1. Repeat up to `limit` times. Pass all problems of the previous attempt, joined with `"; "`, as the complaint. The first complaint is empty.
+2. Parse and check the reply. If `parse` raises a `ValueError`, treat its text as the only problem, and set the data to `None`.
+3. Without problems, return at once with `review` set to `False`.
+4. After the last attempt, return with `review` set to `True`.
 === starter
 from parsing import parse
 from checking import problems
@@ -52,3 +92,9 @@ def extract(document: str, model, limit: int = 3) -> dict:
             return {"data": data, "calls": calls, "review": False}
     return {"data": data, "calls": limit, "review": True}
 ```
+
+## What you have now
+
+Most mistakes disappear without any human work, and the rest reaches a person. Watch how often a repair is needed. If that number suddenly rises, then either the documents or the model has changed.
+
+It feels as if it works well. The next lesson finds out whether that is true.

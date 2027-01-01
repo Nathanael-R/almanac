@@ -1,18 +1,67 @@
 ---
-title: Start it at seven, once
+title: Scheduled runs: start it at seven, once
 stage: The working program
 file: clock.py
 gives: An agent that runs without you, and never twice
 prod: Scheduled agents tend to go wrong in two ways. A slow run is still going when the next one starts, or a crash leaves a job marked "running" for good. If you have several servers, keep this in a shared database and let one server claim each run, like a [[lease]].
 deep: harness#Runs nobody watches | orchestration
 ---
-Some of the most valuable agents never sit inside a chat window at all: they wake up at 07:00 to draft a weekly report, or check an inbox every thirty minutes while nobody is watching. Because no human is clicking "Run" and eyeballing the screen, the scheduler has to be careful on its own.
+The report should be ready at seven, every day. That sounds easy: look at the clock every few minutes, and start if it is seven. But what if the computer was switched off at seven? If a run takes longer than expected? If it crashes in the middle? Nobody is there to notice. So the clock has to answer three questions.
 
-Every time the clock checks in, it needs clear answers to three questions: which planned slot are we in right now (at 06:00, a daily 07:00 job still belongs to yesterday's slot), has that slot already finished, and is a previous run still underway, or crashed hours ago and needs its lock expired? Getting those three checks right stops duplicate reports and forever-stuck jobs.
+## 1. Which run is due?
+
+Think in **slots**. A slot is a planned time. The question is not "is it seven o'clock?", but "which was the latest planned time?" At 06:00, that was seven o'clock **yesterday**:
+
+```python
+from datetime import datetime, timedelta
+
+for now in [datetime(2026, 12, 23, 6, 0), datetime(2026, 12, 23, 9, 30)]:
+    planned = now.replace(hour=7, minute=0)
+    if planned > now:
+        planned -= timedelta(days=1)
+    print(now, "-> slot", planned)
+```
+
+```output
+2026-12-23 06:00:00 -> slot 2026-12-22 07:00:00
+2026-12-23 09:30:00 -> slot 2026-12-23 07:00:00
+```
+
+With this, a missed run is made up for. If the computer starts at 9:30, the slot is seven o'clock today, and it has not been done yet.
+
+For "every 30 minutes", round down to the last multiple:
+
+```python
+minutes = 10 * 60 + 47
+print(minutes, "->", minutes - minutes % 30, "=", f"{(minutes - minutes % 30) // 60}:{(minutes - minutes % 30) % 60}")
+```
+
+```output
+647 -> 630 = 10:30
+```
+
+## 2. Has this slot been done?
+
+So write down which **slot** was done last, and not only the day. A job that runs every hour would otherwise run only once a day.
+
+## 3. Is somebody still working on it?
+
+Before a run, "running since ..." is written down, and removed at the end. If a second one starts, it sees this and does nothing. But what if the first one crashed? Then the note stays for ever, and the job never runs again. So a note has a limited life. After an hour it no longer counts. This is known as a [[lease]].
+
+```predict
+Q: A run usually takes ten minutes. You set the time after which a note is no longer valid to five minutes. What happens?
+- Nothing special >> Think about what the clock sees in the sixth minute.
++ After five minutes a second run starts while the first is still working >> The limit must be clearly longer than the slowest normal run.
+- The first run is stopped >> Nobody stops it. Both of them work on.
+```
 
 ```build
 === task
-A job has `name` and either `at` (`"07:00"`, daily) or `every` (minutes, counted from midnight). `slot(job, now)` returns the latest planned time not after `now`. `decide(job, state, now)` returns `"busy"` if a run started less than `patience` minutes ago and has not finished, `"done"` if this slot was already run, else `"run"`. `begin` and `finish` write to `state[name]`: `running` and `last` as ISO text, so that it can be saved as JSON.
+Three things are wrong:
+
+1. In `slot`, take yesterday's time if today's is still in the future.
+2. In `decide`, a job counts as busy only if it started less than `patience` minutes ago.
+3. In `begin`, store the **slot** as `last`, with `slot(job, now).isoformat()`, and not only the day.
 === starter
 from datetime import datetime, timedelta
 
@@ -96,6 +145,12 @@ def begin(job: dict, state: dict, now: datetime) -> None:
 def finish(job: dict, state: dict) -> None:
     state[job["name"]]["running"] = None
 ```
+
+## What you have now
+
+A clock that makes up for missed runs, never runs twice, and recovers after a crash. If you have several servers, this note belongs in a shared database.
+
+One lesson is left: the program that a person and a clock can both start.
 
 ```play A day in the life of the clock
 pick every = 15:Every 15 minutes, 60:Every hour :: Planned

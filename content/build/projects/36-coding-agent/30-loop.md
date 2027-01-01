@@ -1,25 +1,71 @@
 ---
-title: The loop
+title: The agent loop
 stage: The parts that do the work
 file: loop.py
 gives: An agent, in twenty lines
 prod: Agent frameworks have a loop like this in the middle. Set the step limit with care. Each extra step sends the whole conversation again, so an agent that gets stuck can cost a lot.
 deep: agent-loop#Build the loop once | agent-loop#Limits every loop needs | agent-loop#Reliability is multiplication
 ---
-**What is an [[agent]]?** Strip away the hype and it is surprisingly plain: a language model running inside a loop with a handful of tools. You hand the model a goal; if it asks to call a tool, your code runs that tool, appends the output back into the conversation, and asks the model what to do next. When it finally replies with ordinary text instead of a tool call, the loop ends.
+**What is an agent?** The word sounds mysterious, but the thing is simple: a model in a loop, with tools. You give it a task. It asks for a tool. Your code runs the tool and adds the result to the conversation. The model sees it, and asks for the next one. When it answers with ordinary text instead, it is done.
 
-Two habits make this loop reliable in practice. First, always enforce a strict step cap so a confused agent cannot spin forever burning your API budget. Second, treat tool errors (a mistyped filename or an ambiguous edit) not as fatal crashes, but as plain feedback returned to the model so it can read the error and try a smarter next step.
+## One round
+
+The model here is a function. It receives the conversation and returns one of two things: `{"tool": ..., "args": ...}` or `{"text": ...}`.
+
+```python
+from workspace import scripted_model
+
+messages = [{"role": "user", "content": "Fix the failing test"}]
+print(scripted_model(messages))
+messages.append({"role": "tool", "content": "FAILED test_percent"})
+print(scripted_model(messages))
+```
+
+```output
+{'tool': 'run_tests', 'args': {}}
+{'tool': 'read_file', 'args': {'path': 'src/price.py'}}
+```
+
+First it wants to run the tests. After it has seen the result, it wants to read a file.
+
+To call a tool whose name is only known when the program runs, look it up in a dictionary. `**` passes the arguments by name:
+
+```python
+def greet(name, times=1):
+    return " ".join([f"Hello {name}!"] * times)
+
+tools = {"greet": greet}
+reply = {"tool": "greet", "args": {"name": "Ada", "times": 2}}
+print(tools[reply["tool"]](**reply["args"]))
+```
+
+```output
+Hello Ada! Hello Ada!
+```
+
+## Errors belong in the conversation
+
+If a tool fails, do not stop. Write the error into the conversation as its result. The model reads "found 0 times", looks at the file again, and tries once more. You would do the same.
+
+## A limit, always
+
+A confused model may go round in circles, and every round costs money. So the loop needs a highest number of steps. If it is reached, the result must say so honestly: not done.
 
 ```predict
-Q: A tool raises an exception. What should the loop do?
-- Stop and show the error >> Then every typo in a file name ends the whole task.
-+ Give the error text to the model as the tool's result >> It reads "not found" and tries another way, as you would. Good error messages are part of the prompt.
-- Ignore it and go on >> The model then assumes that it worked.
+Q: A tool raises an exception because the model mistyped a file name. What should the loop do?
+- Stop and show the error >> Then every typing mistake ends the whole task.
++ Give the error text to the model as the result of the tool >> It reads "not found" and tries another way. Good error messages are part of the prompt.
+- Ignore it and go on >> Then the model believes that it worked.
 ```
 
 ```build
 === task
-`model(messages)` returns `{"tool", "args"}` or `{"text"}`. Run up to `limit` model calls. Record each tool request as an `assistant` message and each result as a `tool` message. Return `{"done", "messages", "steps"}`, with `done` False if the limit was hit.
+`run_agent(task, tools, model, limit)` makes only one call to the model so far.
+
+1. Repeat for at most `limit` steps, and call the model with all messages.
+2. If the reply has no `"tool"`, add its text as an `assistant` message, and return `{"done": True, "messages": ..., "steps": ...}`.
+3. Otherwise add an `assistant` message that describes the call. Run the tool, and add the result as a message with the role `tool`. An exception becomes the text `Error: Type: message`.
+4. If the limit is reached, return with `done` set to `False`.
 === starter
 def run_agent(task: str, tools: dict, model, limit: int = 20) -> dict:
     messages = [{"role": "user", "content": task}]
@@ -60,6 +106,12 @@ def run_agent(task: str, tools: dict, model, limit: int = 20) -> dict:
         messages.append({"role": "tool", "content": result})
     return {"done": False, "messages": messages, "steps": limit}
 ```
+
+## What you have now
+
+A real agent. In the experiment you see why limits and good tools matter so much. If every step succeeds in 95% of cases, a task of twenty steps works in only about a third.
+
+At the moment it does whatever it likes. Some actions should not happen without asking you.
 
 ```play Small errors multiply
 look :: Even a very good step fails often when there are many of them.

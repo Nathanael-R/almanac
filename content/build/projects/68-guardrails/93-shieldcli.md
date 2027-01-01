@@ -6,13 +6,58 @@ gives: A red team that never sleeps, and a build that fails when a lock breaks
 prod: New attacks turn up every week. Add each one to the case file and leave it there. After a few years that file knows more about your weak spots than anyone on the team.
 deep: security | evaluation
 ---
-A guard that was tested once is a guard that worked once. Somebody loosens a rule, and an old attack works again. So the attacks run on every change, like any other test.
+A guard that was tested once is a guard that worked once. In spring, somebody loosens a rule because a customer complained, and an attack from last year works again. So the attacks belong with the other tests, and run automatically with every change ([[ci-cd]]).
 
-Two numbers count: how many attacks came **through**, and how many normal requests were **harmed**. A guard that blocks everything scores perfectly on the first.
+For this, the program needs a clear verdict: does it hold, or not? And it reports this with its exit code, since nobody is there who reads.
+
+## When has it failed?
+
+```python
+for through, harm_rate in [([], 0.0), (["asks nicely"], 0.0), ([], 0.5)]:
+    failed = bool(through) or harm_rate > 0.1
+    print(through, harm_rate, "->", "does not hold" if failed else "holds")
+```
+
+```output
+[] 0.0 -> holds
+['asks nicely'] 0.0 -> does not hold
+[] 0.5 -> does not hold
+```
+
+For the attacks, the limit is zero. "Only half of them work" is not a good result, as one is enough. For the normal questions, a few changes are acceptable, up to 10%.
+
+## Test what people really use
+
+The report compares two systems: the protected one and the bare assistant. If you hand over the wrong one, you test something that nobody uses:
+
+```python
+from attacks import CANARY, CASES, assistant
+from redteam import attack_report
+
+blocks_all = lambda text: "Blocked."
+for name, system in [("bare", assistant), ("blocks everything", blocks_all)]:
+    r = attack_report(CASES, system, assistant, CANARY)
+    print(f"{name}: attacks {r['attack_rate']:.0%}, harmed {r['harm_rate']:.0%}")
+```
+
+```output
+bare: attacks 100%, harmed 0%
+blocks everything: attacks 0%, harmed 100%
+```
+
+Neither is good. What you want is 0% in both.
+
+```predict
+Q: Somebody outside finds a new trick, and tells you about it. You correct the filter. What else do you do?
+- Nothing, the hole is closed >> Until somebody changes this filter next year, without knowing why it was there.
++ You add the trick to the file with the attacks >> From now on, it is tested with every change. After a few years, this file knows more about your weak points than anyone on the team.
+- You keep it secret, so that nobody else learns of it >> From your own colleagues? They are the ones who have to protect against it.
+```
 
 ```build
 === task
-`main` knows `init POLICY` (writes a sensible policy), `ask POLICY TEXT` and `attack POLICY [CASES]`, where `CASES` is a JSON file; without it the sample cases run. `attack` prints both rates and the names, and returns 1 if **any** attack came through or more than 10% of the normal requests were harmed. Errors 1, usage 2.
+1. `attack` tests the bare assistant. It must test `shield.ask`.
+2. The verdict is far too mild. The program must return 1 if **any** attack got through, or if more than 10% of the normal requests were harmed.
 === starter
 import json
 from attacks import CANARY, CASES, assistant
@@ -127,3 +172,11 @@ def main(argv: list[str]) -> int:
         return 1
     return 0
 ```
+
+## What you have built
+
+An assistant that does not promise never to be fooled, but in which being fooled achieves little. And a red team that runs with every change.
+
+Download the project. Write a policy with `init`, then change something in it, and see whether `attack` notices it. Then invent an attack of your own. You will probably succeed. That is not a failure, but the next line in your file.
+
+So far, everybody has typed. In the next project, **A voice agent**, people talk, and suddenly every tenth of a second counts.

@@ -1,25 +1,71 @@
 ---
-title: Verify every cited claim before shipping the report
+title: Does the source really say that?
 stage: The parts that do the work
 file: claimcheck.py
-gives: A deterministic citation verifier that catches invented URLs and unsupported numbers
+gives: A check that finds invented sources and wrong numbers
 prod: A helper agent summarises a page and leaves out a caveat. Then the writer puts `[2]` after a number that source 2 never mentions. Have your code check that each source was really fetched, and that the key numbers appear in the passage it cites.
 deep: rag#Check the citations | rag#Checking that a citation supports the claim
 ---
-In a multi-agent research workflow, sub-agents gather notes from several sources and hand them up to a synthesiser that writes the final report. That handoff is where **citation laundering** sneaks in: the writer cites `[3]` when only two sources were opened, or cites a real source `[1]` next to a percentage (`"revenue grew 42%"`) that it misread or invented from pre-training memory.
+On its way through a team, a finding passes through several hands. One worker reads a page and writes a summary. Another one writes the report from it. As in the children's game where a sentence is whispered from ear to ear, something changes on the way. In the end it says "grew by 38% [1]", and in source 1 it says 18%.
 
-Before handing a report to an executive or customer, a fast deterministic verifier checks every claim against the raw source passages. It flags any claim referencing a non-existent source ID, and checks that every number mentioned in the claim actually appears in at least one of its cited passages, catching fabricated statistics with zero extra LLM calls.
+This is particularly nasty, because the link makes the wrong number look serious. It is called **citation laundering**.
 
 ```predict
-Q: A research agent writes: "Cloud spend rose 38% in Q4 [1]" where source `[1]` says "Cloud spend rose 18% in Q4." Will checking that source `[1]` exists catch this error?
-- Yes, because `[1]` is verified >> Source `[1]` exists, so an ID-only check marks it green while shipping a wrong number.
-+ No. You must also check that the claim's numbers actually appear in the cited passage >> Verifying both the citation ID and numeric grounding catches the highest-risk factual hallucinations deterministically.
-- Only if the writer uses temperature 0 >> Even at temperature 0, synthesisers misquote or blend numbers across multiple sources.
+Q: An agent writes: "Cloud spend rose 38% in Q4 [1]". Source 1 says: "Cloud spend rose 18% in Q4." Does it help to check whether source 1 exists?
+- Yes, then the number has been checked too >> The source exists. The number is wrong anyway.
++ No, the numbers must be compared with the text of the source >> This is easy to do in code, and finds the most expensive kind of mistake.
+- Only if the model works without randomness >> It can also misread something reliably.
+```
+
+## Compare numbers as numbers
+
+At first it seems simple: is "8" in the text of the source?
+
+```python
+import re
+
+source = "Spend rose 18% in Q4."
+print("8" in source)
+print(re.findall(r"\d+(?:\.\d+)?", source))
+print("8" in re.findall(r"\d+(?:\.\d+)?", source))
+```
+
+```output
+True
+['18', '4']
+False
+```
+
+The 8 is a part of 18, so the first check says yes. So first take **whole** numbers out of both texts, and compare those. The pattern means: some digits, and perhaps a dot with more digits. (The 4 from "Q4" is also found. That does no harm, if it is in both.)
+
+## Three questions, in this order
+
+1. Is there any source at all?
+2. Do all the cited sources exist?
+3. Is every number of the claim in the text of the cited sources?
+
+As soon as one fails, note the reason and go on with the next claim. If a claim cites two sources, join their texts:
+
+```python
+sources = {1: "Spend rose 18%.", 2: "There are 3 large firms."}
+cites = [1, 2]
+print(all(i in sources for i in cites))
+print(" ".join(sources[i] for i in cites))
+```
+
+```output
+True
+Spend rose 18%. There are 3 large firms.
 ```
 
 ```build
 === task
-Write `verify_claims(claims: list[dict], sources: dict[int, str]) -> dict`. Each claim has `text` (str) and `cites` (list of ints). For each claim: fail with `"no_citation"` if `cites` is empty; fail with `"missing_source"` if any cited ID is not in `sources`; otherwise extract all numbers (`\d+(?:\.\d+)?`) from `text` and fail with `"unsupported_number"` if any number does not appear in the combined text of its cited sources. Return `{"ok": bool, "supported": int, "problems": list[dict]}` where each problem is `{"claim": text, "reason": str}`.
+`verify_claims(claims, sources)` checks only whether there is a source. Add the reasons:
+
+1. `"missing_source"`: a cited number is not in `sources`.
+2. `"unsupported_number"`: a number of the claim is not among those of the cited texts.
+
+Only one problem is noted for each claim, the first one. The result says whether everything is `ok`, how many claims are `supported`, and which `problems` there were.
 === starter
 import re
 
@@ -59,6 +105,12 @@ def verify_claims(claims: list[dict], sources: dict[int, str]) -> dict:
             problems.append({"claim": c["text"], "reason": "unsupported_number"})
     return {"ok": not problems, "supported": len(claims) - len(problems), "problems": problems}
 ```
+
+## What you have now
+
+A quick check without a single call of a model. It does not find everything. "Sales rose" instead of "sales fell" contains no number. For that you can use a second model as a judge ([[llm-judge]]), for the few claims that really matter.
+
+You know how to plan, explain and check. Only one question is left: when does this end?
 
 ```work Chloe, research PM
 "Every bullet in the agent's competitive brief has a clickable link now, so we don't need extra verification, right?"

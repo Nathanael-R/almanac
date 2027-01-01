@@ -1,16 +1,56 @@
 ---
-title: The nightly job
+title: The nightly job: one command for everything
 stage: The working program
 file: cli.py
 gives: One command that reads the inbox and leaves a table and a to-do list
 prod: A scheduler like cron might run this at two in the morning. It checks the exit code, and nobody gets woken up unless it's something other than 0.
 deep: structured-output | observability
 ---
-A job without a person watching must report well: what it did, what it cost and what needs attention. The number of model calls is in there on purpose. When it rises, something about the documents or the model has changed, long before anybody complains.
+In the end, a **scheduler** starts your program every night at two. Nobody is watching. So the program has to report clearly what it did, and it must be noticeable when something went wrong.
+
+## What the command does
+
+| Step | Function | Result |
+|---|---|---|
+| 1. Read all new files | `run_folder` with `extract` | lines in `ledger.jsonl` |
+| 2. Load all records | `read_ledger` | tonight's **and** earlier ones |
+| 3. Write the table | `to_csv` | `invoices.csv` |
+| 4. Write the list | `for_person` | `review.txt` |
+| 5. Report | `print` and the exit code | one line, and a number |
+
+`run_folder` expects a function that takes a text. `extract` also needs the model. A `lambda` connects the two: `lambda text: extract(text, model)`.
+
+## A report in one line
+
+```python
+count = {"done": 3, "skipped": 40, "failed": 1}
+calls = [1, 2, 2]
+print(f"{count['done']} read, {count['skipped']} known, {count['failed']} failed. {sum(calls) / max(1, len(calls)):.1f} model calls each.")
+```
+
+```output
+3 read, 40 known, 1 failed. 1.7 model calls each.
+```
+
+`max(1, ...)` prevents a division by zero on a night without new files. The average number of calls is there for a reason. If it rises from 1.2 to 2.5, something about the documents or the model has changed, long before anyone complains.
+
+## The exit code is the alarm
+
+The scheduler does not read the report. It only looks at the exit code. If it is not 0, somebody is informed. So return 1 if any file failed.
+
+```predict
+Q: Two of 500 files failed. The program prints that and returns 0. Who finds out?
+- The scheduler informs somebody >> It saw a 0, and that means success.
++ Nobody, until someone misses the two invoices >> The report was printed at two in the morning into a log that no one reads.
+- The accountants, from the table >> The table shows what is there, not what is missing.
+```
 
 ```build
 === task
-`main([FOLDER, OUT])` runs the folder with your `extract` and the ledger `OUT/ledger.jsonl`, writes `OUT/invoices.csv` and `OUT/review.txt`, and prints counts and the average calls per document. Return 1 if any file failed, 2 for wrong usage, else 0. `main(["demo", OUT])` first writes the sample invoices to `OUT/inbox`.
+Two lines are wrong:
+
+1. `records` should contain everything from the ledger, not an empty list.
+2. The program should return 1 if any file failed, and 0 otherwise.
 === starter
 import os
 from export import for_person, to_csv
@@ -102,3 +142,9 @@ def main(argv: list[str]) -> int:
     print(f"{count['done']} read, {count['skipped']} known, {count['failed']} failed. {len(person)} for a person. {calls:.1f} model calls each.")
     return 1 if count["failed"] else 0
 ```
+
+## What you have built
+
+A complete pipeline: it reads a folder, checks every value against its source, repairs what it can, leaves the rest to a person, and reports what happened. Try `python run.py demo out` and open the results.
+
+The pattern works far beyond invoices: let the model do the reading, and let ordinary code decide whether to believe it. The next project, **Support message sorter**, asks a related question: how sure does a model have to be before it may decide on its own?

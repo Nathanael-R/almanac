@@ -1,11 +1,22 @@
 ---
 title: The tools by name
 part: Working with models
-minutes: 14
+minutes: 10
 summary: Models, frameworks, databases and dashboards you will hear about, what each is for, and which part of it you have already built.
 book: 1:35-48; 10:449-472
 terms: AI engineering stack application development model development infrastructure tools frameworks
 ---
+You read a job advert: "Experience with LangGraph, Qdrant, LiteLLM and Langfuse." Your heart sinks. Four things that you have never used. Look again. They are an agent loop with a memory, an index for vectors, a gateway, and a record of what happened. Each of these is an ordinary job, and this book explains every one of them. In the last chapters you learned to work with a model. Here is a map of everything around it, before we go on.
+
+After this chapter you can:
+
+- hear a new name and ask which job it does
+- say what "open weights" and "OpenAI-compatible" mean, and what they do not promise
+- decide whether you need a framework
+- choose a tool with a calculation, instead of by reputation
+
+You do not need to learn the map by heart, and some words on it will only become clear in later chapters. The links show where. Read the first section and the last, and come back to the tables when you meet a name.
+
 ## Read a name as a job
 
 A new colleague says: "We're on LangGraph with Qdrant, LiteLLM in front, Langfuse for traces." It sounds like four things to learn. It is four **jobs**, each of which you build across Almanac: an agent loop with saved state, a vector index, a gateway, and a record of what happened.
@@ -17,6 +28,8 @@ Your app | framework or plain code -> Gateway | LiteLLM, OpenRouter -> Models | 
 ```
 
 ## Models you rent
+
+We follow the picture from the right to the left, and begin with the models. The simplest way is to use one that somebody else runs.
 
 | Company | Known for | Worth checking |
 |---|---|---|
@@ -36,6 +49,8 @@ OpenAI switched off its Assistants API on 26 August 2026 and [points to the Resp
 
 ## Models you can download
 
+The other way is to run a model yourself. [Self-hosting](#/c/self-hosting) calculates when this pays. Here are the names.
+
 **Llama, Qwen, DeepSeek, Mistral, Gemma** and others publish their weights. Three words are often mixed up:
 
 - **Open weights**: you can download and run the model.
@@ -53,6 +68,8 @@ OpenAI switched off its Assistants API on 26 August 2026 and [points to the Resp
 **Hugging Face** is where most of these models live. Look at the *model card*: size, licence, languages, known weaknesses. A card without weaknesses is an advert.
 
 ## Frameworks for agents and RAG
+
+A **framework** is a set of finished parts with a plan for how they fit together. It saves you work, and in return you follow its plan. The last column says in which project you build the same thing yourself:
 
 | Name | In one sentence | Build it in |
 |---|---|---|
@@ -82,6 +99,8 @@ With a framework, ten lines give you a working demo. When it answers wrongly, lo
 
 ## Places for vectors
 
+An agent or a RAG system needs somewhere to [search](#/c/vector-databases). What you should take depends less on the product than on what you already have:
+
 | Situation | Usual choice |
 |---|---|
 | You already have PostgreSQL | pgvector |
@@ -91,7 +110,11 @@ With a framework, ten lines give you a working demo. When it answers wrongly, lo
 
 FAISS is a library and not a database: no server, no permissions, no backup. Embedding models come from the providers above, or as open ones through **Sentence Transformers**. Jina, Cohere and Voyage are further names for embeddings and rerankers.
 
+In most cases the first row is the right beginning. Your documents, your users and your permissions are already in the database, and one system less means one system less that can fail. Change when you have measured that it is too slow, and not because a larger product exists.
+
 ## Seeing and testing
+
+Whatever you use, you want to see what it does and whether it is any good. These tools belong to [observability](#/c/observability) and [evaluation](#/c/evaluation).
 
 - **Traces**: Langfuse, LangSmith, Arize Phoenix, Datadog. What you build in [Production monitoring](#/b/monitoring).
 - **Tests of quality**: Ragas for RAG, DeepEval and promptfoo for test cases, or a script of your own. What you build in the [Evaluation lab](#/b/eval-lab).
@@ -107,9 +130,13 @@ Whenever a new vendor or framework makes headlines, you can map it back to a sys
 
 ## Coding agents
 
+One kind of tool is not part of your product, but helps you to build it.
+
 Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI. They read the project, change files, run tests. **Vibe coding** means accepting what they write without reading it. For a weekend toy, fine. For anything with users, somebody must understand the change, and that person is you. See [Coding with AI](#/c/coding-agents).
 
 ## A calm way to choose
+
+You now know many names. How do you decide between them without following the loudest one? Write down what matters to you, and how much, *before* you look at the products. Then give points. Which of the three would you expect to win?
 
 ```python run Score the choice, then look at the weights
 needs = {"does the job": 5, "can leave it": 4, "team knows it": 3, "price": 2, "popular": 1}
@@ -122,7 +149,17 @@ for name, s in sorted(tools.items(), key=lambda t: -sum(needs[k] * v for k, v in
     print(f"{name:14} {sum(needs[k] * v for k, v in s.items()):3}   weakest: {min(s, key=s.get)}")
 ```
 
-The points are invented. The useful part is the argument about the weights, before anybody falls in love with a product.
+Plain code wins here with 61 points, although its worst mark is for being popular, because popularity has the smallest weight. Give it a 5 in `needs` and see what happens. The points are invented. The useful part is the argument about the weights, before anybody falls in love with a product.
+
+## What to remember
+
+- A name is a job. Ask what it does, what you would write without it, and what happens if it disappears.
+- Open weights are not open source. Read the licence of the exact version.
+- "OpenAI-compatible" means that most things work. Test the rest.
+- Start without a framework, and keep prompts, tools and tests in your own functions.
+- Decide about the weights before you look at the products.
+
+One kind of model was hardly mentioned here: the kind that makes pictures. It works quite differently, and it is the subject of [the next chapter](#/c/image-generation). To see one of the jobs from the inside, build [the LLM gateway](#/b/llm-gateway).
 
 ```quiz
 Q: A team wants to add a vector database. They have PostgreSQL and 80,000 text pieces. What do you suggest first?

@@ -3,13 +3,19 @@ title: Two stores, one truth
 stage: Take in a document
 file: cleanup.py
 node: store
-gives: A crash between S3 and Postgres leaves nothing lying around
+gives: A crash between two stores leaves nothing lying around
 prod: You'll run into this in any app that keeps its files outside the database. Look for a status column, and for a nightly job that deletes files nobody points to.
 deep: reliability#Do it once | reliability#Exactly once does not exist
 repo: main.py
 probe: delete_document_content\(storage_key\) :: Your error path still deletes the file straight away. That is the line this step is about.
 ---
-Your upload writes the file to [[object-storage|S3]] and the row to Postgres. No [[transaction]] covers both. This is called a [[dual-write]], and it can stop half-way. You saw that coming and delete the file when the commit fails. That fix has a hole in it.
+An uploaded file is stored in two places. The file itself goes to a file store, for example [[object-storage|S3]], because databases are not made for large files. The information about it (name, owner, status) becomes a row in the database.
+
+What if the server crashes between the two? Then there is a file, but no row that knows about it. A database can combine several changes in a [[transaction]], so that all of them happen or none. But no transaction covers two different systems. This problem is called [[dual-write]].
+
+## The obvious repair is dangerous
+
+"If saving the row fails, delete the file again." That sounds right. But the fingerprint is the name of the file, so two people who upload the same handbook share **one** file. Look at what can happen when both do it at the same moment:
 
 ```play Two people upload the same file at the same moment
 select fix = delete at once, nightly sweep :: When a commit fails
@@ -24,11 +30,42 @@ view.lanes(steps, end=9)
 view.say("Bayo's document now points at a file that is gone. Nobody gets an error today. Someone gets one next month." if fix == "delete at once" else "Nothing is deleted in the heat of the moment. The sweep checks later, when the facts have settled.", "bad" if fix == "delete at once" else "good")
 ```
 
-That is a [[race-condition]]: each request is correct alone, and wrong when they overlap. Your key is the content hash, so both share one file.
+Each of the two did everything right, and together they caused damage. This is a [[race-condition]]: the result depends on who happens to be faster. Such mistakes are rare, hard to repeat, and unpleasant.
+
+## Clean up later, when things are calm
+
+So delete nothing in a hurry. Instead, a job runs every night and looks for files that no row knows about, called **orphans**. An orphan costs almost nothing for a day. The opposite, a row whose file is missing, is a customer without a document. If you have to choose between two mistakes, choose the cheap one.
+
+But careful: a file without a row may also belong to an upload that is running right now. So the job looks at the age as well. Only what is older than an hour can go:
+
+```python
+now = 10_000
+files = {"a": 100, "b": 200, "c": 9_900}
+rows = {"a"}
+for key, uploaded in files.items():
+    print(key, "| known:", key in rows, "| age:", now - uploaded)
+```
+
+```output
+a | known: True | age: 9900
+b | known: False | age: 9800
+c | known: False | age: 100
+```
+
+"a" is known, "c" is only 100 seconds old, and only "b" may be deleted.
+
+```predict
+Q: The nightly job had no minimum age. What would go wrong?
+- Nothing, a file without a row is always rubbish >> Think of the moment between storing the file and saving the row.
++ It could delete a file whose row is just about to be saved >> Then the job itself would cause the damage it is supposed to prevent.
+- It would take too long >> It would even be a little faster.
+```
 
 ```build
 === task
-Write the nightly job. Return the keys that are safe to delete: files with **no row** that are also **older than an hour**. Sort them.
+`orphans(files, rows, now, grace)` returns all keys at the moment. `files` maps each key to the time of the upload, and `rows` contains the keys the database knows.
+
+Return only those that are **not** in `rows` and are older than `grace` seconds, in sorted order.
 === starter
 def orphans(files: dict, rows: set, now: float, grace: float = 3600) -> list[str]:
     """files maps storage key -> upload time in seconds. rows holds the keys the database knows."""
@@ -49,6 +86,12 @@ def orphans(files: dict, rows: set, now: float, grace: float = 3600) -> list[str
     """files maps storage key -> upload time in seconds. rows holds the keys the database knows."""
     return sorted(key for key, uploaded in files.items() if key not in rows and now - uploaded > grace)
 ```
+
+## What you have now
+
+An order that survives any crash: first the file, then the row, and every night the cleaner. Remember this sentence, because reviewers like to ask about it.
+
+The database and the file store both need an address and a password. What if one of these is missing?
 
 ```play Run the sweep
 look :: A file without a row may be rubbish, or an upload that is still running.

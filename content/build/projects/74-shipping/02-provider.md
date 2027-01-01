@@ -1,28 +1,78 @@
 ---
-title: Talk to a real model
+title: Call a real model, and check how it ended
 stage: Fit for a server
 file: provider.py
 gives: One function for all model calls, for the real API and for tests
 prod: Most AI codebases have a file like this. When you switch models, or a limit changes, or the API adds a new way to stop, this should be the only file you touch.
 deep: model-apis#The shape of a request | model-apis#Every way a reply can end
 ---
-This is the real call. The `anthropic` package has a client object, and you give it a model, a [[system-prompt]], the messages and an upper limit for the answer.
+Until now, functions have pretended to be models. Here is the real call. The package `anthropic` gives you a client, and you tell it four things: which model, the rules ([[system-prompt]]), the messages, and how long the answer may be at most.
 
-Two habits separate production code from a demo:
+For this project, `FakeClient` has exactly the same shape. So look at what comes back:
 
-- **The client comes from outside.** `Claude(client, …)` does not care whether it is the real one or a stand-in. So your tests need no internet and cost nothing. This is called **dependency injection**, a big word for a parameter.
-- **Look at how the answer ended** before you use it. The [[stop-reason]] may say that it was cut off, or that the model declined. Both arrive as a perfectly normal reply with status 200.
+```python
+from world import FakeClient
+
+reply = FakeClient().beta.messages.create(model="stand-in", max_tokens=100,
+    system="Be brief.", messages=[{"role": "user", "content": "How do I ask for vacation?"}])
+print("ended:", reply.stop_reason)
+for block in reply.content:
+    print(block.type, "|", getattr(block, "text", ""))
+print("tokens:", reply.usage.input_tokens, "+", reply.usage.output_tokens)
+```
+
+```output
+ended: end_turn
+thinking |
+text | Ask for vacation in the HR portal, two weeks ahead.
+tokens: 14 + 12
+```
+
+An answer is not simply a text. It consists of **blocks**, and the first one here is not even a text, but the model's thinking. So never take `content[0]`. Collect all the blocks of type `text`.
+
+## How did it end?
+
+Even more important is the [[stop-reason]]:
+
+| `stop_reason` | What it means |
+|---|---|
+| `end_turn` | finished |
+| `max_tokens` | cut off, because the limit was reached |
+| `refusal` | the model declined |
+
+In all three cases, the server answers with 200, "everything all right". Only this field shows you whether you can use the text.
 
 ```predict
 Q: `stop_reason` is `max_tokens`. What do you have in your hands?
 - A complete answer that is a bit long >> Then it would say `end_turn`.
-+ An answer that stops in the middle, perhaps of a sentence or a number >> Never save it as if it were complete. "The dose is 10" may have been "The dose is 100".
++ An answer that stops in the middle, perhaps of a sentence or a number >> Never store it as if it were complete. "The dose is 10" may have been "The dose is 100".
 - An error, so there is no text >> There is text. That is what makes it dangerous.
+```
+
+## The client comes from outside
+
+`Claude(client, ...)` does not create the client itself. You hand it over. So in a test it can be the stand-in, and in production the real one, and the class does not notice. This is called **dependency injection**, a big word for a parameter:
+
+```python
+class Greeter:
+    def __init__(self, client):
+        self.client = client
+    def greet(self):
+        return self.client("hello")
+
+print(Greeter(str.upper).greet(), Greeter(str.title).greet())
+```
+
+```output
+HELLO Hello
 ```
 
 ```build
 === task
-`Claude.ask(system, question)` calls `client.beta.messages.create` and returns `{"ok", "text", "why", "tokens"}`. Join the text of all blocks of type `text`. `ok` is True only for `end_turn`. For `max_tokens`, `why` is `"cut off"`, and for `refusal` it is `"declined"`. `tokens` is input plus output.
+In `ask`, two things are too trusting:
+
+1. It takes the first block. Join the `text` of all blocks whose `type` is `"text"`.
+2. It always says `"ok": True`. That is only right if `stop_reason` is `"end_turn"`.
 === starter
 ENDED = {"end_turn": "", "max_tokens": "cut off", "refusal": "declined"}
 
@@ -97,8 +147,12 @@ def make_client(config):
     return anthropic.Anthropic(api_key=config.api_key, timeout=config.timeout, max_retries=2)
 ```
 
-## Two lines you may wonder about
+## What you have now
 
-`betas` and `fallbacks` belong together. If the model declines a request for safety reasons, the API may let another Claude model answer instead. If that one declines too, you still get `refusal`, so keep the check.
+A single place in your program that knows how to talk to a model. If you change the model or the provider, only this file changes.
 
-`max_retries=2` in the client repeats requests that failed for a passing reason, with [[backoff]]. So do **not** build a second loop around it. Three times three are nine calls.
+Two lines in it need an explanation. `betas` and `fallbacks` belong together: if the model declines a request for safety reasons, another Claude model may answer instead. If that one declines too, you still get `refusal`, so keep the check.
+
+And `max_retries=2` repeats requests that failed for a passing reason, with [[backoff]]. So do **not** build a second loop around it, or three times three makes nine calls.
+
+The program can start and answer. Who looks after it when you are asleep?

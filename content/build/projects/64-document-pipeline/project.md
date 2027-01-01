@@ -1,8 +1,8 @@
 ---
 title: A document factory
 level: Large
-summary: Ten thousand scanned pages hit the inbox every night. Parsing one document is straightforward; processing all of them once, surviving mid-run crashes, pacing concurrent workers, and routing doubtful cases to humans is real systems engineering.
-teaches: Classification, checkpoints, bounded concurrency, human review, straight-through rate
+summary: Every night, ten thousand scanned pages arrive. Reading one document is easy. Processing all of them exactly once, surviving a crash at three in the morning, and showing people only the doubtful ones is real engineering.
+teaches: Recognising documents, avoiding duplicates, checkpoints, a limited number of workers, checks by people, straight-through rate
 milestones: The parts that do the work :: One pile of pages becomes sorted records | The working program :: A night of work survives crashes, and people check the rest
 run: python run.py
 brief: document-pipeline
@@ -28,21 +28,41 @@ view.lanes([(f"Worker {w + 1}", s, e, f"document {i + 1}") for i, (w, s, e) in e
 view.figures([("Without a person", f"{auto} of {len(docs)}")])
 ```
 
-## Where you see this in real products
+## What you will build
 
-Batch document processing rarely makes flashy demos, yet it accounts for a large share of the real economic value in applied AI:
+In the evening, somebody puts the day's mail through a scanner. The result is one long file: an invoice of two pages, a contract, two more invoices, and a photo of a cat. In the morning, the invoices should be in the books, and only the ones that raise questions should be on somebody's desk.
 
-- **High-volume operations.** Insurance claims, supplier invoices, mortgage applications, clinical intake forms, and customs declarations arrive as messy multi-page packets every day. Splitting packets into individual documents, extracting fields, validating totals, and routing edge cases to specialists saves thousands of hours of manual keying.
-- **Cloud extraction APIs.** Managed services like AWS Textract, Google Document AI, and Azure Document Intelligence handle the optical reading step well, yet they are only one link in the chain. Checkpointing progress, bounding worker concurrency, preventing duplicate processing, and managing the human review queue still belong to your pipeline.
+You build the program that works in between. It separates the documents, reads them, decides which ones are clear, and hands over the rest, with a reason. If the server crashes in the middle of the night, it continues at the very place where it stopped.
 
-## What to look for on an engineering team
+The scans and the reader are stand-ins in `mailroom.py`. The reader gives a value and says how sure it is, as a real model would.
 
-Ask for two paired metrics right away: the **straight-through rate** (what percentage of documents flow all the way through without human intervention?) and its shadow twin, the **silent error rate** (how many of those auto-approved documents turned out to be wrong when audited?). Optimizing straight-through rate alone is easy: you just lower the confidence threshold and ship bad data downstream. Even better, ask for access to the human review screen and spend an hour working the queue yourself. Seeing real crooked scans and ambiguous layouts firsthand reveals failure modes no metrics dashboard ever captures.
+## Before you start
 
-## Production stack, trade-offs, and what blows up
+You need dictionaries, functions as values, and a little SQL. **A data extractor** shows how one document is read. Here it is about thousands of them. What is needed from other projects is explained again.
 
-The pure-Python batch runner you build here schedules jobs in memory; production pipelines pair durable workflow engines (**Temporal**, **Prefect**, **Celery**, or **AWS Step Functions**) with object storage (**S3/GCS**), **Postgres** state tables, and specialized extractors (**AWS Textract**, **Google Document AI**, **Docling**, or vision LLMs like **Gemini Flash**/**Claude**). Dedicated OCR APIs are cheap and deterministic on standard tax and invoice templates, while multimodal LLMs handle messy handwriting and arbitrary layouts better, at higher cost and lower predictability unless paired with strict schema validation.
+## How the lessons connect
 
-- **Unbounded concurrency against model APIs:** Spawning 500 workers for an overnight packet drop trips provider rate limits immediately, wasting hours in backoff loops and missing morning SLAs.
-- **No per-stage checkpointing or idempotent writes:** When a worker OOMs on page 480 of a 500-page PDF, restarting from scratch re-bills every LLM call and inserts duplicate claims or ledger entries downstream.
-- **Uncalibrated confidence thresholds:** Routing too few edge cases to humans corrupts ERP and billing tables; routing too many buries reviewers under a backlog that never drains.
+You follow the pile of paper through the night:
+
+1. **Separate** (lesson 1): where does one document end and the next begin?
+2. **Once only** (lesson 2): recognise what has already been processed.
+3. **Do not begin again** (lesson 3): write down each finished step.
+4. **Fast enough** (lesson 4): several at once, but not all.
+5. **Ask people** (lesson 5): only where there is doubt.
+6. **The program** (lessons 6 to 8): the notes in a database, the whole night, and the list for the morning.
+
+## Why this matters at work
+
+Such systems are not often shown in presentations, but companies earn a lot of money with them: claims at an insurance company, invoices, applications for loans, customs papers. Services such as AWS Textract or Google Document AI do the reading. Everything around it is still your job.
+
+If you join such a team, ask for two numbers that belong together. How many documents go through without a person ([[straight-through-rate]])? And how many of **those** were wrong? The first is easy to improve if nobody asks about the second.
+
+## In production
+
+Larger systems use programs such as Temporal, Airflow or AWS Step Functions for the steps. The files are in an object store, and the state is in PostgreSQL.
+
+What goes wrong most often:
+
+- **Too many at once.** 500 workers start, the provider refuses, and half of the night is spent waiting.
+- **No notes in between.** A crash at page 480 of 500, and everything is read and paid for again.
+- **The wrong limit for doubt.** Too low, and mistakes get into the books. Too high, and people check everything as before.

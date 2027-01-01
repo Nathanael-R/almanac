@@ -1,18 +1,71 @@
 ---
-title: The cheapest prompt that is good enough
+title: Compare prompts: accuracy against cost
 stage: The working program
 file: trial.py
 gives: A decision between prompts, with numbers behind it
 prod: Prompt tools sell this as "experiments" or "playground comparisons". The code for it is short. The hard part is collecting good test cases, and the best ones come from things that went wrong for your own users.
 deep: prompting#Improve with evidence | evaluation
 ---
-Suppose your team has four competing prompt drafts: a bare question, a crisp formatting rule, a step-by-step instruction, and a dramatic paragraph begging the model to *"take a deep breath and be a world-class expert"*. Eyeballing two outputs and declaring a winner by gut feel is how verbose, expensive prompts sneak into production without actually beating simpler ones.
+Four colleagues have four prompts. One is short, one asks for the steps, and one begs the model to take a deep breath because this is very important. Everybody has tried theirs twice and is convinced. You settle it with a test.
 
-Running every variant across the same test cases (multiple times per case to smooth out sampling luck) replaces taste with numbers. Crucially, you must count **both** prompt and reply tokens (step-by-step replies are longer!) and allow a small tie margin: if two prompts score within a few percent of each other, pick the cheaper one every time.
+## A fair competition
+
+- **The same questions for everybody**, with known answers.
+- **Several tries for each question.** The model draws lots, so a single try can be good or bad luck.
+- **Count the tokens too.** Tokens are the price, and both directions count: what you send, and what comes back.
+
+The second point is easily forgotten. "Think step by step" is only four words long, but the answer to it is not:
+
+```python
+from pupil import PROBLEMS, ask, tokens
+
+question = PROBLEMS[0][0]
+for tail in ['End with "Answer: <number>".', 'Work step by step. End with "Answer: <number>".']:
+    prompt = f"{question}\n{tail}"
+    print(tokens(prompt), "sent,", tokens(ask(prompt)), "received")
+```
+
+```output
+24 sent, 2 received
+29 sent, 8 received
+```
+
+With real providers, received tokens cost several times as much as sent ones.
+
+## Who wins?
+
+Not simply the one with the most right answers. If one prompt has 92% and another 90%, the difference may be luck. If the second costs a quarter, take that one. So:
+
+1. Find the best share.
+2. Keep all rows that are close to it, within a **margin**.
+3. Of those, take the cheapest.
+
+`max` and `min` accept a `key`, a function that says what to compare:
+
+```python
+rows = [{"name": "tall", "size": 9}, {"name": "small", "size": 2}]
+print(min(rows, key=lambda r: r["size"])["name"])
+print(max(r["size"] for r in rows))
+```
+
+```output
+small
+9
+```
+
+```predict
+Q: Prompt A has 92% right with 400 tokens, and prompt B has 60% right with 90 tokens. The margin is 5%. Which one is chosen?
++ A >> B is far away from the best share, so it is not even considered. Being cheap does not help if the answers are wrong.
+- B, it is much cheaper >> The price only decides between prompts that are about equally good.
+- Neither >> There is always a best share, so at least one prompt is within the margin.
+```
 
 ```build
 === task
-`trial` asks every question in `cases`, a list of `(question, right answer)`, `runs` times with seeds 0, 1, …. A variant is a name and a text that is added after the question. Return one row for each: `{"name", "right", "tokens"}`, the share of right answers and the average tokens of prompt plus reply. `choose` takes every row within `margin` of the best share and returns the **cheapest** of them.
+Two things are wrong:
+
+1. In `trial`, count the tokens of the reply as well.
+2. `choose` returns the prompt with the best share. Return the **cheapest** row in `close` instead.
 === starter
 from pupil import PROBLEMS, tokens
 from reasoning import read_answer
@@ -79,6 +132,12 @@ def choose(rows: list[dict], margin: float = 0.05) -> dict:
     close = [r for r in rows if r["right"] >= best - margin]
     return min(close, key=lambda r: r["tokens"])
 ```
+
+## What you have now
+
+A decision that nobody has to argue about. In the experiment you can see how little flattery and drama achieve. The test cases are the valuable part. The best ones come from things that went wrong for real users.
+
+This comparison should not depend on somebody remembering to run it. The last lesson turns it into a command that can stop a bad prompt.
 
 ```play Let them compete
 look :: Flattery and drama cost tokens on every call. Do they earn them? With 2 runs, reload the idea of luck.

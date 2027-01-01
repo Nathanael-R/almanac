@@ -1,18 +1,66 @@
 ---
-title: Find where it fails
+title: Slices: find where it fails
 stage: The parts that do the work
 file: report.py
 gives: The weak spot that the average was hiding
 prod: Look at each [[slice]] of the results: language, customer type, document type, length. A new model can score better overall and still be much worse for one group.
 deep: evaluation#Slices | evaluation#What to tell your manager
 ---
-An overall pass rate of 83% sounds reassuringly uniform, yet a single average can hide a disaster in plain sight. It might mean steady 83% quality across the board, or it might mean 100% in English and 20% in Spanish, which is the exact kind of silent failure that fills your support inbox the morning after a launch.
+Version B passes 83% of the questions. That can mean "a small mistake here and there". It can also mean "perfect in English, useless in Spanish". The average is the same, but in the second case the Spanish customers write to you on the day after the release.
 
-Two breakdowns expose what the headline hides. First, group scores by tag (keeping the sample count `n` next to every rate so 50% on two cases never looks like a crisis). Second, when comparing two runs, match every single case by ID to list exactly what got **fixed** and what **broke**, because a net gain of +1 might really be four wins paid for by three angry regressions.
+## Look at groups
+
+Every case has tags, such as `maths`, `facts` or `spanish`. Calculate the result for each tag separately. Such a group is called a [[slice]].
+
+A case with two tags belongs to both groups. `setdefault` helps with collecting: it returns the list for a key, and creates it first if it is not there yet:
+
+```python
+groups = {}
+for tags, passed in [(["facts"], 1), (["facts", "spanish"], 0), (["maths"], 1)]:
+    for t in tags:
+        groups.setdefault(t, []).append(passed)
+print(groups)
+```
+
+```output
+{'facts': [1, 0], 'spanish': [0], 'maths': [1]}
+```
+
+Always show how many cases a group has. 50% of two questions means that one was wrong, which is not a crisis.
+
+## Compare case by case
+
+The new version passes one question more than the old one. That sounds like a small step forward. It can also be four repaired and three broken ones:
+
+```python
+before = {"q1": 1, "q2": 1, "q3": 0, "q4": 0}
+after = {"q1": 1, "q2": 0, "q3": 1, "q4": 1}
+print(sum(before.values()), "->", sum(after.values()))
+print("fixed:", [q for q in after if after[q] > before[q]])
+print("broke:", [q for q in after if after[q] < before[q]])
+```
+
+```output
+2 -> 3
+fixed: ['q3', 'q4']
+broke: ['q2']
+```
+
+Behind `q2` are people for whom it worked yesterday. They notice a step back far more than the others notice a step forward.
+
+Compare by **id**, never by position in the list. As soon as somebody adds a question, the positions no longer fit.
+
+```predict
+Q: The average rises from 80% to 84%. Which finding would still make you stop the release?
+- Two of the questions were repaired >> That is good news.
++ The group "spanish" fell from 90% to 40% >> The average hides it, because the group is small. For its users the product no longer works.
+- One group has only three cases >> Then you should add cases, but this alone is no reason to stop.
+```
 
 ```build
 === task
-`by_tag` gives pass rate and number of cases for each tag. `changed` compares two runs by id and returns which cases were `fixed` and which `broke`.
+1. `by_tag(results)` returns for each tag `{"rate": share passed, "n": number of cases}`.
+2. `changed(before, after)` compares two runs by `id`, and returns the lists `fixed` and `broke`. Ignore cases that did not exist before.
 === starter
 def by_tag(results: list[dict]) -> dict[str, dict]:
     return {}
@@ -44,6 +92,12 @@ def changed(before: list[dict], after: list[dict]) -> dict[str, list[str]]:
     both = [r for r in after if r["id"] in old]
     return {"fixed": [r["id"] for r in both if r["passed"] > old[r["id"]]], "broke": [r["id"] for r in both if r["passed"] < old[r["id"]]]}
 ```
+
+## What you have now
+
+You see what the average hides: weak groups, and people for whom things got worse. Read the broken cases one by one. It takes ten minutes and usually shows the cause.
+
+The tools are ready. From here on, it is about making others use them, starting with the questions themselves.
 
 ```play From A to B
 ===

@@ -1,25 +1,74 @@
 ---
-title: Reserve, then settle
+title: Budgets: reserve first, then settle
 stage: Nobody spends it all
 file: ledger.py
 gives: A budget that holds, even with a hundred requests at the same time
 prod: Hotels do this when they hold money on your card. The line to look at is `UPDATE ... WHERE`, because it checks and changes in **one** step. If you `SELECT` first and `UPDATE` after, two servers can both spend the last dollar, and you'll never see it happen on your laptop.
 deep: cost-and-latency#Budgets that act | reliability#Do it once
 ---
-You know what a request costs only at the **end**, when the answer is written. If you ask "is there money left?" at the start and book at the end, a hundred requests that run together all see the same free dollar.
+You know what a request has cost only at the **end**, when the answer is written. If you ask "is there any money left?" at the beginning and book the amount at the end, there is a gap. A hundred requests running at the same time all see the same free dollar.
 
-So: **reserve** the most it could cost. Afterwards **settle** the real amount, and the rest is free again.
+Hotels solve this in a simple way. On arrival, they block an amount on your card. On departure, they charge what it really cost, and release the rest.
+
+- **reserve**: block the most that it could cost.
+- **settle**: book the real price, and free the rest.
+
+```python
+cap, spent, held = 100, 0, 0
+held += 80
+print("free while running:", cap - spent - held)
+held -= 80
+spent += 25
+print("free afterwards:   ", cap - spent - held)
+```
+
+```output
+free while running: 20
+free afterwards:    75
+```
+
+## Check and change in one step
 
 ```predict
-Q: Two requests arrive together. One dollar is left, each could cost 80 cents. The code reads the balance, compares, then writes. What can happen?
+Q: Two requests arrive together. One dollar is left, and each could cost 80 cents. The code reads the balance, compares, then writes. What can happen?
 - The second is refused >> Only if the first has finished writing before the second reads.
-+ Both read "one dollar left", and both go through >> A [[race-condition]]. The gap between reading and writing is short, and with enough traffic someone always falls into it.
++ Both read "one dollar left", and both go through >> A [[race-condition]]. The gap between reading and writing is short, but with enough traffic somebody always falls into it.
 - The database reports an error >> It does not know that your two statements belong together. You have to tell it.
 ```
 
+In a database, the condition can be part of the change itself. `rowcount` then says whether it matched:
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("create table budget (team text, cap int, spent int, held int)")
+db.execute("insert into budget values ('search', 100, 0, 0)")
+for amount in [80, 80]:
+    done = db.execute("update budget set held = held + ? where team = 'search' and spent + held + ? <= cap", (amount, amount))
+    print(amount, "->", "reserved" if done.rowcount == 1 else "refused")
+```
+
+```output
+80 -> reserved
+80 -> refused
+```
+
+There is no gap here any more. Nobody can slip in between the question and the change.
+
+## Two things that go wrong
+
+**Settled twice.** If an error leads to a second call, the price must not be booked again. So close the ticket first, with the condition "only if it is still open", and stop if nothing matched. That makes it [[idempotency|idempotent]].
+
+**Never settled.** If a server crashes in the middle, the money stays blocked for ever. So old reservations are closed after a while. At the full amount, because perhaps the provider did answer. If you are not sure about money, assume that it is gone.
+
 ```build
 === task
-The two tables are given. `reserve` adds `amount` to `held` in **one** `UPDATE` that only matches if spent + held + amount fits under `cap`. It returns a ticket, or `None`. `settle` closes a ticket once: `held` goes down by the reserved amount, `spent` goes up by the real cost. A second settle does nothing. `expire` closes tickets older than `seconds` at their full amount and returns how many.
+The two tables are given. Complete `Ledger`:
+
+1. `reserve(team, amount)`: one `update` with the condition, as in the example. If nothing matched, return `None`. Otherwise add a row to `hold`, and return its id as a ticket.
+2. `settle(ticket, real)`: close the ticket, only if it is open. If it was not, stop. Then lower `held` by the reserved amount, and raise `spent` by the real one.
+3. `expire(seconds)`: settle all open tickets that are older, at their full amount. Return how many there were.
 === starter
 import threading
 
@@ -134,6 +183,8 @@ class Ledger:
         return len(old)
 ```
 
-`with self.db` is a [[transaction]]: either both statements happen or neither does. The lock is there because several threads share one connection. With Postgres you would have a pool of connections and no lock, and the same `update` would still be safe.
+## What you have now
 
-**Why close lost tickets at the full amount?** We do not know what happened. Perhaps the provider did answer and will charge for it. When unsure about money, assume it is gone.
+A budget that holds even with a hundred requests at the same time. `with self.db` is a [[transaction]]: both statements happen, or neither.
+
+A budget protects the month. It does not protect the next minute.

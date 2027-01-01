@@ -1,7 +1,7 @@
 ---
 title: ContextTrace: answers from company documents
 level: Large
-summary: Build the AI system companies ask for most: a grounded assistant that answers questions over private documents with verifiable citations, and knows when to say "I don't know." Across 40 files, you take it from raw uploads to a running service.
+summary: Build the AI system that companies ask for most: an assistant that answers questions from private documents, shows where each answer comes from, and says "I don't know" when it does not. From the first upload to a running service, in 40 lessons.
 teaches: RAG from end to end, plus the software around it that makes it survive real users
 brief: contexttrace
 run: python serve.py
@@ -16,21 +16,47 @@ r = ask(question)
 view.message("Answer", r["answer"], "good" if r["state"] == "answered" else "")
 ```
 
-## Where you see this in real products
+## What you will build
 
-Retrieval-augmented generation (RAG) is the most common architecture in enterprise AI because private knowledge changes constantly and fabricated answers break user trust immediately:
+An employee asks: "How many days of leave do I get?" The answer is on page 12 of a handbook that no language model has ever read. Your system finds the right paragraph, gives it to a model, and shows the answer together with its source. This is [[rag|retrieval-augmented generation]], or RAG for short.
 
-- **Workplace search and support assistants.** Products like Glean, Notion AI, and Zendesk's help bots (plus the internal "ask our wiki" assistant almost every company builds) all rely on this exact end-to-end pipeline: ingesting files cleanly, combining keyword and vector search, reranking candidates, and grounding answers in retrieved passages.
-- **High-stakes domains.** In legal review, clinical guidelines, compliance, and technical support, a fluent paragraph without clickable, verifiable citations is unusable. Equally important is abstention: refusing cleanly when the evidence is missing or weak instead of guessing.
+The first version of such a system can be written in an afternoon. The other 90% of the work is what happens after that: a file is uploaded twice, a server crashes in the middle, a second customer must not see anything of the first, and somebody asks a question that no document answers. That is why this project has 40 lessons.
 
-## What to look for on an engineering team
+The two outside services, the embedding model and the language model, are small stand-ins in `toolkit.py`. So everything runs in your browser. At the end you replace two functions, and it is real.
 
-When a RAG assistant gives a wrong answer, avoid jumping straight to the system prompt. Instead, take one real failure and trace it backward through the pipeline: *was the right document even indexed, did retrieval fetch the right chunk, did that chunk survive reranking and the token budget, or did the model see the answer and ignore it?* Pinpointing the exact stage where the truth was lost tells you where to invest your time. On most teams, the bottleneck turns out to be chunking or retrieval while people are rewriting the prompt for the tenth time.
+## Before you start
 
-## Production stack, trade-offs, and what blows up
+Do **A vector database from scratch** and **An evaluation lab** first if you can. Their ideas come back here, with a short reminder each time. You need dictionaries, classes and exceptions. No experience with databases or servers is needed.
 
-The pure-Python pipeline you build here stores chunks and embeddings in SQLite; production teams graduate to **PostgreSQL with `pgvector` + `pg_search` (BM25)** for unified transactional integrity, or dedicated hybrid engines like **Qdrant**, **Turbopuffer**, **Weaviate**, and **Elasticsearch**, paired with **Cohere Rerank** or cross-encoder rerankers and **Unstructured**/**Docling** parsers. Staying inside Postgres keeps permissions and transactions simple up to tens of millions of chunks, while dedicated vector and search clusters buy lower tail latency and independent scaling at the cost of dual-write sync bugs.
+## How the lessons connect
 
-- **Dropping ACLs at retrieval time:** Indexing documents without enforcing source permissions lets any user's query surface HR salaries or legal drafts from another department, an immediate cross-tenant or internal data leak.
-- **Silent retrieval decay after parser or embedding upgrades:** Changing chunk sizes or swapping embedding models without re-indexing older documents leaves stale vectors stranded, degrading answer accuracy while HTTP 200s stay green.
-- **Missing abstention thresholds:** Forcing the model to answer when reranker scores are flat turns missing documentation into confident, cited-looking hallucinations that destroy user trust.
+The project follows a document on its way through the system:
+
+1. **Take in a document** (lessons 1 to 3): accept files without duplicates or lost data.
+2. **Cut it into chunks** (4 and 5): pieces that can be found and understood.
+3. **Make it searchable** (6 to 11): by meaning, by words, and both together.
+4. **Index it by itself** (12 to 14): in the background, even through crashes.
+5. **Answer, or say no** (15 to 19): only from allowed documents, with checked sources.
+6. **Prove it works** (20 to 23): with numbers you can trust.
+7. **Run it for real** (24 to 29): see, pay for, and protect it.
+8. **Give it hands** (30 and 31): several searches, and actions with permission.
+9. **Ship it and keep it healthy** (32 to 34): release carefully, and find what to fix next.
+10. **One running service** (35 to 40): a database, a worker, an API and a web page.
+
+You need not do it in one go. Each part ends with something that works, so these are good places for a break.
+
+## Why this matters at work
+
+Nearly every company builds something like this: an assistant for its own wiki, help for customers, a search through contracts. It is probably the most frequent AI project of all.
+
+If such a system gives a wrong answer, most people change the prompt. Better to follow one question all the way through. Was the document there at all? Was the right piece found? Did it reach the model? Usually the mistake happened long before the model.
+
+## In production
+
+Many teams keep the documents and the vectors in PostgreSQL, with an extension for vectors. Others use a separate search engine. PDF files are taken apart by special programs, and that is often more work than the AI.
+
+What goes wrong most often:
+
+- **Permissions are forgotten in the search.** Suddenly somebody can ask about their colleagues' salaries.
+- **Old and new vectors are mixed.** After a change of the embedding model, the search gets worse, without any error.
+- **The system must always answer.** Then it invents what is missing, and sounds just as sure.

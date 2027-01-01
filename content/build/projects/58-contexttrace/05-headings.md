@@ -1,5 +1,5 @@
 ---
-title: Give each chunk its context
+title: Give each chunk its heading and origin
 stage: Cut it into chunks
 file: sections.py
 node: chunk
@@ -9,18 +9,64 @@ deep: chunking#Give each chunk its context | chunking#Keep metadata from the sta
 repo: text_chunking.py
 probe: def chunk_text_with_headings :: You already attach headings here. Your saved results show it worked: Hit@1 rose to 1.0.
 ---
-"Requests must be submitted 14 days before the start date." Requests for *what*? Cut from its page, a sentence loses its subject. In your first runs, bare headings like `REMOTE WORK POLICY` were found as chunks of their own, with no text to answer from. You fixed that by gluing the heading on.
+"Requests must be submitted at least 14 days before the start date." Requests for what? In the handbook, the heading above says "ANNUAL LEAVE POLICY". In the chunk, this information is lost. Somebody who asks about vacation may never find this sentence, although it is the answer.
+
+The solution is simple and works surprisingly well: write the heading in front of each chunk. Then it becomes part of the text that is searched. This is called **contextual chunking**.
+
+## Recognise headings
+
+In the handbook, headings are written in capitals. That is easy to check:
+
+```python
+from sections import is_heading
+
+for line in ["ANNUAL LEAVE POLICY", "Employees receive 25 days.", "OK"]:
+    print(is_heading(line), "|", line)
+```
+
+```output
+True | ANNUAL LEAVE POLICY
+False | Employees receive 25 days.
+False | OK
+```
+
+Such a rule of thumb fits this handbook and not every document. Word and web pages say themselves what is a heading, so use that when you have it.
+
+## A heading below a heading
+
+Sometimes one heading follows directly after another: first "BENEFITS", then "ANNUAL LEAVE". If you simply remember the last one, the first is lost, and with it the information that leave is a benefit. So join them: `BENEFITS > ANNUAL LEAVE`.
+
+How do you know that you are in this situation? There has been no text since the last heading:
+
+```python
+heading, body = "BENEFITS", []
+line = "ANNUAL LEAVE"
+if "".join(body).strip():
+    heading = line
+else:
+    heading = f"{heading} > {line}" if heading else line
+print(heading)
+```
+
+```output
+BENEFITS > ANNUAL LEAVE
+```
+
+## Metadata: write it down now, or never
+
+You will need more than the text later. Which document is this from? At which position? With which method was it cut? Such information about a text is called [[metadata]]. If you do not note it now, you will have to process all the documents again.
 
 ```predict
 Q: Which chunk will be found for "How early must I ask for vacation?"
-- "Requests must be submitted at least 14 days before the start date." >> It has the answer, but it never mentions leave. To the search it could be about anything.
-+ "ANNUAL LEAVE POLICY. Requests must be submitted at least 14 days before the start date." >> The heading carries the subject into the chunk. This is called a contextual chunk.
-- "ANNUAL LEAVE POLICY" >> It matches the subject well and answers nothing. It takes a place from a useful chunk.
+- "Requests must be submitted at least 14 days before the start date." >> It has the answer, but does not mention leave. For the search, it could be about anything.
++ "ANNUAL LEAVE POLICY. Requests must be submitted at least 14 days before the start date." >> The heading brings the subject into the chunk.
+- "ANNUAL LEAVE POLICY" >> It fits the subject and answers nothing. It would take the place of a useful chunk.
 ```
 
 ```build
 === task
-Two things. **Fix:** a heading directly followed by another heading is lost, so keep both, as `PARENT > CHILD`. **Add:** return each chunk with its [[metadata]].
+1. In `extract_sections`, keep a heading that is directly followed by another one, as `PARENT > CHILD`. A heading after some text starts afresh.
+2. In `make_chunks`, return a dictionary for each chunk with `id` (`doc#position`), `doc`, `position` (from 0), `heading`, `strategy` (`"headings-v2"`) and `content`.
 === starter
 from text_chunking import chunk_text
 
@@ -98,6 +144,12 @@ def make_chunks(doc_id: str, text: str, size: int = 30) -> list[dict]:
             })
     return out
 ```
+
+## What you have now
+
+Chunks that can be understood on their own, and that know where they come from. The second stage is finished.
+
+The pieces are good. The next stage is about finding the right one among thousands, and it begins with a question: how close are two texts in meaning?
 
 ```play Search with and without headings
 text q = How early must I ask for vacation? :: Question

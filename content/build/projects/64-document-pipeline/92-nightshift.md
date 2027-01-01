@@ -1,18 +1,73 @@
 ---
-title: The whole night, without anybody watching
+title: The night shift: one bad page stops nobody
 stage: The working program
 file: nightshift.py
 gives: Ten thousand documents in, each handled once, the odd ones set aside
 prod: In the morning, the operations team sees three piles: done, needs a person, and failed. Keep an eye on the middle one. People's time usually costs more than the model does.
 deep: orchestration | reliability | observability
 ---
-Split, read, decide, file. Every document gets a name made from its **content**, so the same scan sent twice is one document.
+Now you connect all the parts. For each document of the pile:
 
-And one rule for the night: a single bad page may never stop the other 9,999. After three tries it goes to a pile called **failed**, which is the [[dead-letter-queue]] of paper.
+1. Give it a **name** made from its content. A scan that is sent twice then has the same name.
+2. Has it been dealt with already? Then skip it.
+3. Count the attempt. Too many? Then put it aside.
+4. **Read** and **decide**, as steps with checkpoints.
+5. Write down the result.
+
+## A name made from the content
+
+```python
+import hashlib
+
+for text in ["INVOICE 1001", "INVOICE 1001", "INVOICE 1002"]:
+    print(hashlib.sha256(text.encode()).hexdigest()[:12])
+```
+
+```output
+5be69b664f05
+5be69b664f05
+6da4d8990092
+```
+
+Why not simply the position in the pile? Because tomorrow, page 1 is a different document. The program would think it had already dealt with it.
+
+## A single bad page
+
+One rule applies the whole night: a single page must never stop the other 9,999. So catch **every** kind of error for each document, and go on:
+
+```python
+from collections import Counter
+
+count = Counter()
+for page in ["fine", None, "fine"]:
+    try:
+        page.upper()
+    except Exception:
+        count["retry"] += 1
+        continue
+    count["done"] += 1
+print(dict(count))
+```
+
+```output
+{'done': 2, 'retry': 1}
+```
+
+Usually, catching everything is a bad habit, because it hides mistakes. Here it is right, since the error is counted, and the document stays marked as unfinished. It gets another chance in the next run. After three tries, it goes on a pile called `failed`. This is the paper version of a [[dead-letter-queue]].
+
+```predict
+Q: In the morning, it says: "9,950 automatic, 40 person, 10 failed". Which number do you look at first?
+- 9,950, because it is the largest >> It is nice, and there is nothing to do.
++ 10, because nobody else is going to look after these >> The 40 have somebody who works on them. The 10 will be forgotten if nobody asks, and behind each there is a customer.
+- 40, because that costs working time >> This is important over the weeks, but nothing is lost there.
+```
 
 ```build
 === task
-`work(pages, store, read, most)` splits the pages and handles each document: skip it if its status is `automatic`, `person`, `approved` or `failed`. Count the try with `begin`; more than `most` tries → `failed`. Run the steps `read` and `decide` with `run_steps`. Finish with the route as status, and with `fields` and `reasons` as detail. If a step raises, leave it as `working` for the next run and go on. Return a `Counter` of what happened (`skipped` and `retry` included).
+Two mistakes are in `work`:
+
+1. The name is made from the position of the pages. Make it from their **text**: join the pages of the document with line breaks.
+2. Only one very special error is caught. Every error in a document must lead to `retry`, and the others must go on.
 === starter
 import hashlib
 from collections import Counter
@@ -98,3 +153,9 @@ def work(pages: list[str], store, read, most: int = 3) -> Counter:
         count[result["route"]] += 1
     return count
 ```
+
+## What you have now
+
+A complete night. Call it a second time, and it does nothing, because everything has been dealt with. If it crashes, call it again. That is the most pleasant property a program for the night can have.
+
+In the morning, the people arrive.

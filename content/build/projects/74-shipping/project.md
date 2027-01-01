@@ -1,8 +1,8 @@
 ---
 title: From your laptop to real users
 level: Large
-summary: Take an AI service all the way from your laptop to live traffic. Wire up a real model API, validate config and secrets, add health probes and graceful shutdown, run CI checks, and roll out to 5% of users first with automatic rollback if errors spike.
-teaches: A real model API, configuration and secrets, health checks, graceful shutdown, database migrations, containers, CI/CD, canary releases, rollback
+summary: It works on your laptop. Now a hundred people are to use it, without you sitting beside it. You connect a real model, check settings, stop without losing an answer, and release new versions in small steps that undo themselves if something is wrong.
+teaches: A real model API, settings and secrets, health checks, graceful shutdown, database migrations, containers, CI/CD, canary releases, rollback
 milestones: Fit for a server :: The service starts only when it can work, and stops without losing an answer | Out to the users :: A release is one command, and a bad one undoes itself before most people notice
 run: python run.py demo
 ---
@@ -17,32 +17,51 @@ view.table(["Traffic to the new one", "Requests", "Errors", "Decision"], [(f"{s[
 view.figures([("Running now", r["running"], "good" if r["running"] == new else ""), ("People who met an error in the new one", sum(s["new"]["errors"] for s in r["stages"]))])
 ```
 
-## Where you see this in real products
+## What you will build
 
-Most AI projects do not fail at the model: they stall between "works on my laptop" and "stays healthy at noon on Tuesday with 400 concurrent users." Whether a team runs on Kubernetes, Cloud Run, Fly.io, Render, or GitHub Actions and Argo, the core machinery is always the same: safe secrets, health checks, graceful shutdown, migrations, CI gates, and canary rollouts.
+You have a small service that answers questions about the company. On your laptop it runs beautifully. Then comes the question: "Great, when can everybody use it?"
 
-## What to look for on an engineering team
+Between these two moments lies a whole profession. The key is missing on the server. The database has an old table. While you install the new version, thirty people lose their answer. And the new version has a mistake that you notice only when customers write to you.
 
-Ship a tiny change in your first week (even fixing a log typo) and watch it travel all the way to production. Then ask two revealing questions: **how do we roll back a bad release, and when did someone last test it?**
+You deal with all of this, one after the other. In the end, a release is a single command. It starts with 5% of the users, looks at the numbers, and goes back on its own if they are bad.
 
-## Production stack, trade-offs, and what blows up
+By default, a stand-in answers instead of a real model, so you can try everything for free. At the end you can connect a real one, without changing any code.
 
-The pure-Python service and release script you build here model config checks, graceful drains, and canary stages locally; production teams ship with **Docker**, **GitHub Actions**, and managed runtimes (**Cloud Run**, **Fly.io**, **ECS**) or **Kubernetes + Argo Rollouts**, pulling secrets from **AWS/GCP Secret Manager** or **Vault** and wiring **OpenTelemetry** metrics to rollback gates. PaaS platforms let small teams deploy safely in an afternoon, while Kubernetes buys GPU scheduling, VPC networking, and traffic splitting at real operational cost.
+## Before you start
 
-- **Hard-killing pods without graceful drain:** Sending `SIGKILL` mid-stream aborts 30-second SSE responses and leaves half-finished tool calls or orphaned database writes on every deploy.
-- **Deploying without canary gates or prompt-regression CI:** Pushing a "harmless" prompt or model-version bump straight to 100% of users turns a subtle formatting bug into a global outage.
-- **Missing upstream timeouts and max-token caps:** One hanging model API ties up every worker slot, starving health probes until the orchestrator enters an endless crash-restart loop.
+You should be confident with functions, classes and errors. It helps if you have seen SQL and a web service before. New words such as container or migration are explained when they appear.
+
+## How the lessons connect
+
+1. **Start properly** (lessons 1 and 2): check settings, and talk to a real model.
+2. **Live with a platform** (3 and 4): say how you are, and stop politely.
+3. **Change something** (5 to 7): the database, the decision to release, and the first 5%.
+4. **Out to the users** (8 to 11): pack it, run it as a service, release it, and one command for each job.
+
+## Why this matters at work
+
+Most AI projects do not fail because of the model. They fail between "it runs here" and "it runs on Tuesday at noon with 400 people". Whoever can close this gap is needed in every team.
+
+In your first week in a new job, change something tiny, and follow it all the way to the users. Then ask: how do we go back if a release is bad? And when did somebody last try this?
+
+## In production
+
+Small teams use platforms such as Cloud Run, Fly.io or Render, which take a lot of work off you. Larger ones run Kubernetes, with Argo Rollouts for releases in steps. Keys are in a secret manager, and GitHub Actions runs the checks.
+
+What goes wrong most often:
+
+- **Hard stops.** With each release, dozens of answers break off in the middle.
+- **"It is only the prompt."** A changed sentence goes to everybody at once, and ten other programs can no longer read the answers.
+- **No time limits.** A single hanging model call blocks everything, the platform thinks the server is dead, and restarts it again and again.
 
 ## Connect a real model
 
-With `MODEL=stand-in`, everything runs locally for free without internet. For a live model:
+With `MODEL=stand-in`, everything runs free of charge and without the internet. For a real one:
 
 1. `pip install anthropic`
-2. Create a key in the Claude Console and export it as `ANTHROPIC_API_KEY` (never commit it to git).
-3. Set `MODEL=claude-opus-5-6` and run `python run.py ask "How do I ask for vacation?"`.
+2. Create a key in the Claude Console, and set it as the environment variable `ANTHROPIC_API_KEY`. Never put it into git.
+3. Set `MODEL=claude-opus-5-6`, and call `python run.py ask "How do I ask for vacation?"`.
 
-Calls are billed per token. This service limits output via `MAX_TOKENS`; set a spending cap in the Console too.
+You pay per token. `MAX_TOKENS` limits the length of each answer. Also set a spending limit in the Console.
 
-## What this version leaves out
-
-A cloud account, HTTPS domain, and metrics dashboard. `python run.py files` writes a `Dockerfile` and GitHub workflow, so `docker build` works immediately.
+A cloud account, an address with HTTPS, and a page with graphs are not part of this project. But `python run.py files` writes a `Dockerfile` and a workflow for GitHub, with which you can go on.

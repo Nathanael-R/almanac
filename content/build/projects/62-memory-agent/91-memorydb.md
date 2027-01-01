@@ -1,18 +1,78 @@
 ---
-title: Memory that outlives the program
+title: A memory that outlives the program
 stage: The working program
 file: memorydb.py
 gives: Facts survive a restart, and the database itself forbids two truths
 prod: The index at the end of the schema makes sure the rule holds, whichever program is writing. If something must never happen, let the database refuse it, so you don't depend on every programmer remembering.
 deep: memory | architecture
 ---
-Your `Memory` lives in a list. Now the same four actions with a database behind them. One problem is new: two servers may save a fact for the same user in the same second. Then the user lives in Lagos **and** in Accra.
+Your `Memory` has everything it needs, except that it lives in a list. Now the same four actions get a database behind them. From the outside nothing changes: `put`, `current`, `history` and `forget` mean the same as before. So the rest of the program does not notice.
 
-A **partial unique index** forbids it: at most one row per user and key that has no end date.
+One problem is new. Two servers may save something for the same person at the same moment. Both see that there is no city yet, and both add one. Now Amara lives in Lagos **and** in Accra.
+
+## Let the database forbid it
+
+You could be careful in the code. But every program that ever writes into this table would have to be careful too. It is safer if the database itself refuses. A **unique index** says that something may occur only once. And with a condition, it applies only to some of the rows:
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("create table facts (user text, key text, value text, until int)")
+db.execute("create unique index one_truth on facts (user, key) where until is null")
+db.execute("insert into facts values ('a', 'city', 'Lagos', 20)")
+db.execute("insert into facts values ('a', 'city', 'Accra', null)")
+try:
+    db.execute("insert into facts values ('a', 'city', 'Oslo', null)")
+except sqlite3.IntegrityError as e:
+    print("refused:", e)
+```
+
+```output
+refused: UNIQUE constraint failed: facts.user, facts.key
+```
+
+There may be as many old cities as you like, but only one current one.
+
+By the way: in SQL, "nothing" is called `NULL`, and you ask for it with `IS NULL`. A comparison with `=` never matches it.
+
+## Two changes that belong together
+
+When somebody moves house, two things happen: the old fact ends, and the new one is added. If the program crashes in between, she lives nowhere. A [[transaction]] prevents this, and in Python it is only one line. `with db:` confirms everything at the end, or undoes everything after an error:
+
+```python
+import sqlite3
+
+db = sqlite3.connect(":memory:")
+db.execute("create table facts (value text)")
+db.execute("insert into facts values ('Lagos')")
+db.commit()
+try:
+    with db:
+        db.execute("delete from facts")
+        raise RuntimeError("crash in the middle")
+except RuntimeError:
+    print(db.execute("select value from facts").fetchall())
+```
+
+```output
+[('Lagos',)]
+```
+
+```predict
+Q: Why is the rule "only one current value" in the database, although `put` takes care of it anyway?
+- Because databases are faster >> Speed has nothing to do with it.
++ Because `put` can be right, and two of them at the same time can still produce two truths >> And next year somebody writes a second program that does not use `put` at all. The rule applies to it too.
+- Because it is shorter to write >> It is in fact one more line.
+```
 
 ```build
 === task
-`MemoryDB(path)` offers `put`, `current`, `history` and `forget` with the same meaning as `Memory`. An unchanged value only moves `seen`. A new value ends the old row and adds one, in a single transaction. `forget` really deletes, history included.
+Three things are wrong:
+
+1. The index applies to the wrong rows. A current fact is one whose `until` is `NULL`.
+2. In `put`, the changes have to be in **one** transaction.
+3. `forget` must really delete the rows, including the history.
 === starter
 import sqlite3
 
@@ -123,3 +183,9 @@ class MemoryDB:
         with self.db:
             self.db.execute("DELETE FROM facts WHERE user = ? AND (? IS NULL OR key = ?)", (user, key, key))
 ```
+
+## What you have now
+
+A memory that survives a restart, a crash, and a second server. If something must never happen, let the database refuse it, and you do not depend on everybody remembering it.
+
+Now it has to take part in a conversation.

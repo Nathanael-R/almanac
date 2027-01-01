@@ -1,18 +1,69 @@
 ---
-title: Let a person's knowledge win
+title: Verified queries: checked answers win
 stage: The working program
 file: verified.py
 gives: Questions somebody has checked always get the checked answer
 prod: Snowflake, Databricks and Looker sell this as "verified queries" or a "[[semantic-layer|semantic layer]]". If two teams report different revenue, they've usually defined it differently, and a better model won't fix that.
 deep: evaluation | datasets
 ---
-"Revenue" means paid orders without refunds. That was decided in a meeting, and it is in no table. A model guesses it right most of the time, and "most of the time" is not enough for the board.
+What is "revenue"? In this company it is paid orders without refunds, a decision made in some meeting. It is in no table. The model guesses it right most of the time, and that is not enough if the number goes to the board.
 
-So keep a list: question, right SQL, and who checked it. If a question is on the list, the model is not asked at all. The same list is your test set.
+## A list of checked questions
+
+So people who know write down the right query for important questions, together with their name. If a question is on this list, the model is **not asked at all**. The checked query answers it. All other questions go to the model, and the answer says so.
+
+Large providers sell this as "verified queries" or a [[semantic-layer]].
+
+## The same question, typed differently
+
+People write "What was our revenue in February?", or "  what was our REVENUE in february". Both must be found. So clean the question before you use it as a key:
+
+```python
+def key(question):
+    return " ".join(question.lower().split()).rstrip("? ")
+
+print(repr(key("What was our revenue in February?")))
+print(key("What was our revenue in February?") == key("  what was our  REVENUE in february"))
+```
+
+```output
+'what was our revenue in february'
+True
+```
+
+`rstrip("? ")` removes question marks and spaces at the end.
+
+## Check it before you save it
+
+A query on this list counts as the truth. A typing mistake in it would be an official wrong answer. So run each one before it is saved. If it fails, or finds nothing at all, refuse it:
+
+```python
+from readonly import run_query
+from shop import connect
+
+for sql in ["select id from orders where status = 'payed'", "select id from orders where status = 'paid'"]:
+    rows = run_query(connect(), sql)["rows"]
+    print("save" if rows else "refuse: this finds nothing", "|", sql)
+```
+
+```output
+refuse: this finds nothing | select id from orders where status = 'payed'
+save | select id from orders where status = 'paid'
+```
+
+```predict
+Q: The list of checked questions has a second use. Which?
++ It is a test set >> It contains questions with the right queries. Let the model answer them too, and you know how good it is at the questions people really ask.
+- It makes the database faster >> The queries take as long as before.
+- It teaches the model >> The model does not change. You could show it some of them as examples, but that is a different step.
+```
 
 ```build
 === task
-`Verified(path)` loads a JSON file. `add(db, question, sql, by)` runs the query first and refuses one that fails or finds nothing. `find(question)` ignores case, extra spaces and the question mark. `answer(db, question, ...)` uses the checked query if there is one (`checked_by` has the name), else `analyse` (`checked_by` is `None`). `pairs(model, schema)` gives `(model's sql, checked sql)` for `accuracy`.
+Two lines in `Verified` are wrong:
+
+1. `key` should ignore capitals, extra spaces, and a question mark at the end.
+2. `add` should refuse a query that finds no rows.
 === starter
 import json, os
 from analyst import analyse
@@ -107,3 +158,9 @@ class Verified:
     def pairs(self, model, schema: str) -> list[tuple[str, str]]:
         return [(model(r["question"], schema), r["sql"]) for r in self.known.values()]
 ```
+
+## What you have now
+
+A growing list of answers you can rely on. If two departments report different numbers, the list also shows why: they have two different definitions, and no model can decide between them.
+
+The analyst is reliable now. One step is missing: the people who are to use it do not write Python.

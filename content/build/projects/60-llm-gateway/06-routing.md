@@ -1,18 +1,66 @@
 ---
-title: Names that stay, models that change
+title: Model routing: names that stay, models that change
 stage: Stays up
 file: routing.py
 gives: Teams ask for "smart", and you decide what that means today
 prod: Models get retired every few months. If 40 services ask for `smart` and one table says what that means, you change one line. Let teams ask for an exact model as well, because some need it to stay the same for their tests.
 deep: choosing-a-model#More than one model | cost-and-latency#Routing
 ---
-If teams write `alpha-large` in their code, then on the day Alpha retires it you have to find and change every service. So they ask for a **purpose**: `smart` or `fast`. A table turns that into a list of real models, best first. This is [[model-routing]] in its simplest form.
+Forty services in your company have written `alpha-large` in their code. Now Alpha announces that this model will be switched off in two months. Somebody has to find and change all forty.
 
-The list also is the plan for a bad day: the second entry is who answers when the first cannot. But not every model can take every request. The small one from Beta reads only 32,000 tokens.
+So let the teams ask for a **purpose** instead: `smart`, or `fast`. A table says which real models that means today, best first. If something changes, you change one line. This is [[model-routing]] in its simplest form.
+
+## The table is also the plan for a bad day
+
+The second entry is the one that answers if the first cannot:
+
+```python
+routes = {"smart": ["alpha-large", "beta-large"], "fast": ["alpha-small", "beta-small"]}
+for name in ["smart", "beta-small", "smrt"]:
+    known = {"alpha-large", "alpha-small", "beta-large", "beta-small"}
+    print(name, "->", routes.get(name) or ([name] if name in known else []))
+```
+
+```output
+smart -> ['alpha-large', 'beta-large']
+beta-small -> ['beta-small']
+smrt -> []
+```
+
+An exact name is allowed too, and then means only this model. Some teams need that, so that their tests stay comparable. A name that nobody knows gives an empty list, and has to be refused.
+
+## Not every model fits
+
+Each model reads only a certain number of tokens, its [[context-window]]. The **answer** needs room in it as well. So compare it with the sum of both:
+
+```python
+from world import MODELS
+
+question, answer = 31_000, 4_000
+for name in ["alpha-small", "beta-small"]:
+    room = MODELS[name]["context"]
+    print(name, room, "| question fits:", room >= question, "| with answer:", room >= question + answer)
+```
+
+```output
+alpha-small 100000 | question fits: True | with answer: True
+beta-small 32000 | question fits: True | with answer: False
+```
+
+```predict
+Q: Somebody asks for `fsat`, a typing mistake. The gateway uses the best model for unknown names, "to be helpful". What happens?
+- The team notices the mistake >> How? Everything works.
++ It works, and costs forty times as much >> The large model is that much more expensive than the small one. Nobody finds out until the invoice. A clear 404 would have cost a minute.
+- The request fails >> That would be better, but it does not.
+```
 
 ```build
 === task
-`candidates` returns the names of the real models that may serve this request, in order. An exact model name is allowed and means only that model. Leave out models whose `context` is smaller than the size of the request plus `max_tokens`. Nothing in the table → 404 `unknown_model`. Nothing big enough → 400 `too_long`, with the limit in the message.
+`candidates(req, routes)` returns the names of the real models for this request, in order:
+
+1. A purpose gives its list, and an exact name gives only itself. Otherwise raise 404 `unknown_model`.
+2. Keep only models with room for `size(req) + req.max_tokens`.
+3. If none is left, raise 400 `too_long`, with the largest limit in the message.
 === starter
 from errors import GatewayError
 from messages import Request, size
@@ -58,6 +106,12 @@ def candidates(req: Request, routes: dict[str, list[str]]) -> list[str]:
         raise GatewayError(400, "too_long", f"{need} tokens with the answer, {req.model} takes {most}")
     return fits
 ```
+
+## What you have now
+
+Names that stay, although the models behind them change. That has a price: a team may suddenly get answers from another model without having changed anything. So announce every change, and send the name of the real model with each answer. You have done the second part already.
+
+You have a list of models. Before moving to the second one, it is worth trying the first one again.
 
 ```work Data team
 "Since Tuesday our nightly summaries read differently. We changed nothing!"

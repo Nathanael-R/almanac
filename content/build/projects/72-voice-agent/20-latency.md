@@ -1,16 +1,66 @@
 ---
-title: Where does the second go?
+title: A latency budget: where does the second go?
 stage: The parts that do the work
 file: latency.py
 gives: An answer in under a second, and a list of what to cut
 prod: Write your [[latency-budget]] down where the whole team can see it. When someone suggests "just a quick safety check, 300 ms", you can all see where that time would have to come from.
 deep: cost-and-latency#Where the seconds go | inference#Two phases
 ---
-Between "caller stops" and "agent starts" lie four stages: waiting for silence, speech to text, the model, text to speech. If each waits until the one before is **completely** done, it takes seconds. If each passes on its first piece at once, only the *first pieces* add up. That is [[streaming]] through a pipeline.
+Between "the caller has finished" and "the agent speaks", four stages have to be passed through:
+
+1. **Silence**: wait until it is certain that they have finished.
+2. **Speech to text**: write down what was said.
+3. **The model**: think of an answer.
+4. **Text to speech**: turn it into sound.
+
+If each stage waits until the one before is completely finished, it takes several seconds. But each of them can pass on its **first piece** at once, while it is still working on the rest. This is [[streaming]] through a chain. Then only the first pieces add up:
+
+```python
+stages = {"silence": (600, 0), "speech to text": (200, 300), "model": (400, 2500), "text to speech": (150, 1200)}
+
+print("first pieces only:", sum(first for first, rest in stages.values()), "ms")
+print("everything:       ", sum(first + rest for first, rest in stages.values()), "ms")
+```
+
+```output
+first pieces only: 1350 ms
+everything:        5350 ms
+```
+
+Each stage has two numbers here: the time until its first piece, and the time for the rest. The same work, but the caller hears something much earlier.
+
+## Which one do you make faster?
+
+Your first thought is probably: the slowest. But look at this:
+
+```python
+now = {"silence": 600, "model": 700}
+target = {"silence": 300, "model": 600}
+for stage in now:
+    print(stage, "is", now[stage] - target[stage], "ms above its target")
+```
+
+```output
+silence is 300 ms above its target
+model is 100 ms above its target
+```
+
+The model takes longer, but there is little to gain. The silence is 300 ms above what is possible. So each stage gets a target, and you look for the one furthest above it. Such a list of targets is a [[latency-budget]]. It works like one for money: whoever wants to spend more must say where it comes from.
+
+```predict
+Q: A colleague suggests a safety check before each answer. "It only takes 300 ms." What do you say?
+- No, speed is everything >> Perhaps the check is important. Then it is worth its time.
++ "Where do we take the 300 ms from?" >> That is the use of a budget. Perhaps it can run at the same time as something else.
+- Yes, nobody notices 300 ms >> Three such suggestions, and it is almost a second.
+```
 
 ```build
 === task
-`first_sound` adds up the time to the first piece of each stage. `whole_answer` is the time without streaming: each stage has `(first, rest)` and must finish completely. `biggest_saving` names the stage to work on: the one furthest above its `target`, or `None`.
+All three functions calculate the wrong thing:
+
+1. `first_sound`: the stages run one after the other, so add up their times.
+2. `whole_answer`: without streaming, `first` **and** `rest` of each stage count.
+3. `biggest_saving`: the stage that is furthest **above its target**. A stage without a target counts as on target. If none is above, return `None`.
 === starter
 def first_sound(stages: dict[str, float]) -> float:
     return max(stages.values())
@@ -42,6 +92,12 @@ def biggest_saving(stages: dict[str, float], targets: dict[str, float]) -> str |
     worst = max(over, key=over.get, default=None)
     return worst if worst is not None and over[worst] > 0 else None
 ```
+
+## What you have now
+
+A budget that shows which stage is worth the work. In the experiment, you can move the numbers and see when it goes over a second.
+
+One thing was assumed here: that text to speech can begin with a first piece. But how large does it have to be?
 
 ```play Your budget
 look :: Which part is the longest? Speeding up any other one hardly helps.
